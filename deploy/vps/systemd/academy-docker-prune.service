@@ -1,0 +1,6 @@
+[Unit]
+Description=Remove academy images older than a week (keeps the disk under the alert line)
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/docker image prune -a -f --filter until=168h

@@ -1,0 +1,102 @@
+# The academy on the Hostinger VPS (see deploy/vps/README.md).
+#
+#   cd /opt/academy && docker compose up -d        # normally run by bin/deploy
+#
+# Nothing here publishes a port: Docker-published ports bypass ufw. Visitors reach web and api
+# only through the Cloudflare Tunnel (cloudflared dials out to Cloudflare). Postgres is reachable
+# only from the other containers on the `academy` network.
+#
+# Images are built and pushed by CI; ACADEMY_TAG (a release tag or commit SHA) is set by
+# bin/deploy in /opt/academy/.deploy.env. Secrets come from /opt/academy/.env (root-only,
+# never committed; see env.example).
+name: academy
+
+x-common: &common
+  restart: unless-stopped
+  networks: [academy]
+  logging:
+    driver: json-file
+    options: { max-size: 10m, max-file: '3' }
+
+services:
+  postgres:
+    <<: *common
+    image: postgres:16
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-academy}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in /opt/academy/.env}
+      POSTGRES_DB: ${POSTGRES_DB:-academy}
+    # Sized for the KVM 4 (16 GB): the academy gets ~2 GB for its database, the rest of the
+    # server stays free for the other apps (README, "Limits").
+    command:
+      - postgres
+      - -c
+      - shared_buffers=1GB
+      - -c
+      - effective_cache_size=3GB
+      - -c
+      - work_mem=16MB
+      - -c
+      - maintenance_work_mem=256MB
+      - -c
+      - max_connections=100
+      - -c
+      - wal_compression=on
+    volumes: [pgdata:/var/lib/postgresql/data]
+    shm_size: 256m
+    healthcheck:
+      test:
+        ['CMD-SHELL', 'pg_isready -U "$${POSTGRES_USER:-academy}" -d "$${POSTGRES_DB:-academy}"']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    deploy:
+      resources:
+        limits: { memory: 2g, cpus: '1' }
+
+  api:
+    <<: *common
+    image: ghcr.io/mlopsmenacommunity/academy-api:${ACADEMY_TAG:?run through bin/deploy, which sets ACADEMY_TAG}
+    env_file: [/opt/academy/.env]
+    environment:
+      NODE_ENV: production
+      PORT: '4000'
+      ACADEMY_RELEASE: ${ACADEMY_TAG}
+    # The image's own HEALTHCHECK (liveness, no database): /api/health/live.
+    depends_on:
+      postgres: { condition: service_healthy }
+    deploy:
+      resources:
+        limits: { memory: 1536m, cpus: '1' }
+
+  web:
+    <<: *common
+    image: ghcr.io/mlopsmenacommunity/academy-web:${ACADEMY_TAG:?run through bin/deploy, which sets ACADEMY_TAG}
+    environment:
+      NODE_ENV: production
+      # Server-side page renders call the API inside Docker, not through the public hostname.
+      API_INTERNAL_URL: http://api:4000
+      REVALIDATE_TOKEN: ${REVALIDATE_TOKEN:-}
+      ACADEMY_RELEASE: ${ACADEMY_TAG}
+    # The image's own HEALTHCHECK: /robots.txt.
+    depends_on: [api]
+    deploy:
+      resources:
+        limits: { memory: 1g, cpus: '1' }
+
+  cloudflared:
+    <<: *common
+    image: cloudflare/cloudflared:2026.11.2
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:?set TUNNEL_TOKEN in /opt/academy/.env}
+    depends_on: [web, api]
+    deploy:
+      resources:
+        limits: { memory: 128m, cpus: '0.25' }
+
+networks:
+  academy: {}
+
+volumes:
+  pgdata: {}
