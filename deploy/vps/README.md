@@ -10,25 +10,27 @@ free plan), **no slower than today** (we measure before switching), and **stay i
 limit** of the server ([Limits](#limits)).
 
 ```
-visitor → Cloudflare (DNS, WAF, edge cache, Worker) → Tunnel → VPS
-VPS (/opt/academy, Docker Compose, no public ports):
-   cloudflared ─┬─ web:3000  (Next.js)
-                └─ api:4000  (NestJS) ── postgres:5432 (data volume)
+visitor → Cloudflare (DNS, WAF, edge cache, Worker) ──TLS (Origin CA + Authenticated Origin Pulls)──▶ VPS
+VPS: ufw allows 80/443 from Cloudflare's IP ranges only; 22 (SSH, keys only, rate-limited)
+   nginx (host, one file per domain) ─┬─ 127.0.0.1:3000  web (Next.js)
+                                      └─ 127.0.0.1:4000  api (NestJS) ── postgres:5432 (internal)
    api → R2 (files) · Resend / Brevo / Mailjet (email, free tiers)
 ```
 
 ## Files
 
-| File                                          | What it is                                                                                                                                            |
-| --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `compose.yml`                                 | postgres, api, web, cloudflared, with memory and CPU limits and health checks. **No published ports**: Docker-published ports bypass the ufw firewall |
-| `env.example`                                 | Every setting, with comments. The real file is `/opt/academy/.env` (root, mode 600, never committed)                                                  |
-| `bin/deploy`                                  | Deploy a tag, `rollback`, `status`. Waits for the containers to be healthy                                                                            |
-| `bin/deploy-from-ssh`                         | Forced command for the CI deploy key (it can only run `deploy`)                                                                                       |
-| `bin/sync-env`                                | Sets secrets in `.env` from hidden prompts; never prints them                                                                                         |
-| `backup/db-backup.sh`, `backup/db-restore.sh` | Daily encrypted database backups to Google Drive (plus the last 3 on the server); restore and drill                                                   |
-| `monitor/health.sh`                           | Server health check every 5 minutes, emails Aya and Hossam                                                                                            |
-| `systemd/*`                                   | Timers: backup (daily 01:00 UTC), health (5 min), image clean-up (weekly)                                                                             |
+| File                                          | What it is                                                                                                                                                                                                                                                                    |
+| --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `compose.yml`                                 | postgres, api, web, with memory and CPU limits and health checks. web and api are published on **127.0.0.1 only** (for nginx); never `0.0.0.0`, because Docker-published ports bypass ufw                                                                                     |
+| `env.example`                                 | Every setting, with comments. The real file is `/opt/academy/.env` (root, mode 600, never committed)                                                                                                                                                                          |
+| `bin/deploy`                                  | Deploy a tag, `rollback`, `status`. Waits for the containers to be healthy                                                                                                                                                                                                    |
+| `bin/deploy-from-ssh`                         | Forced command for the CI deploy key (it can only run `deploy`)                                                                                                                                                                                                               |
+| `bin/sync-env`                                | Sets secrets in `.env` from hidden prompts; never prints them                                                                                                                                                                                                                 |
+| `backup/db-backup.sh`, `backup/db-restore.sh` | Daily encrypted database backups to Google Drive (plus the last 3 on the server); restore and drill                                                                                                                                                                           |
+| `monitor/health.sh`                           | Server health check every 5 minutes, emails Aya and Hossam                                                                                                                                                                                                                    |
+| `nginx/`                                      | nginx for every site on the VPS: `conf.d/` (TLS, limits, visitor IP, flood guard), `snippets/academy-proxy.conf`, `sites-available/` (one file per domain: `00-default.conf` catch-all, `academy.mlopsmena.com.conf`, `nash2a.com.conf` stub, `_template.conf`), `install.sh` |
+| `firewall/ufw-cloudflare.sh`                  | 80/443 open to Cloudflare's IP ranges only (refreshed weekly), SSH always kept; also refreshes nginx's real-IP list                                                                                                                                                           |
+| `systemd/*`                                   | Timers: backup (daily 01:00 UTC), health (5 min), image clean-up (weekly), Cloudflare IP ranges (weekly)                                                                                                                                                                      |
 
 ## Layout on the server
 
@@ -39,6 +41,10 @@ VPS (/opt/academy, Docker Compose, no public ports):
   backup/db-backup.sh  backup/db-restore.sh  backup/age-recipient.txt  backup/rclone.conf (600)
   backup/local/ (700: last 3 encrypted dumps)  backup/last-success
   monitor/health.sh
+  nginx/  firewall/
+/etc/nginx/conf.d/        academy-hardening.conf, cloudflare-realip.conf, academy-origin-auth.conf (600, generated)
+/etc/nginx/sites-available/  one file per domain, linked into sites-enabled/ when its certificate is present
+/etc/ssl/cloudflare/      <zone>.pem, <zone>.key (600), origin-pull-ca.pem
 ```
 
 ## First-time setup (once, over SSH as `aya` or `hossam`)
@@ -52,9 +58,10 @@ VPS (/opt/academy, Docker Compose, no public ports):
    password into `DATABASE_URL` and `DIRECT_DATABASE_URL`.
 3. **Pull access to the images:** create a GitHub token with only `read:packages`, then
    `sudo docker login ghcr.io -u <github user>` and paste it.
-4. **Tunnel:** in Cloudflare Zero Trust → Networks → Tunnels, create `academy-vps` and copy its
-   token into `TUNNEL_TOKEN`. Public hostnames (protected with an Access service token, plan
-   section 2): `origin-web.mlopsmena.com → http://web:3000`, `origin-api.mlopsmena.com → http://api:4000`.
+4. **Web server (nginx) and certificates:** see [Web server](#web-server-nginx-and-cloudflare-certificates)
+   below: create the Origin CA certificate in Cloudflare and save it on the server, set
+   `ORIGIN_SHARED_SECRET`, run `sudo /opt/academy/nginx/install.sh`, then
+   `sudo /opt/academy/firewall/ufw-cloudflare.sh`.
 5. **Deploy user** (for CI):
    ```
    sudo adduser --disabled-password --gecos "" deploy
@@ -66,7 +73,7 @@ VPS (/opt/academy, Docker Compose, no public ports):
    Add `deploy` to `AllowUsers` in `/etc/ssh/sshd_config.d/00-hardening.conf`. That key can run
    `deploy <tag>`, `deploy rollback` and `deploy status`, nothing else (no shell, no forwarding).
 6. **Timers:** `sudo cp /opt/academy/systemd/* /etc/systemd/system/`, then
-   `sudo systemctl daemon-reload && sudo systemctl enable --now academy-health.timer academy-db-backup.timer academy-docker-prune.timer`.
+   `sudo systemctl daemon-reload && sudo systemctl enable --now academy-health.timer academy-db-backup.timer academy-docker-prune.timer academy-cloudflare-ips.timer`.
    Also `sudo apt install age rclone vnstat`.
 7. **First start:** `sudo /opt/academy/bin/deploy <current production tag>`.
 
@@ -132,18 +139,26 @@ Backups never touch Cloudflare (no R2), so they can't add a Cloudflare charge.
 
 ## Limits
 
-| Limit   | Value                                                                             | How we stay inside it                                                                                                                                     |
-| ------- | --------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| CPU     | 4 vCPU. Hostinger throttles a VPS whose CPU stays high for more than ~180 minutes | Per-container limits: postgres 1, api 1, web 1, cloudflared 0.25. Alert at 70% average over 30 min. Heavy jobs for other apps (Whisper) get their own cap |
-| RAM     | 16 GB                                                                             | postgres 2 GB, api 1.5 GB, web 1 GB, cloudflared 128 MB: ~4.6 GB for the academy, the rest for the other apps. Alert at 85%                               |
-| Disk    | 200 GB                                                                            | Docker logs capped at 3 × 10 MB per container, weekly image prune, backups go to Google Drive (only the last 3 stay on the server). Alert at 80%          |
-| Traffic | 16 TB a month                                                                     | Pages and assets are cached by Cloudflare; videos are not served from here unless decided later. Alert at 50%                                             |
-| Network | Hostinger doesn't publish the port speed                                          | Everything cacheable is served from Cloudflare's edge, not the VPS                                                                                        |
+| Limit   | Value                                                                             | How we stay inside it                                                                                                                                                        |
+| ------- | --------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| CPU     | 4 vCPU. Hostinger throttles a VPS whose CPU stays high for more than ~180 minutes | Per-container limits: postgres 1, api 1, web 1 (nginx on the host uses very little). Alert at 70% average over 30 min. Heavy jobs for other apps (Whisper) get their own cap |
+| RAM     | 16 GB                                                                             | postgres 2 GB, api 1.5 GB, web 1 GB, nginx ~50 MB: ~4.6 GB for the academy, the rest for the other apps. Alert at 85%                                                        |
+| Disk    | 200 GB                                                                            | Docker logs capped at 3 × 10 MB per container, weekly image prune, backups go to Google Drive (only the last 3 stay on the server). Alert at 80%                             |
+| Traffic | 16 TB a month                                                                     | Pages and assets are cached by Cloudflare; videos are not served from here unless decided later. Alert at 50%                                                                |
+| Network | Hostinger doesn't publish the port speed                                          | Everything cacheable is served from Cloudflare's edge, not the VPS                                                                                                           |
 
 ## Security
 
-- No public ports besides SSH: the tunnel dials out, and the server's IP stays behind
-  Cloudflare. Never add `ports:` to `compose.yml` (Docker bypasses ufw).
+- Only three ports are open: **80 and 443 to Cloudflare's IP ranges only** (so the WAF and cache
+  can't be bypassed even if someone learns the server's IP), and **22** for SSH. Containers are
+  published on `127.0.0.1` only; never publish on `0.0.0.0` (Docker bypasses ufw).
+- TLS from Cloudflare to the server with a **Cloudflare Origin CA certificate** (15 years, no
+  renewals) in SSL mode **Full (strict)**, and **Authenticated Origin Pulls**: nginx accepts only
+  connections that present Cloudflare's client certificate. Unknown hostnames get no
+  certificate at all (`00-default.conf`).
+- The Worker's origin hostname (`academy-origin.mlopsmena.com`) also requires a shared secret
+  (`X-Origin-Auth`), because the standard Authenticated Origin Pulls certificate is the same
+  for every Cloudflare customer.
 - SSH: keys only, no root login, `AllowUsers` lists who may log in; the CI key is a forced
   command for `deploy` only.
 - Postgres is only on the internal Docker network.
@@ -151,6 +166,87 @@ Backups never touch Cloudflare (no R2), so they can't add a Cloudflare charge.
   Backups are encrypted, and the decryption key is not on the server.
 - Automatic security updates, with a reboot at 02:00 UTC when one needs it (containers come
   back by themselves).
+
+## Web server (nginx and Cloudflare certificates)
+
+nginx runs on the host (not in Docker) with **one file per domain** in
+`/etc/nginx/sites-available/`. `nginx/install.sh` installs and updates everything and is safe
+to re-run; a site is only enabled once its certificate is on the server.
+
+**How a request reaches the app**
+
+| Path                                    | Goes to                | Notes                                                           |
+| --------------------------------------- | ---------------------- | --------------------------------------------------------------- |
+| `/api`, `/api/*`                        | `127.0.0.1:4000` (API) | same split as the Worker (`deploy/cloudflare/src/index.ts`)     |
+| `/api/internal/revalidate`              | `127.0.0.1:3000` (web) | only with the shared secret (the Worker, after an admin edit)   |
+| other `/api/internal/*`, `/_internal/*` | 404                    | never public; the jobs run inside the API (`JOBS_ENABLED=true`) |
+| everything else                         | `127.0.0.1:3000` (web) |                                                                 |
+
+Two hostnames point at the VPS (orange-cloud `A` records, so the IP stays hidden):
+
+- **`academy-origin.mlopsmena.com`**: where the Worker fetches from. Refused (403) without
+  `X-Origin-Auth: <ORIGIN_SHARED_SECRET>`.
+- **`academy.mlopsmena.com`**: reached directly only if the Worker is skipped (its route set to
+  "fail open" and the free plan's 100,000 requests a day used up), so the site keeps working.
+
+**Visitor IP (rate limits and login lockout stay per visitor).** The API trusts one proxy hop
+(`trust proxy 1`), so nginx sends exactly one IP in `X-Forwarded-For`, replacing whatever the
+client sent:
+
+- request from the Worker with the right secret: the IP the Worker put in `X-Academy-Client-IP`
+  (the Worker sees the real visitor; Cloudflare only sees the Worker);
+- direct from Cloudflare: `CF-Connecting-IP`, believed only for connections from Cloudflare's
+  ranges (`conf.d/cloudflare-realip.conf`);
+- anything a client sends in `X-Forwarded-For`, `X-Academy-Client-IP` or `X-Origin-Auth` is
+  dropped and never reaches the app.
+
+Check after setup (from the server):
+
+```
+# 1. Spoofing is ignored (the API logs the Cloudflare-side IP, not 6.6.6.6):
+curl -s https://academy.mlopsmena.com/api/health -H 'X-Forwarded-For: 6.6.6.6' -H 'X-Academy-Client-IP: 6.6.6.6'
+# 2. The origin hostname refuses requests without the secret: expect 403
+curl -s -o /dev/null -w '%{http_code}\n' https://academy-origin.mlopsmena.com/api/health
+# 3. Nobody reaches the server around Cloudflare: from any other machine, expect a timeout
+curl -m 5 -k https://189.105.38.238/
+```
+
+The same behaviour was tested locally (nginx 1.31 with dummy certificates and echo
+upstreams): spoofed headers ignored, 403 without the secret, the Worker's visitor IP passed as
+a single `X-Forwarded-For`, `/api/internal/*` 404, unknown hostnames refused at the TLS
+handshake, port 80 → 301 https.
+
+**One-time setup in the Cloudflare dashboard (Aya), per domain (zone):**
+
+1. **SSL/TLS → Origin Server → Create certificate:** RSA or ECC, hostnames `mlopsmena.com` and
+   `*.mlopsmena.com`, validity **15 years**. Copy the certificate and the private key **straight
+   onto the server** (never into git, email or chat):
+   `sudo install -m 644 /dev/stdin /etc/ssl/cloudflare/mlopsmena.com.pem` (paste, Ctrl-D) and
+   `sudo install -m 600 /dev/stdin /etc/ssl/cloudflare/mlopsmena.com.key` (paste, Ctrl-D).
+   The key is shown only once; if it is lost, revoke the certificate and make a new one.
+2. **SSL/TLS → Overview:** encryption mode **Full (strict)**.
+3. **SSL/TLS → Origin Server → Authenticated Origin Pulls:** **On** (zone-level). nginx then
+   accepts only Cloudflare's client certificate (`origin-pull-ca.pem`, downloaded and checked by
+   fingerprint by `install.sh`). Optional, stronger: upload a zone-specific AOP certificate
+   (Cloudflare API, zone-level custom certificate) so even other Cloudflare zones can't reach the
+   server; check that the plan allows it first. The shared secret covers this case either way.
+4. **DNS:** `A academy-origin → 189.105.38.238`, proxied (orange cloud). At cutover the Worker
+   route moves from a custom domain to `academy.mlopsmena.com/*` with "fail open", and
+   `A academy → 189.105.38.238` (proxied) becomes the fallback.
+5. Generate the shared secret on the server (`openssl rand -hex 32`), store it with
+   `sudo /opt/academy/bin/sync-env ORIGIN_SHARED_SECRET`, and add the **same** value as the Worker
+   secret `ORIGIN_SHARED_SECRET`.
+
+For nash2a.com (a separate zone) repeat 1–3 with `nash2a.com` / `*.nash2a.com`; its site file is
+a stub until its app exists. A new domain: copy `sites-available/_template.conf`.
+
+**What the Worker origin-mode PR must send** on every request it forwards:
+`X-Origin-Auth: <ORIGIN_SHARED_SECRET>` and `X-Academy-Client-IP: <cf-connecting-ip of the
+visitor>`, to `https://academy-origin.mlopsmena.com` (keeping the path and query).
+
+**Certbot is not used:** Cloudflare's Origin CA certificate lasts 15 years with nothing to renew,
+and Let's Encrypt would need port 80 open to the whole internet. Certbot only makes sense for a
+domain that is not behind Cloudflare (for example a separate video domain, if we ever add one).
 
 ## Cutover
 
@@ -168,7 +264,8 @@ Production keeps running on Cloudflare (with Neon) until every step below passes
    1. maintenance mode on;
    2. final `pg_dump` from Neon → `pg_restore` on the VPS (clean);
    3. compare row counts of the main tables (users, enrolments, payments, certificates);
-   4. deploy the Worker in origin mode (traffic now goes to the VPS);
+   4. deploy the Worker in origin mode (it now fetches `https://academy-origin.mlopsmena.com`
+      with `X-Origin-Auth` and `X-Academy-Client-IP`; traffic goes to the VPS);
    5. `sync-env JOBS_ENABLED` → `true` and redeploy;
    6. maintenance mode off.
 5. **Watch 48 hours** (Sentry, alerts, email delivery). **Rollback** any time in the first
