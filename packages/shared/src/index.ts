@@ -48,3 +48,4 @@ export * from './bot';
 export * from './challenges';
 export * from './qa';
 export * from './study-plan';
+export * from './email-routing';

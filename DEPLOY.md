@@ -11,7 +11,7 @@ academy.mlopsmena.com (production)      academy-staging.mlopsmena.com (staging)
      ├── /*       → WebContainer   (apps/web/Dockerfile, Next.js)
      └── cron     → POST /api/internal/jobs/tick (when due: see "Jobs schedule")
                        │
-          Neon Postgres · private R2 bucket · Cloudflare Email Service (or Resend)
+          Neon Postgres · private R2 bucket · email: Resend + Brevo + Mailjet free tiers
 ```
 
 Production runs one API container and up to three web containers (`standard-1`), and
@@ -158,8 +158,8 @@ ready). The browser (Playwright) tests no longer gate a release: run them locall
   [Jobs on staging](#jobs-on-staging)).
 - Neon: free tier (both databases in one project).
 - R2: free tier, up to 10 GB.
-- Email: Cloudflare Email Service, 3,000 a month included then $0.35 per 1,000, or Resend
-  (OPERATIONS.md, "Email provider").
+- Email: the free tiers of Resend (critical mail), Brevo and Mailjet (everything else), $0
+  (OPERATIONS.md, "Email providers"). Cloudflare Email Service still works but needs Workers Paid.
 
 See `docs/COST_ANALYSIS.md`, which is local only and not in git.
 

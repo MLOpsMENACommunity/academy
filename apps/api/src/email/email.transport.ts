@@ -1,6 +1,7 @@
 import { Logger } from '@nestjs/common';
 import nodemailer, { type Transporter } from 'nodemailer';
 import { Resend } from 'resend';
+import type { EmailPriority, EmailProviderName } from '@academy/shared';
 
 export interface EmailMessage {
   to: string;
@@ -9,6 +10,13 @@ export interface EmailMessage {
   text: string;
   /** Extra headers, e.g. List-Unsubscribe on bulk mail. */
   headers?: Record<string, string>;
+  /** Which provider chain the router uses (EMAIL_PROVIDER=router); single providers ignore it. */
+  priority?: EmailPriority;
+}
+
+/** What a transport reports about a successful send: which provider took it (the router sets it). */
+export interface SendReceipt {
+  provider?: EmailProviderName;
 }
 
 /** Per-send options a provider may honour. */
@@ -21,7 +29,7 @@ export interface SendOptions {
 }
 
 /** What a failed send means for the next try (see OutboxProcessor). */
-export type SendErrorKind = 'retryable' | 'permanent' | 'quota';
+export type SendErrorKind = 'retryable' | 'permanent' | 'quota' | 'deferred';
 
 /** A provider rejection with enough detail to decide whether to retry (no addresses in it). */
 export class EmailSendError extends Error {
@@ -44,14 +52,22 @@ function isQuotaCode(code: string): boolean {
 }
 
 /**
+ * The router's "no provider can take critical mail right now" (every one out of quota or
+ * down): retried soon without using up an attempt, so critical mail is never given up on.
+ */
+export const ALL_PROVIDERS_UNAVAILABLE = 'all_providers_unavailable';
+
+/**
  * Sorts a send failure into what to do next:
  * - quota: the provider's daily (or monthly) limit; try again tomorrow, it isn't the email's fault.
  * - permanent: the provider rejected this email (invalid address, validation, a 5xx SMTP reply);
  *   retrying sends the same bad request again.
+ * - deferred: the router found no provider for critical mail; try again in a few minutes.
  * - retryable: rate limits, provider outages, network errors and anything unrecognised.
  */
 export function classifySendError(err: unknown): SendErrorKind {
   if (err instanceof EmailSendError) {
+    if (err.code === ALL_PROVIDERS_UNAVAILABLE) return 'deferred';
     if (isQuotaCode(err.code)) return 'quota';
     // 429: rate limited. 409: the same idempotency key is still being processed.
     if (err.statusCode === 429 || err.statusCode === 409) return 'retryable';
@@ -69,7 +85,7 @@ export function classifySendError(err: unknown): SendErrorKind {
  * class here and one case in email.module.ts; nothing else changes.
  */
 export abstract class EmailTransport {
-  abstract send(message: EmailMessage, options?: SendOptions): Promise<void>;
+  abstract send(message: EmailMessage, options?: SendOptions): Promise<SendReceipt | void>;
 }
 
 export class SmtpTransport extends EmailTransport {
@@ -196,6 +212,124 @@ export class CloudflareTransport extends EmailTransport {
   }
 }
 
+/** Reads a JSON error body without failing on an empty or non-JSON one. */
+async function jsonBody<T>(res: Response): Promise<T | null> {
+  return (await res.json().catch(() => null)) as T | null;
+}
+
+/**
+ * Brevo transactional email (free plan: 300 emails a day), through its REST API:
+ * POST https://api.brevo.com/v3/smtp/email with the `api-key` header
+ * (https://developers.brevo.com/reference/sendtransacemail). Success is 201 with a messageId.
+ * Errors are { code, message }: 429 is a rate limit (retried shortly); running out of the plan's
+ * sends (not_enough_credits) waits for tomorrow; 401/403 (a bad or revoked key) is a provider
+ * problem, so the router moves on to the next provider; other 4xx reject this email.
+ * Brevo has no idempotency key, so the outbox lease is what keeps a resend rare.
+ */
+export class BrevoTransport extends EmailTransport {
+  static readonly URL = 'https://api.brevo.com/v3/smtp/email';
+  private readonly from: { address: string; name?: string };
+
+  constructor(
+    private readonly apiKey: string,
+    from: string,
+    private readonly fetchFn: Fetch = (url, init) => fetch(url, init),
+  ) {
+    super();
+    this.from = parseFrom(from);
+  }
+
+  async send(m: EmailMessage): Promise<void> {
+    let res: Response;
+    try {
+      res = await this.fetchFn(BrevoTransport.URL, {
+        method: 'POST',
+        headers: { 'api-key': this.apiKey, 'content-type': 'application/json', accept: 'application/json' },
+        body: JSON.stringify({
+          sender: { email: this.from.address, ...(this.from.name ? { name: this.from.name } : {}) },
+          to: [{ email: m.to }],
+          subject: m.subject,
+          htmlContent: m.html,
+          textContent: m.text,
+          ...(m.headers ? { headers: m.headers } : {}),
+        }),
+        signal: AbortSignal.timeout(20_000),
+      });
+    } catch (err) {
+      throw new EmailSendError(`network_${(err as Error).name}`);
+    }
+    if (res.ok) return;
+    const body = await jsonBody<{ code?: string; message?: string }>(res);
+    const code = String(body?.code ?? 'error').replace(/\s+/g, '_').toLowerCase();
+    if (/credit/.test(code) || /daily|quota|limit/i.test(body?.message ?? '')) throw new EmailSendError('daily_quota_exceeded', 429);
+    throw new EmailSendError(`brevo_${code}`.slice(0, 64), res.status);
+  }
+}
+
+/**
+ * Mailjet Send API v3.1 (free plan: 200 emails a day, 6,000 a month): POST
+ * https://api.mailjet.com/v3.1/send with basic auth (API key : secret key)
+ * (https://dev.mailjet.com/email/guides/send-api-v31/). The response lists each message with
+ * Status "success" or "error" and its Errors (ErrorCode, StatusCode). The outbox id goes in
+ * CustomID for tracing; Mailjet has no idempotency key either.
+ */
+export class MailjetTransport extends EmailTransport {
+  static readonly URL = 'https://api.mailjet.com/v3.1/send';
+  private readonly from: { address: string; name?: string };
+  private readonly auth: string;
+
+  constructor(
+    apiKey: string,
+    apiSecret: string,
+    from: string,
+    private readonly fetchFn: Fetch = (url, init) => fetch(url, init),
+  ) {
+    super();
+    this.from = parseFrom(from);
+    this.auth = `Basic ${Buffer.from(`${apiKey}:${apiSecret}`).toString('base64')}`;
+  }
+
+  async send(m: EmailMessage, options: SendOptions = {}): Promise<void> {
+    let res: Response;
+    try {
+      res = await this.fetchFn(MailjetTransport.URL, {
+        method: 'POST',
+        headers: { authorization: this.auth, 'content-type': 'application/json' },
+        body: JSON.stringify({
+          Messages: [
+            {
+              From: { Email: this.from.address, ...(this.from.name ? { Name: this.from.name } : {}) },
+              To: [{ Email: m.to }],
+              Subject: m.subject,
+              TextPart: m.text,
+              HTMLPart: m.html,
+              ...(m.headers ? { Headers: m.headers } : {}),
+              ...(options.idempotencyKey ? { CustomID: options.idempotencyKey.slice(0, 64) } : {}),
+            },
+          ],
+        }),
+        signal: AbortSignal.timeout(20_000),
+      });
+    } catch (err) {
+      throw new EmailSendError(`network_${(err as Error).name}`);
+    }
+    const body = await jsonBody<{
+      Messages?: { Status?: string; Errors?: { ErrorCode?: string; StatusCode?: number }[] }[];
+      ErrorMessage?: string;
+      StatusCode?: number;
+    }>(res);
+    const msg = body?.Messages?.[0];
+    if (res.ok && msg?.Status === 'success') return;
+    const first = msg?.Errors?.[0];
+    const status = first?.StatusCode ?? body?.StatusCode ?? res.status;
+    const code = first?.ErrorCode ?? 'error';
+    if (/quota|limit/i.test(`${code} ${body?.ErrorMessage ?? ''}`) && status !== 401 && status !== 403) {
+      throw new EmailSendError('daily_quota_exceeded', 429);
+    }
+    throw new EmailSendError(`mailjet_${code}`.slice(0, 64), status >= 400 ? status : res.status);
+  }
+}
+
 export interface EmailGuardOptions {
   /** Comma-separated addresses or "@domain" entries that receive their own mail. */
   allowlist: string;
@@ -239,14 +373,14 @@ export class GuardedTransport extends EmailTransport {
     return this.addresses.has(address) || this.domains.has(address.slice(address.lastIndexOf('@') + 1));
   }
 
-  async send(m: EmailMessage, options?: SendOptions): Promise<void> {
+  async send(m: EmailMessage, options?: SendOptions): Promise<SendReceipt | void> {
     if (this.allows(m.to)) return this.inner.send(m, options);
     if (!this.redirectTo) {
       // Never log the address itself.
       this.logger.warn(`[email guard] dropped "${m.subject}": recipient not on EMAIL_ALLOWLIST`);
       return;
     }
-    await this.inner.send({ ...m, to: this.redirectTo, subject: `[to ${m.to}] ${m.subject}` }, options);
+    return this.inner.send({ ...m, to: this.redirectTo, subject: `[to ${m.to}] ${m.subject}` }, options);
   }
 }
 
