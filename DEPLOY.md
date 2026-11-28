@@ -566,6 +566,18 @@ Then release a tag. Cloudflare creates the DNS record and certificate for each h
 
 If Google sign-in is enabled, add the new callback URL to the OAuth client first.
 
+## Hosting on the VPS (in progress)
+
+The academy is moving from Cloudflare Containers to our Hostinger VPS (KVM 4, Paris), with
+Cloudflare kept in front (DNS, WAF, edge cache, the Worker) on its free plan, the database
+moved from Neon to Postgres on the VPS, and email sent through free tiers (Resend for
+critical mail, Brevo for the rest, Mailjet as a fallback). Nothing in production uses it yet.
+
+Everything for the server is in [`deploy/vps/`](deploy/vps/README.md): the Compose stack (no
+public ports; Cloudflare Tunnel), the deploy script for CI's restricted key, daily encrypted
+database backups to Google Drive (no R2), the server health alerts, the limits we stay inside,
+and the cutover checklist. Until the cutover, the sections above still describe production.
+
 ## Operating
 
 Add `--env staging` to any of these to act on staging instead of production.

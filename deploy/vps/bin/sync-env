@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# Sets secrets in /opt/academy/.env without ever printing them.
+#
+#   sudo /opt/academy/bin/sync-env RESEND_API_KEY BREVO_API_KEY     # prompts for each, hidden
+#   sudo /opt/academy/bin/sync-env --missing                        # prompts for every empty one
+#
+# Paste each value from the GitHub "production" environment (or the provider's dashboard).
+# The file stays root-only (mode 600); the old file is kept as .env.bak (also mode 600).
+set -euo pipefail
+ENV_FILE=${ENV_FILE:-/opt/academy/.env}
+[ "$(id -u)" = 0 ] || { echo "run as root (sudo)" >&2; exit 1; }
+[ -f "$ENV_FILE" ] || { echo "$ENV_FILE is missing: copy env.example there first" >&2; exit 1; }
+umask 077
+
+names=("$@")
+if [ "${1:-}" = --missing ]; then
+  mapfile -t names < <(sed -n 's/^\([A-Z0-9_]*\)=$/\1/p' "$ENV_FILE")
+fi
+[ "${#names[@]}" -gt 0 ] || { echo "usage: sync-env NAME... | --missing" >&2; exit 2; }
+
+cp -p "$ENV_FILE" "$ENV_FILE.bak"
+for name in "${names[@]}"; do
+  [[ "$name" =~ ^[A-Z][A-Z0-9_]*$ ]] || { echo "skipping invalid name: $name" >&2; continue; }
+  read -r -s -p "$name (hidden, Enter to skip): " value; echo
+  [ -n "$value" ] || continue
+  [[ "$value" != *$'\n'* ]] || { echo "$name: multi-line values are not supported; base64 them" >&2; continue; }
+  tmp=$(mktemp "$ENV_FILE.XXXX")
+  # Replace NAME=... (or append it) without passing the value through sed or the command line.
+  NAME="$name" VALUE="$value" awk 'BEGIN{n=ENVIRON["NAME"]; v=ENVIRON["VALUE"]; done=0}
+    index($0, n"=")==1 {print n"="v; done=1; next} {print}
+    END{if(!done) print n"="v}' "$ENV_FILE" > "$tmp"
+  mv "$tmp" "$ENV_FILE"
+  echo "$name set"
+done
+chmod 600 "$ENV_FILE"
+echo "Done. Apply with: sudo /opt/academy/bin/deploy \"\$(sed -n 's/^ACADEMY_TAG=//p' /opt/academy/.deploy.env)\""
