@@ -1,5 +1,5 @@
 import { Injectable, Logger, type OnApplicationBootstrap, type OnModuleDestroy } from '@nestjs/common';
-import type { Locale } from '@academy/shared';
+import { emailPriority, type Locale } from '@academy/shared';
 import { Prisma } from '@prisma/client';
 import { EmailService, type SendResult } from '../email/email.service';
 import type { EmailTemplate } from '../email/templates/catalog';
@@ -14,12 +14,20 @@ const LEASE_MINUTES = 5;
 export const MAX_ATTEMPTS = 3;
 /** Wait before the 2nd and 3rd attempts. The next drain is the next tick or enqueue. */
 const BACKOFF_MS = [5 * 60_000, 30 * 60_000];
+/** Critical mail no provider could take right now (EMAIL_PROVIDER=router) is tried again after this. */
+export const DEFERRED_MS = 10 * 60_000;
 /** Retention (by createdAt): sent and skipped rows after 7 days, failed ones after 30. */
 export const KEEP_DONE_DAYS = 7;
 export const KEEP_FAILED_DAYS = 30;
 
 /** Each category's per-course opt-out (ReminderPreference), re-checked just before sending. */
 const OPT_OUT: Record<string, OptOutKind> = { feedback: 'feedback', 'assessment-published': 'reminders', automation: 'reminders', qa: 'reminders', 'study-plan': 'reminders' };
+
+/** Critical mail by its template name (packages/shared email-routing.ts). */
+function isCritical(row: { template: unknown }): boolean {
+  const name = (row.template as { name?: unknown } | null)?.name;
+  return typeof name === 'string' && emailPriority(name) === 'critical';
+}
 
 /** The columns the claim returns (raw SQL, so typed by hand). */
 interface ClaimedRow {
@@ -112,22 +120,34 @@ export class OutboxProcessor implements OnApplicationBootstrap, OnModuleDestroy 
       while (!this.stopping) {
         const batch = await this.claim();
         if (!batch.length) break;
+        // Once normal mail is out of quota, the rest of today's normal mail waits for tomorrow,
+        // but critical mail (verification, password reset) still goes through its own providers.
+        let normalExhausted = false;
         for (const [i, row] of batch.entries()) {
           if (this.stopping) {
             // Not tried yet: hand them back now rather than after the lease.
             await this.release(batch.slice(i).map((r) => r.id), new Date());
             return sent;
           }
+          if (normalExhausted && !isCritical(row)) {
+            await this.release([row.id], nextUtcDay());
+            continue;
+          }
           const outcome = await this.handle(row);
           if (outcome === 'sent') sent++;
           else if (outcome === 'failed') failed++;
           else if (outcome === 'quota') {
-            // Every later send would hit the same limit: hand the rest of the batch back too.
-            await this.release(batch.slice(i + 1).map((r) => r.id), nextUtcDay());
-            this.logger.warn('Email quota reached: the outbox resumes tomorrow');
-            return sent;
+            if (isCritical(row)) {
+              // A single provider out of quota for critical mail: every later send hits the same limit.
+              await this.release(batch.slice(i + 1).map((r) => r.id), nextUtcDay());
+              this.logger.warn('Email quota reached: the outbox resumes tomorrow');
+              return sent;
+            }
+            if (!normalExhausted) this.logger.warn('Email quota reached for normal mail: it resumes tomorrow');
+            normalExhausted = true;
           }
         }
+        // Released rows aren't due again today, so the next claim only finds what is still sendable.
       }
     } catch (err) {
       // Claimed rows stay SENDING and are recovered when their lease expires.
@@ -195,8 +215,13 @@ export class OutboxProcessor implements OnApplicationBootstrap, OnModuleDestroy 
       result = { ok: false, kind: 'retryable', code: (err as Error).name };
     }
     if (result.ok) {
-      await this.finish(row.id, { status: 'SENT', sentAt: new Date(), lastError: null });
+      await this.finish(row.id, { status: 'SENT', sentAt: new Date(), lastError: null, provider: result.provider ?? null });
       return 'sent';
+    }
+    if (result.kind === 'deferred') {
+      // Critical mail and no provider free right now: try again shortly, without using an attempt.
+      await this.finish(row.id, { status: 'PENDING', notBefore: new Date(Date.now() + DEFERRED_MS), attempts: { decrement: 1 }, lastError: result.code });
+      return 'retry';
     }
     if (result.kind === 'quota') {
       // Not this email's fault: back to PENDING for tomorrow, without using up an attempt.

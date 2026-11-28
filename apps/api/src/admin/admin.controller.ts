@@ -35,6 +35,7 @@ import { z } from 'zod';
 import { AdminCan, CurrentUser, Roles, type AuthUser } from '../common/decorators';
 import { ZodPipe } from '../common/zod.pipe';
 import { DriveSharingService } from '../drive/drive-sharing.service';
+import { EmailService } from '../email/email.service';
 import { AdminAnnouncementsService } from './admin-announcements.service';
 import { AdminApplicationsService } from './admin-applications.service';
 import { AdminCoursesService } from './admin-courses.service';
@@ -74,12 +75,23 @@ export class AdminController {
     private readonly announcements: AdminAnnouncementsService,
     private readonly talents: AdminTalentsService,
     private readonly drive: DriveSharingService,
+    private readonly email: EmailService,
   ) {}
 
   @Get('dashboard')
   @AdminCan('ADMISSIONS', 'ACADEMIC', 'FINANCE')
   dashboard() {
     return this.misc.dashboard();
+  }
+
+  /**
+   * Emails sent today and this month per provider, against each free quota (EMAIL_PROVIDER=router;
+   * an empty list with a single provider). Counts only, no addresses.
+   */
+  @Get('email-usage')
+  @AdminCan('SUPER')
+  async emailUsage() {
+    return { providers: (await this.email.providerUsage()) ?? [] };
   }
 
   // ------------------------------------------------------------------ applications

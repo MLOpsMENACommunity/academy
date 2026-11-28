@@ -1,9 +1,17 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import type { Locale } from '@academy/shared';
+import { EMAIL_TEMPLATE_PRIORITY, emailPriority, type EmailPriority, type EmailProviderName, type EmailProviderUsage, type Locale } from '@academy/shared';
 import { ENV } from '../config/config.module';
 import type { Env } from '../config/env';
-import { classifySendError, EmailSendError, EmailTransport, type SendErrorKind } from './email.transport';
+import { RouterTransport } from './email-router';
+import { classifySendError, EmailSendError, EmailTransport, type SendErrorKind, type SendReceipt } from './email.transport';
 import type { EmailTemplate } from './templates/catalog';
+
+/**
+ * Compile-time check that the shared priority table (packages/shared email-routing.ts) lists
+ * every template: adding a template without deciding its priority fails the typecheck.
+ */
+const TEMPLATE_PRIORITY: Record<EmailTemplate['name'], EmailPriority> = EMAIL_TEMPLATE_PRIORITY;
+void TEMPLATE_PRIORITY;
 
 /**
  * The templates and their renderer (React Email: ~2.6 s of module loading on a ¼ vCPU) are
@@ -23,13 +31,13 @@ export function loadEmailRenderer(): NonNullable<typeof renderer> {
 }
 
 interface Job {
-  run: () => Promise<void>;
+  run: () => Promise<SendReceipt | void>;
   resolve: (result: SendResult) => void;
   label: string;
 }
 
 /** How a send ended. `kind` says what a failure means for a retry (see classifySendError). */
-export type SendResult = { ok: true } | { ok: false; kind: SendErrorKind; code: string };
+export type SendResult = { ok: true; provider?: EmailProviderName } | { ok: false; kind: SendErrorKind; code: string };
 
 export interface SendOpts {
   bulk?: boolean;
@@ -61,7 +69,14 @@ export class EmailService {
     @Inject(ENV) private readonly env: Env,
   ) {
     // Cloudflare publishes no per-second limit: 5 a second stays well clear of its 429s.
-    this.minIntervalMs = env.EMAIL_MIN_INTERVAL_MS ?? (env.EMAIL_PROVIDER === 'resend' ? 550 : env.EMAIL_PROVIDER === 'cloudflare' ? 200 : 0);
+    // The router may use Resend, so it keeps Resend's pace (Brevo and Mailjet allow far more).
+    this.minIntervalMs =
+      env.EMAIL_MIN_INTERVAL_MS ?? (env.EMAIL_PROVIDER === 'resend' || env.EMAIL_PROVIDER === 'router' ? 550 : env.EMAIL_PROVIDER === 'cloudflare' ? 200 : 0);
+  }
+
+  /** Today's and this month's sends per provider (EMAIL_PROVIDER=router), or null for one provider. */
+  providerUsage(): Promise<EmailProviderUsage[]> | null {
+    return this.transport instanceof RouterTransport ? this.transport.summary() : null;
   }
 
   /** Absolute link into the web app, e.g. url('en', '/dashboard'). */
@@ -109,7 +124,11 @@ export class EmailService {
     const sendOptions = opts.idempotencyKey ? { idempotencyKey: opts.idempotencyKey } : undefined;
     return new Promise<SendResult>((resolve) => {
       const job: Job = {
-        run: () => this.transport.send({ to, ...message, ...(opts.headers ? { headers: opts.headers } : {}) }, sendOptions),
+        run: () =>
+          this.transport.send(
+            { to, ...message, priority: emailPriority(template.name), ...(opts.headers ? { headers: opts.headers } : {}) },
+            sendOptions,
+          ),
         resolve,
         label: template.name,
       };
@@ -140,8 +159,8 @@ export class EmailService {
       if (wait > 0) await sleep(wait);
       this.lastSentAt = Date.now();
       try {
-        await job.run();
-        return { ok: true };
+        const receipt = await job.run();
+        return receipt?.provider ? { ok: true, provider: receipt.provider } : { ok: true };
       } catch (err) {
         const retry = err instanceof EmailSendError && err.retryable && attempt < RETRY_DELAYS_MS.length;
         if (retry) {

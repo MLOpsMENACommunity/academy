@@ -1373,7 +1373,10 @@ a deleted account unlinks it from the activity log.
 
 ## 12. Emails and notifications
 
-Sent from `MLOps MENA Academy <academy@mlopsmena.com>` through Resend, in the recipient's language.
+Sent from `MLOps MENA Academy <academy@mlopsmena.com>`, in the recipient's language, over the free tiers of
+three providers: **critical** mail (verifyEmail, resetPassword, securityNotice, accountCreated, accountDeleted,
+speakerInvited) through Resend, everything else through Brevo, with Mailjet as an extra fallback (OPERATIONS.md,
+"Email providers"). Critical mail is never dropped when quotas run out; normal mail waits for the next day.
 **Transactional** mail always goes before **bulk** mail. Staging never emails real people (section 14).
 
 | Email | When | Lane |
@@ -1487,6 +1490,7 @@ One entry per pull request in the academy repository. Newest first.
 
 | PR | Change | Status |
 |---|---|---|
+| #134 | **Email across free tiers**: critical mail (verification, password reset, security notices, account created/deleted, speaker invite) goes through Resend; everything else through Brevo, then Mailjet; each provider stays under 95% of its free daily and monthly quota, a provider that is down is skipped for 15 minutes, normal mail waits for the next day when all are full and critical mail is retried every 10 minutes. Turns on once the Brevo or Mailjet keys are set; until then nothing changes. Admin: `GET /api/admin/email-usage`. Migration: `OutboundEmail.provider`, new `EmailProviderUsage` table (additive) | Pending |
 | #132 | **Fewer container wake-ups** (hosting cost): the Worker answers scanner probes (`/wp-login.php`, `/.env`…) with a 404, `/` and other paths without a locale with the same redirect the web app sends, and refused calls to the community-bot feed, all without starting a container; the edge keeps `robots.txt` and `sitemap.xml` an hour; an email stuck for over 2 hours no longer makes the jobs tick wake the API every 15 minutes. No user-facing change, no migration | Pending |
 | #131 | **Staging removed** (hosting cost): the staging Worker `mlops-academy-staging` and its two containers are gone; releases go straight to production after CI passes (**Release to production** reuses the PR's CI or runs CI on the tag). The **Release to staging** workflow and `env.staging` in `wrangler.jsonc` are removed; the staging database and bucket are kept, idle. No user-facing change | Pending |
 | #130 | The footer of every page says **Powered by Opsedia AI LLC** ("مدعوم من Opsedia AI LLC" in Arabic) under the copyright line. No migration | Pending |

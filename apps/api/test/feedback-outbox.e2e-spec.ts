@@ -1,9 +1,9 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
-import { EmailSendError, EmailTransport, type EmailMessage, type SendOptions } from '../src/email/email.transport';
+import { ALL_PROVIDERS_UNAVAILABLE, EmailSendError, EmailTransport, type EmailMessage, type SendOptions, type SendReceipt } from '../src/email/email.transport';
 import { FeedbackPromptJobs } from '../src/learn/feedback-prompts.jobs';
 import { EmailPreferenceLinks } from '../src/outbox/email-links';
-import { nextUtcDay, OutboxProcessor } from '../src/outbox/outbox.processor';
+import { DEFERRED_MS, nextUtcDay, OutboxProcessor } from '../src/outbox/outbox.processor';
 import { Outbox } from '../src/outbox/outbox.service';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { createCourse, createTestApp, createUser } from './helpers';
@@ -20,7 +20,7 @@ describe('feedback prompts and the email outbox (e2e)', () => {
   let prisma: PrismaService;
   let processor: OutboxProcessor;
   let sent: { m: EmailMessage; o?: SendOptions }[] = [];
-  let sendImpl: (m: EmailMessage, o?: SendOptions) => Promise<void>;
+  let sendImpl: (m: EmailMessage, o?: SendOptions) => Promise<SendReceipt | void>;
   const token = 'f'.repeat(40);
   const http = () => request(app.getHttpServer());
   const tick = () => http().post('/api/internal/jobs/tick').set('x-jobs-token', token).expect(200);
@@ -299,6 +299,49 @@ describe('feedback prompts and the email outbox (e2e)', () => {
       await drained();
       expect(await reload(flaky.row.id)).toMatchObject({ attempts: attempt, status: attempt < 3 ? 'PENDING' : 'FAILED' });
     }
+  });
+
+  it('provider routing: records the provider, keeps critical mail flowing when normal mail is out of quota, defers critical mail', async () => {
+    const normal = { name: 'announcement', courseTitle: 'MLOps', subject: 'Hi', body: 'Hello', url: 'http://localhost:3000/x' };
+    // Sent through a router: the provider it chose is stored on the row.
+    const routed = await queued('routed');
+    sendImpl = async (m, o) => {
+      sent.push({ m, o });
+      return { provider: 'brevo' };
+    };
+    await drained();
+    expect(await reload(routed.row.id)).toMatchObject({ status: 'SENT', provider: 'brevo' });
+    expect(to(routed.u.email)[0]!.m.priority).toBe('critical');
+
+    // Normal mail out of quota: it waits for tomorrow, but critical mail behind it still goes out.
+    const n1 = await queued('nq1', { template: normal, lane: 'bulk' });
+    const n2 = await queued('nq2', { template: normal, lane: 'bulk' });
+    const crit = await queued('nq-crit', { lane: 'bulk' });
+    sendImpl = async (m, o) => {
+      if (m.priority !== 'critical') throw new EmailSendError('daily_quota_exceeded', 429);
+      sent.push({ m, o });
+      return { provider: 'resend' };
+    };
+    await drained();
+    for (const r of [n1, n2]) {
+      const row = await reload(r.row.id);
+      expect(row).toMatchObject({ status: 'PENDING', attempts: 0 });
+      expect(row.notBefore.getTime()).toBe(nextUtcDay().getTime());
+    }
+    expect(await reload(crit.row.id)).toMatchObject({ status: 'SENT', provider: 'resend' });
+    await prisma.outboundEmail.updateMany({ where: { id: { in: [n1.row.id, n2.row.id] } }, data: { status: 'SKIPPED' } });
+
+    // No provider can take critical mail right now: retried in a few minutes, attempts untouched.
+    const deferred = await queued('deferred');
+    sendImpl = async () => {
+      throw new EmailSendError(ALL_PROVIDERS_UNAVAILABLE, 503);
+    };
+    const before = Date.now();
+    await drained();
+    const d = await reload(deferred.row.id);
+    expect(d).toMatchObject({ status: 'PENDING', attempts: 0, lastError: ALL_PROVIDERS_UNAVAILABLE });
+    expect(d.notBefore.getTime()).toBeGreaterThanOrEqual(before + DEFERRED_MS - 1000);
+    await prisma.outboundEmail.update({ where: { id: deferred.row.id }, data: { status: 'SKIPPED' } });
   });
 
   it('skips a deleted account at send time and never stores the address', async () => {
