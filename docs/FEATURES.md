@@ -1449,7 +1449,16 @@ same email is never sent twice.
   unused invites after 180 days; deleted accounts anonymised after 30 days; daily database backups kept
   30 days (data from a deleted account can survive in them that long).
 - **Rights:** download your data, delete your account (3.6); admins can turn consents off, never on.
-- **No tracking cookies:** only strictly necessary cookies; optional analytics are cookieless.
+- **Visitor analytics** (production only): **Umami Cloud** (EU, cookieless, no consent needed) counts
+  page views (path only, no query string) and four events: course card click, catalog filters used
+  (fixed options, never free text), Apply/Enrol click, lesson video started (YouTube id). **Microsoft
+  Clarity** (heatmaps, anonymised recordings, sets cookies) runs only after the visitor clicks
+  **Accept** in a bilingual banner (Decline is the same size; "Cookie settings" in the footer reopens
+  it; the choice is kept in localStorage). Neither runs on admin, teach, speaker, sign-in, password,
+  profile, dashboard, onboarding, apply/notify, bookings, contact, unsubscribe, waitlist or quiz pages
+  (`ANALYTICS_EXCLUDED_ROUTES` in `packages/shared/src/analytics.ts`); on a client-side move to one,
+  Clarity is stopped and the page masked. No name, email or user id is sent. Retention: Umami 6 months,
+  Clarity 30 days. Only essential cookies otherwise (session, language).
 - **Logs** contain no personal data (route patterns, not URLs); error reports strip user data.
 - **Audit log** records every admin action with ids only.
 - **Course Q&A** (5.1): questions and answers are visible to the course's students and staff only,
@@ -1487,6 +1496,7 @@ One entry per pull request in the academy repository. Newest first.
 
 | PR | Change | Status |
 |---|---|---|
+| #136 | **Visitor analytics: Umami + Microsoft Clarity** (production only). Umami Cloud (EU, cookieless): page views by path and events for course card clicks, catalog filters, Apply/Enrol clicks and lesson plays. Clarity (heatmaps, recordings): only after **Accept** in a new bilingual cookie banner, with **Cookie settings** in the footer. Never on admin/teach/speaker, sign-in, profile, dashboard, application/payment, contact/booking or quiz pages; no personal data sent. Privacy Policy gains a **Visitor analytics** section (en/ar); CSP allows `cloud.umami.is`, `gateway.umami.is`, `*.clarity.ms` and `c.bing.com`. No migration | Pending |
 | #132 | **Fewer container wake-ups** (hosting cost): the Worker answers scanner probes (`/wp-login.php`, `/.env`…) with a 404, `/` and other paths without a locale with the same redirect the web app sends, and refused calls to the community-bot feed, all without starting a container; the edge keeps `robots.txt` and `sitemap.xml` an hour; an email stuck for over 2 hours no longer makes the jobs tick wake the API every 15 minutes. No user-facing change, no migration | Pending |
 | #131 | **Staging removed** (hosting cost): the staging Worker `mlops-academy-staging` and its two containers are gone; releases go straight to production after CI passes (**Release to production** reuses the PR's CI or runs CI on the tag). The **Release to staging** workflow and `env.staging` in `wrangler.jsonc` are removed; the staging database and bucket are kept, idle. No user-facing change | Pending |
 | #130 | The footer of every page says **Powered by Opsedia AI LLC** ("مدعوم من Opsedia AI LLC" in Arabic) under the copyright line. No migration | Pending |

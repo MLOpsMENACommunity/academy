@@ -2,6 +2,8 @@ import type { Locale } from '@academy/shared';
 import Image from 'next/image';
 import Link from 'next/link';
 import { createTranslator } from '@/i18n/translator';
+import { CookieSettingsButton } from '@/components/layout/ConsentBanner';
+import { clarityEnabled } from '@/lib/analytics';
 import { blogUrl, community } from '@/lib/site';
 import { LanguageSwitcher } from './LanguageSwitcher';
 
@@ -90,6 +92,11 @@ export function Footer({ locale }: { locale: Locale }) {
                   )}
                 </li>
               ))}
+              {col.id === 'academy' && clarityEnabled && (
+                <li>
+                  <CookieSettingsButton className={`${linkClass} text-start`} />
+                </li>
+              )}
             </ul>
           </nav>
         ))}

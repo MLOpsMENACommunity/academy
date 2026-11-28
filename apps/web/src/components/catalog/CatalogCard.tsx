@@ -37,6 +37,7 @@ export function CatalogCard({
   media,
   external,
   tag,
+  analytics,
 }: {
   href: string;
   title: string;
@@ -51,8 +52,11 @@ export function CatalogCard({
   external?: boolean;
   /** Optional eye-catching tag on the status chip's row (e.g. the price), at the end side. */
   tag?: ReactNode;
+  /** Optional analytics click event (see Analytics.tsx): only non-personal values. */
+  analytics?: { event: string; item: string };
 }) {
   const H = headingLevel;
+  const track = analytics ? { 'data-analytics-event': analytics.event, 'data-analytics-item': analytics.item } : {};
   const linkClass =
     'after:absolute after:inset-0 after:rounded-card hover:text-primary focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-primary';
   return (
@@ -68,11 +72,11 @@ export function CatalogCard({
         )}
         <H className="text-[1.1875rem] leading-snug">
           {external ? (
-            <a href={href} target="_blank" rel="noopener noreferrer" className={linkClass}>
+            <a href={href} target="_blank" rel="noopener noreferrer" className={linkClass} {...track}>
               {title}
             </a>
           ) : (
-            <Link href={href} className={linkClass}>
+            <Link href={href} className={linkClass} {...track}>
               {title}
             </Link>
           )}

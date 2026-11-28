@@ -1029,7 +1029,11 @@
       "testimonialsEmpty": "No testimonials yet.",
       "testimonialApprove": "Approve and publish",
       "testimonialReject": "Don't publish",
-      "testimonialStatus": { "PENDING": "To review", "APPROVED": "Published", "REJECTED": "Not published" },
+      "testimonialStatus": {
+        "PENDING": "To review",
+        "APPROVED": "Published",
+        "REJECTED": "Not published"
+      },
       "automation": "Automation",
       "basics": "Basics",
       "content": "Course page content",
@@ -4040,5 +4044,13 @@
       "reject": "Ask for changes",
       "rejectAfterApprove": "Asking for changes now takes back the badge and the points."
     }
+  },
+  "consent": {
+    "title": "Help us improve the academy",
+    "body": "We'd like to use Microsoft Clarity to see which parts of public pages people click and scroll (heatmaps and anonymised recordings). It sets cookies, so it only runs if you accept. Typed text is always hidden.",
+    "learnMore": "Privacy Policy",
+    "accept": "Accept",
+    "decline": "Decline",
+    "settings": "Cookie settings"
   }
 }

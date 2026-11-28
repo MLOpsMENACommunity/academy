@@ -1,4 +1,5 @@
 import {
+  ANALYTICS_EVENTS,
   courseAvailabilityLabels,
   courseAvailabilityText,
   courseLanguageLabels,
@@ -115,6 +116,7 @@ export function CourseCard({
   return (
     <CatalogCard
       href={`/${locale}/courses/${c.slug}`}
+      analytics={{ event: ANALYTICS_EVENTS.courseCardClick, item: c.slug }}
       title={locale === 'ar' ? c.titleAr : c.titleEn}
       headingLevel={headingLevel}
       bar={look.bar}

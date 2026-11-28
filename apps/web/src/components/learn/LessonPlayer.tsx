@@ -1,6 +1,8 @@
 'use client';
 
+import { ANALYTICS_EVENTS } from '@academy/shared';
 import { useRef, useState } from 'react';
+import { trackEvent } from '@/lib/analytics';
 import type { SavePosition } from './position-tracker';
 import { useYouTubePlayer } from './use-youtube-player';
 import { youtubeEmbedUrl } from './youtube-messages';
@@ -30,7 +32,7 @@ export function LessonPlayer({
 }) {
   const frame = useRef<HTMLIFrameElement>(null);
   const [src] = useState(() => youtubeEmbedUrl(id, window.location.origin, { start }));
-  useYouTubePlayer(frame, id, true, { onEnded, onPosition });
+  useYouTubePlayer(frame, id, true, { onEnded, onPosition, onFirstPlay: () => trackEvent(ANALYTICS_EVENTS.lessonPlay, { video: id }) });
 
   return (
     <div className="relative aspect-video w-full overflow-hidden rounded-xl bg-ink">

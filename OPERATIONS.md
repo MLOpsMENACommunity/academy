@@ -126,9 +126,17 @@ Off unless `SENTRY_DSN` is set. To turn it on:
 
 Only unexpected errors are reported (not 4xx). User info, cookies, headers, bodies, query strings and console breadcrumbs are all stripped before anything leaves the server, calendar feed tokens in URLs and transaction names are replaced with `[redacted]`, and email addresses and phone numbers in error text are masked (`apps/api/src/instrument.ts`). Prisma errors use the minimal format, so query arguments aren't in them either. Performance tracing is off. An unhandled promise rejection still crashes the process (Sentry `strict` mode), so the container restarts.
 
-## Analytics (optional, cookieless)
+## Analytics (production only)
 
-Off unless configured at **build time**. Pick one:
+Off unless configured at **build time**, and only in production builds (`NEXT_PUBLIC_ACADEMY_ENVIRONMENT=production`). Production sets Umami Cloud and Microsoft Clarity in `deploy/cloudflare/wrangler.jsonc` (`image_vars`; the ids are public). Rules (excluded pages, consent, events) are in `packages/shared/src/analytics.ts`.
+
+| Tool | Variables | Consent |
+|---|---|---|
+| Microsoft Clarity (heatmaps, recordings) | `NEXT_PUBLIC_CLARITY_ID` (project id) | Cookies: loads only after **Accept** in the banner |
+
+In Clarity's project settings keep **Masking: Strict** (all text masked) and cookie consent **required**.
+
+Page analytics, pick one:
 
 | Provider | Variables |
 |---|---|

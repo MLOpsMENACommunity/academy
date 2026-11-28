@@ -17,7 +17,7 @@ export function useYouTubePlayer(
   frame: RefObject<HTMLIFrameElement | null>,
   key: string,
   active: boolean,
-  handlers: { onEnded?: () => void; onPosition?: SavePosition },
+  handlers: { onEnded?: () => void; onPosition?: SavePosition; onFirstPlay?: () => void },
 ): void {
   const latest = useRef(handlers);
   useEffect(() => {
@@ -30,6 +30,7 @@ export function useYouTubePlayer(
     let timer: ReturnType<typeof setInterval> | undefined;
     let tries = 0;
     const tracker = createPositionTracker((body, opts) => latest.current.onPosition?.(body, opts));
+    let playReported = false;
     const subscribe = () => YOUTUBE_SUBSCRIBE_MESSAGES.forEach((m) => el.contentWindow?.postMessage(m, YOUTUBE_EMBED_ORIGIN));
     const stop = () => {
       if (timer) clearInterval(timer);
@@ -49,6 +50,10 @@ export function useYouTubePlayer(
       const info = parsePlayerMessage(e.data);
       if (!info) return;
       tracker.update(info);
+      if (info.playerState === PLAYER_STATE.PLAYING && !playReported) {
+        playReported = true;
+        latest.current.onFirstPlay?.();
+      }
       if (info.playerState === PLAYER_STATE.ENDED) latest.current.onEnded?.();
     };
     // Leaving the page (or hiding it: on phones that is often the last event a page gets).
