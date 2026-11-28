@@ -1,6 +1,7 @@
 import { Container } from '@cloudflare/containers';
 import { fetchContainer, timeoutFor } from './container-fetch';
 import { browserCacheControl, cacheKind, EDGE_TAG, localeCookie, storableCacheControl, storedCopy, type CacheKind } from './edge-cache';
+import { botGate, isBotPath, localeRedirect, scannerNotFound, scannerPath } from './early-answers';
 import { emailEnv } from './email';
 import { isInternalApiPath, isManualJobsTick, shouldTick, stateAfterTick, tokenMatches, type TickState } from './jobs';
 import { MAIN_INSTANCE, webInstanceCount, webInstanceName } from './instances';
@@ -16,6 +17,7 @@ import { stagingDatabaseProblem, stagingMisconfigured } from './staging-guard';
  *   http://*, other hosts ->  301/308 to https://<host>
  *   Cron Trigger          ->  POST /api/internal/jobs/tick on the API (containers sleep when idle;
  *                             production only, staging runs jobs on demand: see jobs.ts)
+ *   scanners, `/`, refused bot calls -> answered by the Worker itself, no container (early-answers.ts)
  *   not production        ->  robots.txt "Disallow: /", X-Robots-Tag: noindex on everything (robots.ts)
  *
  * One API instance (max_instances: 1): rate limits and the login lockout are in-memory
@@ -417,13 +419,19 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
     return Response.redirect(url.toString(), permanent);
   }
   if (isRevalidateRequest(request)) return revalidateSite(request, env);
+  // Answered here without starting a container (early-answers.ts).
+  if (scannerPath(url.pathname)) return scannerNotFound();
   const isApi = url.pathname === '/api' || url.pathname.startsWith('/api/');
   if (isApi && isInternalApiPath(url.pathname)) {
     // Internal endpoints are only reachable from the cron handler below. Same body as the API's own 404.
     return Response.json({ statusCode: 404, message: 'Not found' }, { status: 404 });
   }
+  if (isApi && isBotPath(url.pathname)) {
+    const refused = botGate(request, env.BOT_API_TOKEN);
+    if (refused) return refused;
+  }
   if (isApi) return api(request, env, ctx);
-  return web(request, env, ctx);
+  return localeRedirect(request) ?? web(request, env, ctx);
 }
 
 export default {

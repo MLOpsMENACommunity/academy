@@ -9,6 +9,13 @@ import { WINDOWS } from './reminders.jobs';
 const MINUTE = 60_000;
 /** An email still waiting to be sent (or retried) after this tick: try again this soon. */
 export const OUTBOX_RETRY_MS = 15 * MINUTE;
+/**
+ * An email overdue by more than this is stuck: every drain (each tick, each enqueue, startup) has
+ * failed to take it, so waking the API every 15 minutes for it won't help. It no longer counts as
+ * due; the Worker's MAX_GAP ticks (and any tick while the API is awake) keep retrying it. Healthy
+ * rows are never this late: retries wait at most 30 minutes (outbox.processor.ts).
+ */
+export const OUTBOX_STUCK_MS = 2 * 60 * MINUTE;
 /** How many upcoming sessions are enough to find the next feedback prompt (they are sorted by start). */
 const FEEDBACK_LOOKAHEAD = 50;
 
@@ -68,14 +75,16 @@ export class NextDue {
     });
     candidates.push(nextPrompt(ending, now));
 
+    // Rows overdue by more than OUTBOX_STUCK_MS don't count (see there).
+    const stuckBefore = new Date(t - OUTBOX_STUCK_MS);
     const [pending, sending] = await Promise.all([
-      this.prisma.outboundEmail.findFirst({ where: { status: 'PENDING' }, orderBy: { notBefore: 'asc' }, select: { notBefore: true } }),
-      this.prisma.outboundEmail.findFirst({ where: { status: 'SENDING', leaseUntil: { not: null } }, orderBy: { leaseUntil: 'asc' }, select: { leaseUntil: true } }),
+      this.prisma.outboundEmail.findFirst({ where: { status: 'PENDING', notBefore: { gte: stuckBefore } }, orderBy: { notBefore: 'asc' }, select: { notBefore: true } }),
+      this.prisma.outboundEmail.findFirst({ where: { status: 'SENDING', leaseUntil: { gte: stuckBefore } }, orderBy: { leaseUntil: 'asc' }, select: { leaseUntil: true } }),
     ]);
     // Due now means this tick's own drain is on it: look again soon in case it stops half-way.
-    if (pending) candidates.push(pending.notBefore.getTime() > t ? pending.notBefore : new Date(t + OUTBOX_RETRY_MS));
+    if (pending) candidates.push(outboxDue(pending.notBefore, now));
     // A run that died mid-batch leaves rows SENDING until their lease ends: the next tick takes them back.
-    if (sending?.leaseUntil) candidates.push(sending.leaseUntil.getTime() > t ? sending.leaseUntil : new Date(t + OUTBOX_RETRY_MS));
+    if (sending?.leaseUntil) candidates.push(outboxDue(sending.leaseUntil, now));
 
     // Study-day reminders (self-paced study plans): sent only within a few hours of the student's
     // chosen time, so the Worker must wake the API for them rather than wait for MAX_GAP.
@@ -89,6 +98,18 @@ export class NextDue {
 
     return earliestAfter(candidates, now);
   }
+}
+
+/**
+ * When an email waiting since `at` (its notBefore, or a SENDING row's lease end) next needs a
+ * tick: at that moment if it is later, OUTBOX_RETRY_MS from now if it is due, and never (null)
+ * once it is stuck, overdue by more than OUTBOX_STUCK_MS.
+ */
+export function outboxDue(at: Date, now: Date): Date | null {
+  const t = now.getTime();
+  if (at.getTime() > t) return at;
+  if (t - at.getTime() > OUTBOX_STUCK_MS) return null;
+  return new Date(t + OUTBOX_RETRY_MS);
 }
 
 /** The earliest feedback prompt after `now`, from sessions sorted by start. */

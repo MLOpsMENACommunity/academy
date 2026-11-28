@@ -182,7 +182,13 @@ more often than every `SLEEP_AFTER`. What keeps them awake, from most to least:
 - calendar apps polling students' private feeds (`/api/calendar/<token>.ics`). With the edge
   purge configured the Worker now keeps each feed for 30 minutes (`FEED_TTL` in
   `deploy/cloudflare/src/edge-cache.ts`), so most polls stop at the edge,
-- anonymous visitors and crawlers on pages missing the edge cache (30 s copies), and
+- anonymous visitors and crawlers on pages missing the edge cache (30 s copies),
+- bots and scanners asking for `/`, `/robots.txt`, `/sitemap.xml`, `/wp-login.php`, `/.env`
+  and the like. The Worker now answers these itself, without starting a container
+  (`deploy/cloudflare/src/early-answers.ts`): scanner probes get a 404, paths without `/en` or
+  `/ar` get the same 307 the web middleware sends, refused calls to the bot feed get the API's
+  own 404 or 401, and the edge keeps `robots.txt` and `sitemap.xml` an hour (purged with the
+  pages after an edit), and
 - the jobs tick, which used to wake the API every hour (now only when something is due: see
   "Jobs schedule").
 
@@ -384,7 +390,9 @@ automation rules, Drive sharing, points, email retries) only when one of these h
 - **something is due:** each tick answers `nextDueAt`, the next moment a reminder window opens
   (course and live sessions and calls, 24 h and 1 h before; assessments 24 h before a deadline),
   a feedback prompt falls due (30 minutes after a session ends) or an email waits to be retried
-  (`apps/api/src/jobs/next-due.ts`). The tick runs within 15 minutes of it, inside the windows;
+  (`apps/api/src/jobs/next-due.ts`). The tick runs within 15 minutes of it, inside the windows.
+  An email overdue by more than 2 hours (`OUTBOX_STUCK_MS`) is stuck rather than due, and no
+  longer brings the tick back every 15 minutes; the 4-hourly ticks keep retrying it;
 - **the API is awake anyway** (someone is using the site) and the last tick is an hour old;
 - **4 hours have passed** since the last tick, for the jobs that can wait.
 

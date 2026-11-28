@@ -21,6 +21,11 @@
  *     personal field (apps/api/src/common/public-cache.ts). Kept for at most API_TTL seconds.
  *     Requests with an Origin header (cross-origin callers) are not cached (CORS headers vary).
  *
+ *   - /robots.txt and /sitemap.xml: the same for everyone, signed in or not, and asked for by
+ *     every crawler. Every request used to reach the web container (the sitemap is built on
+ *     request from four API reads), so crawlers alone kept it awake. A 200 text or XML answer
+ *     is kept META_TTL, and an admin edit purges the sitemap with the pages (EDGE_TAG).
+ *
  *   - Calendar feeds: GET /api/calendar/<token>.ics, the private subscription feed that Google,
  *     Apple and Outlook poll without cookies (the token in the URL is the credential, and the
  *     body depends only on it). Every poll used to reach the API and the database, and with
@@ -62,6 +67,8 @@ export const PAGE_TTL = 30;
  * in the Cloudflare dashboard, Caching → Configuration → Custom Purge).
  */
 export const PUBLIC_FILE_TTL = 86_400;
+/** Edge lifetime of /robots.txt and /sitemap.xml (purged with the pages after an edit). */
+export const META_TTL = 3600;
 /** Edge lifetime of a cached public API read (the API asks for s-maxage=60; the edge keeps less). */
 export const API_TTL = 30;
 /**
@@ -108,7 +115,10 @@ const NEXT_CLIENT_HEADERS = ['rsc', 'next-router-state-tree', 'next-router-prefe
 const PRIVATE_PAGE =
   /^\/(en|ar)\/(dashboard|profile|onboarding|admin|learn|verify-email|reset-password|waitlist)(\/|$)|^\/(en|ar)\/courses\/[^/]+\/apply(\/|$)/;
 
-export type CacheKind = 'page' | 'asset' | 'api' | 'feed' | 'file';
+export type CacheKind = 'page' | 'asset' | 'api' | 'feed' | 'file' | 'meta';
+
+/** Files the web app generates the same for every visitor (robots.ts, sitemap.ts). */
+const META_FILE = /^\/(robots\.txt|sitemap\.xml)$/;
 
 /** The site's own files in apps/web/public that pages load (never anything a visitor uploaded). */
 const PUBLIC_FILE = /^\/(favicon\.ico|favicon-32\.png|apple-touch-icon\.png|logo\.svg|logo-mark\.png|speakers\/[a-z0-9-]{1,100}\.webp)$/;
@@ -155,6 +165,7 @@ export function cacheKind(request: Request): CacheKind | null {
   if (path.startsWith('/_next/static/')) return 'asset';
   // The same bytes for everyone, signed in or not; no query string (it would only multiply entries).
   if (PUBLIC_FILE.test(path)) return url.search ? null : 'file';
+  if (META_FILE.test(path)) return url.search ? null : 'meta';
   if (hasSession(request)) return null;
   if (!pathLocale(path) || PRIVATE_PAGE.test(path) || path.includes('//')) return null;
   return 'page';
@@ -197,6 +208,11 @@ export function storableCacheControl(kind: CacheKind, response: Response, purge 
     const type = response.headers.get('content-type') ?? '';
     return type.startsWith('image/') ? `public, max-age=0, s-maxage=${PUBLIC_FILE_TTL}` : null;
   }
+  if (kind === 'meta') {
+    // Next sends these `max-age=0, must-revalidate`; the edge keeps them anyway (see META_TTL).
+    const type = response.headers.get('content-type') ?? '';
+    return type.startsWith('text/plain') || type.startsWith('application/xml') ? `public, max-age=0, s-maxage=${META_TTL}` : null;
+  }
   const cc = parseCacheControl(response.headers.get('cache-control'));
   if (kind === 'feed') {
     // Before the `private` check below: the API marks the feed private for calendar apps and any
@@ -236,7 +252,7 @@ export function browserCacheControl(kind: CacheKind, current: string | null): st
   if (kind === 'asset') return current;
   if (kind === 'feed') return FEED_BROWSER_CACHE_CONTROL;
   // A browser may keep the logo for an hour: it changes only with a deploy.
-  if (kind === 'file') return 'public, max-age=3600';
+  if (kind === 'file' || kind === 'meta') return 'public, max-age=3600';
   return 'public, max-age=0, must-revalidate';
 }
 
