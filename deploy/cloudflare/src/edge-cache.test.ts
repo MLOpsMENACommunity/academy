@@ -7,6 +7,7 @@ import {
   EDGE_TAG,
   FEED_TTL,
   localeCookie,
+  META_TTL,
   PAGE_TTL,
   PUBLIC_FILE_TTL,
   PURGED_TTL,
@@ -283,4 +284,22 @@ test("the site's own public files are cached for everyone, a day at the edge", (
   assert.equal(browserCacheControl('file', 'public, max-age=0'), 'public, max-age=3600');
   // Not tagged: an admin edit doesn't change them.
   assert.equal(storedCopy(img('image/png'), 'x', 'file').headers.get('cache-tag'), null);
+});
+
+test('robots.txt and sitemap.xml are kept an hour for everyone, and purged with the pages', () => {
+  for (const p of ['/robots.txt', '/sitemap.xml']) {
+    assert.equal(cacheKind(req(p)), 'meta', p);
+    assert.equal(cacheKind(req(p, { headers: { cookie: 'has_session=1' } })), 'meta', p);
+    assert.equal(cacheKind(req(`${p}?x=1`)), null, p);
+    assert.equal(cacheKind(req(p, { method: 'POST' })), null, p);
+  }
+  const file = (type: string, status = 200, headers: Record<string, string> = {}) =>
+    new Response('x', { status, headers: { 'content-type': type, 'cache-control': 'public, max-age=0, must-revalidate', ...headers } });
+  assert.equal(storableCacheControl('meta', file('text/plain')), `public, max-age=0, s-maxage=${META_TTL}`);
+  assert.equal(storableCacheControl('meta', file('application/xml')), `public, max-age=0, s-maxage=${META_TTL}`);
+  assert.equal(storableCacheControl('meta', file('text/html')), null);
+  assert.equal(storableCacheControl('meta', file('application/xml', 500)), null);
+  assert.equal(storableCacheControl('meta', file('application/xml', 200, { 'set-cookie': 'a=1' })), null);
+  assert.equal(browserCacheControl('meta', 'public, max-age=0, must-revalidate'), 'public, max-age=3600');
+  assert.equal(storedCopy(file('application/xml'), 'x', 'meta').headers.get('cache-tag'), EDGE_TAG);
 });

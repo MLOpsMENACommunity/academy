@@ -1,4 +1,4 @@
-import { earliestAfter, NextDue, nextPrompt, OUTBOX_RETRY_MS } from './next-due';
+import { earliestAfter, NextDue, nextPrompt, outboxDue, OUTBOX_RETRY_MS, OUTBOX_STUCK_MS } from './next-due';
 
 const MIN = 60_000;
 const HOUR = 60 * MIN;
@@ -30,8 +30,13 @@ function prisma(rows: {
     studyPlan: { findMany: jest.fn(async () => rows.plans ?? []) },
     outboundEmail: {
       findFirst: jest.fn(async ({ where }) => {
-        if (where.status === 'PENDING') return ((d) => (d ? { notBefore: d } : null))(first(rows.pending));
-        return ((d) => (d ? { leaseUntil: d } : null))(first(rows.sending));
+        // Like the real query: only rows at or after the `gte` bound.
+        if (where.status === 'PENDING') {
+          const from: Date = where.notBefore.gte;
+          return ((d) => (d ? { notBefore: d } : null))(first((rows.pending ?? []).filter((x) => x >= from)));
+        }
+        const from: Date = where.leaseUntil.gte;
+        return ((d) => (d ? { leaseUntil: d } : null))(first((rows.sending ?? []).filter((x) => x >= from)));
       }),
     },
   };
@@ -71,6 +76,19 @@ describe('NextDue', () => {
     expect(await nextDue({ pending: [at(40 * MIN)] })).toEqual(at(40 * MIN));
     expect(await nextDue({ pending: [at(-5 * MIN)] })).toEqual(at(OUTBOX_RETRY_MS));
     expect(await nextDue({ sending: [at(-1 * MIN)] })).toEqual(at(OUTBOX_RETRY_MS));
+  });
+
+  it('emails stuck for more than OUTBOX_STUCK_MS no longer wake the API every 15 minutes', async () => {
+    expect(await nextDue({ pending: [at(-OUTBOX_STUCK_MS - MIN)] })).toBeNull();
+    expect(await nextDue({ sending: [at(-OUTBOX_STUCK_MS - MIN)] })).toBeNull();
+    // A stuck one doesn't hide a later retry.
+    expect(await nextDue({ pending: [at(-3 * HOUR), at(40 * MIN)] })).toEqual(at(40 * MIN));
+  });
+
+  it('outboxDue: later at its time, due now soon, stuck never', () => {
+    expect(outboxDue(at(10 * MIN), now)).toEqual(at(10 * MIN));
+    expect(outboxDue(at(-OUTBOX_STUCK_MS), now)).toEqual(at(OUTBOX_RETRY_MS));
+    expect(outboxDue(at(-OUTBOX_STUCK_MS - 1), now)).toBeNull();
   });
 
   it('takes the earliest of everything', async () => {

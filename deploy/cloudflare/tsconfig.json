@@ -8,7 +8,9 @@
     "strict": true,
     "noUncheckedIndexedAccess": true,
     "skipLibCheck": true,
-    "noEmit": true
+    "noEmit": true,
+    // early-answers.ts imports siblings as ./x.ts, so its tests can load it under Node.
+    "allowImportingTsExtensions": true
   },
   "include": ["src"],
   // Tests run under Node (node --test, type stripping), not the Workers runtime.
