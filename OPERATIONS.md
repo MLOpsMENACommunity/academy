@@ -59,30 +59,59 @@ Then point the app at the restored database: update `DATABASE_URL` and `DIRECT_D
 
 Neon console → your project → **Branches** → **Restore** → choose a timestamp, either restoring `main` in place or creating a new branch. This is the fastest fix for "an admin deleted something an hour ago".
 
-## Email provider: Cloudflare Email Service or Resend
+## Email providers: Resend, Brevo and Mailjet (free tiers)
 
-The API sends through **Cloudflare Email Service** when the Worker has both secrets
-`CLOUDFLARE_EMAIL_API_TOKEN` (an **account** API token with *Email Sending: Edit*) and
-`CLOUDFLARE_EMAIL_ACCOUNT_ID`, and through **Resend** otherwise (`deploy/cloudflare/src/email.ts`).
-Cost: the Workers Paid plan includes 3,000 emails a month, then $0.35 per 1,000 (the academy
-sends about 8,500 a month, so about $2), against $20 a month for Resend Pro.
+The academy stays inside three free tiers instead of paying for one provider
+(`apps/api/src/email/email-router.ts`, `EMAIL_PROVIDER=router`):
 
-- **Switch to Cloudflare:** onboard the domain once (Compute → Email Service → Email Sending →
-  Onboard Domain → `mlopsmena.com`; it adds MX, SPF and DKIM on `cf-bounce.mlopsmena.com`), set
-  both secrets in the GitHub environment (staging first) and redeploy, or `wrangler secret put`
-  them for an immediate switch.
-- **Switch back to Resend:** delete `CLOUDFLARE_EMAIL_API_TOKEN` from the Worker (`wrangler secret
-  delete`) and from the GitHub environment. `RESEND_API_KEY` stays set for exactly this.
-- **Daily quota:** Cloudflare starts new accounts on an unpublished daily quota and raises it with
-  sending reputation (Limit Increase Request Form on the limits page). A day over it puts the
-  rest of the outbox off until after midnight UTC, as Resend's quota did (`daily_quota_exceeded`).
-- **Suppressed addresses** (earlier hard bounces or complaints) fail that one email; the dashboard
-  lists them under Email Sending → Suppressions.
-- There is no open or click tracking either way.
+| Mail | Tried in this order | Free tier |
+|---|---|---|
+| **Critical**: verifyEmail, resetPassword, securityNotice, accountCreated, accountDeleted, speakerInvited | Resend → Brevo → Mailjet | Resend 100/day, 3,000/month |
+| **Normal**: everything else (reminders, announcements, certificates…) | Brevo → Mailjet | Brevo 300/day; Mailjet 200/day, 6,000/month |
+
+Which template is critical lives in `packages/shared/src/email-routing.ts`. Resend is kept for
+critical mail; set `EMAIL_RESEND_FOR_NORMAL=true` only if you want it to carry normal mail too.
+
+- **Quotas:** the router stops using a provider at 95% of its daily or monthly limit (counted per
+  UTC day in the `EmailProviderUsage` table) and logs a warning once a provider passes 80% of its
+  month. Override the limits with `EMAIL_QUOTAS` (e.g. `resend=100/3000,brevo=300/-`) if a plan changes.
+- **Failures:** a provider that is down, rate-limited or rejects our key is skipped for 15 minutes
+  and the next one is tried; one that says its quota is spent is skipped until midnight UTC. An
+  email a provider rejects itself (invalid address) fails, as before.
+- **All providers full:** normal mail waits in the outbox until after midnight UTC; critical mail
+  is tried again every 10 minutes without using up an attempt, so it is never dropped.
+- **Who sent what:** `OutboundEmail.provider` per outbox row; `GET /api/admin/email-usage` (SUPER
+  admins) lists today's and this month's sends per provider against each quota.
+- **Turning it on:** the Worker switches the API to the router as soon as `BREVO_API_KEY` (or
+  both `MAILJET_API_KEY` and `MAILJET_API_SECRET`) is set (`deploy/cloudflare/src/email.ts`). Until
+  then it keeps the old behaviour (Cloudflare Email Service if its secrets are set, else Resend).
+  **Switch back:** delete the Brevo and Mailjet secrets from the Worker and the GitHub environment.
+- **Cloudflare Email Service** (`CLOUDFLARE_EMAIL_*`) still works as a provider but is not in the
+  default chains: sending to arbitrary recipients needs the paid Workers plan.
+
+### One-time setup (Aya does this; nothing here creates accounts)
+
+1. **Brevo:** sign up (free plan) → Senders, Domains & Dedicated IPs → **Domains** → add
+   `mlopsmena.com` → add the DKIM and Brevo code TXT records it shows in Cloudflare DNS → verify.
+   Add the sender `academy@mlopsmena.com`. Then SMTP & API → **API keys** → create a key.
+2. **Mailjet:** sign up (free plan) → Account settings → **Sender domains & addresses** → add
+   `mlopsmena.com` → add its verification TXT and DKIM (`mailjet._domainkey`) records in Cloudflare
+   DNS → verify, and add `academy@mlopsmena.com` as a sender. Then **API key management** → copy
+   the API key and secret key.
+3. **SPF:** one SPF record per name, and at most **10 DNS lookups** in total. Resend's SPF is on
+   `send.mlopsmena.com` (below). For Brevo and Mailjet, add their includes to the root SPF, e.g.
+   `v=spf1 include:spf.brevo.com include:spf.mailjet.com ~all` (merge with any existing includes such
+   as Google Workspace's; check the total with an SPF checker before saving).
+4. **GitHub** → Settings → Environments → `production` → secrets: `BREVO_API_KEY`,
+   `MAILJET_API_KEY`, `MAILJET_API_SECRET` (keep `RESEND_API_KEY`). The next production deploy
+   switches to the router.
+5. Send a test from each provider (sign-up email = Resend, an announcement = Brevo) and check
+   "Show original" in Gmail: SPF, DKIM and DMARC should all `PASS`.
 
 ## Email deliverability (SPF, DKIM, DMARC)
 
-Mail is sent from `academy@mlopsmena.com`, through Cloudflare Email Service or Resend (above).
+Mail is sent from `academy@mlopsmena.com`, through Resend, Brevo or Mailjet (above), or Cloudflare Email Service.
+Brevo and Mailjet need their own DKIM records and SPF includes (setup steps above).
 With Cloudflare, onboarding adds `MX`, SPF (`v=spf1 include:_spf.mx.cloudflare.net ~all`) and DKIM
 records on `cf-bounce.mlopsmena.com`, so it doesn't touch the Resend records below or the root SPF.
 With Resend: Adding the domain in Resend (with the Cloudflare auto-configure option) creates:

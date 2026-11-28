@@ -1,4 +1,23 @@
+import { parseEmailChain, parseEmailQuotas } from '@academy/shared';
 import { z } from 'zod';
+
+function validChain(raw: string): boolean {
+  try {
+    parseEmailChain(raw);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function validQuotas(raw: string): boolean {
+  try {
+    parseEmailQuotas(raw);
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 const bool = z
   .enum(['true', 'false', '1', '0'])
@@ -40,7 +59,8 @@ const envSchema = z.object({
   /** Service account key (JSON, or base64 of it) that shares paid courses' Drive folders. Unset: shared by hand. */
   GOOGLE_DRIVE_SERVICE_ACCOUNT: z.string().optional(),
 
-  EMAIL_PROVIDER: z.enum(['smtp', 'resend', 'cloudflare', 'log']).default('smtp'),
+  /** "router" spreads mail over the free tiers of Resend, Brevo and Mailjet (email/email-router.ts). */
+  EMAIL_PROVIDER: z.enum(['smtp', 'resend', 'cloudflare', 'router', 'log']).default('smtp'),
   EMAIL_FROM: z.string().default('MLOps MENA Academy <academy@mlopsmena.com>'),
   /** Minimum gap between provider calls; defaults to 550 ms for Resend (2 requests/s account limit), 200 ms for Cloudflare, 0 otherwise. */
   EMAIL_MIN_INTERVAL_MS: z.coerce.number().int().min(0).max(10_000).optional(),
@@ -50,6 +70,18 @@ const envSchema = z.object({
   /** EMAIL_PROVIDER=cloudflare (Cloudflare Email Service): an account API token with Email Sending: Edit, and the account id. */
   CLOUDFLARE_EMAIL_API_TOKEN: z.string().optional(),
   CLOUDFLARE_EMAIL_ACCOUNT_ID: z.string().regex(/^[0-9a-f]{32}$/).optional(),
+  /** EMAIL_PROVIDER=router: Brevo API key (free: 300 emails/day). */
+  BREVO_API_KEY: z.string().optional(),
+  /** EMAIL_PROVIDER=router: Mailjet API key and secret key (free: 200 emails/day, 6,000/month). */
+  MAILJET_API_KEY: z.string().optional(),
+  MAILJET_API_SECRET: z.string().optional(),
+  /** Provider order for critical mail (verification, password reset, security notices). */
+  EMAIL_CHAIN_CRITICAL: z.string().default('resend,brevo,mailjet').refine(validChain, 'unknown email provider'),
+  /** Provider order for everything else. Resend is left out unless EMAIL_RESEND_FOR_NORMAL=true. */
+  EMAIL_CHAIN_NORMAL: z.string().default('brevo,mailjet').refine(validChain, 'unknown email provider'),
+  EMAIL_RESEND_FOR_NORMAL: bool.default('false'),
+  /** Optional quota overrides, e.g. "resend=100/3000,brevo=300/-" (daily/monthly, "-" = no limit). */
+  EMAIL_QUOTAS: z.string().default('').refine(validQuotas, 'expected provider=daily/monthly entries'),
   /**
    * Non-production safety net (set on staging only). Mail to anyone not on EMAIL_ALLOWLIST
    * (comma-separated addresses or "@domain" entries) goes to EMAIL_REDIRECT_TO instead, with
@@ -129,6 +161,9 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
       problems.push('S3 credentials must be set (not the MinIO defaults)');
     }
     if (env.EMAIL_PROVIDER === 'resend' && !env.RESEND_API_KEY) problems.push('RESEND_API_KEY must be set');
+    if (env.EMAIL_PROVIDER === 'router' && !env.RESEND_API_KEY && !env.BREVO_API_KEY && !(env.MAILJET_API_KEY && env.MAILJET_API_SECRET)) {
+      problems.push('EMAIL_PROVIDER=router needs at least one of RESEND_API_KEY, BREVO_API_KEY or MAILJET_API_KEY + MAILJET_API_SECRET');
+    }
     if (env.EMAIL_PROVIDER === 'cloudflare' && !(env.CLOUDFLARE_EMAIL_API_TOKEN && env.CLOUDFLARE_EMAIL_ACCOUNT_ID)) {
       problems.push('CLOUDFLARE_EMAIL_API_TOKEN and CLOUDFLARE_EMAIL_ACCOUNT_ID must be set');
     }

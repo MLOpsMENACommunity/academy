@@ -2067,10 +2067,22 @@ model OutboundEmail {
   /// Provider error code or skip reason, never an address.
   lastError  String?
   sentAt     DateTime?
+  /// Which provider sent it (resend | brevo | mailjet | cloudflare), when the router chose one.
+  provider   String?
   createdAt  DateTime  @default(now())
 
   @@index([status, notBefore])
   @@index([createdAt])
+}
+
+/// Emails each provider accepted per UTC day, so the router stays inside the free quotas across
+/// restarts (email/email-router.ts). `provider` is text with a CHECK constraint in the migration.
+model EmailProviderUsage {
+  provider String
+  day      DateTime @db.Date
+  count    Int      @default(0)
+
+  @@id([provider, day])
 }
 
 /// A speaker who offers paid 1:1 calls (Consultations). Listed only while `enabled`.

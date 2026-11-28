@@ -62,6 +62,10 @@ export interface Env {
   /** Optional: Cloudflare Email Service instead of Resend, once both are set (email.ts). */
   CLOUDFLARE_EMAIL_API_TOKEN?: string;
   CLOUDFLARE_EMAIL_ACCOUNT_ID?: string;
+  /** Optional: the free-tier email router once Brevo or Mailjet is set (email.ts). */
+  BREVO_API_KEY?: string;
+  MAILJET_API_KEY?: string;
+  MAILJET_API_SECRET?: string;
   S3_ENDPOINT: string;
   S3_ACCESS_KEY_ID: string;
   S3_SECRET_ACCESS_KEY: string;
@@ -139,7 +143,7 @@ export class ApiContainer extends Container<Env> {
       // In-process cron is off: the Worker's Cron Trigger drives jobs.
       JOBS_ENABLED: 'false',
       EMAIL_FROM: env.EMAIL_FROM,
-      // Cloudflare Email Service once its secrets are set, otherwise Resend (email.ts).
+      // The free-tier router (Resend/Brevo/Mailjet) once Brevo or Mailjet is set, else Cloudflare Email or Resend (email.ts).
       ...emailEnv(env),
       S3_ENDPOINT: env.S3_ENDPOINT,
       S3_REGION: 'auto',

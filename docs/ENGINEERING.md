@@ -280,6 +280,13 @@ The nightly database backup is a GitHub Actions workflow, not a tick (`backup.ym
   confirmations) always goes before bulk (announcements, reminders, grades, badges, certificates). The
   queue spaces sends 550 ms apart for Resend's ~2 requests/second limit and retries retryable errors
   twice (1 s, 3 s). It lives in memory in the single API instance.
+- **Providers (router):** in production `EMAIL_PROVIDER=router` (`src/email/email-router.ts`) picks the
+  provider per email. Each template is `critical` or `normal` (`packages/shared/src/email-routing.ts`;
+  the API typecheck fails if a template has no priority). Critical mail goes Resend → Brevo → Mailjet,
+  normal mail Brevo → Mailjet, each inside its free daily/monthly quota (counted per UTC day in
+  `EmailProviderUsage`, stop at 95%). A provider that fails is skipped for 15 minutes; when all are
+  full, normal mail waits for the next UTC day and critical mail is retried every 10 minutes
+  (`deferred`, no attempt used). The outbox records the provider on each row (`OutboundEmail.provider`).
 - **Durable fan-out:** announcements and waiting-list notices write one `AnnouncementRecipient` (or
   `CourseInterest`) row per person with a delivery status, so a restart resumes them (the tick).
 - **Email outbox** (`src/outbox/`): the general durable queue, used by feedback prompts and assessment

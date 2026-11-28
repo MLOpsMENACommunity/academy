@@ -11,7 +11,7 @@ academy.mlopsmena.com (production)      academy-staging.mlopsmena.com (staging)
      ├── /*       → WebContainer   (apps/web/Dockerfile, Next.js)
      └── cron     → POST /api/internal/jobs/tick (when due: see "Jobs schedule")
                        │
-          Neon Postgres · private R2 bucket · Cloudflare Email Service (or Resend)
+          Neon Postgres · private R2 bucket · email: Resend + Brevo + Mailjet free tiers
 ```
 
 Production runs one API container and up to three web containers (`standard-1`), and
@@ -158,8 +158,8 @@ ready). The browser (Playwright) tests no longer gate a release: run them locall
   [Jobs on staging](#jobs-on-staging)).
 - Neon: free tier (both databases in one project).
 - R2: free tier, up to 10 GB.
-- Email: Cloudflare Email Service, 3,000 a month included then $0.35 per 1,000, or Resend
-  (OPERATIONS.md, "Email provider").
+- Email: the free tiers of Resend (critical mail), Brevo and Mailjet (everything else), $0
+  (OPERATIONS.md, "Email providers"). Cloudflare Email Service still works but needs Workers Paid.
 
 See `docs/COST_ANALYSIS.md`, which is local only and not in git.
 
@@ -565,6 +565,18 @@ Then release a tag. Cloudflare creates the DNS record and certificate for each h
 `academy-staging.mlopsmena.com`, and staging can't take a production host.
 
 If Google sign-in is enabled, add the new callback URL to the OAuth client first.
+
+## Hosting on the VPS (in progress)
+
+The academy is moving from Cloudflare Containers to our Hostinger VPS (KVM 4, Paris), with
+Cloudflare kept in front (DNS, WAF, edge cache, the Worker) on its free plan, the database
+moved from Neon to Postgres on the VPS, and email sent through free tiers (Resend for
+critical mail, Brevo for the rest, Mailjet as a fallback). Nothing in production uses it yet.
+
+Everything for the server is in [`deploy/vps/`](deploy/vps/README.md): the Compose stack (no
+public ports; Cloudflare Tunnel), the deploy script for CI's restricted key, daily encrypted
+database backups to Google Drive (no R2), the server health alerts, the limits we stay inside,
+and the cutover checklist. Until the cutover, the sections above still describe production.
 
 ## Operating
 
