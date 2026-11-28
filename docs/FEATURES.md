@@ -1373,7 +1373,10 @@ a deleted account unlinks it from the activity log.
 
 ## 12. Emails and notifications
 
-Sent from `MLOps MENA Academy <academy@mlopsmena.com>` through Resend, in the recipient's language.
+Sent from `MLOps MENA Academy <academy@mlopsmena.com>`, in the recipient's language, over the free tiers of
+three providers: **critical** mail (verifyEmail, resetPassword, securityNotice, accountCreated, accountDeleted,
+speakerInvited) through Resend, everything else through Brevo, with Mailjet as an extra fallback (OPERATIONS.md,
+"Email providers"). Critical mail is never dropped when quotas run out; normal mail waits for the next day.
 **Transactional** mail always goes before **bulk** mail. Staging never emails real people (section 14).
 
 | Email | When | Lane |
@@ -1487,6 +1490,7 @@ One entry per pull request in the academy repository. Newest first.
 
 | PR | Change | Status |
 |---|---|---|
+| #135 | **Email across free tiers**: critical mail (verification, password reset, security notices, account created/deleted, speaker invite) goes through Resend; everything else through Brevo, then Mailjet; each provider stays under 95% of its free daily and monthly quota, a provider that is down is skipped for 15 minutes, normal mail waits for the next day when all are full and critical mail is retried every 10 minutes. Turns on once the Brevo or Mailjet keys are set; until then nothing changes. Admin: `GET /api/admin/email-usage`. Migration: `OutboundEmail.provider`, new `EmailProviderUsage` table (additive) | Pending |
 | #134 | **VPS hosting files** (`deploy/vps/`, in progress): Docker Compose stack for the Hostinger VPS (Postgres 16, api, web, cloudflared; memory and CPU limits; no public ports), `.env` template, a deploy script with rollback for a restricted CI key, daily encrypted database backups to Google Drive only (no R2; last 3 kept on the server) with a restore drill, server health alerts by email (CPU, RAM, disk, containers, backups, traffic), README with setup and the cutover checklist; DEPLOY.md points to it. No production change, no user-facing change, no migration | Pending |
 | #132 | **Fewer container wake-ups** (hosting cost): the Worker answers scanner probes (`/wp-login.php`, `/.env`…) with a 404, `/` and other paths without a locale with the same redirect the web app sends, and refused calls to the community-bot feed, all without starting a container; the edge keeps `robots.txt` and `sitemap.xml` an hour; an email stuck for over 2 hours no longer makes the jobs tick wake the API every 15 minutes. No user-facing change, no migration | Pending |
 | #131 | **Staging removed** (hosting cost): the staging Worker `mlops-academy-staging` and its two containers are gone; releases go straight to production after CI passes (**Release to production** reuses the PR's CI or runs CI on the tag). The **Release to staging** workflow and `env.staging` in `wrangler.jsonc` are removed; the staging database and bucket are kept, idle. No user-facing change | Pending |

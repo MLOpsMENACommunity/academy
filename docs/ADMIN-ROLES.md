@@ -44,6 +44,7 @@ use both sets of pages. `SUPER` can do everything.
 | Team | ✓ | | | | | |
 | Settings | ✓ | | | | | |
 | Audit | ✓ | | | | | |
+| Email usage per provider (`GET /api/admin/email-usage`, API only) | ✓ | | | | | |
 
 ### Course tabs by preset
 
