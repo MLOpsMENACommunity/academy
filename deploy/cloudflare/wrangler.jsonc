@@ -51,7 +51,15 @@
       "class_name": "WebContainer",
       "image": "../../apps/web/Dockerfile",
       "image_build_context": "../..",
-      "image_vars": { "NEXT_PUBLIC_SITE_URL": "https://academy.mlopsmena.com", "NEXT_PUBLIC_ACADEMY_ENVIRONMENT": "production" },
+      // Analytics ids are public (they appear in every page). Umami: cookieless; Clarity: after consent (#136).
+      "image_vars": {
+        "NEXT_PUBLIC_SITE_URL": "https://academy.mlopsmena.com",
+        "NEXT_PUBLIC_ACADEMY_ENVIRONMENT": "production",
+        "NEXT_PUBLIC_ANALYTICS_PROVIDER": "umami",
+        "NEXT_PUBLIC_ANALYTICS_SRC": "https://cloud.umami.is/script.js",
+        "NEXT_PUBLIC_ANALYTICS_WEBSITE_ID": "4c95505c-b26a-436d-a86f-46419ca1a51e",
+        "NEXT_PUBLIC_CLARITY_ID": "zkx5lf8xun"
+      },
       "instance_type": "basic",
       // Next to the database (Neon, Frankfurt): every query is a short round trip. See DEPLOY.md, "Region".
       "constraints": { "regions": ["WEUR"] },

@@ -1452,7 +1452,16 @@ same email is never sent twice.
   unused invites after 180 days; deleted accounts anonymised after 30 days; daily database backups kept
   30 days (data from a deleted account can survive in them that long).
 - **Rights:** download your data, delete your account (3.6); admins can turn consents off, never on.
-- **No tracking cookies:** only strictly necessary cookies; optional analytics are cookieless.
+- **Visitor analytics** (production only): **Umami Cloud** (EU, cookieless, no consent needed) counts
+  page views (path only, no query string) and four events: course card click, catalog filters used
+  (fixed options, never free text), Apply/Enrol click, lesson video started (YouTube id). **Microsoft
+  Clarity** (heatmaps, anonymised recordings, sets cookies) runs only after the visitor clicks
+  **Accept** in a bilingual banner (Decline is the same size; "Cookie settings" in the footer reopens
+  it; the choice is kept in localStorage). Neither runs on admin, teach, speaker, sign-in, password,
+  profile, dashboard, onboarding, apply/notify, bookings, contact, unsubscribe, waitlist or quiz pages
+  (`ANALYTICS_EXCLUDED_ROUTES` in `packages/shared/src/analytics.ts`); on a client-side move to one,
+  Clarity is stopped and the page masked. No name, email or user id is sent. Retention: Umami 6 months,
+  Clarity 30 days. Only essential cookies otherwise (session, language).
 - **Logs** contain no personal data (route patterns, not URLs); error reports strip user data.
 - **Audit log** records every admin action with ids only.
 - **Course Q&A** (5.1): questions and answers are visible to the course's students and staff only,
@@ -1490,6 +1499,7 @@ One entry per pull request in the academy repository. Newest first.
 
 | PR | Change | Status |
 |---|---|---|
+| #136 | **Visitor analytics: Umami + Microsoft Clarity** (production only). Umami Cloud (EU, cookieless): page views by path and events for course card clicks, catalog filters, Apply/Enrol clicks and lesson plays. Clarity (heatmaps, recordings): only after **Accept** in a new bilingual cookie banner, with **Cookie settings** in the footer. Never on admin/teach/speaker, sign-in, profile, dashboard, application/payment, contact/booking or quiz pages; no personal data sent. Privacy Policy gains a **Visitor analytics** section (en/ar); CSP allows `cloud.umami.is`, `gateway.umami.is`, `*.clarity.ms` and `c.bing.com`. No migration | Pending |
 | #135 | **Email across free tiers**: critical mail (verification, password reset, security notices, account created/deleted, speaker invite) goes through Resend; everything else through Brevo, then Mailjet; each provider stays under 95% of its free daily and monthly quota, a provider that is down is skipped for 15 minutes, normal mail waits for the next day when all are full and critical mail is retried every 10 minutes. Turns on once the Brevo or Mailjet keys are set; until then nothing changes. Admin: `GET /api/admin/email-usage`. Migration: `OutboundEmail.provider`, new `EmailProviderUsage` table (additive) | Pending |
 | #134 | **VPS hosting files** (`deploy/vps/`, in progress): Docker Compose stack for the Hostinger VPS (Postgres 16, api, web, cloudflared; memory and CPU limits; no public ports), `.env` template, a deploy script with rollback for a restricted CI key, daily encrypted database backups to Google Drive only (no R2; last 3 kept on the server) with a restore drill, server health alerts by email (CPU, RAM, disk, containers, backups, traffic), README with setup and the cutover checklist; DEPLOY.md points to it. No production change, no user-facing change, no migration | Pending |
 | #132 | **Fewer container wake-ups** (hosting cost): the Worker answers scanner probes (`/wp-login.php`, `/.env`…) with a 404, `/` and other paths without a locale with the same redirect the web app sends, and refused calls to the community-bot feed, all without starting a container; the edge keeps `robots.txt` and `sitemap.xml` an hour; an email stuck for over 2 hours no longer makes the jobs tick wake the API every 15 minutes. No user-facing change, no migration | Pending |

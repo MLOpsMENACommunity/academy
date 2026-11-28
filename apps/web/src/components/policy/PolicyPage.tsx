@@ -114,7 +114,7 @@ export function policyPage(slug: PolicySlug) {
         )}
         <div className="prose-academy mt-8">
           {sections.map((s) => (
-            <section key={s.heading} id={s.communityLinks ? 'community' : undefined} className="scroll-mt-6">
+            <section key={s.heading} id={s.id ?? (s.communityLinks ? 'community' : undefined)} className="scroll-mt-6">
               <h2>{s.heading}</h2>
               {s.body.map((para) => (
                 <p key={para}>{withContact(para, contact, slug, locale)}</p>

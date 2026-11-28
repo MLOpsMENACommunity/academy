@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  ANALYTICS_EVENTS,
   CATALOG_PRICES,
   catalogPriceLabels,
   catalogQuerySchema,
@@ -14,6 +15,7 @@ import {
   type CourseSummaryDto,
   type Localized,
 } from '@academy/shared';
+import { trackEvent } from '@/lib/analytics';
 import { createContext, useContext, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { buttonClass } from '@/components/ui/Button';
 import { inputClass } from '@/components/ui/input';
@@ -66,6 +68,9 @@ export function CatalogProvider({ courses, children }: { courses: CourseFacets[]
       courses,
       apply: (next: CatalogQuery) => {
         setQ(next);
+        // Which filters people use (values are fixed options, never free text).
+        const used = Object.fromEntries(KEYS.flatMap((k) => (next[k] ? [[k, String(next[k])]] : [])));
+        if (Object.keys(used).length) trackEvent(ANALYTICS_EVENTS.courseSearch, used);
         const qs = new URLSearchParams(KEYS.flatMap((k) => (next[k] ? [[k, next[k]]] : []))).toString();
         // Same page, new filters: no request to the server (Next keeps its router in sync with pushState).
         window.history.pushState(null, '', `${window.location.pathname}${qs ? `?${qs}` : ''}`);

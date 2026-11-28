@@ -18,6 +18,17 @@ function analyticsOrigin(): string | null {
   return src ? new URL(src).origin : null;
 }
 const analytics = analyticsOrigin();
+/** Umami Cloud serves its script from cloud.umami.is but sends events to gateway.umami.is. */
+const analyticsConnect = analytics === 'https://cloud.umami.is' ? `${analytics} https://gateway.umami.is` : analytics;
+/**
+ * Microsoft Clarity (heatmaps; loads only after the visitor's consent, production only):
+ * www.clarity.ms serves the tag, scripts.clarity.ms the recorder, *.clarity.ms and c.bing.com
+ * receive the data (learn.microsoft.com/clarity/setup-and-installation/clarity-csp).
+ */
+const clarity =
+  process.env.NEXT_PUBLIC_ACADEMY_ENVIRONMENT === 'production' && /^[a-z0-9]{6,16}$/.test(process.env.NEXT_PUBLIC_CLARITY_ID ?? '')
+    ? { script: 'https://*.clarity.ms', connect: 'https://*.clarity.ms https://c.bing.com' }
+    : null;
 // Cloudflare Web Analytics (cookieless) is injected by Cloudflare when enabled on the zone.
 const cfInsights = { script: 'https://static.cloudflareinsights.com', connect: 'https://cloudflareinsights.com' };
 
@@ -31,12 +42,12 @@ const cfInsights = { script: 'https://static.cloudflareinsights.com', connect: '
  */
 const csp = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline' ${cfInsights.script}${isDev ? " 'unsafe-eval'" : ''}${analytics ? ` ${analytics}` : ''}`,
+  `script-src 'self' 'unsafe-inline' ${cfInsights.script}${isDev ? " 'unsafe-eval'" : ''}${analytics ? ` ${analytics}` : ''}${clarity ? ` ${clarity.script}` : ''}`,
   "style-src 'self' 'unsafe-inline'",
   // Signed storage URLs: R2 over https in production, MinIO on localhost in the local stacks only.
   `img-src 'self' data: blob: https:${localImages ? ' http://localhost:* http://127.0.0.1:*' : ''}`,
   "font-src 'self' data:",
-  `connect-src 'self' ${cfInsights.connect}${analytics ? ` ${analytics}` : ''}${isDev ? ' ws:' : ''}`,
+  `connect-src 'self' ${cfInsights.connect}${analyticsConnect ? ` ${analyticsConnect}` : ''}${clarity ? ` ${clarity.connect}` : ''}${isDev ? ' ws:' : ''}`,
   'frame-src https://www.youtube-nocookie.com',
   "object-src 'none'",
   "base-uri 'self'",
