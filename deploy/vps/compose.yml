@@ -2,9 +2,10 @@
 #
 #   cd /opt/academy && docker compose up -d        # normally run by bin/deploy
 #
-# Nothing here publishes a port: Docker-published ports bypass ufw. Visitors reach web and api
-# only through the Cloudflare Tunnel (cloudflared dials out to Cloudflare). Postgres is reachable
-# only from the other containers on the `academy` network.
+# web and api are published on 127.0.0.1 ONLY, for nginx on the host (deploy/vps/nginx/).
+# Never publish on 0.0.0.0: Docker-published ports bypass ufw. Visitors reach nginx only from
+# Cloudflare's IP ranges (deploy/vps/firewall/). Postgres is reachable only from the other
+# containers on the `academy` network.
 #
 # Images are built and pushed by CI; ACADEMY_TAG (a release tag or commit SHA) is set by
 # bin/deploy in /opt/academy/.deploy.env. Secrets come from /opt/academy/.env (root-only,
@@ -62,6 +63,8 @@ services:
       NODE_ENV: production
       PORT: '4000'
       ACADEMY_RELEASE: ${ACADEMY_TAG}
+    # For nginx on the host only (127.0.0.1, never 0.0.0.0).
+    ports: ['127.0.0.1:4000:4000']
     # The image's own HEALTHCHECK (liveness, no database): /api/health/live.
     depends_on:
       postgres: { condition: service_healthy }
@@ -78,22 +81,13 @@ services:
       API_INTERNAL_URL: http://api:4000
       REVALIDATE_TOKEN: ${REVALIDATE_TOKEN:-}
       ACADEMY_RELEASE: ${ACADEMY_TAG}
+    # For nginx on the host only (127.0.0.1, never 0.0.0.0).
+    ports: ['127.0.0.1:3000:3000']
     # The image's own HEALTHCHECK: /robots.txt.
     depends_on: [api]
     deploy:
       resources:
         limits: { memory: 1g, cpus: '1' }
-
-  cloudflared:
-    <<: *common
-    image: cloudflare/cloudflared:2026.11.2
-    command: tunnel --no-autoupdate run
-    environment:
-      TUNNEL_TOKEN: ${TUNNEL_TOKEN:?set TUNNEL_TOKEN in /opt/academy/.env}
-    depends_on: [web, api]
-    deploy:
-      resources:
-        limits: { memory: 128m, cpus: '0.25' }
 
 networks:
   academy: {}

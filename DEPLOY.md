@@ -573,8 +573,10 @@ Cloudflare kept in front (DNS, WAF, edge cache, the Worker) on its free plan, th
 moved from Neon to Postgres on the VPS, and email sent through free tiers (Resend for
 critical mail, Brevo for the rest, Mailjet as a fallback). Nothing in production uses it yet.
 
-Everything for the server is in [`deploy/vps/`](deploy/vps/README.md): the Compose stack (no
-public ports; Cloudflare Tunnel), the deploy script for CI's restricted key, daily encrypted
+Everything for the server is in [`deploy/vps/`](deploy/vps/README.md): the Compose stack (app
+ports on 127.0.0.1 only), nginx on the host with one file per domain, Cloudflare Origin CA
+certificates and Authenticated Origin Pulls, a firewall that opens 80/443 to Cloudflare's IP
+ranges only (SSH stays on 22, keys only), the deploy script for CI's restricted key, daily encrypted
 database backups to Google Drive (no R2), the server health alerts, the limits we stay inside,
 and the cutover checklist. Until the cutover, the sections above still describe production.
 
