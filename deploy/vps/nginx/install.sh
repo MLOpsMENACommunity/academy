@@ -62,6 +62,15 @@ else
 fi
 unset secret
 
+# 4b. Ubuntu's stock nginx.conf already sets a few http-level directives that
+# academy-hardening.conf sets too; nginx refuses duplicates. Comment them out once
+# (a pristine copy is kept as nginx.conf.ubuntu-default).
+dupes='server_tokens|ssl_protocols|ssl_prefer_server_ciphers|gzip|map_hash_bucket_size'
+if grep -Eq "^[[:space:]]*($dupes)[[:space:]]" /etc/nginx/nginx.conf; then
+  [[ -e /etc/nginx/nginx.conf.ubuntu-default ]] || run cp /etc/nginx/nginx.conf /etc/nginx/nginx.conf.ubuntu-default
+  run sed -i -E "s/^([[:space:]]*)($dupes)([[:space:]])/\1# academy-hardening.conf sets this: \2\3/" /etc/nginx/nginx.conf
+fi
+
 # 5. Shared config and snippets.
 run install -m 644 "$HERE/conf.d/academy-hardening.conf" /etc/nginx/conf.d/academy-hardening.conf
 # The real-IP list is refreshed weekly by firewall/ufw-cloudflare.sh; only seed it if missing.
