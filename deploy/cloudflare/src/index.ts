@@ -5,6 +5,7 @@ import { botGate, isBotPath, localeRedirect, scannerNotFound, scannerPath } from
 import { emailEnv } from './email';
 import { isInternalApiPath, isManualJobsTick, shouldTick, stateAfterTick, tokenMatches, type TickState } from './jobs';
 import { MAIN_INSTANCE, webInstanceCount, webInstanceName } from './instances';
+import { backendMode, fetchOrigin, revalidateOrigin } from './origin';
 import { isRevalidateRequest, purgeRequest, REVALIDATE_HEADER, REVALIDATE_PATH, revalidateToken, WEB_REVALIDATE_URL } from './revalidate';
 import { disallowAllRobots, isProduction, withNoindex } from './robots';
 import { stagingDatabaseProblem, stagingMisconfigured } from './staging-guard';
@@ -14,6 +15,9 @@ import { stagingDatabaseProblem, stagingMisconfigured } from './staging-guard';
  *
  *   https://<host>/api/*  ->  ApiContainer (NestJS, apps/api/Dockerfile)
  *   https://<host>/*      ->  WebContainer (Next.js, apps/web/Dockerfile)
+ *   ACADEMY_BACKEND=origin -> both fetched from ORIGIN_URL (the VPS) instead, with the shared
+ *                             secret and the visitor's IP; no container, Durable Object or cron
+ *                             job is used (origin.ts). Default: containers.
  *   http://*, other hosts ->  301/308 to https://<host>
  *   Cron Trigger          ->  POST /api/internal/jobs/tick on the API (containers sleep when idle;
  *                             production only, staging runs jobs on demand: see jobs.ts)
@@ -83,6 +87,12 @@ export interface Env {
   EDGE_PURGE_ZONE_ID?: string;
   /** Optional secret: a Cloudflare API token with Zone → Cache Purge on that zone. */
   EDGE_PURGE_API_TOKEN?: string;
+  /** "containers" (default) or "origin": where requests go (origin.ts). */
+  ACADEMY_BACKEND?: string;
+  /** Origin mode: the VPS behind nginx, e.g. https://academy-origin.mlopsmena.com (origin.ts). */
+  ORIGIN_URL?: string;
+  /** Origin mode secret: sent as X-Origin-Auth, must equal ORIGIN_SHARED_SECRET on the VPS. */
+  ORIGIN_SHARED_SECRET?: string;
 }
 
 const optional = (pairs: Record<string, string | undefined>): Record<string, string> =>
@@ -282,6 +292,7 @@ function withHeaders(response: Response, set: Record<string, string | null>, app
  * that made it: a 404 for one is retried on the other instances before it is returned.
  */
 async function webFetch(request: Request, env: Env, kind: CacheKind | null): Promise<Response> {
+  if (backendMode(env) === 'origin') return (await fetchOrigin(request, env)).response;
   const count = webInstanceCount(env.WEB_INSTANCES);
   const first = pickWebInstance(env);
   let response = await fromContainer(env.WEB.getByName(webInstanceName(first)), request, 'web');
@@ -337,6 +348,7 @@ function web(request: Request, env: Env, ctx: ExecutionContext): Promise<Respons
 
 /** API requests: anonymous public catalog reads through the edge cache, everything else straight through. */
 function api(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+  if (backendMode(env) === 'origin') return throughEdgeCache(request, env, ctx, async () => (await fetchOrigin(request, env)).response);
   return throughEdgeCache(request, env, ctx, () => fromContainer(env.API.getByName(INSTANCE), request, 'api'));
 }
 
@@ -355,6 +367,8 @@ async function jobsTick(env: Env): Promise<Response> {
  * are next due. A failed tick records nothing, so the next trigger (15 minutes later) retries.
  */
 async function scheduledJobs(env: Env): Promise<void> {
+  // Origin mode: the API on the VPS runs its own schedule (JOBS_ENABLED=true); nothing to wake.
+  if (backendMode(env) === 'origin') return;
   const api = env.API.getByName(INSTANCE);
   const { state, running } = await api.tickState();
   const now = Date.now();
@@ -375,23 +389,28 @@ async function scheduledJobs(env: Env): Promise<void> {
 
 /**
  * POST /_internal/revalidate from the API after an admin edit (revalidate.ts): every running web
- * container drops its cached pages, then the edge copies are purged, in that order (purging
+ * container (in origin mode: the VPS web app) drops its cached pages, then the edge copies are purged, in that order (purging
  * first could let a visitor put a page from a not-yet-revalidated container back at the edge).
  */
 async function revalidateSite(request: Request, env: Env): Promise<Response> {
   const token = await revalidateToken(env);
   if (request.method !== 'POST') return new Response('Method not allowed', { status: 405, headers: { allow: 'POST' } });
   if (!token || !tokenMatches(request.headers.get(REVALIDATE_HEADER), token)) return new Response('Forbidden', { status: 403 });
-  const count = webInstanceCount(env.WEB_INSTANCES);
   const web: Record<string, string> = {};
-  await Promise.all(
-    Array.from({ length: count }, async (_, i) => {
-      const name = webInstanceName(i);
-      web[name] = await env.WEB.getByName(name)
-        .revalidate(token)
-        .catch((err: unknown) => `failed (${(err as Error).name})`);
-    }),
-  );
+  if (backendMode(env) === 'origin') {
+    // One web app on the VPS; nginx lets this through only with the secret (origin.ts).
+    web.origin = await revalidateOrigin(env, token);
+  } else {
+    const count = webInstanceCount(env.WEB_INSTANCES);
+    await Promise.all(
+      Array.from({ length: count }, async (_, i) => {
+        const name = webInstanceName(i);
+        web[name] = await env.WEB.getByName(name)
+          .revalidate(token)
+          .catch((err: unknown) => `failed (${(err as Error).name})`);
+      }),
+    );
+  }
   let edge = 'not configured: edge copies expire within 30 s';
   const purge = purgeRequest(env, EDGE_TAG);
   if (purge) {
@@ -444,14 +463,15 @@ export default {
     // Staging (anything not production): never indexed. See robots.ts.
     if (new URL(request.url).pathname === '/robots.txt') return disallowAllRobots();
     // Staging never runs against production's database: no container starts until its
-    // database secrets are staging's own (staging-guard.ts).
-    const problem = env.ACADEMY_ENVIRONMENT === 'staging' ? stagingDatabaseProblem(env) : null;
+    // database secrets are staging's own (staging-guard.ts). Origin mode starts no container.
+    const containers = backendMode(env) === 'containers';
+    const problem = containers && env.ACADEMY_ENVIRONMENT === 'staging' ? stagingDatabaseProblem(env) : null;
     if (problem) {
       console.error(`staging guard: ${problem}; set it with deploy/cloudflare/set-worker-secret.sh staging`);
       return withNoindex(stagingMisconfigured());
     }
     // Staging has no cron: jobs run on demand, with the jobs token (see jobs.ts and DEPLOY.md).
-    if (isManualJobsTick(request)) {
+    if (containers && isManualJobsTick(request)) {
       if (!tokenMatches(request.headers.get('x-jobs-token'), env.JOBS_TOKEN)) return new Response('Forbidden', { status: 403 });
       const res = await jobsTick(env);
       return new Response(res.body, { status: res.status, headers: { 'content-type': res.headers.get('content-type') ?? 'text/plain', 'cache-control': 'no-store', 'x-robots-tag': 'noindex' } });

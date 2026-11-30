@@ -240,9 +240,16 @@ handshake, port 80 → 301 https.
 For nash2a.com (a separate zone) repeat 1–3 with `nash2a.com` / `*.nash2a.com`; its site file is
 a stub until its app exists. A new domain: copy `sites-available/_template.conf`.
 
-**What the Worker origin-mode PR must send** on every request it forwards:
+**What the Worker sends in origin mode** (`deploy/cloudflare/src/origin.ts`, with
+`ACADEMY_BACKEND=origin`) on every request it forwards to `ORIGIN_URL`
+(`https://academy-origin.mlopsmena.com`), keeping the method, path, query and body:
 `X-Origin-Auth: <ORIGIN_SHARED_SECRET>` and `X-Academy-Client-IP: <cf-connecting-ip of the
-visitor>`, to `https://academy-origin.mlopsmena.com` (keeping the path and query).
+visitor>`. It drops any copy of either header the visitor sent first, never follows redirects
+(they go back to the browser) and skips Cloudflare's cache for the subrequest (the Worker's own
+edge cache still applies). If the VPS can't answer (nginx 502/504, Cloudflare 52x, no answer in
+time, or the secret missing on the Worker), visitors get a 503 page in English and Arabic with
+`Retry-After`, and `/api` callers get the same as JSON. A test (`origin.test.ts`) checks the
+header names against the nginx files here.
 
 **Certbot is not used:** Cloudflare's Origin CA certificate lasts 15 years with nothing to renew,
 and Let's Encrypt would need port 80 open to the whole internet. Certbot only makes sense for a
@@ -265,11 +272,40 @@ Production keeps running on Cloudflare (with Neon) until every step below passes
    2. final `pg_dump` from Neon → `pg_restore` on the VPS (clean);
    3. compare row counts of the main tables (users, enrolments, payments, certificates);
    4. deploy the Worker in origin mode (it now fetches `https://academy-origin.mlopsmena.com`
-      with `X-Origin-Auth` and `X-Academy-Client-IP`; traffic goes to the VPS);
+      with `X-Origin-Auth` and `X-Academy-Client-IP`; traffic goes to the VPS):
+      - once, before the window, in GitHub → Settings → Environments → `production`: secret
+        `ORIGIN_SHARED_SECRET` = the VPS value, and secret `REVALIDATE_TOKEN` = the VPS
+        `REVALIDATE_TOKEN` (every release re-uploads both to the Worker; the API on the VPS
+        calls the Worker's `/_internal/revalidate` with that token, and a mismatch answers 403,
+        so admin edits would take up to 30 s to show);
+      - in the window: GitHub variable `ACADEMY_BACKEND` = `origin` (optional `ORIGIN_URL`,
+        default `https://academy-origin.mlopsmena.com`), then **Release to production** with
+        the current tag: `gh workflow run release-production.yml --ref <tag> -f tag=<tag>`.
+        The release refuses to run without `ORIGIN_SHARED_SECRET` in origin mode. (With
+        Workers Builds: the same build variable on the Worker, then **Retry build**.);
+      - or at once, without a release: Cloudflare → Workers & Pages → `mlops-academy` →
+        Settings → Variables and Secrets → `ACADEMY_BACKEND` = `origin` → Deploy (a new
+        version with only that change; no image is rebuilt). Set the GitHub variable too, or
+        the next release puts `containers` back;
+      - check: `curl -sI https://academy.mlopsmena.com/en` (200, `x-edge-cache`), sign in, an
+        admin edit shows within seconds (otherwise the Worker logs a `revalidate:` warning).
+        The cron trigger keeps firing but does nothing in origin mode, and the containers stay
+        asleep (no request reaches them);
    5. `sync-env JOBS_ENABLED` → `true` and redeploy;
    6. maintenance mode off.
 5. **Watch 48 hours** (Sentry, alerts, email delivery). **Rollback** any time in the first
-   week: redeploy the previous Worker (containers) and set `JOBS_ENABLED=false` here; data
-   written on the VPS meanwhile is dumped back to Neon first.
-6. **After a stable week:** remove the containers from `wrangler.jsonc`, move Cloudflare to the
-   free Workers plan, delete the Neon project (kept 2 weeks as a fallback).
+   week: data written on the VPS meanwhile is dumped back to Neon first, then set the GitHub
+   variable `ACADEMY_BACKEND` to `containers` (or delete it) and run **Release to production**
+   with the current tag (at once: the dashboard variable back to `containers` → Deploy, or
+   Cloudflare → Workers & Pages → `mlops-academy` → Deployments → roll back to the last
+   containers version), and set `JOBS_ENABLED=false` here. The containers start on the first
+   request (a cold start of up to ~20 s).
+6. **After a stable week:** remove the containers from `wrangler.jsonc` (the `containers`,
+   `durable_objects` and `triggers` blocks, a `deleted_classes` migration for `ApiContainer` and
+   `WebContainer`, and the container classes and `@cloudflare/containers` from `src/index.ts`),
+   make origin the only backend, move the Worker from a custom domain to the route
+   `academy.mlopsmena.com/*` with "fail open" (DNS step 4 above), move Cloudflare to the free
+   Workers plan, delete the Neon project (kept 2 weeks as a fallback). Origin mode itself needs
+   no Container, Durable Object, email binding or cron, so nothing else blocks the free plan;
+   its limits are 100,000 requests a day (every request counts, assets and cache hits included)
+   and 10 ms CPU per request (origin mode only copies headers and streams bodies).
