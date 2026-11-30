@@ -7,6 +7,11 @@ name: Release to production
 #     tag: v2026.10.08-1
 # or: gh workflow run release-production.yml --ref v2026.10.08-1 -f tag=v2026.10.08-1
 #
+# target: `cloudflare` (default, production today) deploys the Worker and containers
+# (deploy-cloudflare.yml); `vps` builds the images, pushes them to GHCR and deploys them on the
+# Hostinger VPS (deploy-vps.yml, deploy/vps/README.md). Both wait for the production approvers.
+#   gh workflow run release-production.yml --ref v2026.10.08-1 -f tag=v2026.10.08-1 -f target=vps
+#
 # The tag's commit must pass CI first: an existing green CI run (the PR's, or one on the
 # commit) is reused, otherwise CI runs here on the tag. Then it deploys that exact commit to
 # production and creates a GitHub Release for the tag.
@@ -18,6 +23,12 @@ on:
         description: Tag to promote, e.g. v2026.10.08-1 (pick the same tag under "Use workflow from")
         required: true
         type: string
+      target:
+        description: Where to deploy. cloudflare = production today; vps = the Hostinger VPS (until cutover, a VPS deploy does not serve visitors)
+        required: false
+        type: choice
+        options: [cloudflare, vps]
+        default: cloudflare
 
 permissions:
   contents: read
@@ -100,9 +111,9 @@ jobs:
       ref: ${{ needs.resolve.outputs.sha }}
 
   deploy:
-    name: Deploy
+    name: Deploy (Cloudflare)
     needs: [resolve, ci]
-    if: ${{ !cancelled() && needs.resolve.result == 'success' && (needs.ci.result == 'success' || needs.ci.result == 'skipped') }}
+    if: ${{ !cancelled() && inputs.target != 'vps' && needs.resolve.result == 'success' && (needs.ci.result == 'success' || needs.ci.result == 'skipped') }}
     uses: ./.github/workflows/deploy-cloudflare.yml
     with:
       environment: production
@@ -111,10 +122,24 @@ jobs:
     # A called workflow sees no secrets (not even its environment's) unless they're inherited.
     secrets: inherit
 
+  deploy-vps:
+    name: Deploy (VPS)
+    needs: [resolve, ci]
+    if: ${{ !cancelled() && inputs.target == 'vps' && needs.resolve.result == 'success' && (needs.ci.result == 'success' || needs.ci.result == 'skipped') }}
+    permissions:
+      contents: read
+      packages: write # push the images to GHCR
+    uses: ./.github/workflows/deploy-vps.yml
+    with:
+      ref: ${{ inputs.tag }}
+      sha: ${{ needs.resolve.outputs.sha }}
+    # The SSH key and host are production environment secrets.
+    secrets: inherit
+
   release:
     name: GitHub Release
-    needs: [resolve, deploy]
-    if: ${{ !cancelled() && needs.deploy.result == 'success' }}
+    needs: [resolve, deploy, deploy-vps]
+    if: ${{ !cancelled() && (needs.deploy.result == 'success' || needs.deploy-vps.result == 'success') }}
     runs-on: ubuntu-24.04 # pinned: ubuntu-latest moves to 26.04 from 19 Oct 2026
     permissions:
       contents: write
@@ -122,7 +147,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       REPO: ${{ github.repository }}
       TAG: ${{ inputs.tag }}
-      URL: ${{ needs.deploy.outputs.url }}
+      URL: ${{ needs.deploy.outputs.url || 'the VPS (deploy/vps)' }}
       SHA: ${{ needs.resolve.outputs.sha }}
     steps:
       - name: Create the release (skipped when re-promoting, e.g. a rollback)
