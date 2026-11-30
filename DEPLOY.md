@@ -580,6 +580,13 @@ ranges only (SSH stays on 22, keys only), the deploy script for CI's restricted 
 database backups to Google Drive (no R2), the server health alerts, the limits we stay inside,
 and the cutover checklist. Until the cutover, the sections above still describe production.
 
+**Releasing to the VPS:** the same **Release to production** workflow, from the tag, with
+**target `vps`** (`gh workflow run release-production.yml --ref vYYYY.MM.DD-N -f tag=vYYYY.MM.DD-N -f target=vps`).
+It reuses or runs CI, builds both images and pushes them to GHCR, waits for a `production`
+approver, then deploys over SSH with the restricted `deploy` key (`deploy-vps.yml`; setup and
+secrets in [`deploy/vps/README.md`](deploy/vps/README.md#deploy-user-ci)). The default target
+stays `cloudflare` until the cutover.
+
 ## Operating
 
 Add `--env staging` to any of these to act on staging instead of production.
