@@ -30,7 +30,13 @@
     // and disk, and its Durable Object), and every wake-up costs at least SLEEP_AFTER, so this
     // is the main cost lever. Raise WEB_INSTANCES / instance_type only for an expected spike
     // (see DEPLOY.md, "Capacity and caching" and "Costs").
-    "SLEEP_AFTER": "5m"
+    "SLEEP_AFTER": "5m",
+    // Where requests go (src/origin.ts): "containers" (the Containers below) or "origin" (the VPS
+    // at ORIGIN_URL, deploy/vps/README.md "Cutover"). Origin mode also needs the Worker secret
+    // ORIGIN_SHARED_SECRET. Workers Builds sets this from its ACADEMY_BACKEND build variable
+    // (configure-host.mjs), so the switch and the rollback are a build variable plus a rebuild.
+    "ACADEMY_BACKEND": "containers",
+    "ORIGIN_URL": "https://academy-origin.mlopsmena.com"
   },
 
   "routes": [{ "pattern": "academy.mlopsmena.com", "custom_domain": true }],
@@ -76,6 +82,7 @@
   // Scheduled jobs (anonymisation, retention, reminders, profile reviews). The trigger fires every
   // 15 minutes but wakes nothing by itself: the API is called only when something is due, when it
   // is awake anyway, or every 4 hours at most (shouldTick in src/jobs.ts). Each call wakes the API
-  // (and the database) for about SLEEP_AFTER.
+  // (and the database) for about SLEEP_AFTER. In origin mode the trigger does nothing: the API on
+  // the VPS runs its own schedule (JOBS_ENABLED=true). Removed with the containers later.
   "triggers": { "crons": ["*/15 * * * *"] }
 }

@@ -24,6 +24,8 @@
 #   ACADEMY_ENVIRONMENT     required, must equal the target (staging | production)
 #   ACADEMY_HOSTNAME, ACADEMY_REDIRECT_HOSTS, SENTRY_ENVIRONMENT    optional, as before
 #   EDGE_PURGE_ZONE_ID      optional: purge the edge cache after admin edits (configure-host.mjs)
+#   ACADEMY_BACKEND         optional: "containers" (default) or "origin" (the VPS; src/origin.ts)
+#   ORIGIN_URL              optional: the VPS origin in origin mode (default in wrangler.jsonc)
 #   EMAIL_ALLOWLIST, EMAIL_REDIRECT_TO                              optional, staging only
 # Workers Builds provides WORKERS_CI, WORKERS_CI_BRANCH, WORKERS_CI_COMMIT_SHA, the API token
 # and the account. Outside Workers Builds, set CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID.
@@ -110,6 +112,10 @@ step "Checking $WORKER has its runtime secrets"
 required="DATABASE_URL JWT_ACCESS_SECRET JOBS_TOKEN RESEND_API_KEY S3_ENDPOINT S3_ACCESS_KEY_ID S3_SECRET_ACCESS_KEY SEED_ADMIN_EMAIL SEED_ADMIN_PASSWORD"
 # Staging must have both database URLs: a missing one could fall back to something else.
 [ "$TARGET" = staging ] && required="$required DIRECT_DATABASE_URL"
+# Origin mode forwards to the VPS with the shared secret (src/origin.ts). The container secrets
+# stay required: they are what a rollback to containers runs on.
+BACKEND=${ACADEMY_BACKEND:-containers}
+[ "$BACKEND" = origin ] && required="$required ORIGIN_SHARED_SECRET"
 if [ "$DRY_RUN" = 1 ]; then
   echo "[dry run] wrangler secret list --env=$WRANGLER_ENV (needs: $required)"
 else
@@ -179,6 +185,9 @@ else
   # the API must report this release, not the previous container's.
   health_is_this_release() {
     health=$(curl -fsS --max-time 20 "https://$HOST/api/health" 2>/dev/null) || return 1
+    # Origin mode: the API runs on the VPS with its own release (deploy/vps/bin/deploy), so
+    # any healthy answer through this Worker passes.
+    [ "$BACKEND" = origin ] && return 0
     grep -q "\"release\":\"$SHORT\"" <<<"$health" && return 0
     # Another release is live: if the branch moved on, a newer build deployed over this one.
     if superseded "$BRANCH" "$SHA"; then

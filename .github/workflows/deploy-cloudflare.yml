@@ -108,7 +108,11 @@ jobs:
             CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID DATABASE_URL JWT_ACCESS_SECRET JOBS_TOKEN
             RESEND_API_KEY S3_ENDPOINT S3_ACCESS_KEY_ID S3_SECRET_ACCESS_KEY SEED_ADMIN_EMAIL SEED_ADMIN_PASSWORD
           SECRETS_JSON: ${{ toJSON(secrets) }}
+          ACADEMY_BACKEND: ${{ vars.ACADEMY_BACKEND }}
         run: |
+          # Origin mode (variable ACADEMY_BACKEND=origin) forwards to the VPS with this secret
+          # (deploy/cloudflare/src/origin.ts). The container secrets stay required for a rollback.
+          [ "$ACADEMY_BACKEND" = origin ] && REQUIRED="$REQUIRED ORIGIN_SHARED_SECRET"
           missing=""
           for k in $REQUIRED; do
             echo "$SECRETS_JSON" | jq -e --arg k "$k" '.[$k] // "" | length > 0' >/dev/null || missing="$missing $k"
@@ -126,6 +130,10 @@ jobs:
           SENTRY_ENVIRONMENT: ${{ vars.SENTRY_ENVIRONMENT }}
           # Optional: purge the edge cache after admin edits (with the EDGE_PURGE_API_TOKEN secret).
           EDGE_PURGE_ZONE_ID: ${{ vars.EDGE_PURGE_ZONE_ID }}
+          # Optional: "origin" sends every request to the VPS at ORIGIN_URL instead of the
+          # containers (deploy/cloudflare/src/origin.ts). Unset or "containers": the containers.
+          ACADEMY_BACKEND: ${{ vars.ACADEMY_BACKEND }}
+          ORIGIN_URL: ${{ vars.ORIGIN_URL }}
           # Staging only (ignored for production): testers who get their own staging email.
           EMAIL_ALLOWLIST: ${{ vars.EMAIL_ALLOWLIST }}
           EMAIL_REDIRECT_TO: ${{ vars.EMAIL_REDIRECT_TO }}
@@ -152,7 +160,7 @@ jobs:
             SEED_ADMIN_EMAIL, SEED_ADMIN_PASSWORD, SEED_PLACEHOLDER_STATUS,
             GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_DRIVE_SERVICE_ACCOUNT, SENTRY_DSN,
             REVALIDATE_TOKEN, EDGE_PURGE_API_TOKEN, CLOUDFLARE_EMAIL_API_TOKEN, CLOUDFLARE_EMAIL_ACCOUNT_ID,
-            BREVO_API_KEY, MAILJET_API_KEY, MAILJET_API_SECRET
+            BREVO_API_KEY, MAILJET_API_KEY, MAILJET_API_SECRET, ORIGIN_SHARED_SECRET
           } | with_entries(select(.value != null and .value != ""))' > /tmp/secrets.json
           pnpm exec wrangler secret bulk /tmp/secrets.json --env="$WRANGLER_ENV"
           rm -f /tmp/secrets.json

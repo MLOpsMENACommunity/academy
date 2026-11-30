@@ -16,6 +16,11 @@
 //                           every data centre (src/revalidate.ts); without it, edge copies expire
 //                           within 30 s. (The revalidation secret itself, REVALIDATE_TOKEN, is an
 //                           optional Worker secret: by default the Worker derives it from JOBS_TOKEN.)
+//   ACADEMY_BACKEND         optional, "containers" (default) or "origin": origin mode forwards every
+//                           request to the VPS at ORIGIN_URL instead of the containers (src/origin.ts;
+//                           needs the Worker secret ORIGIN_SHARED_SECRET). Rollback: set it back to
+//                           "containers" (or delete it) and rebuild.
+//   ORIGIN_URL              optional, the VPS origin (default: the one committed in wrangler.jsonc)
 //
 // Sets ACADEMY_ENVIRONMENT (Worker var and web build arg) to the target: only production is indexed.
 // Writes host, url and bucket to $GITHUB_OUTPUT (and/or $DEPLOY_OUTPUT) for the later steps.
@@ -66,6 +71,20 @@ if (zone) {
   block.vars.EDGE_PURGE_ZONE_ID = zone;
 }
 console.log(`edge purge after admin edits: ${zone ? 'zone set (needs the EDGE_PURGE_API_TOKEN secret)' : 'off (edge copies expire within 30 s)'}`);
+const backend = process.env.ACADEMY_BACKEND?.trim();
+if (backend) {
+  if (backend !== 'containers' && backend !== 'origin') throw new Error('ACADEMY_BACKEND must be "containers" or "origin"');
+  block.vars.ACADEMY_BACKEND = backend;
+}
+const originUrl = process.env.ORIGIN_URL?.trim();
+if (originUrl) {
+  const u = new URL(originUrl);
+  if (u.protocol !== 'https:' || u.hostname === host || u.pathname !== '/' || u.search) {
+    throw new Error('ORIGIN_URL must be https://<another host>, with no path (src/origin.ts)');
+  }
+  block.vars.ORIGIN_URL = u.origin;
+}
+console.log(`backend: ${block.vars.ACADEMY_BACKEND ?? 'containers'}${block.vars.ACADEMY_BACKEND === 'origin' ? ` (${block.vars.ORIGIN_URL})` : ''}`);
 const sentryEnv = process.env.SENTRY_ENVIRONMENT?.trim();
 if (sentryEnv) block.vars.SENTRY_ENVIRONMENT = sentryEnv;
 
