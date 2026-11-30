@@ -56,37 +56,104 @@ VPS: ufw allows 80/443 from Cloudflare's IP ranges only; 22 (SSH, keys only, rat
    GitHub `production` environment or the provider dashboards. Generate the new ones:
    `POSTGRES_PASSWORD` (`openssl rand -base64 32 | tr -d '/+=' | head -c 40`), and put the same
    password into `DATABASE_URL` and `DIRECT_DATABASE_URL`.
-3. **Pull access to the images:** create a GitHub token with only `read:packages`, then
-   `sudo docker login ghcr.io -u <github user>` and paste it.
+3. **Pull access to the images:** nothing to do once the two packages are public (see
+   [Images](#images-ghcr)). Only if they are kept private: create a fine-grained or classic
+   GitHub token with only `read:packages`, then `sudo docker login ghcr.io -u <github user>`
+   and paste it (root pulls, because `bin/deploy` runs as root).
 4. **Web server (nginx) and certificates:** see [Web server](#web-server-nginx-and-cloudflare-certificates)
    below: create the Origin CA certificate in Cloudflare and save it on the server, set
    `ORIGIN_SHARED_SECRET`, run `sudo /opt/academy/nginx/install.sh`, then
    `sudo /opt/academy/firewall/ufw-cloudflare.sh`.
-5. **Deploy user** (for CI):
-   ```
-   sudo adduser --disabled-password --gecos "" deploy
-   echo 'deploy ALL=(root) NOPASSWD: /opt/academy/bin/deploy *' | sudo tee /etc/sudoers.d/academy-deploy
-   sudo chmod 440 /etc/sudoers.d/academy-deploy && sudo visudo -cf /etc/sudoers.d/academy-deploy
-   # in /home/deploy/.ssh/authorized_keys (mode 600, owner deploy):
-   command="/opt/academy/bin/deploy-from-ssh",restrict ssh-ed25519 AAAA...  github-deploy
-   ```
-   Add `deploy` to `AllowUsers` in `/etc/ssh/sshd_config.d/00-hardening.conf`. That key can run
-   `deploy <tag>`, `deploy rollback` and `deploy status`, nothing else (no shell, no forwarding).
+5. **Deploy user** (for CI): see [Deploy user](#deploy-user-ci) below.
 6. **Timers:** `sudo cp /opt/academy/systemd/* /etc/systemd/system/`, then
    `sudo systemctl daemon-reload && sudo systemctl enable --now academy-health.timer academy-db-backup.timer academy-docker-prune.timer academy-cloudflare-ips.timer`.
    Also `sudo apt install age rclone vnstat`.
 7. **First start:** `sudo /opt/academy/bin/deploy <current production tag>`.
 
+## Deploy user (CI)
+
+CI deploys with its own SSH key, on its own user `deploy`, never with Aya's or Hossam's keys.
+The key's `authorized_keys` line forces `bin/deploy-from-ssh`, which accepts only
+`deploy <tag>`, `deploy rollback` or `deploy status` (so no shell), and `restrict` turns off
+the terminal (no-pty), port, agent and X11 forwarding and `~/.ssh/rc`. `sudo` lets `deploy`
+run exactly one root-owned script.
+
+**1. On Aya's laptop: make the key** (no passphrase: CI can't type one; the private key goes
+only into the GitHub secret, then is deleted from the laptop):
+
+```
+ssh-keygen -t ed25519 -N "" -C github-deploy@academy -f ./academy-deploy
+```
+
+**2. On the server** (as `aya` or `hossam`):
+
+```
+sudo adduser --disabled-password --gecos "" deploy
+# bin/ must be root-owned and not writable by deploy, or sudo would run whatever deploy wrote there
+sudo chown -R root:root /opt/academy/bin && sudo chmod 755 /opt/academy/bin /opt/academy/bin/*
+echo 'deploy ALL=(root) NOPASSWD: /opt/academy/bin/deploy *' | sudo tee /etc/sudoers.d/academy-deploy
+sudo chmod 440 /etc/sudoers.d/academy-deploy && sudo visudo -cf /etc/sudoers.d/academy-deploy
+sudo install -d -m 700 -o deploy -g deploy /home/deploy/.ssh
+# paste ONE line: the forced command, then the contents of academy-deploy.pub
+echo 'command="/opt/academy/bin/deploy-from-ssh",restrict ssh-ed25519 AAAA... github-deploy@academy' \
+  | sudo install -m 600 -o deploy -g deploy /dev/stdin /home/deploy/.ssh/authorized_keys
+```
+
+Add `deploy` to `AllowUsers` in `/etc/ssh/sshd_config.d/00-hardening.conf`, then
+`sudo sshd -t && sudo systemctl reload ssh`. Print the host key's fingerprint for step 3:
+`ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`.
+
+**3. Pin the host key.** On the laptop, `ssh-keyscan -t ed25519 189.105.38.238 > known_hosts`,
+then `ssh-keygen -lf known_hosts` must print the **same** fingerprint as the server did. If it
+differs, stop: something is between you and the server.
+
+**4. Check from the laptop:** `ssh -i ./academy-deploy deploy@189.105.38.238 deploy status`
+prints what is running; `ssh -i ./academy-deploy deploy@189.105.38.238` (no command) must
+refuse with `only: deploy <tag> | ...`.
+
+**5. GitHub secrets** (Settings → Environments → **production** → Environment secrets; never
+repository secrets, so only an approved production deploy can read them):
+
+| Secret            | Value                                                   |
+| ----------------- | ------------------------------------------------------- |
+| `VPS_SSH_KEY`     | the whole private key file `academy-deploy`             |
+| `VPS_HOST`        | `189.105.38.238`                                        |
+| `VPS_USER`        | `deploy`                                                |
+| `VPS_KNOWN_HOSTS` | the line in `known_hosts` from step 3 (checked by hand) |
+
+Then delete `academy-deploy` from the laptop (`rm academy-deploy`). To revoke CI's access,
+delete the line from `/home/deploy/.ssh/authorized_keys`; to rotate, repeat 1, 2 (the
+`authorized_keys` line) and 5.
+
+## Images (GHCR)
+
+**Release to production** with target `vps` (`.github/workflows/deploy-vps.yml`) builds both
+images for linux/amd64 and pushes them with the workflow's own `GITHUB_TOKEN` (no stored
+token) to `ghcr.io/mlopsmenacommunity/academy-api` and `academy-web`, tagged with the release
+tag, the full commit SHA and its first 12 characters. A layer cache lives under the
+`buildcache` tag of each package. A tag that is already in GHCR is not rebuilt, so a re-run or
+a rollback deploys exactly the image that was approved before.
+
+**The packages are public.** Nothing secret is in them: the repository itself is public, the
+Dockerfiles copy only source code (`.dockerignore` drops every `.env`), and the only build-time
+values are the public `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_ACADEMY_ENVIRONMENT` and the commit
+SHA. Every secret reaches the containers at run time from `/opt/academy/.env`. Public packages
+mean no long-lived GitHub token on the server, and they are free. After the first release
+pushes them, an org owner sets each package to public once: GitHub → the organisation →
+Packages → `academy-api` (then `academy-web`) → Package settings → Change visibility →
+Public. If a secret ever has to be baked into an image, make the packages private first and
+use the read-only token in first-time setup step 3.
+
 ## Everyday use
 
-| Task             | Command                                                                                                                      |
-| ---------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| What is running  | `sudo /opt/academy/bin/deploy status`                                                                                        |
-| Deploy a release | Normally CI (after an approver approves the `production` environment); by hand: `sudo /opt/academy/bin/deploy v2026.11.29-1` |
-| Roll back        | `sudo /opt/academy/bin/deploy rollback` (previous tag; images stay in GHCR)                                                  |
-| Change a secret  | `sudo /opt/academy/bin/sync-env NAME`, then redeploy the current tag                                                         |
-| Logs             | `cd /opt/academy && sudo docker compose logs -f --tail 100 api`                                                              |
-| Stop / start     | `sudo docker compose -f /opt/academy/compose.yml stop` / `start`                                                             |
+| Task             | Command                                                                                                                                                                                 |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| What is running  | `sudo /opt/academy/bin/deploy status`                                                                                                                                                   |
+| Deploy a release | Normally CI: **Actions → Release to production**, from the tag, target `vps` (an approver approves the `production` environment); by hand: `sudo /opt/academy/bin/deploy v2026.11.29-1` |
+| Roll back        | `sudo /opt/academy/bin/deploy rollback` (previous tag; images stay in GHCR)                                                                                                             |
+| Change a secret  | `sudo /opt/academy/bin/sync-env NAME`, then redeploy the current tag                                                                                                                    |
+| Logs             | `cd /opt/academy && sudo docker compose logs -f --tail 100 api`                                                                                                                         |
+| Stop / start     | `sudo docker compose -f /opt/academy/compose.yml stop` / `start`                                                                                                                        |
 
 ## Backups (free, no Cloudflare)
 
@@ -160,7 +227,8 @@ Backups never touch Cloudflare (no R2), so they can't add a Cloudflare charge.
   (`X-Origin-Auth`), because the standard Authenticated Origin Pulls certificate is the same
   for every Cloudflare customer.
 - SSH: keys only, no root login, `AllowUsers` lists who may log in; the CI key is a forced
-  command for `deploy` only.
+  command for `deploy` only, its secrets are in the `production` environment (required
+  reviewers), and CI checks the server's pinned host key.
 - Postgres is only on the internal Docker network.
 - Secrets live only in `/opt/academy/.env` (600) and the GitHub `production` environment.
   Backups are encrypted, and the decryption key is not on the server.
