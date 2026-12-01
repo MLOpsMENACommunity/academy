@@ -26,6 +26,7 @@ VPS: ufw allows 80/443 from Cloudflare's IP ranges only; 22 (SSH, keys only, rat
 | `bin/deploy`                                  | Deploy a tag, `rollback`, `status`. Waits for the containers to be healthy                                                                                                                                                                                                    |
 | `bin/deploy-from-ssh`                         | Forced command for the CI deploy key (it can only run `deploy`)                                                                                                                                                                                                               |
 | `bin/sync-env`                                | Sets secrets in `.env` from hidden prompts; never prints them                                                                                                                                                                                                                 |
+| `bin/neon-copy`                               | Copies the Neon database into the VPS Postgres (Neon is only read); asks for the Neon URL hidden, or reads it on stdin from CI                                                                                                                                                |
 | `backup/db-backup.sh`, `backup/db-restore.sh` | Daily encrypted database backups to Google Drive (plus the last 3 on the server); restore and drill                                                                                                                                                                           |
 | `monitor/health.sh`                           | Server health check every 5 minutes, emails Aya and Hossam                                                                                                                                                                                                                    |
 | `nginx/`                                      | nginx for every site on the VPS: `conf.d/` (TLS, limits, visitor IP, flood guard), `snippets/academy-proxy.conf`, `sites-available/` (one file per domain: `00-default.conf` catch-all, `academy.mlopsmena.com.conf`, `nash2a.com.conf` stub, `_template.conf`), `install.sh` |
@@ -37,7 +38,7 @@ VPS: ufw allows 80/443 from Cloudflare's IP ranges only; 22 (SSH, keys only, rat
 ```
 /opt/academy/
   compose.yml  .env (600)  .deploy.env (current tag)  .deploy.previous
-  bin/deploy  bin/deploy-from-ssh  bin/sync-env
+  bin/deploy  bin/deploy-from-ssh  bin/sync-env  bin/neon-copy
   backup/db-backup.sh  backup/db-restore.sh  backup/age-recipient.txt  backup/rclone.conf (600)
   backup/local/ (700: last 3 encrypted dumps)  backup/last-success
   monitor/health.sh
@@ -52,8 +53,9 @@ VPS: ufw allows 80/443 from Cloudflare's IP ranges only; 22 (SSH, keys only, rat
 1. **Files:** copy this folder to `/opt/academy` (`sudo install -d -m 755 /opt/academy`, then
    `sudo cp -r deploy/vps/* /opt/academy/`), `sudo cp env.example /opt/academy/.env`,
    `sudo chmod 600 /opt/academy/.env`.
-2. **Secrets:** `sudo /opt/academy/bin/sync-env --missing` and paste each value from the
-   GitHub `production` environment or the provider dashboards. Generate the new ones:
+2. **Secrets:** run the "Copy secrets to the VPS" workflow (see
+   [Secrets from GitHub](#secrets-from-github)), or `sudo /opt/academy/bin/sync-env --missing`
+   and paste each value from the GitHub `production` environment or the provider dashboards. Generate the new ones:
    `POSTGRES_PASSWORD` (`openssl rand -base64 32 | tr -d '/+=' | head -c 40`), and put the same
    password into `DATABASE_URL` and `DIRECT_DATABASE_URL`.
 3. **Pull access to the images:** nothing to do once the two packages are public (see
@@ -70,11 +72,34 @@ VPS: ufw allows 80/443 from Cloudflare's IP ranges only; 22 (SSH, keys only, rat
    Also `sudo apt install age rclone vnstat`.
 7. **First start:** `sudo /opt/academy/bin/deploy <current production tag>`.
 
+## Secrets from GitHub
+
+The secrets live in the GitHub `production` environment. The **Copy secrets to the VPS**
+workflow (`.github/workflows/vps-secrets.yml`) copies them into `/opt/academy/.env`, so
+nobody pastes them by hand. Run it from the latest release tag; a production approver
+approves it like a deploy:
+
+```
+gh workflow run vps-secrets.yml --ref vYYYY.MM.DD-N                       # secrets only
+gh workflow run vps-secrets.yml --ref vYYYY.MM.DD-N -f copy_database=true # and copy Neon
+```
+
+- The values go over SSH on stdin to the deploy key's forced command (`deploy secrets`,
+  `deploy neon-copy`): never on a command line, never printed.
+- `bin/sync-env --stdin` accepts only a fixed list of secret names. It refuses `DATABASE_URL`,
+  `POSTGRES_PASSWORD` and every switch (`JOBS_ENABLED`, `RUN_*`, `EMAIL_*`), which stay
+  server-only. An empty GitHub secret leaves the server's value alone.
+- `copy_database=true` runs `bin/neon-copy` with `DIRECT_DATABASE_URL` (Neon is only read) and
+  **replaces** the VPS database: use it for the test copy and for the final copy in the cutover
+  window, never after the cutover.
+- New values apply at the next deploy (`deploy <current tag>`).
+
 ## Deploy user (CI)
 
 CI deploys with its own SSH key, on its own user `deploy`, never with Aya's or Hossam's keys.
 The key's `authorized_keys` line forces `bin/deploy-from-ssh`, which accepts only
-`deploy <tag>`, `deploy rollback` or `deploy status` (so no shell), and `restrict` turns off
+`deploy <tag>`, `deploy rollback`, `deploy status`, `deploy secrets` or `deploy neon-copy` (so no
+shell; the last two read stdin, see [Secrets from GitHub](#secrets-from-github)), and `restrict` turns off
 the terminal (no-pty), port, agent and X11 forwarding and `~/.ssh/rc`. `sudo` lets `deploy`
 run exactly one root-owned script.
 
