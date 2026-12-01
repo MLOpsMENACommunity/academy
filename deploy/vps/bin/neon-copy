@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+# Copies the live Neon database into the VPS Postgres (academy DB), replacing what is there.
+# Neon is only read (pg_dump), never changed. The Neon URL is never printed or saved.
+#
+#   sudo /opt/academy/bin/neon-copy            # asks for the Neon DATABASE_URL, hidden
+#   ... | sudo /opt/academy/bin/neon-copy --stdin   # reads it from stdin (CI: bin/deploy neon-copy)
+#
+# Used to test on a copy and, during the cutover's maintenance window, for the final copy
+# (README, "Cutover"). It refuses a Neon newer than the VPS Postgres (pg_restore can't go down).
+set -euo pipefail
+[ "$(id -u)" = 0 ] || { echo "run with sudo" >&2; exit 1; }
+cd /opt/academy
+DB=${ACADEMY_DB_CONTAINER:-academy-postgres-1}
+
+if [ "${1:-}" = --stdin ]; then
+  IFS= read -r NEON || true
+else
+  read -r -s -p "Neon DATABASE_URL (hidden): " NEON; echo
+fi
+[[ "$NEON" == postgres* ]] || { echo "that does not look like a postgres URL" >&2; exit 2; }
+export NEON
+
+ver=$(docker run --rm -e NEON postgres:17 sh -c 'psql "$NEON" -tAc "show server_version_num"' | tr -d '[:space:]')
+major=$(( ver / 10000 )); echo "Neon is Postgres $major"
+local_ver=$(docker exec "$DB" psql -U academy -d postgres -tAc "show server_version_num" | tr -d '[:space:]')
+local_major=$(( local_ver / 10000 ))
+[ "$major" -le "$local_major" ] || { echo "STOP: Neon is Postgres $major but the VPS runs $local_major. Move the VPS to postgres:$major first." >&2; exit 3; }
+
+umask 077
+mkdir -p /opt/academy/backup
+dump=/opt/academy/backup/neon-copy.dump
+trap 'rm -f "$dump"' EXIT
+echo "Dumping (read-only on Neon)..."
+docker run --rm -e NEON -v /opt/academy/backup:/out "postgres:${major}" \
+  sh -c 'pg_dump "$NEON" -Fc --no-owner --no-privileges -f /out/neon-copy.dump'
+echo "dump size: $(du -h "$dump" | cut -f1)"
+
+echo "Restoring into the VPS database (replaces it)..."
+docker cp "$dump" "$DB":/tmp/neon-copy.dump
+docker exec "$DB" sh -c 'dropdb -U academy --if-exists academy_new && createdb -U academy academy_new && pg_restore -U academy -d academy_new --no-owner --no-privileges /tmp/neon-copy.dump; rc=$?; rm -f /tmp/neon-copy.dump; exit $rc' \
+  || echo "pg_restore reported warnings (see above)"
+docker exec "$DB" psql -U academy -d postgres -q \
+  -c "drop database if exists academy with (force)" -c "alter database academy_new rename to academy"
+
+echo "Row counts on the VPS copy:"
+docker exec "$DB" psql -U academy -d academy -tAc "select 'users', count(*) from \"User\" union all select 'applications', count(*) from \"Application\" union all select 'enrollments', count(*) from \"Enrollment\" union all select 'certificates', count(*) from \"Certificate\" union all select 'migrations', count(*) from _prisma_migrations"
+echo "Done. Neon was only read, never changed."

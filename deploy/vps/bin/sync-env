@@ -3,8 +3,11 @@
 #
 #   sudo /opt/academy/bin/sync-env RESEND_API_KEY BREVO_API_KEY     # prompts for each, hidden
 #   sudo /opt/academy/bin/sync-env --missing                        # prompts for every empty one
+#   ... | sudo /opt/academy/bin/sync-env --stdin                    # NAME=value lines (CI)
 #
 # Paste each value from the GitHub "production" environment (or the provider's dashboard).
+# --stdin is what the "Copy secrets to the VPS" workflow uses (bin/deploy secrets): it accepts
+# only the names in ALLOWED below, skips empty values, and prints names only, never values.
 # The file stays root-only (mode 600); the old file is kept as .env.bak (also mode 600).
 set -euo pipefail
 ENV_FILE=${ENV_FILE:-/opt/academy/.env}
@@ -12,25 +15,56 @@ ENV_FILE=${ENV_FILE:-/opt/academy/.env}
 [ -f "$ENV_FILE" ] || { echo "$ENV_FILE is missing: copy env.example there first" >&2; exit 1; }
 umask 077
 
-names=("$@")
-if [ "${1:-}" = --missing ]; then
-  mapfile -t names < <(sed -n 's/^\([A-Z0-9_]*\)=$/\1/p' "$ENV_FILE")
-fi
-[ "${#names[@]}" -gt 0 ] || { echo "usage: sync-env NAME... | --missing" >&2; exit 2; }
+# Secrets CI may set. Not DATABASE_URL, POSTGRES_PASSWORD or any switch (JOBS_ENABLED, RUN_*,
+# EMAIL_*): those belong to the server and are changed by hand.
+ALLOWED=" JWT_ACCESS_SECRET JOBS_TOKEN REVALIDATE_TOKEN ORIGIN_SHARED_SECRET BOT_API_TOKEN \
+RESEND_API_KEY BREVO_API_KEY MAILJET_API_KEY MAILJET_API_SECRET \
+CLOUDFLARE_EMAIL_API_TOKEN CLOUDFLARE_EMAIL_ACCOUNT_ID \
+GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET GOOGLE_DRIVE_SERVICE_ACCOUNT SENTRY_DSN \
+S3_ENDPOINT S3_ACCESS_KEY_ID S3_SECRET_ACCESS_KEY "
 
-cp -p "$ENV_FILE" "$ENV_FILE.bak"
-for name in "${names[@]}"; do
-  [[ "$name" =~ ^[A-Z][A-Z0-9_]*$ ]] || { echo "skipping invalid name: $name" >&2; continue; }
-  read -r -s -p "$name (hidden, Enter to skip): " value; echo
-  [ -n "$value" ] || continue
-  [[ "$value" != *$'\n'* ]] || { echo "$name: multi-line values are not supported; base64 them" >&2; continue; }
+# Replace NAME=... (or append it) without passing the value through sed or the command line.
+set_var() {
+  local name=$1 value=$2 tmp
+  [[ "$name" =~ ^[A-Z][A-Z0-9_]*$ ]] || { echo "skipping invalid name: $name" >&2; return 0; }
+  [[ "$value" != *$'\n'* ]] || { echo "$name: multi-line values are not supported; base64 them" >&2; return 0; }
   tmp=$(mktemp "$ENV_FILE.XXXX")
-  # Replace NAME=... (or append it) without passing the value through sed or the command line.
   NAME="$name" VALUE="$value" awk 'BEGIN{n=ENVIRON["NAME"]; v=ENVIRON["VALUE"]; done=0}
     index($0, n"=")==1 {print n"="v; done=1; next} {print}
     END{if(!done) print n"="v}' "$ENV_FILE" > "$tmp"
   mv "$tmp" "$ENV_FILE"
   echo "$name set"
+}
+
+if [ "${1:-}" = --stdin ]; then
+  cp -p "$ENV_FILE" "$ENV_FILE.bak"
+  count=0
+  while IFS= read -r line || [ -n "$line" ]; do
+    [ -n "$line" ] || continue
+    name=${line%%=*}
+    value=${line#*=}
+    [ "$name" != "$line" ] || { echo "skipping a line without '='" >&2; continue; }
+    [[ "$ALLOWED" == *" $name "* ]] || { echo "refused: $name is not a secret CI may set" >&2; continue; }
+    [ -n "$value" ] || { echo "$name empty: left as it was"; continue; }
+    set_var "$name" "$value"
+    count=$((count + 1))
+  done
+  chmod 600 "$ENV_FILE"
+  echo "Done: $count secret(s) set. They apply at the next deploy."
+  exit 0
+fi
+
+names=("$@")
+if [ "${1:-}" = --missing ]; then
+  mapfile -t names < <(sed -n 's/^\([A-Z0-9_]*\)=$/\1/p' "$ENV_FILE")
+fi
+[ "${#names[@]}" -gt 0 ] || { echo "usage: sync-env NAME... | --missing | --stdin" >&2; exit 2; }
+
+cp -p "$ENV_FILE" "$ENV_FILE.bak"
+for name in "${names[@]}"; do
+  read -r -s -p "$name (hidden, Enter to skip): " value; echo
+  [ -n "$value" ] || continue
+  set_var "$name" "$value"
 done
 chmod 600 "$ENV_FILE"
 echo "Done. Apply with: sudo /opt/academy/bin/deploy \"\$(sed -n 's/^ACADEMY_TAG=//p' /opt/academy/.deploy.env)\""
