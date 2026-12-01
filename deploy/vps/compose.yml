@@ -22,7 +22,9 @@ x-common: &common
 services:
   postgres:
     <<: *common
-    image: postgres:16
+    # The same major version as Neon (18), so the cutover copy restores cleanly (bin/neon-copy
+    # refuses to restore into an older Postgres).
+    image: postgres:18
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-academy}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in /opt/academy/.env}
@@ -43,7 +45,9 @@ services:
       - max_connections=100
       - -c
       - wal_compression=on
-    volumes: [pgdata:/var/lib/postgresql/data]
+    # postgres:18 keeps its data under /var/lib/postgresql/18/docker and refuses a volume on
+    # /var/lib/postgresql/data, so the volume is mounted one level up.
+    volumes: [pgdata:/var/lib/postgresql]
     shm_size: 256m
     healthcheck:
       test:
