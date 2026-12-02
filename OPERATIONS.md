@@ -82,10 +82,10 @@ critical mail; set `EMAIL_RESEND_FOR_NORMAL=true` only if you want it to carry n
   is tried again every 10 minutes without using up an attempt, so it is never dropped.
 - **Who sent what:** `OutboundEmail.provider` per outbox row; `GET /api/admin/email-usage` (SUPER
   admins) lists today's and this month's sends per provider against each quota.
-- **Turning it on:** the Worker switches the API to the router as soon as `BREVO_API_KEY` (or
-  both `MAILJET_API_KEY` and `MAILJET_API_SECRET`) is set (`deploy/cloudflare/src/email.ts`). Until
-  then it keeps the old behaviour (Cloudflare Email Service if its secrets are set, else Resend).
-  **Switch back:** delete the Brevo and Mailjet secrets from the Worker and the GitHub environment.
+- **Turning it on:** on the VPS the router is set in the API's `.env` (`EMAIL_PROVIDER=router`
+  and the chains, `deploy/vps/env.example`), with `BREVO_API_KEY` and/or `MAILJET_API_KEY` and
+  `MAILJET_API_SECRET`. (The Worker used to choose the provider for the Cloudflare Containers,
+  `deploy/cloudflare/src/email.ts`; that file went with the containers in December 2026.)
 - **Cloudflare Email Service** (`CLOUDFLARE_EMAIL_*`) still works as a provider but is not in the
   default chains: sending to arbitrary recipients needs the paid Workers plan.
 

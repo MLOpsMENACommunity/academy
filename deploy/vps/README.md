@@ -393,10 +393,16 @@ Production keeps running on Cloudflare (with Neon) until every step below passes
    Cloudflare → Workers & Pages → `mlops-academy` → Deployments → roll back to the last
    containers version), and set `JOBS_ENABLED=false` here. The containers start on the first
    request (a cold start of up to ~20 s).
-6. **After a stable week:** remove the containers from `wrangler.jsonc` (the `containers`,
-   `durable_objects` and `triggers` blocks, a `deleted_classes` migration for `ApiContainer` and
-   `WebContainer`, and the container classes and `@cloudflare/containers` from `src/index.ts`),
-   make origin the only backend, move the Worker from a custom domain to the route
+6. **Drop the containers** (done in the code on 2 Dec 2026, deployed with the next
+   **Release to production**, target `cloudflare`): the `containers`, `durable_objects` and
+   `triggers` blocks are gone from `wrangler.jsonc`, a `v2` migration deletes `ApiContainer` and
+   `WebContainer`, `src/index.ts` has no container classes or `@cloudflare/containers`, and the
+   origin is the only backend (`ACADEMY_BACKEND` is gone; a leftover `containers` value fails the
+   deploy). After that release: check `wrangler containers list` is empty (delete what is left
+   with `wrangler containers delete <id>`), delete the Worker secrets only the containers read
+   (database, email, S3, seed, Google, Sentry: `wrangler secret delete <name>`), and delete the
+   GitHub variable `ACADEMY_BACKEND`. Rollback to the containers is no longer possible from
+   here on. **Still to do:** move the Worker from a custom domain to the route
    `academy.mlopsmena.com/*` with "fail open" (DNS step 4 above), move Cloudflare to the free
    Workers plan, delete the Neon project (kept 2 weeks as a fallback). Origin mode itself needs
    no Container, Durable Object, email binding or cron, so nothing else blocks the free plan;

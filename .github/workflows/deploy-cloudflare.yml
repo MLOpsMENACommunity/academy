@@ -3,10 +3,10 @@ name: Deploy to Cloudflare
 # Reusable deploy of one git ref to one environment. Not run by hand: it is called by
 #   release-staging.yml    (environment staging:    Worker mlops-academy-staging)
 #   release-production.yml (environment production: Worker mlops-academy)
-# Builds both container images on the runner (linux/amd64, as Cloudflare Containers
-# require), deploys the Worker + containers, sets runtime secrets, then smoke-tests the
-# environment's host. Secrets and variables come from the GitHub environment of the same
-# name. See DEPLOY.md.
+# Deploys the Worker (no container images since Dec 2026: the app runs on the VPS and the
+# Worker forwards to it, deploy/cloudflare/src/origin.ts), sets its runtime secrets, then
+# smoke-tests the environment's host. Secrets and variables come from the GitHub environment
+# of the same name. See DEPLOY.md.
 on:
   workflow_call:
     inputs:
@@ -68,31 +68,14 @@ jobs:
           [ "$head" = "$SHA" ] || { echo "::error::$REF now points at $head, expected $SHA. Was the tag moved?"; exit 1; }
 
       # Each GitHub environment must say which one it is (variable ACADEMY_ENVIRONMENT), so a
-      # staging deploy can never run with production's database: staging only gets the marker
-      # once setup-staging.sh has given it its own secrets.
+      # deploy can never run with another environment's values.
       - name: Check the environment's values are its own
         env:
           MARKER: ${{ vars.ACADEMY_ENVIRONMENT }}
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
-          DIRECT_DATABASE_URL: ${{ secrets.DIRECT_DATABASE_URL }}
         run: |
           if [ "$MARKER" != "$TARGET" ]; then
-            echo "::error::The '$TARGET' environment has ACADEMY_ENVIRONMENT='$MARKER', expected '$TARGET'. Set it only once the environment's secrets are its own (staging: deploy/cloudflare/setup-staging.sh)."
+            echo "::error::The '$TARGET' environment has ACADEMY_ENVIRONMENT='$MARKER', expected '$TARGET'."
             exit 1
-          fi
-          # Both URLs are required on staging: a Worker secret is never deleted by a deploy, so
-          # an empty one would leave a stale value running. Nothing parsed from a URL is echoed
-          # (a malformed one could hold the password).
-          if [ "$TARGET" = staging ]; then
-            for name in DATABASE_URL DIRECT_DATABASE_URL; do
-              url=${!name}
-              [ -n "$url" ] || { echo "::error::Staging needs $name"; exit 1; }
-              rest=${url#*://}; role=${rest%%[:@]*}; path=${rest#*@}; path=${path%%\?*}
-              [[ "$path" == */* ]] || { echo "::error::$name has no database name"; exit 1; }
-              db=${path##*/}
-              [[ "$db" =~ ^[A-Za-z0-9_-]+$ && "$db" == *staging* ]] || { echo "::error::$name must point at a staging database"; exit 1; }
-              [[ "$role" == *staging* ]] || { echo "::error::$name must connect with the staging database role"; exit 1; }
-            done
           fi
 
       - uses: pnpm/action-setup@v4
@@ -102,17 +85,14 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile --filter @academy/deploy-cloudflare...
 
+      # The Worker forwards to the VPS with ORIGIN_SHARED_SECRET (deploy/cloudflare/src/origin.ts)
+      # and checks the API's revalidation calls with REVALIDATE_TOKEN, or a token derived from
+      # JOBS_TOKEN (revalidate.ts). The app's own secrets (database, email, S3…) live on the VPS.
       - name: Check required secrets
         env:
-          REQUIRED: >-
-            CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID DATABASE_URL JWT_ACCESS_SECRET JOBS_TOKEN
-            RESEND_API_KEY S3_ENDPOINT S3_ACCESS_KEY_ID S3_SECRET_ACCESS_KEY SEED_ADMIN_EMAIL SEED_ADMIN_PASSWORD
+          REQUIRED: CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID ORIGIN_SHARED_SECRET JOBS_TOKEN
           SECRETS_JSON: ${{ toJSON(secrets) }}
-          ACADEMY_BACKEND: ${{ vars.ACADEMY_BACKEND }}
         run: |
-          # Origin mode (variable ACADEMY_BACKEND=origin) forwards to the VPS with this secret
-          # (deploy/cloudflare/src/origin.ts). The container secrets stay required for a rollback.
-          [ "$ACADEMY_BACKEND" = origin ] && REQUIRED="$REQUIRED ORIGIN_SHARED_SECRET"
           missing=""
           for k in $REQUIRED; do
             echo "$SECRETS_JSON" | jq -e --arg k "$k" '.[$k] // "" | length > 0' >/dev/null || missing="$missing $k"
@@ -127,16 +107,12 @@ jobs:
         env:
           ACADEMY_HOSTNAME: ${{ vars.ACADEMY_HOSTNAME }}
           ACADEMY_REDIRECT_HOSTS: ${{ vars.ACADEMY_REDIRECT_HOSTS }}
-          SENTRY_ENVIRONMENT: ${{ vars.SENTRY_ENVIRONMENT }}
           # Optional: purge the edge cache after admin edits (with the EDGE_PURGE_API_TOKEN secret).
           EDGE_PURGE_ZONE_ID: ${{ vars.EDGE_PURGE_ZONE_ID }}
-          # Optional: "origin" sends every request to the VPS at ORIGIN_URL instead of the
-          # containers (deploy/cloudflare/src/origin.ts). Unset or "containers": the containers.
+          # The VPS is the only backend: unset or "origin" (a leftover "containers" fails here).
           ACADEMY_BACKEND: ${{ vars.ACADEMY_BACKEND }}
+          # Optional: the VPS origin (default in wrangler.jsonc: https://academy-origin.mlopsmena.com).
           ORIGIN_URL: ${{ vars.ORIGIN_URL }}
-          # Staging only (ignored for production): testers who get their own staging email.
-          EMAIL_ALLOWLIST: ${{ vars.EMAIL_ALLOWLIST }}
-          EMAIL_REDIRECT_TO: ${{ vars.EMAIL_REDIRECT_TO }}
         run: node configure-host.mjs "$TARGET"
 
       - name: Ensure private R2 bucket
@@ -145,7 +121,7 @@ jobs:
           BUCKET: ${{ steps.host.outputs.bucket }}
         run: pnpm exec wrangler r2 bucket create "$BUCKET" 2>&1 | tee /tmp/r2.log || grep -qi "already exists" /tmp/r2.log
 
-      - name: Deploy Worker and containers
+      - name: Deploy Worker
         working-directory: deploy/cloudflare
         run: pnpm exec wrangler deploy --env="$WRANGLER_ENV"
 
@@ -154,13 +130,9 @@ jobs:
         env:
           SECRETS_JSON: ${{ toJSON(secrets) }}
         run: |
+          # Only what the Worker itself reads (src/index.ts, Env). The app's secrets stay on the VPS.
           echo "$SECRETS_JSON" | jq '{
-            DATABASE_URL, DIRECT_DATABASE_URL, JWT_ACCESS_SECRET, JOBS_TOKEN, RESEND_API_KEY,
-            S3_ENDPOINT, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY,
-            SEED_ADMIN_EMAIL, SEED_ADMIN_PASSWORD, SEED_PLACEHOLDER_STATUS,
-            GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_DRIVE_SERVICE_ACCOUNT, SENTRY_DSN,
-            REVALIDATE_TOKEN, EDGE_PURGE_API_TOKEN, CLOUDFLARE_EMAIL_API_TOKEN, CLOUDFLARE_EMAIL_ACCOUNT_ID,
-            BREVO_API_KEY, MAILJET_API_KEY, MAILJET_API_SECRET, ORIGIN_SHARED_SECRET
+            ORIGIN_SHARED_SECRET, JOBS_TOKEN, REVALIDATE_TOKEN, EDGE_PURGE_API_TOKEN
           } | with_entries(select(.value != null and .value != ""))' > /tmp/secrets.json
           pnpm exec wrangler secret bulk /tmp/secrets.json --env="$WRANGLER_ENV"
           rm -f /tmp/secrets.json
@@ -170,19 +142,18 @@ jobs:
           HOST: ${{ steps.host.outputs.host }}
           REDIRECT_HOSTS: ${{ vars.ACADEMY_REDIRECT_HOSTS }}
         run: |
-          # First request cold-starts both containers (migrations run on API start).
+          # Through the Worker to the VPS.
           for i in $(seq 1 30); do
             curl -fsS "https://$HOST/api/health" && break
             [ "$i" = 30 ] && { echo "::error::https://$HOST/api/health never came up"; exit 1; }
             sleep 10
           done
-          # The web container cold-starts separately: give it the same patience.
           for i in $(seq 1 30); do
             curl -fsS -o /dev/null "https://$HOST/en" && break
             [ "$i" = 30 ] && { echo "::error::https://$HOST/en never came up"; exit 1; }
             sleep 10
           done
-          # Plain http never reaches the containers (private calendar feed URLs carry a token).
+          # Plain http never reaches the origin (private calendar feed URLs carry a token).
           code=$(curl -s -o /dev/null -w '%{http_code}' "http://$HOST/api/health" || true)
           [ "$code" = "301" ] || { echo "::error::http://$HOST returned $code, expected a 301 to https"; exit 1; }
           for alias in $(echo "$REDIRECT_HOSTS" | tr ',' ' '); do

@@ -16,17 +16,16 @@
 #      once; a deploy never changes them);
 #   5. points wrangler.jsonc at the environment's hostname (configure-host.mjs);
 #   6. creates the environment's private R2 bucket if missing;
-#   7. `wrangler deploy` (builds both container images, pushes them, rolls out);
+#   7. `wrangler deploy` (the Worker only: the app runs on the VPS, src/origin.ts);
 #   8. smoke-tests the environment's host (8 minutes at most, to fit the 20-minute build limit);
 #   9. writes the release record <target>/<sha>.json to the R2 bucket academy-releases.
 #
 # Build variables it reads (Worker → Settings → Build → Variables and secrets):
 #   ACADEMY_ENVIRONMENT     required, must equal the target (staging | production)
-#   ACADEMY_HOSTNAME, ACADEMY_REDIRECT_HOSTS, SENTRY_ENVIRONMENT    optional, as before
+#   ACADEMY_HOSTNAME, ACADEMY_REDIRECT_HOSTS                        optional, as before
 #   EDGE_PURGE_ZONE_ID      optional: purge the edge cache after admin edits (configure-host.mjs)
-#   ACADEMY_BACKEND         optional: "containers" (default) or "origin" (the VPS; src/origin.ts)
-#   ORIGIN_URL              optional: the VPS origin in origin mode (default in wrangler.jsonc)
-#   EMAIL_ALLOWLIST, EMAIL_REDIRECT_TO                              optional, staging only
+#   ACADEMY_BACKEND         optional: only "origin" (the containers were removed; src/origin.ts)
+#   ORIGIN_URL              optional: the VPS origin (default in wrangler.jsonc)
 # Workers Builds provides WORKERS_CI, WORKERS_CI_BRANCH, WORKERS_CI_COMMIT_SHA, the API token
 # and the account. Outside Workers Builds, set CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID.
 #
@@ -109,13 +108,9 @@ fi
 
 # --- 4. The Worker's runtime secrets -------------------------------------------------------
 step "Checking $WORKER has its runtime secrets"
-required="DATABASE_URL JWT_ACCESS_SECRET JOBS_TOKEN RESEND_API_KEY S3_ENDPOINT S3_ACCESS_KEY_ID S3_SECRET_ACCESS_KEY SEED_ADMIN_EMAIL SEED_ADMIN_PASSWORD"
-# Staging must have both database URLs: a missing one could fall back to something else.
-[ "$TARGET" = staging ] && required="$required DIRECT_DATABASE_URL"
-# Origin mode forwards to the VPS with the shared secret (src/origin.ts). The container secrets
-# stay required: they are what a rollback to containers runs on.
-BACKEND=${ACADEMY_BACKEND:-containers}
-[ "$BACKEND" = origin ] && required="$required ORIGIN_SHARED_SECRET"
+# The Worker forwards to the VPS with the shared secret (src/origin.ts) and checks revalidation
+# calls with a token derived from JOBS_TOKEN unless REVALIDATE_TOKEN is set (src/revalidate.ts).
+required="ORIGIN_SHARED_SECRET JOBS_TOKEN"
 if [ "$DRY_RUN" = 1 ]; then
   echo "[dry run] wrangler secret list --env=$WRANGLER_ENV (needs: $required)"
 else
@@ -163,7 +158,7 @@ if superseded "$BRANCH" "$SHA"; then
   echo "$BRANCH moved on to ${SUPERSEDED_BY:0:12} while this build ran: skipping this deploy."
   exit 0
 fi
-step "Deploying $SHORT to $WORKER (builds and pushes both images)"
+step "Deploying $SHORT to $WORKER"
 cf wrangler deploy --env="$WRANGLER_ENV" --tag "$SHORT" --message "$TARGET release of $SHA${WORKERS_CI_BUILD_UUID:+ (build $WORKERS_CI_BUILD_UUID)}"
 
 # --- 8. Smoke test -------------------------------------------------------------------------
@@ -181,25 +176,13 @@ else
       sleep 10
     done
   }
-  # The first request cold-starts both containers (migrations run when the API starts), and
-  # the API must report this release, not the previous container's.
-  health_is_this_release() {
-    health=$(curl -fsS --max-time 20 "https://$HOST/api/health" 2>/dev/null) || return 1
-    # Origin mode: the API runs on the VPS with its own release (deploy/vps/bin/deploy), so
-    # any healthy answer through this Worker passes.
-    [ "$BACKEND" = origin ] && return 0
-    grep -q "\"release\":\"$SHORT\"" <<<"$health" && return 0
-    # Another release is live: if the branch moved on, a newer build deployed over this one.
-    if superseded "$BRANCH" "$SHA"; then
-      echo "$BRANCH moved on to ${SUPERSEDED_BY:0:12}, whose deploy replaced this one: no release record for $SHORT."
-      exit 0
-    fi
-    return 1
-  }
-  wait_for "https://$HOST/api/health never reported release $SHORT" health_is_this_release
+  # The API runs on the VPS with its own release (deploy/vps/bin/deploy), so any healthy
+  # answer through this Worker passes.
+  health_ok() { health=$(curl -fsS --max-time 20 "https://$HOST/api/health" 2>/dev/null); }
+  wait_for "https://$HOST/api/health never came up" health_ok
   echo "$health"
   wait_for "https://$HOST/en never came up" curl -fsS --max-time 20 -o /dev/null "https://$HOST/en"
-  # Plain http never reaches the containers (private calendar feed URLs carry a token).
+  # Plain http never reaches the origin (private calendar feed URLs carry a token).
   code=$(curl -s -o /dev/null -w '%{http_code}' "http://$HOST/api/health" || true)
   [ "$code" = 301 ] || fail "http://$HOST returned $code, expected a 301 to https"
   for alias in $(echo "${ACADEMY_REDIRECT_HOSTS:-}" | tr ',' ' '); do

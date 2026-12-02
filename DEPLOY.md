@@ -1,26 +1,25 @@
 # Deploying to Cloudflare
 
-The academy runs on Cloudflare in two separate environments. Each one is a Worker
-that sits in front of two **Cloudflare Containers**:
+> **Since 2 December 2026 production runs on the Hostinger VPS** ([`deploy/vps/`](deploy/vps/README.md)).
+> The Cloudflare Worker `mlops-academy` stays in front of it and forwards every request to
+> `https://academy-origin.mlopsmena.com` (`deploy/cloudflare/src/origin.ts`). The Cloudflare
+> Containers were removed afterwards, so the Worker needs no Container, Durable Object, email
+> binding or cron and runs on the free Workers plan. Sections below that talk about containers,
+> `SLEEP_AFTER`, `WEB_INSTANCES`, the Cron Trigger or Neon describe the old setup and are kept
+> for reference until they are rewritten.
 
 ```
-academy.mlopsmena.com (production)      academy-staging.mlopsmena.com (staging)
-        │                                        │
-   Worker mlops-academy                    Worker mlops-academy-staging
-     ├── /api/*   → ApiContainer   (apps/api/Dockerfile, NestJS)
-     ├── /*       → WebContainer   (apps/web/Dockerfile, Next.js)
-     └── cron     → POST /api/internal/jobs/tick (when due: see "Jobs schedule")
+academy.mlopsmena.com
+        │
+   Worker mlops-academy  (redirects, early answers, edge cache, robots, revalidation)
+        │  X-Origin-Auth + X-Academy-Client-IP
+        ▼
+   academy-origin.mlopsmena.com  →  nginx on the VPS
+        ├── /api/*   → API (apps/api/Dockerfile, NestJS; runs its own jobs, JOBS_ENABLED=true)
+        └── /*       → web (apps/web/Dockerfile, Next.js)
                        │
-          Neon Postgres · private R2 bucket · email: Resend + Brevo + Mailjet free tiers
+          Postgres on the VPS · private R2 bucket · email: Resend + Brevo + Mailjet free tiers
 ```
-
-Production runs one API container and up to three web containers (`standard-1`), and
-staging one `basic` container of each; see [Capacity and caching](#capacity-and-caching).
-Containers sleep after 5 idle minutes in production and staging (`SLEEP_AFTER` in `wrangler.jsonc`). The first
-request after a sleep takes a few seconds while the container starts. Database migrations run when the API container starts. The seed is
-idempotent and runs on the first start of each release (with the archive import; later starts
-of the same release skip both, `src/startup-tasks.ts`): it creates the admin, the settings and the
-placeholder courses.
 
 ## Environments
 
@@ -36,7 +35,7 @@ nothing while idle) in case staging is ever rebuilt.
 | URL | https://academy.mlopsmena.com |
 | GitHub environment | `production` (only `v*` tags may deploy) |
 | Worker | `mlops-academy` |
-| Containers | `mlops-academy-apicontainer`, `mlops-academy-webcontainer` |
+| Origin | `https://academy-origin.mlopsmena.com` (the VPS; `ORIGIN_URL`) |
 | Database (Neon) | `neondb` |
 | R2 bucket | `academy-private` |
 | Secrets file on your laptop | `~/.config/mlops-academy/deploy.env` |
@@ -45,8 +44,9 @@ nothing while idle) in case staging is ever rebuilt.
 A third GitHub environment, `production-backup`, holds only what the nightly database
 backup needs (see [OPERATIONS.md](OPERATIONS.md#backups-and-restore)).
 
-The production Worker's name and container classes must never change: renaming them
-would create new Durable Objects and containers instead of updating the live ones.
+The production Worker's name must never change. Its container classes (`ApiContainer`,
+`WebContainer`) are deleted by the `v2` migration in `wrangler.jsonc`; never edit or drop a
+deployed migration.
 
 ## Releasing
 
@@ -152,18 +152,22 @@ ready). The browser (Playwright) tests no longer gate a release: run them locall
 
 ## Costs
 
-- Workers Paid: $5/month, required for Containers. It includes 25 GiB-hours
-  of memory and 375 vCPU-minutes per month, shared by both environments. Staging has no
-  cron, so its containers only wake when someone uses staging (see
-  [Jobs on staging](#jobs-on-staging)).
-- Neon: free tier (both databases in one project).
+- Workers: the free plan. The Worker only forwards to the VPS (no Container, Durable Object,
+  email binding or cron). Its limits are 100,000 requests a day (every request counts, assets
+  and cache hits included) and 10 ms CPU per request. Workers Paid ($5/month) was needed only
+  for the Containers, removed in December 2026.
+- The VPS: Hostinger KVM 4, shared by every app (see [`deploy/vps/`](deploy/vps/README.md)).
+- Neon: no longer used (the database is Postgres on the VPS); the project is kept 2 weeks as
+  a fallback, then deleted.
 - R2: free tier, up to 10 GB.
 - Email: the free tiers of Resend (critical mail), Brevo and Mailjet (everything else), $0
   (OPERATIONS.md, "Email providers"). Cloudflare Email Service still works but needs Workers Paid.
 
 See `docs/COST_ANALYSIS.md`, which is local only and not in git.
 
-Containers are billed while awake: memory and disk for the instance size, CPU only when
+The rest of this section is the cost history of the Containers (until December 2026).
+
+Containers were billed while awake: memory and disk for the instance size, CPU only when
 busy. A `standard-1` (½ vCPU, 4 GiB, 8 GB) awake all month costs about $27 in memory and
 disk plus up to $26 in CPU at full load; a `basic` (¼ vCPU, 1 GiB) about $7 plus up to $13.
 Production at launch size (four `standard-1`) is roughly $110–140/month if nothing sleeps;
@@ -566,26 +570,28 @@ Then release a tag. Cloudflare creates the DNS record and certificate for each h
 
 If Google sign-in is enabled, add the new callback URL to the OAuth client first.
 
-## Hosting on the VPS (in progress)
+## Hosting on the VPS
 
 The academy is moving from Cloudflare Containers to our Hostinger VPS (KVM 4, Paris), with
 Cloudflare kept in front (DNS, WAF, edge cache, the Worker) on its free plan, the database
 moved from Neon to Postgres on the VPS, and email sent through free tiers (Resend for
-critical mail, Brevo for the rest, Mailjet as a fallback). Nothing in production uses it yet.
+critical mail, Brevo for the rest, Mailjet as a fallback). Production switched on 2 December
+2026, and the Containers were removed from the Worker afterwards.
 
 Everything for the server is in [`deploy/vps/`](deploy/vps/README.md): the Compose stack (app
 ports on 127.0.0.1 only), nginx on the host with one file per domain, Cloudflare Origin CA
 certificates and Authenticated Origin Pulls, a firewall that opens 80/443 to Cloudflare's IP
 ranges only (SSH stays on 22, keys only), the deploy script for CI's restricted key, daily encrypted
 database backups to Google Drive (no R2), the server health alerts, the limits we stay inside,
-and the cutover checklist. Until the cutover, the sections above still describe production.
+and the cutover checklist.
 
 **Releasing to the VPS:** the same **Release to production** workflow, from the tag, with
 **target `vps`** (`gh workflow run release-production.yml --ref vYYYY.MM.DD-N -f tag=vYYYY.MM.DD-N -f target=vps`).
 It reuses or runs CI, builds both images and pushes them to GHCR, waits for a `production`
 approver, then deploys over SSH with the restricted `deploy` key (`deploy-vps.yml`; setup and
-secrets in [`deploy/vps/README.md`](deploy/vps/README.md#deploy-user-ci)). The default target
-stays `cloudflare` until the cutover.
+secrets in [`deploy/vps/README.md`](deploy/vps/README.md#deploy-user-ci)). Target `cloudflare`
+deploys only the Worker in front of it (no images); it needs the `production` secrets
+`ORIGIN_SHARED_SECRET` and `JOBS_TOKEN` (plus optional `REVALIDATE_TOKEN`, `EDGE_PURGE_API_TOKEN`).
 
 ## Operating
 
@@ -594,7 +600,6 @@ Add `--env staging` to any of these to act on staging instead of production.
 | Task | How |
 |---|---|
 | Live logs | `pnpm --filter @academy/deploy-cloudflare exec wrangler tail --env=""` |
-| Container status | `pnpm --filter @academy/deploy-cloudflare exec wrangler containers list` |
 | Roll back | Release to production with the previous tag (see [Roll back](#roll-back)) |
 | Database backups | Neon point-in-time restore, plus a daily encrypted dump of production to R2 (`backup.yml`, `production-backup` environment); restore steps in [OPERATIONS.md](OPERATIONS.md) |
 | Email DNS, logs, Sentry, analytics | [OPERATIONS.md](OPERATIONS.md) |

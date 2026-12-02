@@ -9,7 +9,8 @@
 #
 # Keeps the guard the GitHub deploy had: staging's DATABASE_URL / DIRECT_DATABASE_URL must be
 # the staging role on a staging database, and production's must not be a staging one. (The
-# staging Worker checks the same rules on every request too: src/staging-guard.ts.)
+# staging Worker used to check the same rules on every request too, in src/staging-guard.ts,
+# removed with the containers in Dec 2026.)
 # Cloudflare credentials: CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID from the environment,
 # or else from ~/.config/mlops-academy/deploy.env (only those two lines are read).
 # No redeploy needed: setting a secret deploys a new Worker version, and the Worker restarts a

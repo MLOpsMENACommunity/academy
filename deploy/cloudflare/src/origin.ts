@@ -1,17 +1,15 @@
-import { READ_TIMEOUT_MS, timeoutFor } from './container-fetch.ts';
+import { READ_TIMEOUT_MS, timeoutFor } from './timeouts.ts';
 import { REVALIDATE_HEADER } from './revalidate.ts';
 
 /**
- * Origin mode: the Worker forwards to the VPS (deploy/vps/) instead of the Cloudflare Containers.
+ * The Worker forwards to the VPS (deploy/vps/): every request for the web app or the API is
+ * fetched from ORIGIN_URL (https://academy-origin.mlopsmena.com), same method, path, query and
+ * body. (Until Dec 2026 the app could also run in Cloudflare Containers, chosen by
+ * ACADEMY_BACKEND; the containers were removed and the origin is now the only backend.)
  *
- *   ACADEMY_BACKEND = "containers"  (default) web and API run in Cloudflare Containers (index.ts)
- *   ACADEMY_BACKEND = "origin"      every request that would have gone to a container is fetched
- *                                   from ORIGIN_URL (https://academy-origin.mlopsmena.com), same
- *                                   method, path, query and body
- *
- * Everything else stays in the Worker either way: redirects to the canonical host, early answers
+ * Everything else stays in the Worker: redirects to the canonical host, early answers
  * (early-answers.ts), the edge cache (edge-cache.ts), robots (robots.ts) and the revalidation
- * endpoint (revalidate.ts), which in origin mode revalidates the VPS web app and purges the edge.
+ * endpoint (revalidate.ts), which revalidates the VPS web app and purges the edge.
  *
  * Each forwarded request carries two headers that nginx on the VPS expects
  * (deploy/vps/nginx/conf.d/academy-hardening.conf and academy-origin-auth.conf):
@@ -23,14 +21,11 @@ import { REVALIDATE_HEADER } from './revalidate.ts';
  * Copies of either header sent by the visitor are dropped first. nginx strips both before the
  * app (snippets/academy-proxy.conf), and the secret never appears in a response or a log line.
  *
- * Nothing here needs a Container, a Durable Object or an email binding, so origin mode runs on
- * the free Workers plan. The cron that wakes the API container for jobs is a no-op in origin
- * mode: the API on the VPS runs its own schedule (JOBS_ENABLED=true).
+ * Nothing here needs a Container, a Durable Object, an email binding or a cron, so the Worker
+ * runs on the free Workers plan. The API on the VPS runs its own jobs (JOBS_ENABLED=true).
  *
  * Pure functions (plus a fetch wrapper), tested under Node like the other modules.
  */
-export type Backend = 'containers' | 'origin';
-
 export const ORIGIN_AUTH_HEADER = 'x-origin-auth';
 export const CLIENT_IP_HEADER = 'x-academy-client-ip';
 /** The VPS web app's revalidation endpoint (nginx lets it through only with the secret). */
@@ -38,22 +33,16 @@ export const ORIGIN_REVALIDATE_PATH = '/api/internal/revalidate';
 export const ORIGIN_RETRY_AFTER_S = 30;
 
 export interface OriginEnv {
-  ACADEMY_BACKEND?: string;
   ORIGIN_URL?: string;
   ORIGIN_SHARED_SECRET?: string;
   ACADEMY_HOSTNAME: string;
-}
-
-/** "origin" only when ACADEMY_BACKEND says exactly that; anything else keeps the containers. */
-export function backendMode(env: { ACADEMY_BACKEND?: string }): Backend {
-  return env.ACADEMY_BACKEND?.trim().toLowerCase() === 'origin' ? 'origin' : 'containers';
 }
 
 /** Same rule as nginx/install.sh for the secret: 32-128 letters and digits. */
 const SECRET = /^[A-Za-z0-9]{32,128}$/;
 
 /**
- * Why origin mode can't forward, or null when it can. Never includes the secret itself.
+ * Why the Worker can't forward, or null when it can. Never includes the secret itself.
  * ORIGIN_URL must be an https URL on another host than the site (or the Worker would call itself).
  */
 export function originProblem(env: OriginEnv): string | null {
@@ -167,7 +156,7 @@ export function isOriginFailure(response: Response): boolean {
 export type OriginOutcome = 'ok' | 'misconfigured' | 'timeout' | 'unreachable' | 'down';
 
 /**
- * One request to the origin. Answers within the container timeouts (timeoutFor) or becomes the
+ * One request to the origin. Answers within the timeouts (timeoutFor, timeouts.ts) or becomes the
  * 503 page, and so do a thrown fetch, a missing or invalid configuration and origin failures.
  * `log` gets one line per failure, never the secret or the visitor's headers.
  */
@@ -180,7 +169,7 @@ export async function fetchOrigin(
   const doFetch = opts.fetch ?? ((r: Request) => fetch(r));
   const problem = originProblem(env);
   if (problem) {
-    log(`origin mode misconfigured: ${problem}; answered 503`);
+    log(`origin misconfigured: ${problem}; answered 503`);
     return { response: originUnavailable(request), outcome: 'misconfigured' };
   }
   const path = new URL(request.url).pathname;
@@ -219,7 +208,7 @@ export async function fetchOrigin(
 /**
  * Revalidates the VPS web app after an admin edit (index.ts, revalidateSite): POST
  * ORIGIN_URL/api/internal/revalidate with the secret and the revalidation token. Returns the
- * status as a string ("200" on success), like the containers' revalidate(). Never throws.
+ * status as a string ("200" on success). Never throws.
  */
 export async function revalidateOrigin(
   env: OriginEnv,
