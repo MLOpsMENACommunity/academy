@@ -1,13 +1,13 @@
 // Cloudflare deployment of MLOps MENA Academy. See DEPLOY.md.
 //
 // One Worker: PRODUCTION, "mlops-academy" on academy.mlopsmena.com (`wrangler deploy`).
-// The staging Worker (env.staging, academy-staging.mlopsmena.com) was removed on 28 Nov 2026:
-// its containers were awake all month and doubled the container bill.
+// It forwards every request to the VPS at ORIGIN_URL (src/origin.ts, deploy/vps/README.md).
+// The staging Worker (env.staging) was removed on 28 Nov 2026, and the Cloudflare Containers
+// (ApiContainer, WebContainer) in Dec 2026, after production moved to the VPS: the Worker needs
+// no Container, Durable Object, email binding or cron, so it runs on the free Workers plan.
 //
-// Never rename the production Worker or its container classes: that would create new
-// Durable Object namespaces and containers instead of updating the live ones.
-// configure-host.mjs can override each environment's hostname from GitHub variables
-// (ACADEMY_HOSTNAME, ACADEMY_REDIRECT_HOSTS, SENTRY_ENVIRONMENT) at deploy time.
+// Never rename the production Worker. configure-host.mjs can override the hostname from GitHub
+// variables (ACADEMY_HOSTNAME, ACADEMY_REDIRECT_HOSTS, ORIGIN_URL) at deploy time.
 {
   "$schema": "../../node_modules/wrangler/config-schema.json",
   "name": "mlops-academy",
@@ -17,72 +17,21 @@
   "observability": { "enabled": true },
 
   "vars": {
-    // Only "production" is indexed by search engines (src/robots.ts, and the web build below).
+    // Only "production" is indexed by search engines (src/robots.ts).
     "ACADEMY_ENVIRONMENT": "production",
     "ACADEMY_HOSTNAME": "academy.mlopsmena.com",
-    "EMAIL_FROM": "MLOps MENA Academy <academy@mlopsmena.com>",
+    // The app's private R2 bucket: the release workflow makes sure it exists (the VPS uses it).
     "S3_BUCKET": "academy-private",
-    "SENTRY_ENVIRONMENT": "production",
-    // Web containers the Worker spreads requests over; at most WebContainer.max_instances.
-    "WEB_INSTANCES": "1",
-    // Smallest setup, to keep the bill close to the $5 Workers plan: one basic web and API
-    // container that sleep after 5 idle minutes. Every awake minute is billed (container memory
-    // and disk, and its Durable Object), and every wake-up costs at least SLEEP_AFTER, so this
-    // is the main cost lever. Raise WEB_INSTANCES / instance_type only for an expected spike
-    // (see DEPLOY.md, "Capacity and caching" and "Costs").
-    "SLEEP_AFTER": "5m",
-    // Where requests go (src/origin.ts): "containers" (the Containers below) or "origin" (the VPS
-    // at ORIGIN_URL, deploy/vps/README.md "Cutover"). Origin mode also needs the Worker secret
-    // ORIGIN_SHARED_SECRET. Workers Builds sets this from its ACADEMY_BACKEND build variable
-    // (configure-host.mjs), so the switch and the rollback are a build variable plus a rebuild.
-    "ACADEMY_BACKEND": "containers",
+    // The VPS behind nginx (src/origin.ts). Also needs the Worker secret ORIGIN_SHARED_SECRET.
     "ORIGIN_URL": "https://academy-origin.mlopsmena.com"
   },
 
   "routes": [{ "pattern": "academy.mlopsmena.com", "custom_domain": true }],
 
-  // Sizes for launch (see DEPLOY.md, "Capacity"). standard-1 = 1/2 vCPU, 4 GiB, 8 GB disk.
-  "containers": [
-    {
-      "class_name": "ApiContainer",
-      "image": "../../apps/api/Dockerfile",
-      "image_build_context": "../..",
-      "instance_type": "basic",
-      // Next to the database (Neon, Frankfurt): every query is a short round trip. See DEPLOY.md, "Region".
-      "constraints": { "regions": ["WEUR"] },
-      // Exactly one: rate limits and the login lockout are in memory.
-      "max_instances": 1
-    },
-    {
-      "class_name": "WebContainer",
-      "image": "../../apps/web/Dockerfile",
-      "image_build_context": "../..",
-      "image_vars": { "NEXT_PUBLIC_SITE_URL": "https://academy.mlopsmena.com", "NEXT_PUBLIC_ACADEMY_ENVIRONMENT": "production" },
-      "instance_type": "basic",
-      // Next to the database (Neon, Frankfurt): every query is a short round trip. See DEPLOY.md, "Region".
-      "constraints": { "regions": ["WEUR"] },
-      // Stateless: the Worker spreads requests over WEB_INSTANCES of these
-      // (MAX_WEB_INSTANCES in src/instances.ts must match; a test checks).
-      "max_instances": 3,
-      // Replace every instance in one step (the default for 2+ instances is 10% first), so
-      // the window where old and new builds both serve is as short as possible. The Worker
-      // retries /_next/static 404s on the other instances for what remains of it.
-      "rollout_step_percentage": 100
-    }
-  ],
-
-  "durable_objects": {
-    "bindings": [
-      { "name": "API", "class_name": "ApiContainer" },
-      { "name": "WEB", "class_name": "WebContainer" }
-    ]
-  },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["ApiContainer", "WebContainer"] }],
-
-  // Scheduled jobs (anonymisation, retention, reminders, profile reviews). The trigger fires every
-  // 15 minutes but wakes nothing by itself: the API is called only when something is due, when it
-  // is awake anyway, or every 4 hours at most (shouldTick in src/jobs.ts). Each call wakes the API
-  // (and the database) for about SLEEP_AFTER. In origin mode the trigger does nothing: the API on
-  // the VPS runs its own schedule (JOBS_ENABLED=true). Removed with the containers later.
-  "triggers": { "crons": ["*/15 * * * *"] }
+  // v1 created the containers' Durable Object classes; v2 deletes them (and their storage).
+  // Never edit or drop a migration that has been deployed.
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["ApiContainer", "WebContainer"] },
+    { "tag": "v2", "deleted_classes": ["ApiContainer", "WebContainer"] }
+  ]
 }

@@ -7,9 +7,10 @@ name: Release to production
 #     tag: v2026.10.08-1
 # or: gh workflow run release-production.yml --ref v2026.10.08-1 -f tag=v2026.10.08-1
 #
-# target: `cloudflare` (default, production today) deploys the Worker and containers
-# (deploy-cloudflare.yml); `vps` builds the images, pushes them to GHCR and deploys them on the
-# Hostinger VPS (deploy-vps.yml, deploy/vps/README.md). Both wait for the production approvers.
+# target: `cloudflare` (default) deploys the Worker in front of the VPS (deploy-cloudflare.yml;
+# no container images); `vps` builds the app images, pushes them to GHCR and deploys them on the
+# Hostinger VPS, which serves production since 2 Dec 2026 (deploy-vps.yml, deploy/vps/README.md).
+# Both wait for the production approvers.
 #   gh workflow run release-production.yml --ref v2026.10.08-1 -f tag=v2026.10.08-1 -f target=vps
 #
 # The tag's commit must pass CI first: an existing green CI run (the PR's, or one on the
@@ -24,7 +25,7 @@ on:
         required: true
         type: string
       target:
-        description: Where to deploy. cloudflare = production today; vps = the Hostinger VPS (until cutover, a VPS deploy does not serve visitors)
+        description: Where to deploy. cloudflare = the Worker in front of the VPS; vps = the app on the Hostinger VPS
         required: false
         type: choice
         options: [cloudflare, vps]

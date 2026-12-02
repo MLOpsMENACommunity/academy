@@ -4,12 +4,9 @@
   "private": true,
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "test": "node --test src/early-answers.test.ts src/edge-cache.test.ts src/email.test.ts src/container-fetch.test.ts src/instances.test.ts src/jobs.test.ts src/origin.test.ts src/revalidate.test.ts src/robots.test.ts src/staging-guard.test.ts",
+    "test": "node --test src/access.test.ts src/early-answers.test.ts src/edge-cache.test.ts src/origin.test.ts src/revalidate.test.ts src/robots.test.ts src/timeouts.test.ts",
     "deploy": "wrangler deploy",
     "tail": "wrangler tail"
-  },
-  "dependencies": {
-    "@cloudflare/containers": "^0.3.7"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^4.20260702.1",

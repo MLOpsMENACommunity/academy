@@ -1,12 +1,11 @@
 import { cookieValue, LOCALE_COOKIE } from './edge-cache.ts';
-import { tokenMatches } from './jobs.ts';
+import { tokenMatches } from './access.ts';
 
 /**
- * Requests the Worker answers itself, so they never start a container. A container is billed
- * for every minute it is awake and sleeps only after SLEEP_AFTER without requests, so a bot
- * asking for `/` or `/wp-login.php` every few minutes used to keep the web container (and,
- * through its server-side reads, the API and the database) awake all month. Pure functions, so
- * they can be tested without a Worker runtime.
+ * Requests the Worker answers itself, so they never reach the origin (the VPS, origin.ts).
+ * (Added when the app ran in Cloudflare Containers, where a bot asking for `/` or
+ * `/wp-login.php` every few minutes kept the containers awake and billed all month; it still
+ * saves the VPS the work.) Pure functions, so they can be tested without a Worker runtime.
  *
  *   - Scanner probes (scannerPath): WordPress, PHP, dotfiles, backups… The site has none of
  *     these, so the answer is the same 404 the web app would give, without asking it.

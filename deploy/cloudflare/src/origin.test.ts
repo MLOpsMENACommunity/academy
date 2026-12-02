@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import ts from 'typescript';
 import {
-  backendMode,
   CLIENT_IP_HEADER,
   fetchOrigin,
   isOriginFailure,
@@ -16,7 +16,6 @@ import {
 
 const SECRET = 'a1'.repeat(32);
 const env = {
-  ACADEMY_BACKEND: 'origin',
   ORIGIN_URL: 'https://academy-origin.mlopsmena.com',
   ORIGIN_SHARED_SECRET: SECRET,
   ACADEMY_HOSTNAME: 'academy.mlopsmena.com',
@@ -25,20 +24,17 @@ const req = (path: string, init: RequestInit = {}) => new Request(`https://acade
 const logs: string[] = [];
 const log = (m: string) => logs.push(m);
 
-test('containers stay the default: only an explicit "origin" switches', () => {
-  assert.equal(backendMode({}), 'containers');
-  assert.equal(backendMode({ ACADEMY_BACKEND: 'containers' }), 'containers');
-  assert.equal(backendMode({ ACADEMY_BACKEND: 'vps' }), 'containers');
-  assert.equal(backendMode({ ACADEMY_BACKEND: 'origin' }), 'origin');
-  assert.equal(backendMode({ ACADEMY_BACKEND: ' Origin ' }), 'origin');
-});
-
-test('the wrangler config keeps containers as the default and names the origin', () => {
-  const config = readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8');
-  assert.match(config, /"ACADEMY_BACKEND": "containers"/);
-  assert.match(config, /"ORIGIN_URL": "https:\/\/academy-origin\.mlopsmena\.com"/);
-  // Rollback stays possible: the containers are still declared.
-  assert.match(config, /"class_name": "ApiContainer"/);
+test('the wrangler config names the origin and declares nothing that needs the paid plan', () => {
+  const { config } = ts.parseConfigFileTextToJson('wrangler.jsonc', readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8'));
+  assert.equal(config.vars.ORIGIN_URL, 'https://academy-origin.mlopsmena.com');
+  assert.equal(config.vars.ACADEMY_BACKEND, undefined, 'the origin is the only backend');
+  // Containers, Durable Objects, a cron and email bindings are gone (free Workers plan).
+  for (const key of ['containers', 'durable_objects', 'triggers', 'send_email']) assert.equal(config[key], undefined, key);
+  // The containers' Durable Object classes are deleted by a migration, after the original v1.
+  assert.deepEqual(config.migrations, [
+    { tag: 'v1', new_sqlite_classes: ['ApiContainer', 'WebContainer'] },
+    { tag: 'v2', deleted_classes: ['ApiContainer', 'WebContainer'] },
+  ]);
 });
 
 test('origin configuration problems are reported without the secret', () => {
