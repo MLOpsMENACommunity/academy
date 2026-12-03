@@ -6,31 +6,21 @@ Deployment itself is in [DEPLOY.md](DEPLOY.md).
 
 ## Backups and restore
 
-Two layers:
+Production backups run on the VPS: a daily encrypted `pg_dump` to Google Drive (plus the last 3
+on the server) and Hostinger's weekly whole-server backup. Setup, restore and the monthly restore
+drill are in [deploy/vps/README.md](deploy/vps/README.md#backups-free-no-cloudflare).
 
-| Layer | What it covers | Where |
-|---|---|---|
-| **Neon point-in-time restore** | Any moment inside the plan's history window (short on the free plan, days on paid plans; check Neon console → Settings) | Neon console → Branches → Restore |
-| **Daily encrypted dumps** | Daily snapshots for `BACKUP_RETENTION_DAYS` (default 30), and survives losing the Neon project | R2, prefix `backups/` (bucket `BACKUP_BUCKET`, default `academy-private`) |
+The old GitHub workflow `backup.yml` (encrypted dumps to R2, `production-backup` environment) was
+removed in December 2026: since 8 October 2026 its `DIRECT_DATABASE_URL` pointed at an old Neon
+project, so it never backed up the real production database. Its archives stay in R2 under
+`academy-private/backups/` and need `BACKUP_PASSPHRASE` (kept in the `production-backup`
+environment) to decrypt; the steps below still work for them.
 
-The dumps come from `.github/workflows/backup.yml`, which runs daily at 01:30 UTC (it can also be run by hand from the Actions tab). It backs up **production** only, from the `production-backup` GitHub environment, and:
-1. runs `pg_dump --format=custom` over `DIRECT_DATABASE_URL`;
-2. checks that `pg_restore --list` can read the dump, so a broken backup fails the run instead of failing on restore day;
-3. encrypts it with AES-256 (`gpg --symmetric`) using `BACKUP_PASSPHRASE`;
-4. uploads it to R2 and deletes dumps older than the retention window.
-
-**One-time setup** (GitHub → Settings → Environments → `production-backup`; `deploy/cloudflare/setup-secrets.sh` fills it from `deploy.env`):
-- Secret `BACKUP_PASSPHRASE`: generate it with `openssl rand -base64 32`, and keep a copy in your password manager. **Without it the dumps can't be decrypted.**
-- Secret `DIRECT_DATABASE_URL`: Neon's **unpooled** connection string (Connect → connection pooling off; the host has no `-pooler`). The deploy uses it too, for migrations.
-- Recommended: a separate R2 bucket (for example `academy-backups`) with its own R2 API token scoped to it. Add the variable `BACKUP_BUCKET` and the secrets `BACKUP_S3_ACCESS_KEY_ID` / `BACKUP_S3_SECRET_ACCESS_KEY`. Then a leaked app credential can't read or delete backups. Without these, the app's bucket and token are used.
-- `production-backup` is a separate environment so the schedule never waits for a release approval: it holds only the secrets above, is limited to the `main` branch, and has no required reviewers. Keep it that way.
-- Staging's database isn't backed up: it holds test data only.
-
-**Privacy:** dumps contain whatever was in the database that day, so data from a deleted account can survive in them for up to `BACKUP_RETENTION_DAYS` after anonymisation. The privacy policy says so ("How long we keep it").
+**Privacy:** dumps contain whatever was in the database that day, so data from a deleted account can survive in them for up to the retention window after anonymisation. The privacy policy says so ("How long we keep it").
 
 Payment screenshots and CVs in R2 are **not** backed up on purpose. The retention job deletes them after the configured period, and backing them up would keep personal data longer than the privacy policy allows.
 
-### Restore from a dump
+### Restore an old R2 dump (before December 2026)
 
 Use a new Neon branch or database first, never the live one, and check the data before switching over.
 
@@ -226,7 +216,7 @@ Repeated failed logins also trigger a 15-minute lockout. The limits are held in 
 
 "Redeploy" means: change the secret in the `production` environment (Settings → Environments), then run **Release to production** again with the current tag. Staging has its own `JWT_ACCESS_SECRET`, `JOBS_TOKEN`, database and R2 keys; rotate those in the `staging` environment and re-run **Release to staging**.
 
-**After the move to Workers Builds** ([deploy/cloudflare/WORKERS-BUILDS.md](deploy/cloudflare/WORKERS-BUILDS.md)), runtime secrets live on each Worker, not in GitHub, and a deploy no longer sets them. "GitHub env → redeploy" becomes `deploy/cloudflare/set-worker-secret.sh production NAME` (or `staging NAME`); no redeploy is needed: setting a secret deploys a new Worker version, and the Worker restarts a container whose configuration changed on its next request (`restartIfConfigChanged` in `deploy/cloudflare/src/index.ts`). The script asks for the value without echoing it, and refuses a staging database URL that isn't the staging role on a staging database. The backup secrets (`production-backup`) stay in GitHub: `backup.yml` keeps running there.
+**After the move to Workers Builds** ([deploy/cloudflare/WORKERS-BUILDS.md](deploy/cloudflare/WORKERS-BUILDS.md)), runtime secrets live on each Worker, not in GitHub, and a deploy no longer sets them. "GitHub env → redeploy" becomes `deploy/cloudflare/set-worker-secret.sh production NAME` (or `staging NAME`); no redeploy is needed: setting a secret deploys a new Worker version, and the Worker restarts a container whose configuration changed on its next request (`restartIfConfigChanged` in `deploy/cloudflare/src/index.ts`). The script asks for the value without echoing it, and refuses a staging database URL that isn't the staging role on a staging database. 
 
 To sign a compromised account out everywhere, have that user change their password: it revokes all of their sessions.
 

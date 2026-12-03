@@ -41,8 +41,8 @@ nothing while idle) in case staging is ever rebuilt.
 | Secrets file on your laptop | `~/.config/mlops-academy/deploy.env` |
 | Sentry environment | `production` |
 
-A third GitHub environment, `production-backup`, holds only what the nightly database
-backup needs (see [OPERATIONS.md](OPERATIONS.md#backups-and-restore)).
+A third GitHub environment, `production-backup`, only keeps the passphrase for the old R2
+database dumps; backups now run on the VPS (see [OPERATIONS.md](OPERATIONS.md#backups-and-restore)).
 
 The production Worker's name must never change. Its container classes (`ApiContainer`,
 `WebContainer`) are deleted by the `v2` migration in `wrangler.jsonc`; never edit or drop a
@@ -601,7 +601,7 @@ Add `--env staging` to any of these to act on staging instead of production.
 |---|---|
 | Live logs | `pnpm --filter @academy/deploy-cloudflare exec wrangler tail --env=""` |
 | Roll back | Release to production with the previous tag (see [Roll back](#roll-back)) |
-| Database backups | Neon point-in-time restore, plus a daily encrypted dump of production to R2 (`backup.yml`, `production-backup` environment); restore steps in [OPERATIONS.md](OPERATIONS.md) |
+| Database backups | Daily encrypted dump on the VPS to Google Drive; see [OPERATIONS.md](OPERATIONS.md#backups-and-restore) |
 | Email DNS, logs, Sentry, analytics | [OPERATIONS.md](OPERATIONS.md) |
 
 ## Limits to know
