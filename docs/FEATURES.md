@@ -352,12 +352,20 @@ panel (`ACADEMIC`).
 ### 3.1 Sign up as a student or a speaker
 
 **Status:** Live. Register (`/register`) and log in (`/login`) offer **I'm a student / I'm a speaker**
-(`?as=speaker` preselects speaker). One account has one role:
+(`?as=speaker` preselects speaker). **Sign-up is light:** it asks only for the **full name** (English,
+as it should appear on certificates), **email**, **password** (or Google) and the **Terms** checkbox
+("I am 18 or older and accept the Terms and the Privacy Policy", the same consent as the profile's,
+which stamps it). The rest of the profile is filled in any time later (see 3.5). After sign-up or Google
+sign-in nobody is sent to onboarding: they go to the page they were heading to (`returnTo`, e.g. an
+event check-in link or a course's Apply page), otherwise their home (dashboard, or `/speaker`).
+Continuing with Google shows the "By creating an account you agree…" notice; a Google account
+accepts the Terms in the profile's Basics step (paid courses ask for it). One account has one role:
 
-- **Students** go through onboarding (the profile) and can apply to courses.
-- **Speakers** land on the speaker portal (`/speaker`), their home, and skip onboarding at sign-up.
-  They can **also study like a student**: apply to a course (the same profile, Telegram and Discord
-  usernames are required first), withdraw, pay, be enrolled by email, use the learn page,
+- **Students** land on the dashboard and can apply to courses (the Apply page says what the course
+  still needs from the profile, see 4.1).
+- **Speakers** land on the speaker portal (`/speaker`), their home.
+  They can **also study like a student**: apply to a course (the same profile rules as a student:
+  the full profile for a free course, the basics for a paid one), withdraw, pay, be enrolled by email, use the learn page,
   assessments, attendance, feedback, points, leaderboards, certificates, the waiting list, the
   calendar feed and the reminder emails. Once they have a course application or enrolment, the
   header menu and the speaker portal show **My learning** (the student dashboard, `/dashboard`).
@@ -370,7 +378,7 @@ panel (`ACADEMIC`).
 - The team can also **create a student account** (Admin → Students → Add student): the person gets a
   "choose your password" email, valid 7 days.
 - **Already signed in?** `/login` and `/register` never show the form: a spinner while the session
-  loads, then a full page load to where you belong (the `returnTo`, onboarding, or the speaker
+  loads, then a full page load to where you belong (the `returnTo`, the dashboard, or the speaker
   portal). If that keeps bouncing back, "You are signed in" with a Continue link. Logging in,
   registering and logging out all end with a full page load, so no page the browser cached under
   the previous session is reused.
@@ -412,19 +420,29 @@ apply, register for live sessions, join the team as an admin, and to claim "enro
 **Status:** Live. **Who:** students. **Use:** the team screens applicants and understands the
 community (with consent).
 
-- **Onboarding** (`/onboarding`) walks through the profile steps. **Required** before applying: Core
+- **Nothing is required to save** (light sign-up): every step saves with any field left empty; what is
+  filled in is still checked (phone format, LinkedIn/GitHub links, usernames…). What has to be filled
+  in is decided **when applying** (see 4.1): a **free course** needs the full profile below, a **paid
+  course** only the basics.
+- **Onboarding** (`/onboarding`) walks through the profile steps, and **every step can be skipped**. It is
+  never forced: the dashboard and the profile show a friendly **"Complete your profile"** card with the
+  completeness %, which can be hidden for the rest of the browser session ("Hide for now") and links to
+  onboarding. Steps a free course needs (marked "Needed for free courses"): Core
   (name, phone, country, city, time zone, employment, job title, experience, main area, Google email
   for course materials, preferred language, terms), Professional (ML experience, seniority), Education
-  (highest degree), Links (LinkedIn and GitHub required), Community (how you heard about us, the
+  (highest degree), Links (LinkedIn and GitHub), Community (how you heard about us, the
   community questions, and the **Telegram and Discord usernames**). **Optional:** Skills (self-ratings 1–5, cloud platforms, tools) and Goals
   (goals, topics, weekly hours, preferred times and format).
 - **Profile** (`/profile`) shows completeness (0–100 %), lets students edit any step, upload a **CV**
-  (PDF, 5 MB, optional) and opens the **Points** and **Account** tabs.
-- **Telegram and Discord usernames** (required, Community step): Telegram 5–32 letters, digits or `_`
+  (PDF, 5 MB, optional) and opens the **Points** and **Account** tabs. Opened from the Apply page
+  (`?tab=<step>&returnTo=…`) it shows **Continue** back to the application.
+- **Admins** can save a student's profile with empty fields too (Admin → Students → student → Edit);
+  admin lists, the student page, the CSV and application snapshots show "—" for anything not filled in.
+- **Telegram and Discord usernames** (Community step, needed for free courses): Telegram 5–32 letters, digits or `_`
   (a leading `@` is dropped); Discord the current lowercase username (2–32 letters, digits, `_`, `.`)
   or a legacy `name#1234`. Students who completed their profile before these were asked keep
   everything (courses, learn pages, certificates); the dashboard and profile show a banner asking for
-  them, and they need them before their next application. Admins see both in Admin → Students (list,
+  them, and they need them before their next free-course application. Admins see both in Admin → Students (list,
   detail, CSV) and on each application's profile snapshot, and can correct or clear them (Edit →
   Community & consent).
 - Marketing emails are opt-in and unticked by default. The hiring questions ("open to opportunities",
@@ -474,7 +492,17 @@ relevant page. Times show in the viewer's own time zone; if the list can't load,
 
 1. Course page → **Apply** (or **Enrol** for courses without approval).
 2. Not signed in → register or log in (you come back to the course).
-3. Confirm your email; complete the required profile steps (you come back to the form).
+3. Confirm your email. If the profile is missing something this course needs, the Apply page lists
+   exactly which items, grouped by profile step, each step with a **Fill in …** link to the profile
+   tab and a **Continue** link back to the form:
+   - **Free course:** the full profile (Core, Professional, Education, Links with LinkedIn and GitHub,
+     Community with the Telegram and Discord usernames).
+   - **Paid course:** only what processing the application and the payment uses: full name, phone,
+     country, time zone, preferred language and the accepted Terms; plus the **Google account email**
+     when the recordings are shared on Google Drive (the payment step needs it). No LinkedIn, GitHub,
+     Telegram or Discord.
+   The API enforces the same rule (`403 PROFILE_INCOMPLETE` with the `missing` items). Invited
+   students (4.7) never go through this.
 4. Answer the course's **screening questions** (short/long text, single/multi select with optional
    "please specify", yes/no, number) and submit.
 
@@ -1612,6 +1640,7 @@ One entry per pull request in the academy repository. Newest first.
 
 | PR | Change | Status |
 |---|---|---|
+| #150 | **Light sign-up** (3.1, 3.5, 4.1): sign-up asks only for the full name, email, password (or Google) and the Terms checkbox (stamps `acceptedTermsAt`); student/speaker choice kept. Nobody is forced through onboarding: after sign-up or Google sign-in they go to the `returnTo` (e.g. an event check-in) or their home. Every profile step saves with empty fields (filled-in fields are checked as before) and every onboarding step can be skipped; the dashboard and profile show a "Complete your profile" card with the completeness %, hidden for the session on request. Applying decides what is needed: a free course the full profile as before (LinkedIn, GitHub, Telegram, Discord included), a paid course only name, phone, country, time zone, preferred language and Terms (plus the Google email for Drive courses); the Apply page lists the missing items with links to fill them and come back, and the API refuses with `PROFILE_INCOMPLETE` and the `missing` list. Admin edits accept empty fields too. Students with a complete profile are unaffected. No migration | Pending |
 | #149 | **Events section and QR check-in** ([2.9](#29-community-events-events-section-qr-check-in)): `/events` with Offline and Online tabs and past events, event pages with "You attended", the venue QR check-in (`/events/<slug>/check-in?code=…`, sign-up/sign-in come straight back, short form with optional photo and tracks), the admin Community event fields on the session form, Check-in QR (generate, rotate, close, print) and Attendees (CSV, add by email, edit, remove). Community events leave `/sessions` and its recordings library. An offline community event can be published without a live link. Attendance is in the data export and anonymisation. No migration (uses the foundation tables) | Pending |
 | #148 | **Event certificates and final projects** (`apps/api/src/event-certificates`, `/admin/events/{id}/certificates`, `/admin/events/{id}/projects`, `EventProjectPanel` on the event page): Certificate of Attendance (Send now to all, selected or one) and Certificate of Completion (passing graded project) for community events, revoke and re-issue, CSV, the same PDF designs (English only), ID space, verification page, LinkedIn link and My certificates as course certificates; new emails `eventCertificateIssued` (English) and `eventProjectGraded`. Final project: brief, rubric, deadline and data file for attendees only, submission (repository, demo, extra link, notes) until graded, closed after the deadline unless changes are requested; grading with the rubric. Account export and anonymisation cover both. No migration | Pending |
 | #147 | **Events: share image (I attended …)**: attendees of a community event get a panel on the event page that draws an "I attended <event> with MLOps MENA" image in the browser (`classic` template: photo or logo in a ring of the logo colours, name, headline, date, venue, partner), downloads it square (1080×1080) or landscape (1200×627), and shares it on LinkedIn from their own account through a public page `/events/share/<id>` whose preview is the image. New module `apps/api/src/event-share` (PNG upload ≤ 2 MB, exactly 1200×627; random 22-character ids; 404 once deleted). Cards are in the data export and deleted with the account. robots.txt allows `/api/event-share/cards/` for LinkedIn's crawler. No migration (uses `EventShareCard` from #146) | Pending |

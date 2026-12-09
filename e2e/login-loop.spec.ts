@@ -100,7 +100,7 @@ test('admin: Apply clicked while signed out, then logging in, lands on the appli
   await expect(page.getByRole('button', { name: 'Account menu' })).toBeVisible();
 });
 
-test('student (ar): Apply while signed out, then logging in, goes on to the profile and back to the application', async ({ page }) => {
+test('student (ar): Apply while signed out, then logging in, goes straight back to the application', async ({ page }) => {
   const { email, password } = await newStudent('ar');
   await page.goto(`/ar/courses/${slug}`);
   const apply = page.locator('main').locator(`a[href^="/ar/courses/${slug}/apply"]`).first();
@@ -109,8 +109,9 @@ test('student (ar): Apply while signed out, then logging in, goes on to the prof
   await apply.click();
   await page.waitForURL(/\/ar\/login\?returnTo=/);
   await fillLogin(page, email, password);
-  // An incomplete profile: onboarding first, carrying the application as returnTo.
-  await expectForwarded(page, /\/ar\/onboarding\?returnTo=.*apply/);
+  // Never onboarding first (the light sign-up): the Apply page lists what the course still needs.
+  await expectForwarded(page, new RegExp(`/ar/courses/${slug}/apply`));
+  await expect(page).not.toHaveURL(/onboarding/);
 });
 
 test('header Log in after browsing a course lands on the dashboard', async ({ page }) => {
@@ -139,7 +140,7 @@ test('opening /login or /register while signed in shows a spinner, never the for
   await page.unroute('**/api/auth/me');
 
   await page.goto('/ar/register');
-  await expectForwarded(page, /\/ar\/(dashboard|onboarding)/);
+  await expectForwarded(page, /\/ar\/dashboard/);
 });
 
 test('a returnTo pointing at the login page itself goes to the dashboard', async ({ page }) => {

@@ -1,6 +1,6 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, UnauthorizedException } from '@nestjs/common';
 import type { User } from '@prisma/client';
-import { missingCommunityHandles, safeReturnTo, type Locale, type LoginInput, type MeResponse, type RegisterInput, type SignupRole } from '@academy/shared';
+import { computeCompleteness, missingCommunityHandles, safeReturnTo, type Locale, type LoginInput, type MeResponse, type RegisterInput, type SignupRole } from '@academy/shared';
 import { AuditService } from '../audit/audit.service';
 import { StorageService } from '../storage/storage.service';
 import { randomToken, sha256 } from '../common/crypto';
@@ -20,6 +20,11 @@ const RESET_TTL_MS = 60 * 60 * 1000;
 export const RESET_COOLDOWN_MS = 60 * 1000;
 export const RESET_WINDOW_MS = 60 * 60 * 1000;
 export const RESET_MAX_PER_WINDOW = 5;
+
+/** The completeness of a new account's profile (what sign-up filled in), for the "Complete your profile" nudge. */
+function startingCompleteness(p: { fullNameEn?: string | null; googleEmail?: string | null; preferredLanguage?: string | null; acceptedTermsAt?: Date | null }): number {
+  return computeCompleteness({ ...p, acceptedTermsAt: p.acceptedTermsAt?.toISOString() ?? null }).percent;
+}
 
 @Injectable()
 export class AuthService {
@@ -50,6 +55,12 @@ export class AuthService {
     if (existing?.deletedAt) throw new ConflictException({ code: 'ACCOUNT_DELETED', message: 'This address belongs to an account that was deleted. It can be used again once that account is removed, within 30 days.' });
     if (existing) throw new ConflictException({ code: 'EMAIL_TAKEN', message: 'An account with this email already exists' });
 
+    // The light sign-up: name and Terms only; the rest of the profile is filled in later.
+    const start = {
+      preferredLanguage: input.locale,
+      fullNameEn: input.fullName ?? null,
+      acceptedTermsAt: input.acceptTerms ? new Date() : null,
+    };
     const user = await this.prisma.user.create({
       data: {
         email: input.email,
@@ -57,7 +68,7 @@ export class AuthService {
         locale: input.locale,
         // Validated against STUDENT | SPEAKER: sign-up can never create an admin.
         role: input.role === 'SPEAKER' ? 'SPEAKER' : 'STUDENT',
-        profile: { create: { preferredLanguage: input.locale } },
+        profile: { create: { ...start, completeness: startingCompleteness(start) } },
       },
     });
     const returnTo = input.returnTo ? safeReturnTo(input.returnTo) : null;
@@ -159,7 +170,14 @@ export class AuthService {
         locale,
         role: role === 'SPEAKER' ? 'SPEAKER' : 'STUDENT',
         lastLoginAt: new Date(),
-        profile: { create: { fullNameEn: g.name, googleEmail: g.email, preferredLanguage: locale } },
+        profile: {
+          create: {
+            fullNameEn: g.name,
+            googleEmail: g.email,
+            preferredLanguage: locale,
+            completeness: startingCompleteness({ fullNameEn: g.name, googleEmail: g.email, preferredLanguage: locale }),
+          },
+        },
       },
     });
     void this.invites.claimFor(user.id); // not awaited: see login()

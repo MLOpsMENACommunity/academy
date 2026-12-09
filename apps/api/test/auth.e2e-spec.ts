@@ -113,8 +113,9 @@ describe('auth & profile (e2e)', () => {
   });
 
   it('validates and saves the core profile, then computes completeness', async () => {
-    const bad = await http().put('/api/me/profile/core').set('Cookie', cookies).send({ fullNameEn: 'A' }).expect(400);
-    expect(bad.body.errors.length).toBeGreaterThan(3);
+    // Every field is optional to save (the light sign-up), but what is filled in is checked.
+    const bad = await http().put('/api/me/profile/core').set('Cookie', cookies).send({ fullNameEn: 'A', phone: '12', country: 'XX' }).expect(400);
+    expect(bad.body.errors.map((e: { path: string }) => e.path).sort()).toEqual(['country', 'fullNameEn', 'phone']);
     const res = await http()
       .put('/api/me/profile/core')
       .set('Cookie', cookies)
@@ -136,7 +137,9 @@ describe('auth & profile (e2e)', () => {
       .expect(200);
     // The basics alone are no longer enough: professional background and education are required too.
     expect(res.body).toMatchObject({ coreComplete: false, phone: '+201001234567' });
-    await http().put('/api/me/profile/professional').set('Cookie', cookies).send({ company: 'X' }).expect(400);
+    // Every step saves with gaps (the light sign-up); applying decides what is needed.
+    const partial = await http().put('/api/me/profile/professional').set('Cookie', cookies).send({ company: 'X' }).expect(200);
+    expect(partial.body).toMatchObject({ company: 'X', seniority: null, coreComplete: false });
     // More ML/AI experience than total experience (3–5 years) is refused, on the ML field (QA L12).
     const tooMuch = await http()
       .put('/api/me/profile/professional')
@@ -169,9 +172,10 @@ describe('auth & profile (e2e)', () => {
       .set('Cookie', cookies)
       .send({ linkedinUrl: 'https://www.linkedin.com/in/student', githubUrl: 'https://github.com/student', websiteUrl: 'https://me.dev' })
       .expect(200);
-    // Every community question needs an explicit answer; nothing defaults to "no".
+    // Saving with the Yes/No questions unanswered is fine, but doesn't count them as answered.
     // 67% = every required field (60%) plus the optional industry and secondary area given above (2 of 11 optional fields).
-    await http().put('/api/me/profile/community').set('Cookie', cookies).send({ referralSource: 'LINKEDIN' }).expect(400);
+    const unanswered = await http().put('/api/me/profile/community').set('Cookie', cookies).send({ referralSource: 'LINKEDIN' }).expect(200);
+    expect(unanswered.body).toMatchObject({ communityAnsweredAt: null, marketingEmails: false, coreComplete: false });
     const community = await http()
       .put('/api/me/profile/community')
       .set('Cookie', cookies)

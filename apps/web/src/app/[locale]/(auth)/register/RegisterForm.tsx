@@ -1,6 +1,6 @@
 'use client';
 
-import { homePath, registerSchema, type MeResponse, type SignupRole } from '@academy/shared';
+import { registerFormSchema, type MeResponse, type SignupRole } from '@academy/shared';
 import Link from 'next/link';
 import { useEffect, useState, type FormEvent } from 'react';
 import { AuthCard } from '@/components/auth/AuthCard';
@@ -8,7 +8,7 @@ import { useAuth } from '@/components/auth/AuthProvider';
 import { GoogleButton } from '@/components/auth/GoogleButton';
 import { initialSignupRole, RoleChooser } from '@/components/auth/RoleChooser';
 import { SignedInForward, useHasSessionCookie } from '@/components/auth/SignedInForward';
-import { TextField } from '@/components/forms/fields';
+import { CheckboxField, TextField } from '@/components/forms/fields';
 import { Alert } from '@/components/ui/Alert';
 import { Button } from '@/components/ui/Button';
 import { PageSpinner } from '@/components/ui/Spinner';
@@ -18,7 +18,6 @@ import { errorMessage } from '@/lib/errors';
 import { issuesToErrors } from '@/lib/zod-errors';
 import { useReturnTo, withReturnTo } from '@/lib/use-return-to';
 import { useHashParam, useSearchParam } from '@/lib/use-search-param';
-import { afterSignupPath } from '@/lib/post-login';
 import { postLoginPath } from '../login/LoginForm';
 
 export function RegisterForm({ googleEnabled }: { googleEnabled?: boolean }) {
@@ -35,6 +34,8 @@ export function RegisterForm({ googleEnabled }: { googleEnabled?: boolean }) {
     if (emailParam) setEmail((current) => current || emailParam);
   }, [emailParam]);
   const [password, setPassword] = useState('');
+  const [fullName, setFullName] = useState('');
+  const [acceptTerms, setAcceptTerms] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -46,7 +47,7 @@ export function RegisterForm({ googleEnabled }: { googleEnabled?: boolean }) {
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
     setError(null);
-    const parsed = registerSchema.safeParse({ email, password, locale, returnTo, role });
+    const parsed = registerFormSchema.safeParse({ fullName, email, password, acceptTerms, locale, returnTo, role });
     if (!parsed.success) {
       setFieldErrors(issuesToErrors(parsed.error.issues, t));
       return;
@@ -55,8 +56,9 @@ export function RegisterForm({ googleEnabled }: { googleEnabled?: boolean }) {
     setBusy(true);
     try {
       const me = await api<MeResponse>('/auth/register', { method: 'POST', json: parsed.data });
-      // Speakers skip student onboarding and land on their portal.
-      setRegisteredTarget(me.role === 'SPEAKER' ? homePath('SPEAKER', locale) : afterSignupPath(locale, returnTo));
+      // No onboarding first (the light sign-up): straight to where they were going (an event
+      // check-in, a course), else their home. The rest of the profile is a nudge, filled in later.
+      setRegisteredTarget(postLoginPath(me, locale, returnTo));
       setUser(me);
     } catch (err) {
       setError(errorMessage(err, t));
@@ -65,7 +67,7 @@ export function RegisterForm({ googleEnabled }: { googleEnabled?: boolean }) {
   }
 
   // Signed in already, or just registered: never the form (a full page load forwards, see SignedInForward).
-  if (user) return <SignedInForward target={registeredTarget ?? postLoginPath(user, locale, returnTo, true)} />;
+  if (user) return <SignedInForward target={registeredTarget ?? postLoginPath(user, locale, returnTo)} />;
   if (loading && sessionCookie) return <PageSpinner />;
 
   const terms = (
@@ -83,13 +85,19 @@ export function RegisterForm({ googleEnabled }: { googleEnabled?: boolean }) {
   return (
     <AuthCard title={t('auth.registerTitle')} subtitle={speaker ? t('auth.speakerRegisterSubtitle') : t('auth.registerSubtitle')}>
       <RoleChooser value={role} onChange={setRole} />
-      <GoogleButton
-        returnTo={speaker ? homePath('SPEAKER', locale) : afterSignupPath(locale, returnTo)}
-        enabled={googleEnabled}
-        as={role}
-      />
+      {/* The API lands a speaker asking for nothing in particular on the speaker portal (landingPath). */}
+      <GoogleButton returnTo={returnTo} enabled={googleEnabled} as={role} />
       <form onSubmit={onSubmit} className="space-y-4" noValidate>
         {error && <Alert tone="danger">{error}</Alert>}
+        <TextField
+          label={t('profile.fields.fullNameEn')}
+          autoComplete="name"
+          required
+          value={fullName}
+          onChange={setFullName}
+          hint={t('auth.fullNameHint')}
+          error={fieldErrors.fullName}
+        />
         <TextField
           label={t('auth.email')}
           type="email"
@@ -110,9 +118,24 @@ export function RegisterForm({ googleEnabled }: { googleEnabled?: boolean }) {
           error={fieldErrors.password}
           minLength={10}
         />
+        {/* The same consent as the profile's: its name is plain text, the links sit in its description. */}
+        <CheckboxField
+          checked={acceptTerms}
+          onChange={setAcceptTerms}
+          error={fieldErrors.acceptTerms}
+          label={t('profile.fields.acceptTerms', { terms: t('footer.terms'), privacy: t('footer.privacy') })}
+          hint={
+            <>
+              {terms}
+              <span aria-hidden> · </span>
+              {privacy}
+            </>
+          }
+        />
         <Button type="submit" size="lg" className="w-full" loading={busy}>
           {t('auth.registerCta')}
         </Button>
+        {/* Continuing with Google creates the account without this form. */}
         <p className="text-xs text-muted">
           {before}
           {terms}

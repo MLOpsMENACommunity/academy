@@ -123,65 +123,59 @@ test('visitor → register → profile → apply → shortlist → pay → appro
   await page.waitForURL(/\/en\/login\?returnTo=/);
   await page.locator('main').getByRole('link', { name: 'Sign up' }).click();
   await page.waitForURL(/\/en\/register/);
+  // The light sign-up: name, email, password and the Terms only.
+  await page.getByLabel('Full name (English)').fill(student.name);
   await page.getByLabel('Email').fill(student.email);
   await page.getByLabel('Password').fill(student.password);
   await page.getByRole('button', { name: 'Create account' }).click();
+  await expect(page.getByText('You must accept this to continue.')).toBeVisible();
+  await page.getByRole('checkbox').check();
+  await page.getByRole('button', { name: 'Create account' }).click();
 
-  // 2. Required profile step.
-  await page.waitForURL(/\/en\/onboarding/);
-  await page.getByLabel('Full name (English)').fill(student.name);
-  // A local Egyptian number is accepted and stored as +20… (QA L11).
-  await page.getByLabel('Phone / WhatsApp').fill('01001234567');
-  await page.getByLabel('Google account email').fill(`e2e.${stamp}@gmail.com`);
+  // 2. No onboarding first: straight back to the Apply page, which asks to confirm the email.
+  await page.waitForURL(new RegExp(`/en/courses/${slug}/apply`));
+  await expect(page.getByText(/Confirm your email address before applying/)).toBeVisible();
+
+  // Onboarding stays available, step by step, and every step can be skipped. A field that is
+  // filled in is still checked.
+  await page.goto('/en/onboarding');
+  await expect(page.getByText('Step 1 of 7')).toBeVisible();
+  await expect(page.getByLabel('Full name (English)')).toHaveValue(student.name);
+  await page.getByLabel('Phone / WhatsApp').fill('12');
   await page.getByLabel('Country of residence').selectOption('EG');
-  await page.getByLabel('City').fill('Cairo');
-  await page.getByLabel('Current employment status').selectOption('EMPLOYED_FULL_TIME');
-  await page.getByLabel('Current job title').fill('ML Engineer');
-  await page.getByLabel('Total professional experience').selectOption('Y3_5');
-  await page.getByLabel('Primary area').selectOption('MLOPS');
   // Preselected from the account's language (QA M3).
   await expect(page.getByLabel('English', { exact: true })).toBeChecked();
-  await page.getByRole('checkbox').last().check();
+  await page.getByRole('button', { name: 'Save and continue' }).click();
+  await expect(page.getByLabel('Phone / WhatsApp')).toHaveAttribute('aria-invalid', 'true');
+  // Left empty instead: saved without it (the Apply page asks for it below).
+  await page.getByLabel('Phone / WhatsApp').fill('');
   await page.getByRole('button', { name: 'Save and continue' }).click();
   await expect(page.getByText('Step 2 of 7')).toBeVisible();
-  // Professional background and education are required too (no "Skip").
-  await expect(page.getByRole('button', { name: 'Skip for now' })).toHaveCount(0);
-  await page.getByLabel('Experience in ML/AI specifically').selectOption('Y1_3');
-  await page.getByLabel('Seniority level').selectOption('MID');
-  await page.getByRole('button', { name: 'Save and continue' }).click();
+  await page.getByRole('button', { name: 'Skip for now' }).click();
   await expect(page.getByText('Step 3 of 7')).toBeVisible();
   // Only the highest degree is asked.
-  await page.getByLabel('Highest degree').selectOption('BACHELORS');
   await expect(page.getByLabel('Field of study')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Save and continue' }).click();
+  await page.getByRole('button', { name: 'Skip for now' }).click();
   await expect(page.getByText('Step 4 of 7')).toBeVisible();
-  // LinkedIn, GitHub and the community questions are required as well.
-  await expect(page.getByRole('button', { name: 'Skip for now' })).toHaveCount(0);
-  await page.getByRole('textbox', { name: 'LinkedIn', exact: true }).fill('https://www.linkedin.com/in/e2e-student');
-  await page.getByRole('textbox', { name: 'GitHub', exact: true }).fill('https://github.com/e2e-student');
-  // LinkedIn and GitHub only: no other links and no CV upload.
+  // LinkedIn and GitHub only: no other links and no CV upload. A wrong site is refused.
   await expect(page.locator('main form').getByRole('textbox')).toHaveCount(2);
   await expect(page.getByRole('button', { name: 'Upload CV' })).toHaveCount(0);
+  await page.getByRole('textbox', { name: 'LinkedIn', exact: true }).fill('https://github.com/e2e-student');
   await page.getByRole('button', { name: 'Save and continue' }).click();
+  await expect(page.getByRole('textbox', { name: 'LinkedIn', exact: true })).toHaveAttribute('aria-invalid', 'true');
+  await page.getByRole('button', { name: 'Skip for now' }).click();
   await expect(page.getByText('Step 5 of 7')).toBeVisible();
-  await page.getByLabel(/How did you hear about us/).selectOption('LINKEDIN');
-  // The two hiring questions are no longer asked.
+  // The two hiring questions are no longer asked; a malformed Telegram username is refused.
   await expect(page.getByText(/open to job opportunities/i)).toHaveCount(0);
   await expect(page.getByText(/hiring partners/i)).toHaveCount(0);
   await expect(page.locator('main form').getByRole('radiogroup')).toHaveCount(2);
-  for (const q of [/member of the community/, /Email me about new courses/]) {
-    await page.getByRole('radiogroup', { name: q }).getByLabel('No').check();
-  }
-  // Telegram and Discord usernames are required.
+  await page.getByLabel('Telegram username').fill('ab');
   await page.getByRole('button', { name: 'Save and continue' }).click();
-  await expect(page.getByText('This field is required.')).toHaveCount(2);
-  await page.getByLabel('Telegram username').fill('@e2e_student');
-  await page.getByLabel('Discord username').fill('E2E.Student');
-  await page.getByRole('button', { name: 'Save and continue' }).click();
+  await expect(page.getByLabel('Telegram username')).toHaveAttribute('aria-invalid', 'true');
+  await page.getByRole('button', { name: 'Skip for now' }).click();
   await expect(page.getByText('Step 6 of 7')).toBeVisible();
   // Skills (and Goals) are optional, and say so.
   await expect(page.getByRole('heading', { level: 2, name: 'Skills (optional)' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Skip for now' })).toBeVisible();
 
   // 3. Confirm the email from the inbox.
   const html = await latestEmail(page.request, student.email);
@@ -190,8 +184,20 @@ test('visitor → register → profile → apply → shortlist → pay → appro
   await page.goto(link!.replace(/&amp;/g, '&'));
   await expect(page.getByText('Your email is confirmed.')).toBeVisible();
 
-  // 4. Apply.
+  // 4. Apply. A paid course needs only the basics: the phone is the one item missing (no
+  // LinkedIn, GitHub, Telegram or Discord), with a link to fill it in and come back.
   await page.goto(`/en/courses/${slug}/apply`);
+  await expect(page.getByText('Before you apply, add these to your profile')).toBeVisible();
+  await expect(page.getByRole('main').getByRole('listitem').filter({ hasText: 'Phone / WhatsApp' })).toHaveCount(1);
+  await expect(page.getByText('LinkedIn')).toHaveCount(0);
+  await page.getByRole('link', { name: 'Fill in Basics' }).click();
+  await page.waitForURL(/\/en\/profile\?tab=core&returnTo=/);
+  // A local Egyptian number is accepted and stored as +20… (QA L11).
+  await page.getByLabel('Phone / WhatsApp').fill('01001234567');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByText('✓ Saved')).toBeVisible();
+  await page.getByRole('link', { name: 'Continue' }).click();
+  await page.waitForURL(new RegExp(`/en/courses/${slug}/apply`));
   await page.getByLabel(QUESTION).fill('Run models in production with confidence.');
   // An unanswered radio question is flagged and gets focus (QA M3).
   await page.getByRole('button', { name: 'Submit application' }).click();
