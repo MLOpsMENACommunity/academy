@@ -350,6 +350,10 @@ model User {
   eventRegistrations          EventRegistration[]
   eventReminders              EventReminderLog[]
   eventConfirmations          EventConfirmation[]
+  eventAttendances            EventAttendance[]          @relation("EventAttendee")
+  eventAttendancesAdded       EventAttendance[]          @relation("EventAttendanceAdder")
+  eventProjectsGraded         EventProjectSubmission[]   @relation("EventProjectGrader")
+  eventCertificatesIssued     EventCertificate[]         @relation("EventCertificateIssuer")
   refreshTokens               RefreshToken[]
   emailVerificationTokens     EmailVerificationToken[]
   passwordResetTokens         PasswordResetToken[]
@@ -1438,6 +1442,33 @@ enum EventCategory {
   TALK
 }
 
+/// Where a community event happens.
+enum EventMode {
+  ONLINE
+  OFFLINE
+  HYBRID
+}
+
+/// The kind of a community event in the Events section.
+enum EventKind {
+  WORKSHOP
+  BOOTCAMP
+  CONFERENCE
+  MEETUP
+  TALK
+}
+
+enum EventAttendanceSource {
+  CHECK_IN
+  ADMIN
+}
+
+enum EventProjectStatus {
+  SUBMITTED
+  CHANGES_REQUESTED
+  GRADED
+}
+
 enum EventSpeakerRole {
   SPEAKER
   HOST
@@ -1493,9 +1524,49 @@ model LiveEvent {
   /// Messages from the session's speakers to its registrants.
   announcements      Announcement[]
 
+  // ---- Community events (the Events section, /events). A plain live session leaves these at their defaults.
+  /// Listed in the Events section (/events) instead of only under /sessions.
+  inEvents              Boolean           @default(false)
+  mode                  EventMode         @default(ONLINE)
+  kind                  EventKind?
+  /// Offline/hybrid: the venue name and address, and a map link.
+  venueEn               String            @default("")
+  venueAr               String            @default("")
+  city                  String            @default("")
+  venueMapUrl           String?
+  /// Partner or host organisation, e.g. "GDG Assiut".
+  partnerName           String            @default("")
+  /// What attendees can say they joined: [{ key, en, ar }]. They pick one or more on the check-in form.
+  tracks                Json              @default("[]")
+  /// The secret in the venue QR (/events/<slug>/check-in?code=...). Rotated by the team; null = check-in closed.
+  checkInCode           String?
+  /// Optional overrides of the check-in window (default: 1 h before start to 3 h after the end).
+  checkInOpensAt        DateTime?
+  checkInClosesAt       DateTime?
+  /// Issue the Certificate of Attendance automatically at check-in. Off (default): the team sends it from the admin panel (all at once or one by one).
+  attendanceCertificate Boolean           @default(false)
+  /// Final project (optional): brief (Markdown), data file, deadline and rubric.
+  projectEnabled        Boolean           @default(false)
+  projectBriefEn        String            @default("")
+  projectBriefAr        String            @default("")
+  /// Storage key of the project data file (e.g. a PDF), served to attendees only.
+  projectDataKey        String?
+  projectDataName       String?
+  projectDeadline       DateTime?
+  /// [{ key, en, ar, points, descriptionEn, descriptionAr }]
+  projectRubric         Json              @default("[]")
+  /// Minimum total rubric score for the Certificate of Completion; null = any graded project.
+  projectPassScore      Int?
+  /// Share image: template id ("classic"...), optional uploaded background, and the line, e.g. "I attended {event} with MLOps MENA".
+  shareTemplate         String            @default("classic")
+  shareBackgroundKey    String?
+  shareTextEn           String            @default("")
+  attendances           EventAttendance[]
+
   @@index([status, startsAt])
   @@index([speakerId])
   @@index([topics], type: Gin)
+  @@index([inEvents, mode, startsAt])
 }
 
 /// A host or guest of a live session, besides its main speaker (LiveEvent.speakerId).
@@ -1544,6 +1615,95 @@ model EventConfirmation {
 
   @@id([eventId, userId])
   @@index([userId])
+}
+
+/// Someone who attended a community event: the short check-in form (or added by the team).
+model EventAttendance {
+  id           String                  @id @default(cuid())
+  eventId      String
+  event        LiveEvent               @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  userId       String
+  user         User                    @relation("EventAttendee", fields: [userId], references: [id], onDelete: Cascade)
+  fullName     String
+  /// Job title or university, as they typed it.
+  headline     String                  @default("")
+  linkedinUrl  String?
+  /// Optional photo in the private bucket, used on the share image.
+  photoKey     String?
+  /// Keys from LiveEvent.tracks.
+  tracks       String[]                @default([])
+  source       EventAttendanceSource   @default(CHECK_IN)
+  addedById    String?
+  addedBy      User?                   @relation("EventAttendanceAdder", fields: [addedById], references: [id], onDelete: SetNull)
+  checkedInAt  DateTime                @default(now())
+  updatedAt    DateTime                @updatedAt
+  certificates EventCertificate[]
+  project      EventProjectSubmission?
+  shareCard    EventShareCard?
+
+  @@unique([eventId, userId])
+  @@index([userId])
+}
+
+/// A final-project submission for a community event; one per attendance, updated until graded.
+model EventProjectSubmission {
+  id           String             @id @default(cuid())
+  attendanceId String             @unique
+  attendance   EventAttendance    @relation(fields: [attendanceId], references: [id], onDelete: Cascade)
+  repoUrl      String
+  demoUrl      String?
+  /// Optional second branch/repo (e.g. the no-LLM baseline).
+  extraUrl     String?
+  notes        String             @default("")
+  status       EventProjectStatus @default(SUBMITTED)
+  /// { [rubricKey]: points }
+  rubricScores Json               @default("{}")
+  score        Int?
+  feedback     String             @default("")
+  submittedAt  DateTime           @default(now())
+  gradedAt     DateTime?
+  gradedById   String?
+  gradedBy     User?              @relation("EventProjectGrader", fields: [gradedById], references: [id], onDelete: SetNull)
+  updatedAt    DateTime           @updatedAt
+
+  @@index([status])
+}
+
+/// A certificate for a community event (attendance, or completion after a graded project). Serial space shared with Certificate.
+model EventCertificate {
+  id                String          @id @default(cuid())
+  attendanceId      String
+  attendance        EventAttendance @relation(fields: [attendanceId], references: [id], onDelete: Restrict)
+  kind              CertificateKind
+  serial            String          @unique
+  issuedAt          DateTime        @default(now())
+  issuedById        String?
+  issuedBy          User?           @relation("EventCertificateIssuer", fields: [issuedById], references: [id], onDelete: SetNull)
+  revokedAt         DateTime?
+  revokeReason      String?
+  grade             String?
+  /// Snapshots taken when issued; the name is emptied when the account is anonymised.
+  nameOnCertificate String
+  eventTitleEn      String
+  eventTitleAr      String
+  /// English labels of the tracks the attendee picked.
+  trackNames        String[]        @default([])
+  pdfKey            String?
+  updatedAt         DateTime        @updatedAt
+
+  @@unique([attendanceId, kind])
+  @@index([issuedAt])
+}
+
+/// The "I attended ..." image an attendee chose to share; its id is the public share link (/events/share/<id>).
+model EventShareCard {
+  id           String          @id
+  attendanceId String          @unique
+  attendance   EventAttendance @relation(fields: [attendanceId], references: [id], onDelete: Cascade)
+  /// PNG in storage, drawn in the attendee's browser from the event's template.
+  imageKey     String
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
 }
 
 /// The waiting list: people who asked to hear when a course opens (signed in or not).
