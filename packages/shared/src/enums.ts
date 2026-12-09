@@ -340,6 +340,27 @@ export const EVENT_CATEGORIES = ['HANDS_ON', 'INDUSTRY', 'COURSE_RECORDING', 'TA
 export const EventCategory = defineEnum(EVENT_CATEGORIES);
 export type EventCategory = (typeof EVENT_CATEGORIES)[number];
 
+// ---------------------------------------------------------------- Community events (/events)
+
+/** Where a community event happens. */
+export const EVENT_MODES = ['ONLINE', 'OFFLINE', 'HYBRID'] as const;
+export const EventMode = defineEnum(EVENT_MODES);
+export type EventMode = (typeof EVENT_MODES)[number];
+
+/** The kind of a community event. */
+export const EVENT_KINDS = ['WORKSHOP', 'BOOTCAMP', 'CONFERENCE', 'MEETUP', 'TALK'] as const;
+export const EventKind = defineEnum(EVENT_KINDS);
+export type EventKind = (typeof EVENT_KINDS)[number];
+
+/** How an attendance was recorded: the venue QR check-in form, or added by the team. */
+export const EVENT_ATTENDANCE_SOURCES = ['CHECK_IN', 'ADMIN'] as const;
+export const EventAttendanceSource = defineEnum(EVENT_ATTENDANCE_SOURCES);
+export type EventAttendanceSource = (typeof EVENT_ATTENDANCE_SOURCES)[number];
+
+export const EVENT_PROJECT_STATUSES = ['SUBMITTED', 'CHANGES_REQUESTED', 'GRADED'] as const;
+export const EventProjectStatus = defineEnum(EVENT_PROJECT_STATUSES);
+export type EventProjectStatus = (typeof EVENT_PROJECT_STATUSES)[number];
+
 // ---------------------------------------------------------------- Assessments
 
 export const ASSESSMENT_TYPES = ['QUIZ', 'LAB', 'ASSIGNMENT'] as const;
