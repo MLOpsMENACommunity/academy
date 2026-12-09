@@ -18,6 +18,7 @@ import { errorMessage } from '@/lib/errors';
 import { issuesToErrors } from '@/lib/zod-errors';
 import { useReturnTo, withReturnTo } from '@/lib/use-return-to';
 import { useHashParam, useSearchParam } from '@/lib/use-search-param';
+import { afterSignupPath } from '@/lib/post-login';
 import { postLoginPath } from '../login/LoginForm';
 
 export function RegisterForm({ googleEnabled }: { googleEnabled?: boolean }) {
@@ -55,7 +56,7 @@ export function RegisterForm({ googleEnabled }: { googleEnabled?: boolean }) {
     try {
       const me = await api<MeResponse>('/auth/register', { method: 'POST', json: parsed.data });
       // Speakers skip student onboarding and land on their portal.
-      setRegisteredTarget(me.role === 'SPEAKER' ? homePath('SPEAKER', locale) : withReturnTo(`/${locale}/onboarding`, returnTo));
+      setRegisteredTarget(me.role === 'SPEAKER' ? homePath('SPEAKER', locale) : afterSignupPath(locale, returnTo));
       setUser(me);
     } catch (err) {
       setError(errorMessage(err, t));
@@ -83,7 +84,7 @@ export function RegisterForm({ googleEnabled }: { googleEnabled?: boolean }) {
     <AuthCard title={t('auth.registerTitle')} subtitle={speaker ? t('auth.speakerRegisterSubtitle') : t('auth.registerSubtitle')}>
       <RoleChooser value={role} onChange={setRole} />
       <GoogleButton
-        returnTo={speaker ? homePath('SPEAKER', locale) : withReturnTo(`/${locale}/onboarding`, returnTo)}
+        returnTo={speaker ? homePath('SPEAKER', locale) : afterSignupPath(locale, returnTo)}
         enabled={googleEnabled}
         as={role}
       />

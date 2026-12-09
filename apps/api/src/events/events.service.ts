@@ -44,7 +44,7 @@ export const speakerRefSelect = {
 type SpeakerRef = Prisma.InstructorGetPayload<{ select: typeof speakerRefSelect }>;
 
 /** Registrations that count: deleted accounts don't hold seats. */
-const withCount = {
+export const withCount = {
   _count: { select: { registrations: { where: { user: { deletedAt: null } } } } },
   speaker: { select: speakerRefSelect },
   coSpeakers: {
@@ -53,7 +53,7 @@ const withCount = {
   },
 } satisfies Prisma.LiveEventInclude;
 type CoSpeakerRow = { role: EventSpeakerRole; instructorId: string; instructor: SpeakerRef };
-type EventWithCount = LiveEvent & {
+export type EventWithCount = LiveEvent & {
   _count: { registrations: number };
   speaker: SpeakerRef | null;
   coSpeakers: CoSpeakerRow[];
@@ -87,7 +87,8 @@ export class EventsService {
     @Inject(ENV) private readonly env: Env,
   ) {}
 
-  private toDto(e: EventWithCount, viewer?: ViewerContext, now = new Date()): PublicEventDto {
+  /** Also used by the Events section (community-events), which adds its own fields. */
+  toDto(e: EventWithCount, viewer?: ViewerContext, now = new Date()): PublicEventDto {
     const past = eventEnded(e.startsAt, e.durationMin, now);
     // The session's own speaker fields win; the linked profile fills what they leave empty.
     const sp = e.speaker;
@@ -133,16 +134,16 @@ export class EventsService {
     return dto;
   }
 
-  /** Upcoming sessions, plus the most recently ended ones (newest first). */
+  /** Upcoming sessions, plus the most recently ended ones (newest first). Community events (/events) are listed there instead. */
   async list(now = new Date()): Promise<{ upcoming: PublicEventDto[]; past: PublicEventDto[] }> {
     const [current, recent] = await Promise.all([
       this.prisma.liveEvent.findMany({
-        where: { status: 'PUBLISHED', startsAt: { gte: new Date(now.getTime() - MAX_DURATION_MS) } },
+        where: { status: 'PUBLISHED', inEvents: false, startsAt: { gte: new Date(now.getTime() - MAX_DURATION_MS) } },
         orderBy: { startsAt: 'asc' },
         include: withCount,
       }),
       this.prisma.liveEvent.findMany({
-        where: { status: 'PUBLISHED', startsAt: { gte: new Date(now.getTime() - RECENT_PAST_DAYS * 86_400_000), lte: now } },
+        where: { status: 'PUBLISHED', inEvents: false, startsAt: { gte: new Date(now.getTime() - RECENT_PAST_DAYS * 86_400_000), lte: now } },
         orderBy: { startsAt: 'desc' },
         take: RECENT_PAST_LIMIT,
         include: withCount,

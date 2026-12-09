@@ -98,7 +98,7 @@ export class ArchiveService {
   private async loadLibrary(): Promise<LibraryItem[]> {
     const [events, sessions] = await Promise.all([
       this.prisma.liveEvent.findMany({
-        where: { status: 'PUBLISHED', recordingUrl: { not: null } },
+        where: { status: 'PUBLISHED', inEvents: false, recordingUrl: { not: null } },
         orderBy: { startsAt: 'desc' },
         take: MAX_ITEMS,
         include: {
