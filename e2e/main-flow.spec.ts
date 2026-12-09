@@ -193,7 +193,7 @@ test('visitor → register → profile → apply → shortlist → pay → appro
   // Items sit in a list per profile step (itself a list item): match the item's own text.
   await expect(missing.filter({ hasText: /^Phone \/ WhatsApp$/ })).toHaveCount(1);
   await expect(missing.filter({ hasText: /^Google account email/ })).toHaveCount(1);
-  await expect(page.getByText('LinkedIn')).toHaveCount(0);
+  await expect(missing.filter({ hasText: /LinkedIn|GitHub|Telegram|Discord/ })).toHaveCount(0);
   await page.getByRole('link', { name: 'Fill in Basics' }).click();
   await page.waitForURL(/\/en\/profile\?tab=core&returnTo=/);
   // A local Egyptian number is accepted and stored as +20… (QA L11).
