@@ -24,6 +24,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { SpeakerPortalService } from '../speaker-portal/speaker-portal.service';
 import { ProfileService, toProfileDto } from './profile.service';
 import { assertNotLastSuper } from '../admin-team/last-super';
+import { removeShareCardsForUser } from '../event-share/event-share.service';
 
 export const ANONYMIZE_AFTER_DAYS = 30;
 /** "Add student": how long the choose-your-password link works (then "Forgot password" does). */
@@ -208,6 +209,12 @@ export class AccountService {
       select: { email: true, status: true, locale: true, createdAt: true, enrolledAt: true, lastEmailedAt: true, course: { select: { slug: true, titleEn: true } } },
       orderBy: { createdAt: 'asc' },
     });
+    // "I attended …" share images of community events: the public page of each (the PNG is on it).
+    const eventShareCards = await this.prisma.eventShareCard.findMany({
+      where: { attendance: { userId } },
+      select: { id: true, createdAt: true, updatedAt: true, attendance: { select: { event: { select: { slug: true, titleEn: true } } } } },
+      orderBy: { createdAt: 'asc' },
+    });
     const [points, badges, leaderboards, attendance] = await Promise.all([
       this.prisma.pointsEntry.findMany({
         where: { userId },
@@ -337,6 +344,12 @@ export class AccountService {
       attendance: attendance.map((a) => ({ course: a.session.course, session: `${a.session.order}. ${a.session.titleEn}`, status: a.status, minutes: a.minutes, percent: a.percent, updatedAt: a.updatedAt })),
       badges: badges.map((b) => ({ badge: b.badge, course: b.course, week: b.period, reason: b.reason, awardedAt: b.awardedAt })),
       leaderboards: leaderboards.map((l) => ({ course: l.course, shownOnLeaderboard: l.optedIn, changedAt: l.updatedAt })),
+      eventShareImages: eventShareCards.map((c) => ({
+        event: c.attendance.event,
+        page: this.email.url(user.locale, `/events/share/${c.id}`),
+        createdAt: c.createdAt,
+        updatedAt: c.updatedAt,
+      })),
     };
   }
 
@@ -436,6 +449,8 @@ export class AccountService {
     // and the edge's copy of the feed is purged with the site's (deploy/cloudflare/src/edge-cache.ts).
     const feeds = await this.prisma.calendarFeed.deleteMany({ where: { userId } });
     if (feeds.count) this.revalidator.changed();
+    // Their public "I attended …" share images go now (an image that can't be deleted yet is retried at anonymisation).
+    await removeShareCardsForUser(this.prisma, (key) => this.profiles.safeDelete(key), userId);
     // Off every leaderboard at once (boards also skip deleted accounts).
     await this.prisma.leaderboardOptIn.deleteMany({ where: { userId } });
     // Off every waiting list: nobody should email a deleted account about new courses.
@@ -478,6 +493,9 @@ export class AccountService {
       ...user.enrollments.map((e) => e.certificate?.pdfKey),
     ].filter((k): k is string => Boolean(k));
     // If any file can't be deleted, stop: keys stay referenced and tomorrow's run retries.
+    if (!(await removeShareCardsForUser(this.prisma, (key) => this.profiles.safeDelete(key), userId))) {
+      throw new Error('Storage delete failed; anonymisation will be retried');
+    }
     for (const key of keys) {
       if (!(await this.profiles.safeDelete(key))) {
         throw new Error('Storage delete failed; anonymisation will be retried');

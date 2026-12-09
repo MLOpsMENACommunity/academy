@@ -62,8 +62,11 @@ export class StorageService implements OnModuleInit {
     }
   }
 
-  /** Stores a file under `<prefix>/<random>.<ext>` and returns the key. */
-  async put(prefix: 'payments' | 'cvs' | 'submissions' | 'certificates' | 'certificate-pdfs' | 'media', body: Buffer, contentType: string): Promise<string> {
+  /**
+   * Stores a file under `<prefix>/<random>.<ext>` and returns the key. `share-cards`: the "I
+   * attended …" images of community events (event-share/), public through the API by card id.
+   */
+  async put(prefix: 'payments' | 'cvs' | 'submissions' | 'certificates' | 'certificate-pdfs' | 'media' | 'share-cards', body: Buffer, contentType: string): Promise<string> {
     const key = `${prefix}/${randomUUID()}.${EXT[contentType] ?? 'bin'}`;
     await this.s3.send(
       new PutObjectCommand({ Bucket: this.bucket, Key: key, Body: body, ContentType: contentType }),

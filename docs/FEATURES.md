@@ -270,6 +270,40 @@ business email, phone and location from `apps/web/src/content/business-details.t
 placeholder until replaced there); the support email and WhatsApp from Settings are shown too when
 set (empty means not shown). These cover the payment provider's (Paymob) website checklist.
 
+### Share image (I attended …)
+
+**Status:** Pending (community events, `/events`). An attendee of a community event (someone with
+an attendance from the venue QR check-in or added by the team) sees a **Share that you attended**
+panel on the event page (`EventSharePanel`). Nobody else sees it, and it shows nothing to visitors.
+
+- **The image** is drawn in the attendee's browser on a `<canvas>` (no server rendering) from the
+  event's template (`LiveEvent.shareTemplate`, only `classic` so far): the attendee's photo in a round
+  frame ringed with the logo's four colours (the MLOps MENA logo there when they added no photo), the
+  line from `LiveEvent.shareTextEn` with `{event}` replaced by the event title (default "I attended
+  {event} with MLOps MENA"), their name and headline from the check-in form, the date (Cairo time),
+  venue and city, the partner ("In partnership with …"), the logo and `academy.mlopsmena.com`. English
+  only; long names shrink, then wrap, then end with "…"; Arabic names are drawn right to left. The team
+  can set a custom background (`LiveEvent.shareBackgroundKey`), shown under a dark veil behind the photo.
+- **Download image**: a landscape 1200×627 PNG (LinkedIn link size) and a square 1080×1080 PNG (to post
+  as a photo). A tip says posting the downloaded image directly gets more reach. Without a photo, a hint
+  points to the check-in details in the "You attended" panel.
+- **Share on LinkedIn**: the landscape PNG is uploaded (PNG only, exactly 1200×627, at most 2 MB) and
+  kept behind a random 22-character link; LinkedIn's share dialog then opens in a new tab on the
+  attendee's own account with the public page `/en/events/share/<id>`, whose preview (Open Graph and
+  Twitter card) is the image. One card per attendance: sharing again replaces the image, the link stays.
+- **Public page** `/{en,ar}/events/share/<id>`: the image, "<name> attended <event> with MLOps MENA",
+  the headline, date, links to the event and to the academy. `noindex`, never cached, and gone (404,
+  image too) as soon as the attendee chooses **Delete public page** or their account is deleted.
+  robots.txt allows `/api/event-share/cards/` so LinkedIn's crawler can fetch the image.
+- **API** (`apps/api/src/event-share`): `GET /api/event-share/events/:slug/me` (what the template needs,
+  or `{ attending: false }`), `GET …/me/photo` (their own check-in photo), `PUT …/me/card` (multipart
+  `file`, 10 a minute), `DELETE …/me/card`; public `GET /api/event-share/events/:slug/background`,
+  `GET /api/event-share/cards/:id` (page data) and `GET /api/event-share/cards/:id/image.png`
+  (`public, max-age=600`, never stored at the edge).
+- **Personal data:** the card (name, headline, photo in the image) is public only through its link. It
+  is listed in the data export (`eventShareImages`), deleted with the account at once (soft delete),
+  and again checked at anonymisation.
+
 ---
 
 ## 3. Accounts
@@ -1446,6 +1480,8 @@ same email is never sent twice.
   so unticking or deleting the account takes effect at once. Entries are in the data export and are
   **deleted on anonymisation** with the points and badges they earned (finisher counts never include
   deleted accounts).
+- **Event share images** ("I attended …", 2 → Share image) are public only through their random link,
+  `noindex`; the attendee deletes them any time, and they are deleted when the account is deleted.
 - **Private files** (CVs, payment screenshots, assessment PDFs, certificate PDFs) are in a private
   bucket under random names, opened only through 5-minute links; views are audited.
 - **Retention:** CVs, payment screenshots and assessment files are deleted after 180 days (Settings);
@@ -1490,6 +1526,7 @@ One entry per pull request in the academy repository. Newest first.
 
 | PR | Change | Status |
 |---|---|---|
+| #TBD | **Events: share image (I attended …)**: attendees of a community event get a panel on the event page that draws an "I attended <event> with MLOps MENA" image in the browser (`classic` template: photo or logo in a ring of the logo colours, name, headline, date, venue, partner), downloads it square (1080×1080) or landscape (1200×627), and shares it on LinkedIn from their own account through a public page `/events/share/<id>` whose preview is the image. New module `apps/api/src/event-share` (PNG upload ≤ 2 MB, exactly 1200×627; random 22-character ids; 404 once deleted). Cards are in the data export and deleted with the account. robots.txt allows `/api/event-share/cards/` for LinkedIn's crawler. No migration (uses `EventShareCard` from #146) | Pending |
 | #144 | **Worker forwards to the VPS only; Cloudflare Containers removed** (`deploy/cloudflare/`): the origin (`ORIGIN_URL`, the VPS) is the only backend and the `ACADEMY_BACKEND` switch is gone (a leftover `containers` value fails the deploy). `wrangler.jsonc` drops the containers, the Durable Object bindings and the cron trigger, and a `v2` migration deletes the `ApiContainer` and `WebContainer` classes; `@cloudflare/containers`, the container code and the Worker's jobs cron are removed (the API on the VPS runs its own jobs). The release deploys only the Worker (no images), always requires `ORIGIN_SHARED_SECRET`, and uploads only the Worker's own secrets. Redirects, early answers, the edge cache, robots and admin-edit revalidation behave exactly as in origin mode. The Worker now needs nothing from Workers Paid. Rollback to the containers is no longer possible. No user-facing change, no migration | Pending |
 | #TBD | **VPS settings: optional values commented out** (`deploy/vps/env.example`): optional settings (seed admin, bot token, Drive service account, Sentry, Brevo, Mailjet) are commented out instead of left empty, because the API refuses to start on an empty value that has a format; found on the first VPS start. No production change, no user-facing change, no migration | Pending |
 | #142 | **VPS database on Postgres 18** (`deploy/vps/compose.yml`): the VPS Postgres moves from 16 to 18, the same major version as Neon, so the cutover copy can be restored (a dump can't go to an older version); the volume is mounted at `/var/lib/postgresql` as Postgres 18 requires. The VPS database was empty, so nothing is migrated. No production change, no user-facing change, no migration | Pending |
