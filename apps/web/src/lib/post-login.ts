@@ -2,6 +2,13 @@ import { landingPath, type MeResponse } from '@academy/shared';
 import { withReturnTo } from './use-return-to';
 
 const APPLYING = /\/courses\/[^/]+\/apply(?:$|[?#])/;
+/** Community events (the venue QR check-in): no profile needed, so never onboarding first. */
+const EVENTS = /^\/(?:en|ar)\/events\//;
+
+/** Where a brand-new account goes: onboarding, unless it was on its way to an event check-in. */
+export function afterSignupPath(locale: string, returnTo: string): string {
+  return EVENTS.test(returnTo) ? returnTo : withReturnTo(`/${locale}/onboarding`, returnTo);
+}
 
 /**
  * Where to go after sign-in. An incomplete profile goes to onboarding first, unless the
@@ -14,7 +21,7 @@ const APPLYING = /\/courses\/[^/]+\/apply(?:$|[?#])/;
  */
 export function postLoginPath(me: MeResponse, locale: string, returnTo: string, newAccount = false): string {
   const to = landingPath(me.role, returnTo, locale);
-  if (me.role === 'ADMIN' || me.profile.coreComplete) return to;
+  if (me.role === 'ADMIN' || me.profile.coreComplete || EVENTS.test(to)) return to;
   if (me.role === 'SPEAKER') return APPLYING.test(to) ? withReturnTo(`/${locale}/onboarding`, to) : to;
   const needsProfile = newAccount || to === `/${locale}/dashboard` || APPLYING.test(to);
   return needsProfile ? withReturnTo(`/${locale}/onboarding`, to) : to;

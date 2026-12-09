@@ -140,6 +140,10 @@ export class AccountService {
         calendarFeed: { select: { createdAt: true, rotatedAt: true, lastFetchedAt: true } },
         notifications: { select: { titleEn: true, bodyEn: true, createdAt: true, readAt: true } },
         eventRegistrations: { select: { createdAt: true, event: { select: { slug: true, titleEn: true, startsAt: true } } } },
+        // Community events they checked in to (the photo is a private file: only whether there is one).
+        eventAttendances: {
+          select: { fullName: true, headline: true, linkedinUrl: true, tracks: true, source: true, photoKey: true, checkedInAt: true, updatedAt: true, event: { select: { slug: true, titleEn: true, startsAt: true } } },
+        },
         speakerApplication: {
           omit: { id: true, userId: true, reviewedById: true },
         },
@@ -329,6 +333,7 @@ export class AccountService {
       calendarFeed: user.calendarFeed,
       notifications: user.notifications,
       liveSessionRegistrations: user.eventRegistrations.map((r) => ({ session: r.event, registeredAt: r.createdAt })),
+      communityEventAttendance: user.eventAttendances.map(({ photoKey, ...a }) => ({ ...a, photo: photoKey ? 'uploaded' : null })),
       speakerApplication: user.speakerApplication,
       speakerProfile: user.speakerProfile,
       speakerBookings: user.speakingSlots,
@@ -504,6 +509,7 @@ export class AccountService {
         submissions: { select: { fileKey: true } },
         enrollments: { select: { certificate: { select: { pdfKey: true } } } },
         consultationsBooked: { select: { screenshotKey: true } },
+        eventAttendances: { select: { photoKey: true } },
       },
     });
     const keys = [
@@ -511,6 +517,8 @@ export class AccountService {
       ...user.applications.flatMap((a) => a.payments.map((p) => p.screenshotKey)),
       ...user.submissions.map((s) => s.fileKey),
       ...user.consultationsBooked.map((c) => c.screenshotKey),
+      // Community event check-in photos.
+      ...user.eventAttendances.map((a) => a.photoKey),
       // Certificate PDFs print the name.
       ...user.enrollments.map((e) => e.certificate?.pdfKey),
     ].filter((k): k is string => Boolean(k));
@@ -558,6 +566,9 @@ export class AccountService {
       this.prisma.eventRegistration.deleteMany({ where: { userId } }),
       this.prisma.eventReminderLog.deleteMany({ where: { userId } }),
       this.prisma.eventConfirmation.deleteMany({ where: { userId } }),
+      // Community event attendance: gone, except where a certificate keeps the record (then the form is emptied).
+      this.prisma.eventAttendance.deleteMany({ where: { userId, certificates: { none: {} } } }),
+      this.prisma.eventAttendance.updateMany({ where: { userId }, data: { fullName: '', headline: '', linkedinUrl: null, photoKey: null, tracks: [] } }),
       this.prisma.refreshToken.deleteMany({ where: { userId } }),
       this.prisma.emailVerificationToken.deleteMany({ where: { userId } }),
       this.prisma.passwordResetToken.deleteMany({ where: { userId } }),

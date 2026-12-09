@@ -29,6 +29,7 @@ export function Footer({ locale }: { locale: Locale }) {
       heading: t('menu.live'),
       links: [
         { href: l('/sessions'), label: t('menu.upcoming') },
+        { href: l('/events'), label: t('menu.events') },
         { href: l('/speakers'), label: t('menu.speakers') },
         { href: l('/whats-new'), label: t('whatsNew.title') },
       ],

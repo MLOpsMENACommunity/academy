@@ -86,6 +86,7 @@ export function menuSections(t: Translate, locale: Locale, data: MenuData): Menu
           heading: t('menu.liveHeading'),
           links: [
             { href: l('/sessions'), label: t('menu.upcoming'), desc: t('menu.upcomingDesc'), icon: 'calendar', tint: 'cyan' },
+            { href: l('/events'), label: t('menu.events'), desc: t('menu.eventsDesc'), icon: 'users', tint: 'orange' },
             { href: l('/sessions/recordings'), label: t('menu.recordings'), desc: t('menu.liveRecordingsDesc'), icon: 'play', tint: 'amber' },
             { href: l('/speakers'), label: t('menu.speakers'), desc: t('menu.speakersDesc'), icon: 'users', tint: 'green' },
           ],

@@ -1,6 +1,6 @@
 import type { MeResponse } from '@academy/shared';
 import { describe, expect, it } from 'vitest';
-import { postLoginPath } from './post-login';
+import { afterSignupPath, postLoginPath } from './post-login';
 
 const me = (role: MeResponse['role'], coreComplete = false): MeResponse => ({
   id: 'u',
@@ -35,5 +35,17 @@ describe('where people land after signing in', () => {
     expect(postLoginPath(me('STUDENT'), 'en', '/en/dashboard')).toBe('/en/onboarding?returnTo=%2Fen%2Fdashboard');
     expect(postLoginPath(me('STUDENT', true), 'en', '/en/dashboard')).toBe('/en/dashboard');
     expect(postLoginPath(me('ADMIN'), 'en', '/en/admin')).toBe('/en/admin');
+  });
+});
+
+describe('event check-in (venue QR)', () => {
+  const back = '/en/events/gdg-assiut/check-in?code=ABC';
+  it('goes straight back to the check-in after sign-up or sign-in, never onboarding first', () => {
+    expect(afterSignupPath('en', back)).toBe(back);
+    expect(postLoginPath(me('STUDENT'), 'en', back, true)).toBe(back);
+    expect(postLoginPath(me('STUDENT'), 'en', back)).toBe(back);
+  });
+  it('still sends other new accounts to onboarding', () => {
+    expect(afterSignupPath('en', '/en/dashboard')).toBe('/en/onboarding?returnTo=%2Fen%2Fdashboard');
   });
 });

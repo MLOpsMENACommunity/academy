@@ -18,7 +18,7 @@ use both sets of pages. `SUPER` can do everything.
 | Preset | In the app | Can use | Can't use |
 |---|---|---|---|
 | `SUPER` | Super admin | Everything, including **Team**, **Settings**, the **Audit log** and **Talents** | — |
-| `ACADEMIC` | Sessions and academics | Courses (create, edit, sessions, screening questions, status, duplicate, archive, delete), live sessions and their registrations, assessments and grading, gradebooks, certificates (courses and community events), event final projects, points and badges, leaderboards, course announcements, feedback, students' ratings and reviews (approve, reject), course automation rules, enrolled students and Drive access, learn-page preview of any course, image upload | Applications, the student directory, payments, speakers' applications and availability, Team, Settings, Audit |
+| `ACADEMIC` | Sessions and academics | Courses (create, edit, sessions, screening questions, status, duplicate, archive, delete), live sessions and their registrations, community events (check-in QR, attendees), assessments and grading, gradebooks, certificates (courses and community events), event final projects, points and badges, leaderboards, course announcements, feedback, students' ratings and reviews (approve, reject), course automation rules, enrolled students and Drive access, learn-page preview of any course, image upload | Applications, the student directory, payments, speakers' applications and availability, Team, Settings, Audit |
 | `CONTENT` | Social media and content | **Admin → Media only**: course and session covers, live session covers, speaker photos, recording and playlist links, image upload | Any student or applicant data, payments, the full course/session/speaker editors, learn previews |
 | `ADMISSIONS` | Admissions | Applications (review, shortlist, accept, reject, waitlist, notes, CSV), students (directory, profile, CV, notes, edit, add, delete, switch to speaker), saved views, enrol by email, waiting lists, enrolled students and Drive access, read-only course list and details | Editing courses, assessments, certificates, payments, speakers |
 | `SPEAKERS` | Speakers | Speaker profiles (create, edit, delete), who is listed for consultations (prices, link, hours), speaker applications (review, approve, reject), availability slots and bookings (generate, edit, release, cancel, create a course draft), assigning speakers to courses, switching accounts between student and speaker, inviting or linking a speaker profile's sign-in account, image upload | Students, applications, payments, courses' content |
@@ -338,6 +338,20 @@ and `GET …/challenges/:id/entries` need Manage assessments (the reads also Gra
 | Live sessions | DELETE | `/api/admin/events/:id` | ACADEMIC |
 | Live sessions | GET | `/api/admin/events/:id/registrations` | ACADEMIC |
 | Live sessions | GET | `/api/admin/events/:id/registrations.csv` | ACADEMIC |
+| Community events | POST | `/api/admin/community-events/:id/check-in-code` | ACADEMIC |
+| Community events | DELETE | `/api/admin/community-events/:id/check-in-code` | ACADEMIC |
+| Community events | GET | `/api/admin/community-events/:id/check-in` | ACADEMIC |
+| Community events | GET | `/api/admin/community-events/:id/check-in-qr.svg` | ACADEMIC |
+| Community events | GET | `/api/admin/community-events/:id/attendees` | ACADEMIC |
+| Community events | GET | `/api/admin/community-events/:id/attendees.csv` | ACADEMIC |
+| Community events | POST | `/api/admin/community-events/:id/attendees` | ACADEMIC |
+| Community events | PUT | `/api/admin/community-events/:id/attendees/:attendanceId` | ACADEMIC |
+| Community events | DELETE | `/api/admin/community-events/:id/attendees/:attendanceId` | ACADEMIC |
+| Community events | GET | `/api/admin/community-events/:id/attendees/:attendanceId/photo` | ACADEMIC |
+| Community events | POST | `/api/admin/community-events/:id/project-file` | ACADEMIC |
+| Community events | DELETE | `/api/admin/community-events/:id/project-file` | ACADEMIC |
+| Community events | POST | `/api/admin/community-events/:id/share-background` | ACADEMIC |
+| Community events | DELETE | `/api/admin/community-events/:id/share-background` | ACADEMIC |
 | Speakers | GET | `/api/admin/instructors` | ACADEMIC, SPEAKERS |
 | Speakers | GET | `/api/admin/instructors/:id` | ACADEMIC, SPEAKERS |
 | Speakers | POST | `/api/admin/instructors` | SPEAKERS |

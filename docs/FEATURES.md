@@ -30,7 +30,7 @@ When a release reaches staging, change its "Merged" entries to "Staging"; when i
 
 1. [Who can do what](#1-who-can-do-what)
 2. [Public site](#2-public-site)
-   - [Course catalog and course pages](#21-course-catalog-and-course-pages) · [Learning paths](#22-learning-paths) · [Roadmaps](#23-roadmaps) · [Speakers](#24-speakers) · [Live sessions and the recordings archive](#25-live-sessions-and-the-recordings-archive) · [Calendars](#26-calendars) · [Certificate verification](#27-certificate-verification) · [What's new, policies and contact](#28-whats-new-policies-and-contact)
+   - [Course catalog and course pages](#21-course-catalog-and-course-pages) · [Learning paths](#22-learning-paths) · [Roadmaps](#23-roadmaps) · [Speakers](#24-speakers) · [Live sessions and the recordings archive](#25-live-sessions-and-the-recordings-archive) · [Calendars](#26-calendars) · [Certificate verification](#27-certificate-verification) · [What's new, policies and contact](#28-whats-new-policies-and-contact) · [Community events](#29-community-events-events-section-qr-check-in)
 3. [Accounts](#3-accounts)
    - [Sign up as a student or a speaker](#31-sign-up-as-a-student-or-a-speaker) · [Google sign-in](#32-google-sign-in) · [Email verification](#33-email-verification) · [Passwords and sign-in security](#34-passwords-and-sign-in-security) · [Onboarding and the profile](#35-onboarding-and-the-profile) · [Account settings, data export and deletion](#36-account-settings-data-export-and-deletion) · [Notifications](#37-in-app-notifications)
 4. [Applications and admissions](#4-applications-and-admissions)
@@ -305,6 +305,47 @@ panel on the event page (`EventSharePanel`). Nobody else sees it, and it shows n
   and again checked at anonymisation.
 
 ---
+
+### 2.9 Community events (Events section, QR check-in)
+
+**Status:** Live (from the GDG Assiut workshop, 10 Dec 2026). **Who:** everyone sees the list and
+pages; checking in needs an account (email confirmation is not needed); the team runs it from the admin
+panel (`ACADEMIC`).
+
+- **Events section** (`/events`, header menu **Live → Events / الفعاليات**, footer): community events
+  the team runs or joins (workshops, bootcamps, conferences, meetups, talks) in **Offline** and
+  **Online** tabs (`?mode=offline`, `?mode=online`; a hybrid event is in both). Coming-up cards (date,
+  kind, venue and city, partner, cover), then **All the events we've joined** (past ones). The Online
+  tab says "No online events yet" while it is empty. A community event is a live session with
+  **Community event** ticked: it is listed here and **no longer** under `/sessions`, its recordings
+  library or the `/sessions` part of the sitemap; `/events` and each event page are in the sitemap.
+- **Event page** (`/events/<slug>`): description (Markdown), time in your zone, venue with a map link,
+  partner, speakers. A signed-in attendee sees **You attended** with their check-in details and
+  **Edit**. The final project and the share image panels sit below it (separate features).
+- **QR check-in** (`/events/<slug>/check-in?code=…`): the venue QR opens this page. Signed out:
+  **Create an account** or **I have an account**, and both come straight back here (a new account goes
+  to the check-in, not onboarding; the same for Google). Signed in: a short, phone-first form: full
+  name and job title or university (required), LinkedIn profile (optional, must be a
+  `linkedin.com/in/…` link, stored without tracking parameters), a photo (optional, JPG/PNG/WebP up
+  to 5 MB, previewed before sending, kept private), and the event's tracks (several allowed; hidden when
+  the event has none). Then **You're checked in** with a link to the event page. Checking in again
+  updates the same record (one per person and event).
+- **Check-in window:** the code works from 1 hour before the start until 3 hours after the end; the
+  team can set other open/close times on the session. A wrong code, a closed check-in or a code used
+  outside the window gets a clear message in English and Arabic. Someone already checked in can edit
+  their details at any time without the code.
+- **Admin** (Sessions → a session): a **Community event** section (mode, kind, venue EN/AR, city, map
+  link, partner, tracks, check-in times, automatic attendance certificate on/off, final project: brief
+  EN/AR, data PDF up to 10 MB, deadline, rubric, pass score; share image: template, line, background).
+  **Check-in QR** shows a large printable QR of the full check-in link with its code: **Generate code**,
+  **New code** (the printed QR stops working at once) and **Close check-in**. **Attendees** lists name,
+  email, job title or university, LinkedIn, tracks, how they were added (QR or team), time and photo,
+  with **CSV**, **Add an attendee** by the email of an existing account, **Edit** and **Remove**
+  (for someone added by mistake; refused once they have a certificate). Nothing removes attendees
+  automatically. Every admin action is in the audit log. Links to the event's certificates and projects
+  pages are there too.
+- **Privacy:** the form, the photo and the tracks are in the account's data export; on anonymisation
+  the photo is deleted and the record is deleted (or emptied, when a certificate keeps it).
 
 ## 3. Accounts
 
@@ -1571,6 +1612,7 @@ One entry per pull request in the academy repository. Newest first.
 
 | PR | Change | Status |
 |---|---|---|
+| #149 | **Events section and QR check-in** ([2.9](#29-community-events-events-section-qr-check-in)): `/events` with Offline and Online tabs and past events, event pages with "You attended", the venue QR check-in (`/events/<slug>/check-in?code=…`, sign-up/sign-in come straight back, short form with optional photo and tracks), the admin Community event fields on the session form, Check-in QR (generate, rotate, close, print) and Attendees (CSV, add by email, edit, remove). Community events leave `/sessions` and its recordings library. An offline community event can be published without a live link. Attendance is in the data export and anonymisation. No migration (uses the foundation tables) | Pending |
 | #148 | **Event certificates and final projects** (`apps/api/src/event-certificates`, `/admin/events/{id}/certificates`, `/admin/events/{id}/projects`, `EventProjectPanel` on the event page): Certificate of Attendance (Send now to all, selected or one) and Certificate of Completion (passing graded project) for community events, revoke and re-issue, CSV, the same PDF designs (English only), ID space, verification page, LinkedIn link and My certificates as course certificates; new emails `eventCertificateIssued` (English) and `eventProjectGraded`. Final project: brief, rubric, deadline and data file for attendees only, submission (repository, demo, extra link, notes) until graded, closed after the deadline unless changes are requested; grading with the rubric. Account export and anonymisation cover both. No migration | Pending |
 | #147 | **Events: share image (I attended …)**: attendees of a community event get a panel on the event page that draws an "I attended <event> with MLOps MENA" image in the browser (`classic` template: photo or logo in a ring of the logo colours, name, headline, date, venue, partner), downloads it square (1080×1080) or landscape (1200×627), and shares it on LinkedIn from their own account through a public page `/events/share/<id>` whose preview is the image. New module `apps/api/src/event-share` (PNG upload ≤ 2 MB, exactly 1200×627; random 22-character ids; 404 once deleted). Cards are in the data export and deleted with the account. robots.txt allows `/api/event-share/cards/` for LinkedIn's crawler. No migration (uses `EventShareCard` from #146) | Pending |
 | #144 | **Worker forwards to the VPS only; Cloudflare Containers removed** (`deploy/cloudflare/`): the origin (`ORIGIN_URL`, the VPS) is the only backend and the `ACADEMY_BACKEND` switch is gone (a leftover `containers` value fails the deploy). `wrangler.jsonc` drops the containers, the Durable Object bindings and the cron trigger, and a `v2` migration deletes the `ApiContainer` and `WebContainer` classes; `@cloudflare/containers`, the container code and the Worker's jobs cron are removed (the API on the VPS runs its own jobs). The release deploys only the Worker (no images), always requires `ORIGIN_SHARED_SECRET`, and uploads only the Worker's own secrets. Redirects, early answers, the edge cache, robots and admin-edit revalidation behave exactly as in origin mode. The Worker now needs nothing from Workers Paid. Rollback to the containers is no longer possible. No user-facing change, no migration | Pending |
