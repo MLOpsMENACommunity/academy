@@ -33,6 +33,7 @@ import { InvitesModule } from './invites/invites.module';
 import { JobsModule } from './jobs/jobs.module';
 import { EventsModule } from './events/events.module';
 import { EventShareModule } from './event-share/event-share.module';
+import { EventCertificatesModule } from './event-certificates/event-certificates.module';
 import { LearnModule } from './learn/learn.module';
 import { ConsultationsModule } from './consultations/consultations.module';
 import { MediaModule } from './media/media.module';
@@ -94,6 +95,7 @@ import { WaitlistModule } from './waitlist/waitlist.module';
     CertificatesModule,
     EventsModule,
     EventShareModule,
+    EventCertificatesModule,
     SpeakerPortalModule,
     SpeakerAccountsModule,
     SpeakerAnnouncementsModule,

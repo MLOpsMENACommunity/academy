@@ -271,6 +271,10 @@ export interface MyCertificateDto {
   nameOnCertificate: string;
   /** Whether a PDF can be downloaded (certificates issued before the academy have none here). */
   pdf: boolean;
+  /** Set for a community event's certificate (the event page is /events/{eventSlug}); course fields then hold the event title. */
+  eventSlug?: string | null;
+  /** Attendance or completion; set for event certificates. */
+  kind?: CertificateKind;
 }
 
 /** The learn page's "How to earn the certificate" card. */
@@ -303,6 +307,8 @@ export type PublicCertificateDto =
       revokedAt: string | null;
       /** Whether the PDF can be downloaded (certificates issued before the academy have none here). */
       pdf: boolean;
+      /** Set for a community event's certificate: the course fields then hold the event title. */
+      eventSlug?: string | null;
     };
 
 // ------------------------------------------------------------------ LinkedIn

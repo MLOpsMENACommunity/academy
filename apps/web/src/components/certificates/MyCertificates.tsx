@@ -28,6 +28,7 @@ export function MyCertificates() {
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div className="min-w-0">
                 <p className="text-lg font-medium text-fg">{pick(locale, c.courseTitleEn, c.courseTitleAr)}</p>
+                {c.eventSlug && c.kind && <p className="text-sm font-medium text-primary">{t(c.kind === 'ATTENDANCE' ? 'eventCerts.attendance' : 'eventCerts.completion')}</p>}
                 <p className="text-sm text-muted">
                   {t('certificates.issuedOn', { date: formatDate(c.issuedAt, locale) })}
                   {c.grade && ` · ${t('certificates.grade', { grade: c.grade })}`}

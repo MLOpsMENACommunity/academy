@@ -43,6 +43,7 @@ import { PointsService } from '../points/points.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { EarlierCertificatesService } from './earlier-certificates.service';
 import { StorageService } from '../storage/storage.service';
+import { freeSerial } from './serial-space';
 
 /**
  * What other features get when a certificate is issued or re-issued. Points and badges are
@@ -63,6 +64,18 @@ export interface CertificateIssuedEvent {
   reissued: boolean;
 }
 export type CertificateIssuedListener = (event: CertificateIssuedEvent) => void | Promise<void>;
+
+/**
+ * Other certificates in the same serial space (community events): listed in "My certificates",
+ * found by the public verification page and downloadable as PDF through the same routes. Each
+ * method answers null (or []) for a serial that isn't its own. Registered with addSource(...).
+ */
+export interface CertificateSource {
+  mine(userId: string): Promise<MyCertificateDto[]>;
+  publicView(serial: string): Promise<PublicCertificateDto | null>;
+  publicPdf(serial: string): Promise<{ filename: string; body: Buffer } | null>;
+  myPdf(userId: string, serial: string): Promise<{ filename: string; body: Buffer } | null>;
+}
 
 /** A new serial: the year, then 40 random bits (collisions are retried, see create()). */
 export function newSerial(now = new Date()): string {
@@ -99,6 +112,7 @@ const ruleOf = (c: Pick<Course, 'certMinSessionsPercent' | 'certRequireAssessmen
 export class CertificatesService implements OnModuleInit {
   private readonly logger = new Logger(CertificatesService.name);
   private readonly listeners: CertificateIssuedListener[] = [];
+  private readonly sources: CertificateSource[] = [];
 
   constructor(
     private readonly prisma: PrismaService,
@@ -120,6 +134,11 @@ export class CertificatesService implements OnModuleInit {
   /** The hook for points and badges (PR D): called once per certificate issued or re-issued. */
   onIssued(listener: CertificateIssuedListener): void {
     this.listeners.push(listener);
+  }
+
+  /** Another kind of certificate sharing the serial space and the public pages (see CertificateSource). */
+  addSource(source: CertificateSource): void {
+    this.sources.push(source);
   }
 
   verifyUrl(locale: Locale, serial: string): string {
@@ -313,7 +332,8 @@ export class CertificatesService implements OnModuleInit {
    * a gap and a number is never given twice (like the generator the academy replaced).
    */
   private async nextSerial(course: { certCode: string | null; cohortNumber: number | null }, now = new Date()): Promise<string> {
-    if (!course.certCode) return newSerial(now);
+    // Random serials are checked against event and imported certificates too (one ID space).
+    if (!course.certCode) return freeSerial(this.prisma, () => newSerial(now));
     const [row] = await this.prisma.$queryRaw<{ n: number }[]>`
       INSERT INTO "CertificateSequence" ("code", "next") VALUES (${course.certCode}, 2)
       ON CONFLICT ("code") DO UPDATE SET "next" = "CertificateSequence"."next" + 1
@@ -573,7 +593,9 @@ export class CertificatesService implements OnModuleInit {
     });
     // Certificates issued before the academy, linked to this account by its verified email.
     const earlier = await this.earlier.mine(userId);
-    return [...list.map((c) => this.toMine(c)), ...earlier].sort((a, b) => b.issuedAt.localeCompare(a.issuedAt));
+    // Community event certificates and any other source.
+    const other = (await Promise.all(this.sources.map((s) => s.mine(userId)))).flat();
+    return [...list.map((c) => this.toMine(c)), ...earlier, ...other].sort((a, b) => b.issuedAt.localeCompare(a.issuedAt));
   }
 
   /** The learn page's card: the rule, my live status against it, and my certificate once issued. */
@@ -611,6 +633,11 @@ export class CertificatesService implements OnModuleInit {
     const serial = normalizeSerial(raw);
     const c = serial ? await this.prisma.certificate.findUnique({ where: { serial }, include: certInclude }) : null;
     if (!c) {
+      // A community event's certificate (same serial space).
+      for (const source of this.sources) {
+        const found = await source.publicView(raw);
+        if (found) return found;
+      }
       // Not issued by the academy: maybe one of the certificates issued before it.
       const earlier = await this.earlier.publicView(raw);
       if (!earlier) throw new NotFoundException('Certificate not found');
@@ -643,13 +670,28 @@ export class CertificatesService implements OnModuleInit {
     if (c.revokedAt) throw new GoneException({ code: 'REVOKED', message: 'This certificate has been revoked' });
   }
 
+  /** The first source that knows the serial, for a serial that isn't a course certificate's. */
+  private async fromSources(raw: string, get: (s: CertificateSource) => Promise<{ filename: string; body: Buffer } | null>): Promise<{ filename: string; body: Buffer } | null> {
+    const serial = normalizeSerial(raw);
+    if (!serial || (await this.prisma.certificate.count({ where: { serial } }))) return null;
+    for (const source of this.sources) {
+      const pdf = await get(source);
+      if (pdf) return pdf;
+    }
+    return null;
+  }
+
   async publicPdf(raw: string): Promise<{ filename: string; body: Buffer }> {
+    const other = await this.fromSources(raw, (s) => s.publicPdf(raw));
+    if (other) return other;
     const c = await this.bySerial(raw);
     this.assertDownloadable(c);
     return { filename: `${c.serial}.pdf`, body: await this.pdf(c) };
   }
 
   async myPdf(userId: string, raw: string): Promise<{ filename: string; body: Buffer }> {
+    const other = await this.fromSources(raw, (s) => s.myPdf(userId, raw));
+    if (other) return other;
     const c = await this.bySerial(raw);
     // Someone else's certificate looks exactly like an unknown one.
     if (c.enrollment.userId !== userId) throw new NotFoundException('Certificate not found');

@@ -952,6 +952,49 @@ later; linked ones appear in **My certificates** (no PDF). Emails are never show
 the account hides the certificate; anonymisation removes its name and email, and a re-import doesn't
 bring them back. Audited.
 
+**Community event certificates** (Events section, `/events`): Admin → Events → event →
+**Certificates** (`/admin/events/{id}/certificates`, ACADEMIC) lists every attendee (the name typed at
+check-in, email, headline, final-project status and score) with their **Certificate of Attendance** and
+**Certificate of Completion**. **Send now** sends the Certificate of Attendance to every attendee who
+has none (after a confirmation), or select attendees → **Send to selected**, or **Send** on one row.
+Nothing is sent automatically unless the event turns on automatic attendance certificates. The
+**Certificate of Completion** goes only to attendees whose final project is **graded** with at least
+the event's pass score (or any graded project when there's no pass score): send it to every passing
+project at once or one by one. One certificate per attendee and kind (sending twice still gives one);
+**Revoke** with a reason and **Re-issue** (same ID, the name, event title and tracks as they are now,
+today's date) work like course certificates; CSV export; all actions audited. IDs share the course
+certificates' format and ID space (`MMA-2026-7KQ4XM2P`; a new ID is checked against course, event and
+earlier certificates). The PDF uses the same Attendance and Completion designs, **English only**: the
+attendee's name, the event title, a line built from the event ("For attending the GDG Assiut hands-on
+workshop, 10 December 2026, Badr University in Assiut.", with the tracks they picked), the QR code to
+the verification page, the ID, the issue date and the founder's signature. The attendee gets the
+English `eventCertificateIssued` email and a notification; the certificate appears in **My
+certificates** (Download PDF, Add to LinkedIn with the MLOps MENA Community organisation, View, Copy
+link) and on the event page. The public page (`/certificates/{ID}`, `/verify-certificate`) shows the
+holder's name, the event (linked), the kind, the date and Valid/Revoked; emails are never shown.
+Account export includes event certificates and final projects; anonymisation empties the printed
+name (the page then says "no longer available") and removes the project links, notes and feedback.
+
+### 7.1 Final projects for events
+
+**Status:** Pending (this PR). **Who:** attendees submit; ACADEMIC grades.
+
+An event can have a final project (set in the event editor: brief in English and Arabic, a data file,
+deadline, rubric, pass score). On the event page, signed-in **attendees** (anyone with a check-in for
+that event) see the brief (Markdown), the rubric with each criterion's points and the pass score, the
+deadline and a **Download the data file** button (only attendees and admins can download it), then the
+form: **repository link** (required, http(s)), **demo link** (optional: a Telegram bot or the page of a
+website chatbot), **extra link** (optional, e.g. the no-LLM version) and notes. They can edit it until
+it's graded; after the deadline submissions close, except for someone the team asked for changes.
+Non-attendees see nothing. Admin → Events → event → **Final projects**
+(`/admin/events/{id}/projects`): every submission with filters (submitted, changes requested, graded)
+and CSV; **Grade** opens the rubric: points for each criterion (whole numbers from 0 to the criterion's
+points, all required to grade), feedback, then **Save grade** or **Ask for changes** (needs feedback and
+reopens the submission). The attendee gets a notification and the `eventProjectGraded` email in their
+language, and sees the score per criterion and the feedback on the event page. A passing graded project
+makes the attendee eligible for the Certificate of Completion (sent by the team from Certificates).
+Audited.
+
 ---
 
 ## 8. Points, badges and leaderboards
@@ -1435,6 +1478,8 @@ speakerInvited) through Resend, everything else through Brevo, with Mailjet as a
 | assessmentGraded | Work graded | Bulk |
 | badgeAwarded | Badge awarded (also when a challenge entry is approved) | Bulk |
 | certificateIssued | Certificate issued | Bulk |
+| eventCertificateIssued | Event certificate issued (English only) | Bulk |
+| eventProjectGraded | Event final project graded or changes requested | Transactional |
 | waitlistJoined / waitlistOpen | Joined the waiting list / the course opened | Bulk |
 | waitlistOpenGuest | Course opened, guest entry without an account (#62) | Bulk |
 | speakerReviewed | Speaker application approved or rejected | Transactional |
@@ -1526,7 +1571,8 @@ One entry per pull request in the academy repository. Newest first.
 
 | PR | Change | Status |
 |---|---|---|
-| #TBD | **Events: share image (I attended …)**: attendees of a community event get a panel on the event page that draws an "I attended <event> with MLOps MENA" image in the browser (`classic` template: photo or logo in a ring of the logo colours, name, headline, date, venue, partner), downloads it square (1080×1080) or landscape (1200×627), and shares it on LinkedIn from their own account through a public page `/events/share/<id>` whose preview is the image. New module `apps/api/src/event-share` (PNG upload ≤ 2 MB, exactly 1200×627; random 22-character ids; 404 once deleted). Cards are in the data export and deleted with the account. robots.txt allows `/api/event-share/cards/` for LinkedIn's crawler. No migration (uses `EventShareCard` from #146) | Pending |
+| #148 | **Event certificates and final projects** (`apps/api/src/event-certificates`, `/admin/events/{id}/certificates`, `/admin/events/{id}/projects`, `EventProjectPanel` on the event page): Certificate of Attendance (Send now to all, selected or one) and Certificate of Completion (passing graded project) for community events, revoke and re-issue, CSV, the same PDF designs (English only), ID space, verification page, LinkedIn link and My certificates as course certificates; new emails `eventCertificateIssued` (English) and `eventProjectGraded`. Final project: brief, rubric, deadline and data file for attendees only, submission (repository, demo, extra link, notes) until graded, closed after the deadline unless changes are requested; grading with the rubric. Account export and anonymisation cover both. No migration | Pending |
+| #147 | **Events: share image (I attended …)**: attendees of a community event get a panel on the event page that draws an "I attended <event> with MLOps MENA" image in the browser (`classic` template: photo or logo in a ring of the logo colours, name, headline, date, venue, partner), downloads it square (1080×1080) or landscape (1200×627), and shares it on LinkedIn from their own account through a public page `/events/share/<id>` whose preview is the image. New module `apps/api/src/event-share` (PNG upload ≤ 2 MB, exactly 1200×627; random 22-character ids; 404 once deleted). Cards are in the data export and deleted with the account. robots.txt allows `/api/event-share/cards/` for LinkedIn's crawler. No migration (uses `EventShareCard` from #146) | Pending |
 | #144 | **Worker forwards to the VPS only; Cloudflare Containers removed** (`deploy/cloudflare/`): the origin (`ORIGIN_URL`, the VPS) is the only backend and the `ACADEMY_BACKEND` switch is gone (a leftover `containers` value fails the deploy). `wrangler.jsonc` drops the containers, the Durable Object bindings and the cron trigger, and a `v2` migration deletes the `ApiContainer` and `WebContainer` classes; `@cloudflare/containers`, the container code and the Worker's jobs cron are removed (the API on the VPS runs its own jobs). The release deploys only the Worker (no images), always requires `ORIGIN_SHARED_SECRET`, and uploads only the Worker's own secrets. Redirects, early answers, the edge cache, robots and admin-edit revalidation behave exactly as in origin mode. The Worker now needs nothing from Workers Paid. Rollback to the containers is no longer possible. No user-facing change, no migration | Pending |
 | #TBD | **VPS settings: optional values commented out** (`deploy/vps/env.example`): optional settings (seed admin, bot token, Drive service account, Sentry, Brevo, Mailjet) are commented out instead of left empty, because the API refuses to start on an empty value that has a format; found on the first VPS start. No production change, no user-facing change, no migration | Pending |
 | #142 | **VPS database on Postgres 18** (`deploy/vps/compose.yml`): the VPS Postgres moves from 16 to 18, the same major version as Neon, so the cutover copy can be restored (a dump can't go to an older version); the volume is mounted at `/var/lib/postgresql` as Postgres 18 requires. The VPS database was empty, so nothing is migrated. No production change, no user-facing change, no migration | Pending |
