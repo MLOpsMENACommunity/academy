@@ -5,8 +5,10 @@ import { expect, test } from '@playwright/test';
 test('signing up asks only for the basics, lands on the dashboard and nudges (dismissible for the session)', async ({ page, browser }) => {
   const email = `light-${Date.now()}@example.test`;
   await page.goto('/en/register');
-  // Name, email, password, the Terms: nothing else.
-  await expect(page.locator('main form').getByRole('textbox')).toHaveCount(2);
+  // Name, email, password, the Terms: nothing else (one checkbox, no profile fields).
+  await expect(page.locator('main form').getByRole('checkbox')).toHaveCount(1);
+  await expect(page.getByLabel('Phone / WhatsApp')).toHaveCount(0);
+  await expect(page.getByLabel('LinkedIn')).toHaveCount(0);
   await page.getByLabel('Full name (English)').fill('Light Student');
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill('Light-Passw0rd-1');

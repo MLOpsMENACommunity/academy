@@ -184,16 +184,20 @@ test('visitor → register → profile → apply → shortlist → pay → appro
   await page.goto(link!.replace(/&amp;/g, '&'));
   await expect(page.getByText('Your email is confirmed.')).toBeVisible();
 
-  // 4. Apply. A paid course needs only the basics: the phone is the one item missing (no
-  // LinkedIn, GitHub, Telegram or Discord), with a link to fill it in and come back.
+  // 4. Apply. A paid course needs only the basics: here the phone, plus the Google account email
+  // because its recordings are on Google Drive (no LinkedIn, GitHub, Telegram or Discord), with a
+  // link to fill them in and come back.
   await page.goto(`/en/courses/${slug}/apply`);
   await expect(page.getByText('Before you apply, add these to your profile')).toBeVisible();
-  await expect(page.getByRole('main').getByRole('listitem').filter({ hasText: 'Phone / WhatsApp' })).toHaveCount(1);
+  const missing = page.getByRole('main').getByRole('listitem');
+  await expect(missing.filter({ hasText: 'Phone / WhatsApp' })).toHaveCount(1);
+  await expect(missing.filter({ hasText: 'Google account email' })).toHaveCount(1);
   await expect(page.getByText('LinkedIn')).toHaveCount(0);
   await page.getByRole('link', { name: 'Fill in Basics' }).click();
   await page.waitForURL(/\/en\/profile\?tab=core&returnTo=/);
   // A local Egyptian number is accepted and stored as +20… (QA L11).
   await page.getByLabel('Phone / WhatsApp').fill('01001234567');
+  await page.getByLabel('Google account email').fill(`e2e.${stamp}@gmail.com`);
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.getByText('✓ Saved')).toBeVisible();
   await page.getByRole('link', { name: 'Continue' }).click();

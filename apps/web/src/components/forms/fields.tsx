@@ -29,12 +29,17 @@ interface FieldProps {
   hint?: ReactNode;
   error?: string;
   required?: boolean;
+  /**
+   * Neither "*" nor "(optional)": optional to save, but needed later (the profile's fields that a
+   * free course needs when applying, see the step's hint).
+   */
+  hideOptional?: boolean;
   children: (ids: { id: string; describedBy: string | undefined; invalid: boolean }) => ReactNode;
   className?: string;
 }
 
 /** Label + control + hint + error, wired together for screen readers. */
-export function Field({ label, hint, error, required, children, className = '' }: FieldProps) {
+export function Field({ label, hint, error, required, hideOptional, children, className = '' }: FieldProps) {
   const id = useId();
   const { t } = useI18n();
   const hintId = hint ? `${id}-hint` : undefined;
@@ -49,7 +54,7 @@ export function Field({ label, hint, error, required, children, className = '' }
             {' '}
             *
           </span>
-        ) : (
+        ) : hideOptional ? null : (
           <span className="ms-1 text-xs font-normal text-muted">({t('common.optional')})</span>
         )}
       </label>
@@ -74,11 +79,12 @@ type TextProps = Omit<ComponentProps<'input'>, 'onChange' | 'value'> & {
   error?: string;
   value: string | null | undefined;
   onChange: (v: string) => void;
+  hideOptional?: boolean;
 };
 
-export function TextField({ label, hint, error, required, value, onChange, className, ...rest }: TextProps) {
+export function TextField({ label, hint, error, required, hideOptional, value, onChange, className, ...rest }: TextProps) {
   return (
-    <Field label={label} hint={hint} error={error} required={required} className={className}>
+    <Field label={label} hint={hint} error={error} required={required} hideOptional={hideOptional} className={className}>
       {({ id, describedBy, invalid }) => (
         <input
           id={id}
@@ -146,11 +152,13 @@ export function SelectField({
   options,
   placeholder,
   groups,
+  hideOptional,
 }: {
   label: ReactNode;
   hint?: ReactNode;
   error?: string;
   required?: boolean;
+  hideOptional?: boolean;
   value: string | null | undefined;
   onChange: (v: string | null) => void;
   options: Option[];
@@ -160,7 +168,7 @@ export function SelectField({
 }) {
   const { t } = useI18n();
   return (
-    <Field label={label} hint={hint} error={error} required={required}>
+    <Field label={label} hint={hint} error={error} required={required} hideOptional={hideOptional}>
       {({ id, describedBy, invalid }) => (
         <select
           id={id}
@@ -274,6 +282,7 @@ export function RadioGroup({
   onChange,
   required,
   name,
+  hideOptional,
 }: {
   legend: ReactNode;
   hint?: ReactNode;
@@ -284,6 +293,8 @@ export function RadioGroup({
   onChange: (v: string) => void;
   required?: boolean;
   name?: string;
+  /** See Field. */
+  hideOptional?: boolean;
 }) {
   const { t } = useI18n();
   const id = useId();
@@ -302,7 +313,7 @@ export function RadioGroup({
             {' '}
             *
           </span>
-        ) : (
+        ) : hideOptional ? null : (
           <span className="ms-1 text-xs font-normal text-muted">({t('common.optional')})</span>
         )}
       </legend>
