@@ -190,8 +190,9 @@ test('visitor → register → profile → apply → shortlist → pay → appro
   await page.goto(`/en/courses/${slug}/apply`);
   await expect(page.getByText('Before you apply, add these to your profile')).toBeVisible();
   const missing = page.getByRole('main').getByRole('listitem');
-  await expect(missing.filter({ hasText: 'Phone / WhatsApp' })).toHaveCount(1);
-  await expect(missing.filter({ hasText: 'Google account email' })).toHaveCount(1);
+  // Items sit in a list per profile step (itself a list item): match the item's own text.
+  await expect(missing.filter({ hasText: /^Phone \/ WhatsApp$/ })).toHaveCount(1);
+  await expect(missing.filter({ hasText: /^Google account email/ })).toHaveCount(1);
   await expect(page.getByText('LinkedIn')).toHaveCount(0);
   await page.getByRole('link', { name: 'Fill in Basics' }).click();
   await page.waitForURL(/\/en\/profile\?tab=core&returnTo=/);
