@@ -15,7 +15,14 @@ describe('robots.txt', () => {
     const rules = [robots().rules].flat();
     expect(rules).toContainEqual({ userAgent: BLOCKED_CRAWLERS, disallow: '/' });
     // Everyone else still crawls the public pages.
-    expect(rules.find((r) => r.userAgent === '*')?.allow).toBe('/');
+    expect([rules.find((r) => r.userAgent === '*')?.allow].flat()).toContain('/');
+  });
+
+  it('lets link previews (LinkedIn) fetch the public share images under /api/', async () => {
+    const { default: robots } = await load('production');
+    const all = [robots().rules].flat().find((r) => r.userAgent === '*')!;
+    expect([all.allow].flat()).toContain('/api/event-share/cards/');
+    expect([all.disallow].flat()).toContain('/api/');
   });
 
   it('never blocks search engines or AI assistants', async () => {

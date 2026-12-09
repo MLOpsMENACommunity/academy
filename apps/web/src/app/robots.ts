@@ -18,7 +18,9 @@ export default function robots(): MetadataRoute.Robots {
     rules: [
       {
         userAgent: '*',
-        allow: '/',
+        // The public "I attended …" images (og:image of /events/share/<id>): LinkedIn's crawler
+        // honours robots.txt, and the longer allow wins over the /api/ disallow.
+        allow: ['/', '/api/event-share/cards/'],
         disallow: [
           '/api/',
           ...['admin', 'dashboard', 'profile', 'learn', 'onboarding', 'teach'].flatMap((p) => [`/en/${p}`, `/ar/${p}`]),
