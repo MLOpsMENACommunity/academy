@@ -215,6 +215,19 @@ export class AccountService {
       select: { id: true, createdAt: true, updatedAt: true, attendance: { select: { event: { select: { slug: true, titleEn: true } } } } },
       orderBy: { createdAt: 'asc' },
     });
+    // Community events: certificates and final-project submissions.
+    const [eventCertificates, eventProjects] = await Promise.all([
+      this.prisma.eventCertificate.findMany({
+        where: { attendance: { userId } },
+        orderBy: { issuedAt: 'asc' },
+        select: { kind: true, serial: true, issuedAt: true, revokedAt: true, revokeReason: true, nameOnCertificate: true, eventTitleEn: true, trackNames: true, attendance: { select: { event: { select: { slug: true } } } } },
+      }),
+      this.prisma.eventProjectSubmission.findMany({
+        where: { attendance: { userId } },
+        orderBy: { submittedAt: 'asc' },
+        select: { repoUrl: true, demoUrl: true, extraUrl: true, notes: true, status: true, rubricScores: true, score: true, feedback: true, submittedAt: true, gradedAt: true, attendance: { select: { event: { select: { slug: true, titleEn: true } } } } },
+      }),
+    ]);
     const [points, badges, leaderboards, attendance] = await Promise.all([
       this.prisma.pointsEntry.findMany({
         where: { userId },
@@ -289,6 +302,15 @@ export class AccountService {
         revokeReason: c.revokeReason,
         verify: this.email.url(user.locale, `/certificates/${c.code}`),
       })),
+      eventCertificates: eventCertificates.map(({ attendance: a, revokedAt, ...c }) => ({
+        event: a.event.slug,
+        ...c,
+        status: revokedAt ? 'revoked' : 'valid',
+        revokedAt,
+        verify: this.email.url(user.locale, `/certificates/${c.serial}`),
+      })),
+      // Final projects of community events: links, notes, grade and feedback (the grader stays the team).
+      eventProjects: eventProjects.map(({ attendance: a, ...p }) => ({ event: a.event, ...p })),
       sessionProgress: user.sessionProgress,
       videoPositions: user.lessonWatches.map((w) => ({
         course: w.session.course.slug,
@@ -576,6 +598,10 @@ export class AccountService {
       // Certificates stay on record (serial, course, dates: the public page says "no longer
       // available"); the printed name and the PDF go.
       this.prisma.certificate.updateMany({ where: { enrollment: { userId } }, data: { nameOnCertificate: '', nameOnCertificateAr: null, pdfKey: null, revokeReason: null } }),
+      // Community event certificates: the same (the record stays, the name and PDF go).
+      this.prisma.eventCertificate.updateMany({ where: { attendance: { userId } }, data: { nameOnCertificate: '', pdfKey: null, revokeReason: null } }),
+      // Event final projects: the score stays, links, notes and feedback go.
+      this.prisma.eventProjectSubmission.updateMany({ where: { attendance: { userId } }, data: { repoUrl: '', demoUrl: null, extraUrl: null, notes: '', feedback: '' } }),
       // The same for certificates issued before the academy and linked to this account; the email that linked them goes too.
       this.prisma.externalCertificate.updateMany({ where: { userId }, data: { holderName: '', email: null, revokeReason: null } }),
       this.prisma.user.update({
