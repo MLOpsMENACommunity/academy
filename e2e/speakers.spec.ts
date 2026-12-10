@@ -31,10 +31,12 @@ test('a speaker registers, applies, is approved and books a slot', async ({ page
   // Register with "I'm a speaker" chosen (the link from the speakers page preselects it).
   await page.goto('/en/register?as=speaker');
   await expect(page.getByRole('radio', { name: "I'm a speaker" })).toBeChecked();
+  await page.getByLabel('Full name (English)').fill(speaker.name);
   await page.getByLabel('Email').fill(speaker.email);
   await page.getByLabel('Password').fill(speaker.password);
+  await page.getByRole('checkbox').check();
   await page.getByRole('button', { name: 'Create account' }).click();
-  // Speakers skip student onboarding.
+  // Nobody is sent to onboarding; speakers land on their portal.
   await page.waitForURL(/\/en\/speaker$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Speaker portal' })).toBeVisible();
 

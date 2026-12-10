@@ -13,11 +13,11 @@ import { CalendarMenu } from '@/components/learn/CalendarMenu';
 import { RateLastSession } from '@/components/learn/RateLastSession';
 import { PathProgressFrom } from '@/components/paths/PathProgress';
 import { PointsCard } from '@/components/points/PointsCard';
+import { ProfileNudge } from '@/components/profile/ProfileNudge';
 import { Stepper } from '@/components/paths/Stepper';
 import { DateTile, DayTime } from '@/components/sessions/SessionDate';
 import { MySessionsList, useMySessions } from '@/components/sessions/MySessions';
 import { Alert } from '@/components/ui/Alert';
-import { buttonClass } from '@/components/ui/Button';
 import { Container } from '@/components/ui/Container';
 import { Arrow } from '@/components/ui/Icons';
 import { Progress } from '@/components/ui/Progress';
@@ -185,24 +185,14 @@ function Home({ user, courses, paths }: { user: MeResponse; courses: Record<stri
 
           <TeachingCard className={card} />
 
-          {!user.profile.coreComplete ? (
+          {/* An incomplete profile gets the dismissible nudge at the top instead. */}
+          {user.profile.coreComplete && user.profile.completeness < 100 && (
             <div className={`${card} flex flex-col gap-3 p-5`}>
-              <h2 className="text-base">{t('dashboard.completeProfile')}</h2>
-              <p className="text-sm text-muted">{t('dashboard.completeProfileBody')}</p>
               <Progress value={user.profile.completeness} label={t('profile.completeness', { percent: user.profile.completeness })} />
-              <Link href={`/${locale}/onboarding`} className={buttonClass('primary', 'md')}>
-                {t('dashboard.completeProfile')}
+              <Link href={`/${locale}/profile`} className="inline-flex min-h-11 items-center gap-1.5 self-start font-medium text-primary hover:underline">
+                {t('nav.profile')} <Arrow />
               </Link>
             </div>
-          ) : (
-            user.profile.completeness < 100 && (
-              <div className={`${card} flex flex-col gap-3 p-5`}>
-                <Progress value={user.profile.completeness} label={t('profile.completeness', { percent: user.profile.completeness })} />
-                <Link href={`/${locale}/profile`} className="inline-flex min-h-11 items-center gap-1.5 self-start font-medium text-primary hover:underline">
-                  {t('nav.profile')} <Arrow />
-                </Link>
-              </div>
-            )
           )}
 
           {items && items.length > 0 && (
@@ -244,6 +234,9 @@ function Home({ user, courses, paths }: { user: MeResponse; courses: Record<stri
         </aside>
 
         <div className="flex min-w-0 flex-1 flex-col gap-7">
+          {/* The light sign-up never forces onboarding: a friendly nudge, dismissible for the session. */}
+          {!user.profile.coreComplete && <ProfileNudge completeness={user.profile.completeness} continueHref={`/${locale}/onboarding`} />}
+
           {user.profile.coreComplete && user.profile.needsCommunityHandles && (
             <Alert tone="warning" title={t('profile.handlesBanner.title')}>
               {t('profile.handlesBanner.body')}{' '}

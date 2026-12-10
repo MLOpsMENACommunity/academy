@@ -32,8 +32,6 @@ function Stepper() {
   const [done, setDone] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const courseSlug = courseSlugFromPath(returnTo);
-  /** On the way to applying (the complete profile is required there), not e.g. to a course's waiting list. */
-  const applying = /\/courses\/[^/]+\/apply(?:$|[?#])/.test(returnTo);
 
   const [loadError, setLoadError] = useState(false);
   useEffect(() => {
@@ -142,14 +140,10 @@ function Stepper() {
               </>
             )}
           </h2>
-          {isRequiredSection(section) && <span className="text-xs font-semibold text-danger">{t('onboarding.requiredStep')}</span>}
+          {/* Nothing is required to save (the light sign-up); free courses need these steps when applying. */}
+          {isRequiredSection(section) && <span className="text-xs font-semibold text-muted">{t('onboarding.neededForFree')}</span>}
         </div>
         <p className="-mt-4 mb-6 text-sm text-muted">{t(`profile.sectionHints.${section}`)}</p>
-        {isRequiredSection(section) && applying && !profile.coreComplete && (
-          <Alert tone="info" className="mb-6">
-            {t('profile.coreMissing')}
-          </Alert>
-        )}
         <SectionForm
           key={section}
           section={section}
@@ -172,12 +166,10 @@ function Stepper() {
                   {t('common.back')}
                 </Button>
               )}
-              {/* Required steps can't be skipped; the optional ones can. */}
-              {!isRequiredSection(section) && (
-                <Button type="button" variant="ghost" onClick={next}>
-                  {t('onboarding.skip')}
-                </Button>
-              )}
+              {/* Every step can be skipped and filled in later from the profile. */}
+              <Button type="button" variant="ghost" onClick={next}>
+                {t('onboarding.skip')}
+              </Button>
             </>
           }
         />

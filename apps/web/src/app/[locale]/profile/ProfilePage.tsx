@@ -1,14 +1,17 @@
 'use client';
 
-import { computeCompleteness, CORE_FIELD_SECTION, isRequiredSection, missingCommunityHandles, PROFILE_SECTIONS, type MeResponse, type ProfileDto } from '@academy/shared';
+import { computeCompleteness, CORE_FIELD_SECTION, isRequiredSection, missingCommunityHandles, PROFILE_SECTIONS, safeReturnTo, type MeResponse, type ProfileDto } from '@academy/shared';
+import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { useAuth } from '@/components/auth/AuthProvider';
 import { RequireAuth } from '@/components/auth/RequireAuth';
 import { PointsHistory } from '@/components/points/PointsHistory';
 import { AccountPanel } from '@/components/profile/AccountPanel';
+import { ProfileNudge } from '@/components/profile/ProfileNudge';
 import { SectionForm } from '@/components/profile/SectionForm';
 import { Alert } from '@/components/ui/Alert';
+import { buttonClass } from '@/components/ui/Button';
 import { Container } from '@/components/ui/Container';
 import { Progress } from '@/components/ui/Progress';
 import { PageSpinner } from '@/components/ui/Spinner';
@@ -30,6 +33,8 @@ function Tabs({ user }: { user: MeResponse }) {
   const params = useSearchParams();
   const initial = (TABS as readonly string[]).includes(params.get('tab') ?? '') ? (params.get('tab') as Tab) : 'core';
   const [tab, setTab] = useState<Tab>(initial);
+  // Sent here from the Apply page (or an event) to fill in missing items: the way back is kept.
+  const returnTo = safeReturnTo(params.get('returnTo'), '') || null;
   const [profile, setProfile] = useState<ProfileDto | null>(null);
   const refs = useRef<Record<string, HTMLButtonElement | null>>({});
   const [loadError, setLoadError] = useState(false);
@@ -40,7 +45,7 @@ function Tabs({ user }: { user: MeResponse }) {
 
   const select = (next: Tab, focus = false) => {
     setTab(next);
-    router.replace(`/${locale}/profile?tab=${next}`, { scroll: false });
+    router.replace(`/${locale}/profile?tab=${next}${returnTo ? `&returnTo=${encodeURIComponent(returnTo)}` : ''}`, { scroll: false });
     if (focus) refs.current[next]?.focus();
   };
 
@@ -79,11 +84,15 @@ function Tabs({ user }: { user: MeResponse }) {
           <p className="text-sm text-muted">{t('profile.lastUpdated', { date: formatDate(profile.updatedAt, locale) })}</p>
         )}
       </div>
-      {!completeness.coreComplete && (
-        <Alert tone="warning" className="mt-4">
-          {t('profile.coreMissing')}
+      {returnTo && (
+        <Alert tone="info" className="mt-4" title={t('profile.returnBanner.title')}>
+          <Link href={returnTo} className={buttonClass('accent', 'md', 'mt-2')}>
+            {t('profile.returnBanner.cta')}
+          </Link>
         </Alert>
       )}
+      {/* A nudge, never a gate: the profile is optional until applying to a course. */}
+      {!completeness.coreComplete && !returnTo && <ProfileNudge completeness={profile.completeness} className="mt-4" />}
       {completeness.coreComplete && needsHandles && (
         <Alert tone="warning" className="mt-4" title={t('profile.handlesBanner.title')}>
           {t('profile.handlesBanner.body')}{' '}
@@ -144,7 +153,10 @@ function Tabs({ user }: { user: MeResponse }) {
                 </>
               )}
             </h2>
-            <p className="mt-1 mb-6 text-sm text-muted">{t(`profile.sectionHints.${tab}`)}</p>
+            <p className="mt-1 text-sm text-muted">{t(`profile.sectionHints.${tab}`)}</p>
+            {/* Every step saves with gaps; free courses need the required steps when applying. */}
+            {isRequiredSection(tab) && <p className="mt-1 text-xs text-muted">{t('profile.neededForFree')}</p>}
+            <div className="mb-6" />
             <SectionForm
               key={tab}
               section={tab}

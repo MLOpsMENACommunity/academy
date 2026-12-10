@@ -104,7 +104,8 @@ describe('experience consistency (QA L12)', () => {
   });
 
   it('reports the experience error together with the other errors, on the first submit', () => {
-    const r = sectionSchemaFor('professional', { experienceYears: 'Y1_3' }).safeParse({ mlExperienceYears: 'Y5_10' });
+    // Seniority may be left empty (every field is optional to save), but not set to nonsense.
+    const r = sectionSchemaFor('professional', { experienceYears: 'Y1_3' }).safeParse({ mlExperienceYears: 'Y5_10', seniority: 'GURU' });
     expect(r.success).toBe(false);
     expect(r.error!.issues.map((i) => i.path.join('.')).sort()).toEqual(['mlExperienceYears', 'seniority']);
   });
