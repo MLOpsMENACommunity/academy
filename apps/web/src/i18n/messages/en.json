@@ -3131,6 +3131,7 @@
       "removeConfirm": "Remove {name} from the attendees? Only do this for someone added by mistake.",
       "attendeeCount": "{count} attended",
       "noAttendees": "No one has checked in yet.",
+      "teamAccount": "Team account",
       "sourceAdmin": "Added by the team",
       "sourceCheckIn": "QR check-in",
       "remove": "Remove",

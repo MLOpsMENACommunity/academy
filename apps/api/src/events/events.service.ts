@@ -493,6 +493,7 @@ export class EventsService {
           select: {
             id: true,
             email: true,
+            role: true,
             profile: { select: { fullNameEn: true, country: true, jobTitle: true, experienceYears: true, seniority: true } },
           },
         },
@@ -507,6 +508,8 @@ export class EventsService {
       experienceYears: r.user.profile?.experienceYears ?? null,
       seniority: r.user.profile?.seniority ?? null,
       registeredAt: r.createdAt.toISOString(),
+      /** Team (admin) accounts have no page in Admin → Students. */
+      teamAccount: r.user.role === 'ADMIN',
     }));
   }
 }

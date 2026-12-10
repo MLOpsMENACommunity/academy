@@ -3131,6 +3131,7 @@
       "removeConfirm": "حذف {name} من قائمة الحضور؟ افعل ذلك فقط لمن أُضيف بالخطأ.",
       "attendeeCount": "الحضور: {count}",
       "noAttendees": "لم يسجّل أحد حضوره بعد.",
+      "teamAccount": "حساب فريق",
       "sourceAdmin": "أضافه الفريق",
       "sourceCheckIn": "تسجيل برمز QR",
       "remove": "حذف",

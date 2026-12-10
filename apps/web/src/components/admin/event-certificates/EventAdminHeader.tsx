@@ -14,7 +14,7 @@ export function EventAdminHeader({ id, title, current }: { id: string; title: st
   ] as const;
   return (
     <div className="flex flex-col gap-3">
-      <Link href={base} className="inline-flex min-h-11 items-center text-sm text-muted hover:underline">
+      <Link href={`/${locale}/admin/sessions/${id}`} className="inline-flex min-h-11 items-center text-sm text-muted hover:underline">
         <span aria-hidden className="inline-block rtl:rotate-180">←</span> {a('back')}
       </Link>
       <h1 className="min-w-0 text-3xl break-words">{a(current === 'certificates' ? 'certificatesTitle' : 'projectsTitle', { title })}</h1>

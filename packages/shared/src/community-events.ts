@@ -298,6 +298,8 @@ export interface AdminAttendeeDto extends EventAttendanceDto {
   id: string;
   userId: string;
   email: string;
+  /** A team (admin) account: it has no page in Admin → Students (it is managed in Admin → Team). */
+  teamAccount: boolean;
 }
 
 /** Pass this to /events?mode=: a hybrid event shows in both tabs. */

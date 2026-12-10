@@ -110,9 +110,14 @@ export default function EventAttendees() {
                   )}
                   <div className="min-w-0 flex-1 basis-60 space-y-0.5">
                     <p className="flex flex-wrap items-center gap-2">
-                      <Link href={`/${locale}/admin/students/${a.userId}`} className="font-medium text-primary hover:underline">
-                        {a.fullName || a.email}
-                      </Link>
+                      {a.teamAccount ? (
+                        <span className="font-medium">{a.fullName || a.email}</span>
+                      ) : (
+                        <Link href={`/${locale}/admin/students/${a.userId}`} className="font-medium text-primary hover:underline">
+                          {a.fullName || a.email}
+                        </Link>
+                      )}
+                      {a.teamAccount && <Badge tone="neutral">{t('events.admin.teamAccount')}</Badge>}
                       <Badge tone={a.source === 'ADMIN' ? 'info' : 'success'}>{t(a.source === 'ADMIN' ? 'events.admin.sourceAdmin' : 'events.admin.sourceCheckIn')}</Badge>
                     </p>
                     <p className="truncate text-muted ltr-embed">{a.email}</p>

@@ -20,6 +20,8 @@ interface Registration {
   country: string | null;
   jobTitle: string | null;
   registeredAt: string;
+  /** Team (admin) accounts have no page in Admin → Students. */
+  teamAccount?: boolean;
 }
 
 export default function SessionRegistrations() {
@@ -89,9 +91,15 @@ export default function SessionRegistrations() {
           {rows.map((r) => (
             <li key={r.userId} className="grid gap-1 p-4 text-sm md:grid-cols-[2fr_1fr_1fr_1fr] md:items-center md:gap-4">
               <div className="min-w-0">
-                <Link href={`/${locale}/admin/students/${r.userId}`} className="font-medium text-primary hover:underline">
-                  {r.name || r.email}
-                </Link>
+                {r.teamAccount ? (
+                  <span className="font-medium">
+                    {r.name || r.email} <span className="text-muted">({t('events.admin.teamAccount')})</span>
+                  </span>
+                ) : (
+                  <Link href={`/${locale}/admin/students/${r.userId}`} className="font-medium text-primary hover:underline">
+                    {r.name || r.email}
+                  </Link>
+                )}
                 <p className="truncate text-muted ltr-embed">{r.email}</p>
               </div>
               <span>
