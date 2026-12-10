@@ -295,9 +295,9 @@ export class CommunityEventsService {
     const rows = await this.prisma.eventAttendance.findMany({
       where: { eventId: id, user: { deletedAt: null } },
       orderBy: { checkedInAt: 'asc' },
-      include: { user: { select: { email: true } } },
+      include: { user: { select: { email: true, role: true } } },
     });
-    return rows.map((r) => ({ ...toAttendanceDto(r), id: r.id, userId: r.userId, email: r.user.email }));
+    return rows.map((r) => ({ ...toAttendanceDto(r), id: r.id, userId: r.userId, email: r.user.email, teamAccount: r.user.role === 'ADMIN' }));
   }
 
   /** Adds an existing account by email (source ADMIN). */
@@ -305,7 +305,7 @@ export class CommunityEventsService {
     const e = await this.adminEvent(id);
     const user = await this.prisma.user.findFirst({
       where: { email: { equals: input.email, mode: 'insensitive' }, deletedAt: null },
-      select: { id: true, email: true, profile: { select: { fullNameEn: true, jobTitle: true } } },
+      select: { id: true, email: true, role: true, profile: { select: { fullNameEn: true, jobTitle: true } } },
     });
     if (!user) throw new NotFoundException({ code: 'ACCOUNT_NOT_FOUND', message: 'No account uses this email. Ask them to sign up first.' });
     if (await this.attendance(e.id, user.id)) throw new ConflictException({ code: 'ALREADY_ATTENDING', message: 'This person is already on the list' });
@@ -320,11 +320,11 @@ export class CommunityEventsService {
       },
     });
     await this.audit.log({ actorId, action: 'event.attendee_added', entityType: 'LiveEvent', entityId: e.id, metadata: { userId: user.id } });
-    return { ...toAttendanceDto(a), id: a.id, userId: user.id, email: user.email };
+    return { ...toAttendanceDto(a), id: a.id, userId: user.id, email: user.email, teamAccount: user.role === 'ADMIN' };
   }
 
   private async adminAttendance(id: string, attendanceId: string) {
-    const a = await this.prisma.eventAttendance.findFirst({ where: { id: attendanceId, eventId: id }, include: { user: { select: { email: true } } } });
+    const a = await this.prisma.eventAttendance.findFirst({ where: { id: attendanceId, eventId: id }, include: { user: { select: { email: true, role: true } } } });
     if (!a) throw new NotFoundException('Attendee not found');
     return a;
   }
@@ -338,7 +338,7 @@ export class CommunityEventsService {
       data: { fullName: input.fullName, headline: input.headline, linkedinUrl: input.linkedinUrl, tracks: cleanTracks(input.tracks, readTracks(e.tracks)) },
     });
     await this.audit.log({ actorId, action: 'event.attendee_edited', entityType: 'LiveEvent', entityId: id, metadata: { userId: a.userId } });
-    return { ...toAttendanceDto(saved), id: saved.id, userId: saved.userId, email: a.user.email };
+    return { ...toAttendanceDto(saved), id: saved.id, userId: saved.userId, email: a.user.email, teamAccount: a.user.role === 'ADMIN' };
   }
 
   /** A wrongly added attendee (a manual admin action only; nothing removes attendees automatically). */
