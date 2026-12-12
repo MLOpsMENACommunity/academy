@@ -348,6 +348,19 @@ panel (`ACADEMIC`).
 - **Privacy:** the form, the photo and the tracks are in the account's data export; on anonymisation
   the photo is deleted and the record is deleted (or emptied, when a certificate keeps it).
 
+### 2.10 Chat assistant
+
+**Status:** Live once merged. Every page shows the MLOps MENA chat assistant, an AgentSpace
+Website Chat agent (`apps/web/src/components/layout/ChatWidget.tsx`). The same agent runs on
+mlopsmena.com and answers from one knowledge collection built from both sites' public pages
+(courses, sessions, events, consultations, policies, contact, the community site's start here,
+FAQ, services and join pages). The launcher opens in the page's language (English or Arabic) on
+the page's end side (right in English, left in Arabic). The agent id and widget token are public
+values set in that file; empty values switch the widget off. AgentSpace accepts them only from the
+domains allowed in the agent's Deploy tab. The CSP allows `https://agentspace.pro` for scripts and
+connections (the widget only calls its own `/api/v1/deploy/...` endpoints). Knowledge, replies and the
+allowed domains are managed in AgentSpace, not here.
+
 ## 3. Accounts
 
 ### 3.1 Sign up as a student or a speaker
@@ -1641,6 +1654,7 @@ One entry per pull request in the academy repository. Newest first.
 
 | PR | Change | Status |
 |---|---|---|
+| #153 | **Chat assistant** ([2.10](#210-chat-assistant)): the AgentSpace chat widget on every page, in the page's language, with the same agent as mlopsmena.com; CSP allows `agentspace.pro` for scripts and connections. No migration | Pending |
 | #151 | **Admin fixes for community events**: attendees and session registrations made with a team (admin) account show a "Team account" badge instead of a link to Admin → Students (which lists students and speakers only, so the link said "Student not found"); Back on an event's Certificates and Final projects pages goes to the event in Admin → Live sessions (it pointed to a page that doesn't exist), and `/admin/events` and `/admin/events/<id>` forward there. |
 | #150 | **Light sign-up** (3.1, 3.5, 4.1): sign-up asks only for the full name, email, password (or Google) and the Terms checkbox (stamps `acceptedTermsAt`); student/speaker choice kept. Nobody is forced through onboarding: after sign-up or Google sign-in they go to the `returnTo` (e.g. an event check-in) or their home. Every profile step saves with empty fields (filled-in fields are checked as before) and every onboarding step can be skipped; the dashboard and profile show a "Complete your profile" card with the completeness %, hidden for the session on request. Applying decides what is needed: a free course the full profile as before (LinkedIn, GitHub, Telegram, Discord included), a paid course only name, phone, country, time zone, preferred language and Terms (plus the Google email for Drive courses); the Apply page lists the missing items with links to fill them and come back, and the API refuses with `PROFILE_INCOMPLETE` and the `missing` list. Admin edits accept empty fields too. Students with a complete profile are unaffected. No migration | Pending |
 | #149 | **Events section and QR check-in** ([2.9](#29-community-events-events-section-qr-check-in)): `/events` with Offline and Online tabs and past events, event pages with "You attended", the venue QR check-in (`/events/<slug>/check-in?code=…`, sign-up/sign-in come straight back, short form with optional photo and tracks), the admin Community event fields on the session form, Check-in QR (generate, rotate, close, print) and Attendees (CSV, add by email, edit, remove). Community events leave `/sessions` and its recordings library. An offline community event can be published without a live link. Attendance is in the data export and anonymisation. No migration (uses the foundation tables) | Pending |

@@ -20,6 +20,8 @@ function analyticsOrigin(): string | null {
 const analytics = analyticsOrigin();
 // Cloudflare Web Analytics (cookieless) is injected by Cloudflare when enabled on the zone.
 const cfInsights = { script: 'https://static.cloudflareinsights.com', connect: 'https://cloudflareinsights.com' };
+// The AgentSpace chat assistant (src/components/layout/ChatWidget.tsx): its script and the API it talks to.
+const chatAgent = { script: 'https://agentspace.pro', connect: 'https://agentspace.pro' };
 
 /**
  * Content Security Policy. Next.js inlines its hydration scripts, so scripts need
@@ -31,12 +33,12 @@ const cfInsights = { script: 'https://static.cloudflareinsights.com', connect: '
  */
 const csp = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline' ${cfInsights.script}${isDev ? " 'unsafe-eval'" : ''}${analytics ? ` ${analytics}` : ''}`,
+  `script-src 'self' 'unsafe-inline' ${cfInsights.script} ${chatAgent.script}${isDev ? " 'unsafe-eval'" : ''}${analytics ? ` ${analytics}` : ''}`,
   "style-src 'self' 'unsafe-inline'",
   // Signed storage URLs: R2 over https in production, MinIO on localhost in the local stacks only.
   `img-src 'self' data: blob: https:${localImages ? ' http://localhost:* http://127.0.0.1:*' : ''}`,
   "font-src 'self' data:",
-  `connect-src 'self' ${cfInsights.connect}${analytics ? ` ${analytics}` : ''}${isDev ? ' ws:' : ''}`,
+  `connect-src 'self' ${cfInsights.connect} ${chatAgent.connect}${analytics ? ` ${analytics}` : ''}${isDev ? ' ws:' : ''}`,
   'frame-src https://www.youtube-nocookie.com',
   "object-src 'none'",
   "base-uri 'self'",
