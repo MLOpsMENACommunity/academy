@@ -2999,8 +2999,10 @@
   "policy": {
     "businessEmail": "Email",
     "businessPhone": "Phone",
+    "businessCompany": "Company",
     "businessLocation": "Location",
     "businessName": "Run by",
+    "businessTaxNumber": "Tax registration number",
     "contactPage": "our contact page",
     "communityBelow": "the community channels below",
     "whatsapp": "For payment questions:"

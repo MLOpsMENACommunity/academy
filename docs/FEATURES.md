@@ -18,6 +18,7 @@ Every feature carries one status. As of 27 Oct 2026:
 
 | Status | Meaning | What it contains |
 |---|---|---|
+| — | **Tax registration number on Contact and About** (Paymob website checklist): the business details on `/contact` and `/about` add the company on the tax card (Opsedia) and its tax registration number, 774-206-292, in both languages (the number stays left-to-right in Arabic). One place to edit: `apps/web/src/content/business-details.ts`. No migration | Pending |
 | **Live** | In production at academy.mlopsmena.com | Release `v2026.10.24-1`: everything up to and including PR #85 |
 | **Staging** | Released to academy-staging.mlopsmena.com, waiting for promotion to production | Release `v2026.10.26-1`: PRs #86–#88 |
 | **Merged** | On `main`, waiting for the next release | PRs #89–#93, #95, #97 (#94 was reverted) |
@@ -266,8 +267,8 @@ everything is digital, access is delivered to the student's account normally wit
 after the payment is verified; the number is `ACCESS_DELIVERY_BUSINESS_DAYS` in
 `apps/web/src/content/policies.ts`) and `/code-of-conduct`, in both languages, all linked from the
 footer's Academy column and listed in the sitemap. The Contact and About pages always show the
-business email, phone and location from `apps/web/src/content/business-details.ts` (the phone is a
-placeholder until replaced there); the support email and WhatsApp from Settings are shown too when
+business email, phone, location, company (Opsedia) and its tax registration number from
+`apps/web/src/content/business-details.ts`; the support email and WhatsApp from Settings are shown too when
 set (empty means not shown). These cover the payment provider's (Paymob) website checklist.
 
 ### Share image (I attended …)
