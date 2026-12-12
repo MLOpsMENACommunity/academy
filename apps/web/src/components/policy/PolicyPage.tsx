@@ -65,7 +65,10 @@ function withContact(text: string, contact: PublicContactDto, slug: PolicySlug, 
   );
 }
 
-/** Email, phone and location (content/business-details.ts). Email and phone stay left-to-right inside Arabic text. */
+/**
+ * Email, phone, location, company and tax registration number (content/business-details.ts).
+ * Email, phone and the tax number stay left-to-right inside Arabic text.
+ */
 function BusinessDetails({ locale }: { locale: Locale }) {
   const t = createTranslator(locale);
   const d = BUSINESS_DETAILS;
@@ -87,6 +90,14 @@ function BusinessDetails({ locale }: { locale: Locale }) {
       </dd>
       <dt className="font-medium text-fg">{t('policy.businessLocation')}</dt>
       <dd>{d.location[locale]}</dd>
+      <dt className="font-medium text-fg">{t('policy.businessCompany')}</dt>
+      <dd>{d.company}</dd>
+      <dt className="font-medium text-fg">{t('policy.businessTaxNumber')}</dt>
+      <dd>
+        <span dir="ltr" className="ltr-embed">
+          {d.taxRegistrationNumber}
+        </span>
+      </dd>
     </dl>
   );
 }

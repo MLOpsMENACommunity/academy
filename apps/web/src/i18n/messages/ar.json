@@ -2999,8 +2999,10 @@
   "policy": {
     "businessEmail": "البريد الإلكتروني",
     "businessPhone": "الهاتف",
+    "businessCompany": "الشركة",
     "businessLocation": "الموقع",
     "businessName": "تديرها",
+    "businessTaxNumber": "رقم التسجيل الضريبي",
     "contactPage": "صفحة التواصل",
     "communityBelow": "قنوات المجتمع أدناه",
     "whatsapp": "لأسئلة الدفع:"

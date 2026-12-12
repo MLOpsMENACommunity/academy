@@ -2,8 +2,8 @@ import type { Locale } from '@academy/shared';
 
 /**
  * The business details shown on the Contact and About pages (payment providers such as Paymob
- * require an email address, a phone number and the business location on the site). One place
- * to edit them.
+ * require an email address, a phone number, the business location and the tax registration number
+ * on the site). One place to edit them.
  */
 export const BUSINESS_DETAILS = {
   email: 'hello@mlopsmena.com',
@@ -11,6 +11,9 @@ export const BUSINESS_DETAILS = {
   phoneIsPlaceholder: false,
   location: { en: 'Cairo, Egypt', ar: 'القاهرة، مصر' } satisfies Record<Locale, string>,
   legalName: 'MLOps MENA Community',
+  /** The company on the tax card, and its tax registration number. */
+  company: 'Opsedia',
+  taxRegistrationNumber: '774-206-292',
 } as const;
 
 /** The phone number as a tel: link target (digits and a leading +). */
