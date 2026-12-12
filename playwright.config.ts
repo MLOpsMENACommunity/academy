@@ -25,5 +25,17 @@ export default defineConfig({
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  projects: [
+    {
+      name: 'chromium',
+      use: {
+        ...devices['Desktop Chrome'],
+        // The chat assistant (agentspace.pro) adds its own form, buttons and file input to
+        // every page, and Playwright sees inside its Shadow DOM, so page-wide locators like
+        // `form button[type=submit]` would match two elements. The tests don't cover a
+        // third-party widget: keep it off by making its host unreachable.
+        launchOptions: { args: ['--host-resolver-rules=MAP agentspace.pro ~NOTFOUND'] },
+      },
+    },
+  ],
 });
