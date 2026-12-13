@@ -621,6 +621,26 @@ the retention period (Settings, default 180 days); the student is told and can u
 
 Screenshots are deleted after the retention period; payment records stay.
 
+**Coupons (discount codes per course).** Admin → Courses → a course → **Coupons** (FINANCE):
+
+11. An admin adds a code for one course (letters, digits and dashes, typed in any case and stored in
+    capitals), a **percentage** (1 to 99) or a **fixed amount** off, an optional **maximum number of
+    uses** (e.g. 100), optional **start** and **end** dates and times (in the admin's local time), an internal note, and an
+    **Active** switch. The list shows each code's status (Active, Scheduled, Expired, Used up, Off), how
+    many used it and how many of those are enrolled. A code can be edited at any time; it can be deleted
+    only while nobody has used it (otherwise switch it off). The same code can exist on two courses.
+12. When the course has at least one usable code, the student sees **Have a discount code?** in the
+    payment box. A valid code lowers the amount due (the list price is shown struck through); the
+    amount due never goes below 1, so a free place is still made with Enrol by email. Wrong, expired,
+    not-yet-started, switched-off and used-up codes each get their own message. 10 tries a minute.
+13. The discounted amount is what the transfer instructions, the amount field, the **amount mismatch**
+    flag, the payment review page (which shows the code and the discount) and XPay all use. A student can
+    remove or change the code until they pay, except while a Fawry reference is waiting.
+14. A use counts from the moment the code is applied, one per application, and the limit is checked
+    under a lock so two students can't take the last use. A withdrawn or rejected application gives its
+    use back. Audited as `coupon.created`, `coupon.updated`, `coupon.deleted`, `coupon.applied` and
+    `coupon.removed`.
+
 ### 4.6 Google Drive access (paid courses)
 
 **Status:** Live (manual); automatic sharing is **Pending**. Paid-course recordings live in a private
@@ -1718,6 +1738,7 @@ One entry per pull request in the academy repository. Newest first.
 | PR | Change | Status |
 |---|---|---|
 | #161 | **Consultation session types and company requests** ([9.5](#95-consultations-paid-11-calls)): experts can have named session types (EN/AR name and description, 30 or 60 minutes, price). "Book and pay" types (EGP) are paid and booked like any call and the booking keeps the type's name; "Request, then invoice" types (EGP or USD, e.g. company consultations) let a signed-in visitor send a request (company, phone, need) with no payment, listed for FINANCE in the new **Admin → Consultations → Requests** tab to contact and invoice by hand. An expert with only session types is listed. New `POST /api/consultations/experts/:slug/requests`, `GET /api/admin/consultations/requests`, `POST /api/admin/consultations/requests/:id/status`; requests are in the data export and anonymisation. Migration `20261215090000_consultation_offerings` (tables `ConsultationOffering`, `ConsultationRequest`; three nullable columns on `ConsultationBooking`) | Pending |
+| #160 | **Course coupons** ([4.5](#45-payments-paid-courses), items 11 to 14): per-course discount codes (percent or fixed amount, maximum uses, start and end dates, on/off) managed by FINANCE in a new course tab; students enter a code at the payment step and the amount due drops for transfers and XPay alike; FINANCE can now open Courses (read-only) to reach the tab. New routes `POST/DELETE /api/me/applications/:id/coupon`, `GET/POST/PUT/DELETE /api/admin/courses/:id/coupons`. Migration `20261215090000_course_coupons` (new tables `Coupon`, `CouponRedemption`) | Pending |
 | #157 | **Course pages and catalog: UI fixes** ([2.1](#21-course-catalog-and-course-pages), [2.10](#210-chat-assistant)): no "No students enrolled yet" on a course with no enrolments; course cards name the instructors; catalog filters apply on change; paid courses without screening say "Enrolled as soon as your payment is confirmed" instead of "Instant enrolment", and the payment note no longer says "after you're accepted"; the chat launcher no longer covers the Apply bar on phones; the footer uses two columns on phones; two Google Slides links in the MLOps Engineer learning path that returned 404 are removed until replaced. No migration | Pending |
 | #158 | **Self-paced lessons count only what was really watched** ([Self-paced free courses](#self-paced-free-courses)): a lesson completes by itself at 95% of its video really played (seeks don't count, at most 2x); **Mark as complete** is gone; seeking past the furthest point watched is sent back and the video pauses when the student leaves the page, until the lesson is completed; under the video, the percent watched. Earlier completions stay. Migration `20261214150000_lesson_watched_ranges` (three columns on `LessonWatch`) | Pending |
 | #TBD | **Pay online with XPay** ([4.5](#45-payments-paid-courses)): paid-course students can pay by card (Visa, Mastercard, Meeza), Fawry or Apple Pay on XPay's hosted page and are enrolled automatically once XPay confirms it (signed webhook at `/api/webhooks/xpay`, or the student's return, always read back from XPay); InstaPay and Vodafone Cash stay. New state-machine event `CONFIRM_CARD_PAYMENT`, new settings `XPAY_SECRET_KEY`, `XPAY_WEBHOOK_SECRET`, `XPAY_PAYMENT_METHODS` (off until set). Migration `20261213090000_xpay_card_checkout` (new table `CardCheckout`) | Pending |

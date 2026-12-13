@@ -17,6 +17,7 @@ import { DuplicateCourse } from '@/components/admin/DuplicateCourse';
 import { EnrolByEmail } from '@/components/admin/EnrolByEmail';
 import { enrolledTotal } from '@/components/admin/enrolled-total';
 import { CourseForm } from '@/components/admin/CourseForm';
+import { CouponsPanel } from '@/components/admin/CouponsPanel';
 import { toForm, type AdminCourse } from '@/components/admin/admin-course';
 import { CourseStaffPanel } from '@/components/admin/CourseStaffPanel';
 import { EnrolledStudents, FeedbackPanel, QuestionsEditor, SessionsEditor } from '@/components/admin/CourseTabs';
@@ -27,7 +28,7 @@ import { Badge } from '@/components/ui/Badge';
 import { useI18n } from '@/i18n/client';
 import { api, ApiError } from '@/lib/api';
 
-const TABS = ['details', 'staff', 'questions', 'applications', 'sessions', 'attendance', 'assessments', 'leaderboard', 'enrolled', 'invites', 'certificates', 'announcements', 'waitlist', 'feedback', 'testimonials', 'automation'] as const;
+const TABS = ['details', 'staff', 'questions', 'applications', 'sessions', 'attendance', 'assessments', 'leaderboard', 'enrolled', 'invites', 'coupons', 'certificates', 'announcements', 'waitlist', 'feedback', 'testimonials', 'automation'] as const;
 type Tab = (typeof TABS)[number];
 
 function CourseEditor() {
@@ -150,7 +151,7 @@ function CourseEditor() {
             onClick={() => go(k)}
             className={`min-h-10 border-b-2 px-3 text-sm font-semibold whitespace-nowrap ${tab === k ? 'border-primary text-primary' : 'border-transparent text-muted hover:text-fg'}`}
           >
-            {k === 'staff' ? t('admin.staff.tab') : k === 'attendance' ? t('attendance.tab') : k === 'assessments' ? t('admin.assessments.tab') : k === 'leaderboard' ? t('admin.points.boardTab') : k === 'certificates' ? t('admin.certificates.tab') : t(`admin.courses.${k}`)}
+            {k === 'staff' ? t('admin.staff.tab') : k === 'attendance' ? t('attendance.tab') : k === 'assessments' ? t('admin.assessments.tab') : k === 'leaderboard' ? t('admin.points.boardTab') : k === 'certificates' ? t('admin.certificates.tab') : k === 'coupons' ? t('admin.coupons.tab') : t(`admin.courses.${k}`)}
             {k === 'sessions' && ` (${course.sessions.length})`}
             {k === 'questions' && ` (${course.questions.length})`}
             {k === 'enrolled' && ` (${course.enrolledCount})`}
@@ -185,6 +186,7 @@ function CourseEditor() {
         {tab === 'leaderboard' && <CourseLeaderboard courseId={course.id} />}
         {tab === 'enrolled' && <EnrolledStudents courseId={course.id} usesDrive={course.recordingsPlatform === 'GOOGLE_DRIVE' || Boolean(course.driveFolderUrl)} initialPendingOnly={search.get('driveAccess') === 'pending'} />}
         {tab === 'invites' && <EnrolByEmail courseId={course.id} paid={course.type === 'PAID'} onChange={refresh} />}
+        {tab === 'coupons' && <CouponsPanel courseId={course.id} paid={course.type === 'PAID'} price={course.price} currency={course.currency} />}
         {tab === 'certificates' && <CertificatesPanel courseId={course.id} onRuleSaved={refresh} />}
         {tab === 'announcements' && <Announcements courseId={course.id} />}
         {tab === 'waitlist' && <Waitlist courseId={course.id} status={course.status} titleEn={course.titleEn} titleAr={course.titleAr} />}

@@ -200,9 +200,9 @@ describe('study plans (e2e)', () => {
     expect(await automation.preview(c.course.id, 'STUDY_PLAN_BEHIND', { enabled: true, params: { items: 3 } }, now)).toMatchObject({ count: 1 });
     await prisma.courseAutomationRule.create({ data: { courseId: c.course.id, type: 'STUDY_PLAN_BEHIND', enabled: true, params: { items: 3 } } });
     await automation.runAll(now);
-    // A second run in the same week (an hour later, or earlier when later would cross into Monday UTC).
-    const later = weekIndex(now.getTime() + 3600_000) === weekIndex(now.getTime()) ? now.getTime() + 3600_000 : now.getTime() - 3600_000;
-    await automation.runAll(new Date(later));
+    // A second run later the same week fires nothing new (an hour later, unless that crosses into Monday).
+    const later = weekIndex(now.getTime() + 3600_000) === weekIndex(now.getTime()) ? 3600_000 : 1000;
+    await automation.runAll(new Date(now.getTime() + later));
     expect(await prisma.automationFiring.count({ where: { courseId: c.course.id, type: 'STUDY_PLAN_BEHIND' } })).toBe(1);
     expect(await prisma.enrollment.count({ where: { courseId: c.course.id } })).toBe(1);
   });

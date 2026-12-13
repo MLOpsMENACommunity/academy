@@ -44,7 +44,7 @@ export const ADMIN_NAV_ITEMS = [
   { key: 'challenges', permissions: ['ACADEMIC'] },
   // Certificates issued before the academy (import); per-course issuing is in each course's tab.
   { key: 'certificates', permissions: ['ACADEMIC'] },
-  { key: 'courses', permissions: ['ACADEMIC', 'ADMISSIONS'] },
+  { key: 'courses', permissions: ['ACADEMIC', 'ADMISSIONS', 'FINANCE'] },
   // Students' ratings and reviews of every course, to approve before they're public.
   { key: 'reviews', permissions: ['ACADEMIC'] },
   { key: 'sessions', permissions: ['ACADEMIC'] },
@@ -81,6 +81,7 @@ export const COURSE_TAB_PERMISSIONS = {
   leaderboard: ['ACADEMIC'],
   enrolled: ['ADMISSIONS', 'ACADEMIC'],
   invites: ['ADMISSIONS'],
+  coupons: ['FINANCE'],
   certificates: ['ACADEMIC'],
   announcements: ['ACADEMIC'],
   waitlist: ['ADMISSIONS'],

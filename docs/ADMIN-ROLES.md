@@ -22,7 +22,7 @@ use both sets of pages. `SUPER` can do everything.
 | `CONTENT` | Social media and content | **Admin → Media only**: course and session covers, live session covers, speaker photos, recording and playlist links, image upload | Any student or applicant data, payments, the full course/session/speaker editors, learn previews |
 | `ADMISSIONS` | Admissions | Applications (review, shortlist, accept, reject, waitlist, notes, CSV), students (directory, profile, CV, notes, edit, add, delete, switch to speaker), saved views, enrol by email, waiting lists, enrolled students and Drive access, read-only course list and details | Editing courses, assessments, certificates, payments, speakers |
 | `SPEAKERS` | Speakers | Speaker profiles (create, edit, delete), who is listed for consultations (prices, link, hours), speaker applications (review, approve, reject), availability slots and bookings (generate, edit, release, cancel, create a course draft), assigning speakers to courses, switching accounts between student and speaker, inviting or linking a speaker profile's sign-in account, image upload | Students, applications, payments, courses' content |
-| `FINANCE` | Finance | Payments (review proofs, open screenshots, approve, reject), consultation payments (view screenshots, approve, reject), bookings (cancel) and requests (view, mark contacted or closed), the admin dashboard | Everything else |
+| `FINANCE` | Finance | Payments (review proofs, open screenshots, approve, reject), course coupons (read-only course list and details), consultation payments (view screenshots, approve, reject), bookings (cancel) and requests (view, mark contacted or closed), the admin dashboard | Everything else |
 
 ### Pages by preset
 
@@ -36,7 +36,7 @@ use both sets of pages. `SUPER` can do everything.
 | Points & badges | ✓ | ✓ | | | | |
 | Challenges | ✓ | ✓ | | | | |
 | Certificates (earlier certificates import) | ✓ | ✓ | | | | |
-| Courses | ✓ | ✓ | | ✓ (read) | | |
+| Courses | ✓ | ✓ | | ✓ (read) | | ✓ (read, Coupons tab) |
 | Reviews (ratings and testimonials) | ✓ | ✓ | | | | |
 | Sessions (live) | ✓ | ✓ | | | | |
 | Speakers | ✓ | | | | ✓ | |
@@ -53,6 +53,7 @@ use both sets of pages. `SUPER` can do everything.
 | Details, Staff, Questions, Sessions, Assessments, Leaderboard, Certificates, Announcements, Feedback, Testimonials, Automation | ACADEMIC |
 | Applications, Enrol by email, Waiting list | ADMISSIONS |
 | Enrolled students | ADMISSIONS, ACADEMIC |
+| Coupons | FINANCE |
 
 The admin opens on their first allowed section; any other section shows "No access". The API is the
 real gate: every admin route is tagged with the presets that may use it, read from the database on
@@ -210,6 +211,10 @@ and `GET …/challenges/:id/entries` need Manage assessments (the reads also Gra
 | Payments | GET | `/api/admin/payments/:id/screenshot` | FINANCE |
 | Payments | POST | `/api/admin/payments/:id/approve` | FINANCE |
 | Payments | POST | `/api/admin/payments/:id/reject` | FINANCE |
+| Coupons | GET | `/api/admin/courses/:id/coupons` | FINANCE |
+| Coupons | POST | `/api/admin/courses/:id/coupons` | FINANCE |
+| Coupons | PUT | `/api/admin/courses/:id/coupons/:couponId` | FINANCE |
+| Coupons | DELETE | `/api/admin/courses/:id/coupons/:couponId` | FINANCE |
 | Consultations | GET | `/api/admin/consultations/experts` | SPEAKERS |
 | Consultations | PUT | `/api/admin/consultations/experts/:instructorId` | SPEAKERS |
 | Consultations | GET | `/api/admin/consultations/bookings` | FINANCE |
@@ -239,9 +244,9 @@ and `GET …/challenges/:id/entries` need Manage assessments (the reads also Gra
 | Students and accounts | POST | `/api/admin/students` | ADMISSIONS |
 | Students and accounts | PUT | `/api/admin/students/:id/profile/:section` | ADMISSIONS |
 | Students and accounts | POST | `/api/admin/students/:id/delete` | ADMISSIONS |
-| Courses, sessions, questions, enrolments, announcements, feedback | GET | `/api/admin/courses` | ACADEMIC, ADMISSIONS |
+| Courses, sessions, questions, enrolments, announcements, feedback | GET | `/api/admin/courses` | ACADEMIC, ADMISSIONS, FINANCE |
 | Courses, sessions, questions, enrolments, announcements, feedback | POST | `/api/admin/courses` | ACADEMIC |
-| Courses, sessions, questions, enrolments, announcements, feedback | GET | `/api/admin/courses/:id` | ACADEMIC, ADMISSIONS |
+| Courses, sessions, questions, enrolments, announcements, feedback | GET | `/api/admin/courses/:id` | ACADEMIC, ADMISSIONS, FINANCE |
 | Courses, sessions, questions, enrolments, announcements, feedback | PUT | `/api/admin/courses/:id` | ACADEMIC |
 | Courses, sessions, questions, enrolments, announcements, feedback | DELETE | `/api/admin/courses/:id` | ACADEMIC |
 | Courses, sessions, questions, enrolments, announcements, feedback | POST | `/api/admin/courses/:id/archive` | ACADEMIC |
