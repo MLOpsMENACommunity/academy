@@ -8,6 +8,20 @@ commitment: "10–15 hrs/week"
 published: "2026-07-08"
 sourceUrl: "https://www.linkedin.com/pulse/devops-mlops-transition-roadmap-mlops-mena-sgq8e/"
 audience: "DevOps, SRE, platform and infrastructure engineers moving into ML."
+order: 3
+ar:
+  title: "خريطة الانتقال من DevOps إلى MLOps"
+  tagline: "أسرع تحوّل مهني في مجال التقنية"
+  level: "DevOps ← MLOps"
+  duration: "3–5 أشهر"
+  commitment: "10–15 ساعة أسبوعيًا"
+  audience: "لمهندسي DevOps وSRE والمنصّات والبنية التحتية المنتقلين إلى التعلّم الآلي."
+  phases:
+    "Phase 1": "سدّ فجوة Python والتعلّم الآلي"
+    "Phase 2": "تعلّم أدوات التعلّم الآلي"
+    "Phase 3": "حيث تتألّق مهاراتك في DevOps"
+    "Phase 4": "مفاهيم MLOps التي لن تعرفها"
+    "Phase 5": "تخصّص اختياري: LLMOps"
 ---
 
 Over the last few months I've had a lot of conversations with DevOps engineers who feel stuck. They see the ML/AI wave, they know their infrastructure skills are valuable, but they don't know where to start.

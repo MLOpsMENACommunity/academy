@@ -1,55 +1,124 @@
-// Copies the open-source roadmaps from a checkout of the MLOps MENA website
-// (github.com/MLOpsMENACommunity/website, content/roadmaps/*.md) into
-// apps/web/src/content/roadmaps/, byte for byte.
+// Copies the open-source roadmaps from the MLOps MENA website's CMS (admin.mlopsmena.com, the
+// "Roadmaps" collection that mlopsmena.com/roadmaps is built from) into
+// apps/web/src/content/roadmaps/<slug>.md: one Markdown file per published roadmap, its overview
+// (English and Arabic, CMS order) in the front matter and the English body unchanged below it.
 //
-// The website (mlopsmena.com/roadmaps) is where the roadmaps are written and first
-// published; the academy shows the same files. Never edit the copies here: change
-// the website, then run this script and commit the result.
+// Never edit the copies here: change the roadmap in the CMS, then run this script and commit.
 //
-//   pnpm roadmaps:sync ../website           copy (adds, updates and deletes files)
-//   pnpm roadmaps:sync ../website --check   exit 1 if the copies differ, change nothing
-import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+//   pnpm roadmaps:sync                          fetch https://admin.mlopsmena.com/api/public/content
+//   pnpm roadmaps:sync --check                  exit 1 if the copies differ, change nothing
+//   CMS_API_URL=http://localhost:8787 pnpm roadmaps:sync     another CMS (e.g. the website's local one)
+//   pnpm roadmaps:sync --file snapshot.json     a saved /api/public/content answer, offline
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const args = process.argv.slice(2);
 const check = args.includes('--check');
-const website = args.find((a) => !a.startsWith('--'));
-if (!website) {
-  console.error('usage: pnpm roadmaps:sync <path to the website checkout> [--check]');
+const fileArg = args.indexOf('--file');
+const file = fileArg === -1 ? null : args[fileArg + 1];
+if (fileArg !== -1 && !file) {
+  console.error('usage: pnpm roadmaps:sync [--check] [--file snapshot.json]');
   process.exit(2);
 }
-
-// INIT_CWD: where pnpm was run from, so a relative path means what the caller typed.
-const from = resolve(process.env.INIT_CWD ?? process.cwd(), website, 'content/roadmaps');
+const api = (process.env.CMS_API_URL ?? 'https://admin.mlopsmena.com').replace(/\/+$/, '');
 const to = fileURLToPath(new URL('../src/content/roadmaps/', import.meta.url));
-if (!existsSync(from)) {
-  console.error(`roadmaps:sync: ${from} not found (pass the website repo's root)`);
-  process.exit(2);
+
+function die(message) {
+  console.error(`roadmaps:sync: ${message}`);
+  process.exit(1);
 }
 
-const md = (dir) => (existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith('.md')).sort() : []);
-const source = md(from);
+async function load() {
+  // INIT_CWD: where pnpm was run from, so a relative path means what the caller typed.
+  if (file)
+    return JSON.parse(readFileSync(resolve(process.env.INIT_CWD ?? process.cwd(), file), 'utf8'));
+  const url = `${api}/api/public/content`;
+  const res = await fetch(url, { signal: AbortSignal.timeout(30_000) }).catch((err) =>
+    die(`could not reach ${url} (${err.message})`),
+  );
+  if (!res.ok) die(`${url} answered ${res.status}`);
+  return res.json();
+}
+
+const isText = (v) => typeof v === 'string' && v.trim() !== '';
+const bilingual = (v, field, slug) => {
+  if (!v || !isText(v.en)) die(`roadmap ${slug}: ${field}.en is missing`);
+  return { en: v.en.trim(), ar: isText(v.ar) ? v.ar.trim() : v.en.trim() };
+};
+// A JSON string is a valid YAML double-quoted scalar, so every value round-trips through gray-matter.
+const q = (s) => JSON.stringify(s);
+const FIELDS = ['title', 'tagline', 'level', 'duration', 'commitment', 'audience'];
+
+/** One roadmap as the Markdown file the academy reads (lib/roadmaps.ts). */
+function toMarkdown(r, order) {
+  const slug = r.slug;
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug ?? '')) die(`invalid slug ${q(slug)}`);
+  if (!isText(r.body)) die(`roadmap ${slug}: empty body`);
+  const f = Object.fromEntries(FIELDS.map((k) => [k, bilingual(r[k], k, slug)]));
+  const accent = ['cyan', 'amber', 'violet'].includes(r.accent) ? r.accent : 'cyan';
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(r.published ?? ''))
+    die(`roadmap ${slug}: published must be yyyy-mm-dd`);
+  const phases = (r.phaseTitlesAr ?? []).filter((p) => isText(p?.label) && isText(p?.titleAr));
+  return [
+    '---',
+    `title: ${q(f.title.en)}`,
+    `tagline: ${q(f.tagline.en)}`,
+    `accent: ${q(accent)}`,
+    `level: ${q(f.level.en)}`,
+    `duration: ${q(f.duration.en)}`,
+    `commitment: ${q(f.commitment.en)}`,
+    `published: ${q(r.published)}`,
+    `sourceUrl: ${q(isText(r.sourceUrl) ? r.sourceUrl.trim() : '')}`,
+    `audience: ${q(f.audience.en)}`,
+    `order: ${order}`,
+    'ar:',
+    ...FIELDS.map((k) => `  ${k}: ${q(f[k].ar)}`),
+    phases.length ? '  phases:' : '  phases: {}',
+    ...phases.map((p) => `    ${q(p.label.trim())}: ${q(p.titleAr.trim())}`),
+    '---',
+    '',
+    r.body.replace(/\r\n/g, '\n').trim(),
+    '',
+  ].join('\n');
+}
+
+const data = await load();
+if (!Array.isArray(data?.roadmaps)) die('the answer has no roadmaps list');
+const published = data.roadmaps
+  .filter((r) => (r.status ?? 'published') === 'published')
+  .sort(
+    (a, b) =>
+      (a.sortOrder ?? 0) - (b.sortOrder ?? 0) || String(a.slug).localeCompare(String(b.slug)),
+  );
+if (published.length === 0) die('no published roadmaps (refusing to delete every copy)');
+
+const wanted = new Map(published.map((r, i) => [`${r.slug}.md`, toMarkdown(r, i + 1)]));
+if (wanted.size !== published.length) die('two roadmaps share a slug');
+if (!check) mkdirSync(to, { recursive: true });
 const changed = [];
-for (const file of source) {
-  const content = readFileSync(join(from, file));
-  const target = join(to, file);
-  if (existsSync(target) && readFileSync(target).equals(content)) continue;
-  changed.push(`~ ${file}`);
+for (const [name, content] of wanted) {
+  const target = join(to, name);
+  const exists = existsSync(target);
+  if (exists && readFileSync(target, 'utf8') === content) continue;
+  changed.push(`${exists ? '~' : '+'} ${name}`);
   if (!check) writeFileSync(target, content);
 }
-for (const file of md(to).filter((f) => !source.includes(f))) {
-  changed.push(`- ${file}`);
-  if (!check) rmSync(join(to, file));
+const local = existsSync(to) ? readdirSync(to).filter((f) => f.endsWith('.md')) : [];
+for (const name of local.filter((f) => !wanted.has(f)).sort()) {
+  changed.push(`- ${name}`);
+  if (!check) rmSync(join(to, name));
 }
 
+const source = file ?? api;
 if (changed.length === 0) {
   // eslint-disable-next-line no-console -- CLI output
-  console.log(`roadmaps:sync: ${source.length} roadmaps, identical to ${from}`);
+  console.log(`roadmaps:sync: ${wanted.size} roadmaps, identical to ${source}`);
 } else if (check) {
-  console.error(`roadmaps:sync: out of date with ${from}:\n${changed.join('\n')}`);
-  process.exit(1);
+  die(`out of date with ${source}:\n${changed.join('\n')}`);
 } else {
   // eslint-disable-next-line no-console -- CLI output
-  console.log(`roadmaps:sync: ${changed.length} file(s) updated from ${from}:\n${changed.join('\n')}`);
+  console.log(
+    `roadmaps:sync: ${changed.length} file(s) updated from ${source}:\n${changed.join('\n')}`,
+  );
 }
