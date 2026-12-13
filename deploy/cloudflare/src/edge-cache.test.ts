@@ -303,3 +303,10 @@ test('robots.txt and sitemap.xml are kept an hour for everyone, and purged with 
   assert.equal(browserCacheControl('meta', 'public, max-age=0, must-revalidate'), 'public, max-age=3600');
   assert.equal(storedCopy(file('application/xml'), 'x', 'meta').headers.get('cache-tag'), EDGE_TAG);
 });
+
+test('event share images are never stored at the edge, so a deleted card answers 404 at once', () => {
+  assert.equal(cacheKind(req('/api/event-share/cards/AbCdEfGhIjKlMnOpQrSt_-/image.png')), null);
+  assert.equal(cacheKind(req('/api/event-share/cards/AbCdEfGhIjKlMnOpQrSt_-')), null);
+  // The page is a page, but it is rendered per request (private, no-store), which is never stored.
+  assert.equal(storableCacheControl('page', html({ 'cache-control': 'private, no-cache, no-store, max-age=0, must-revalidate' })), null);
+});

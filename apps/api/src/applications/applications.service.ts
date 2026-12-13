@@ -9,7 +9,7 @@ import {
   buildAnswersSchema,
   courseAvailability,
   initialStatus,
-  missingCommunityHandles,
+  missingForApplication,
   pickSourceParams,
   SELF_WITHDRAWABLE_STATUSES,
   type Answers,
@@ -106,14 +106,21 @@ export class ApplicationsService {
     if (!user.emailVerifiedAt) {
       throw new ForbiddenException({ code: 'EMAIL_NOT_VERIFIED', message: 'Confirm your email address before applying' });
     }
-    // The Telegram and Discord usernames too: students who joined before they were asked add them before their next application.
-    if (!user.profile?.coreCompletedAt || missingCommunityHandles(user.profile)) {
-      throw new ForbiddenException({ code: 'PROFILE_INCOMPLETE', message: 'Complete your profile before applying' });
-    }
 
     if (!course || course.status === 'DRAFT' || course.status === 'ARCHIVED') throw new NotFoundException('Course not found');
     // A private course is "not found" for anyone not on its list.
     await assertCourseVisible(this.prisma, course, userId);
+    // What the profile must have depends on the course: a free course needs the full profile
+    // (LinkedIn, GitHub, Telegram, Discord…), a paid one only the basics for the application and
+    // the payment. The missing items are listed so the Apply page can link to each.
+    const missing = missingForApplication(toProfileDto(user.profile), course);
+    if (missing.length) {
+      throw new ForbiddenException({
+        code: 'PROFILE_INCOMPLETE',
+        message: 'Complete your profile before applying',
+        missing: missing.map((m) => m.field),
+      });
+    }
     if (courseAvailability(course) !== 'OPEN') {
       throw new ConflictException({ code: 'COURSE_CLOSED', message: 'Applications for this course are closed' });
     }

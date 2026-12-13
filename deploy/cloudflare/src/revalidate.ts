@@ -2,9 +2,9 @@
  * On-demand revalidation: an admin edit shows on the public site within seconds.
  *
  *   API (after an admin write)  --POST /_internal/revalidate, x-revalidate-token-->  this Worker
- *     1. every running web container: POST /api/internal/revalidate (Next drops its cached
- *        public API reads and rendered pages; apps/web/src/app/api/internal/revalidate).
- *        A sleeping container is left asleep: it starts from its image, with no cache.
+ *     1. the web app on the VPS: POST ORIGIN_URL/api/internal/revalidate (Next drops its cached
+ *        public API reads and rendered pages; apps/web/src/app/api/internal/revalidate;
+ *        revalidateOrigin in origin.ts).
  *     2. the edge cache: every stored page and public API answer carries Cache-Tag EDGE_TAG
  *        (edge-cache.ts),
  *        purged in every data centre through the Cloudflare API when EDGE_PURGE_ZONE_ID and
@@ -12,13 +12,11 @@
  *        them, edge copies expire on their own (PAGE_TTL / API_TTL in edge-cache.ts, 30 s).
  *
  * The token is REVALIDATE_TOKEN when that secret is set, otherwise derived from JOBS_TOKEN
- * (HMAC), so no new secret is needed; the Worker hands it to both containers.
+ * (HMAC). It must equal REVALIDATE_TOKEN on the VPS (deploy/vps/README.md, "Cutover").
  * Pure functions here (tested under Node); the wiring is in index.ts.
  */
 export const REVALIDATE_PATH = '/_internal/revalidate';
 export const REVALIDATE_HEADER = 'x-revalidate-token';
-/** The web app's endpoint, inside each web container. */
-export const WEB_REVALIDATE_URL = 'http://container/api/internal/revalidate';
 
 export function isRevalidateRequest(request: Request): boolean {
   return new URL(request.url).pathname === REVALIDATE_PATH;

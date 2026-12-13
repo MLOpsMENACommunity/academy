@@ -275,8 +275,18 @@ export type ApplicationStatus = (typeof APPLICATION_STATUSES)[number];
 export const PAYMENT_METHODS = ['INSTAPAY', 'VODAFONE_CASH', 'CARD'] as const;
 export const PaymentMethod = defineEnum(PAYMENT_METHODS);
 export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
-/** Card is modelled for later (Paymob) but not offered in v1. */
+/** Paid by hand and proven with a screenshot. CARD is paid online through XPay (card, Fawry, Apple Pay). */
 export const MANUAL_PAYMENT_METHODS = ['INSTAPAY', 'VODAFONE_CASH'] as const;
+
+/**
+ * An XPay checkout for a course application (see apps/api/src/payments/card-payments.service.ts).
+ * OPEN: the hosted page was created. PENDING: Fawry reference issued, not paid yet. PAID: paid and
+ * the student enrolled. FAILED / EXPIRED: no money taken. NEEDS_REFUND: paid, but the application
+ * could no longer take it (enrolled, rejected or withdrawn meanwhile): the finance team refunds it.
+ */
+export const CARD_CHECKOUT_STATUSES = ['OPEN', 'PENDING', 'PAID', 'FAILED', 'EXPIRED', 'NEEDS_REFUND'] as const;
+export const CardCheckoutStatus = defineEnum(CARD_CHECKOUT_STATUSES);
+export type CardCheckoutStatus = (typeof CARD_CHECKOUT_STATUSES)[number];
 
 export const PAYMENT_STATUSES = ['PENDING_REVIEW', 'APPROVED', 'REJECTED'] as const;
 export const PaymentStatus = defineEnum(PAYMENT_STATUSES);
@@ -339,6 +349,27 @@ export type EventSpeakerRole = (typeof EVENT_SPEAKER_ROLES)[number];
 export const EVENT_CATEGORIES = ['HANDS_ON', 'INDUSTRY', 'COURSE_RECORDING', 'TALK'] as const;
 export const EventCategory = defineEnum(EVENT_CATEGORIES);
 export type EventCategory = (typeof EVENT_CATEGORIES)[number];
+
+// ---------------------------------------------------------------- Community events (/events)
+
+/** Where a community event happens. */
+export const EVENT_MODES = ['ONLINE', 'OFFLINE', 'HYBRID'] as const;
+export const EventMode = defineEnum(EVENT_MODES);
+export type EventMode = (typeof EVENT_MODES)[number];
+
+/** The kind of a community event. */
+export const EVENT_KINDS = ['WORKSHOP', 'BOOTCAMP', 'CONFERENCE', 'MEETUP', 'TALK'] as const;
+export const EventKind = defineEnum(EVENT_KINDS);
+export type EventKind = (typeof EVENT_KINDS)[number];
+
+/** How an attendance was recorded: the venue QR check-in form, or added by the team. */
+export const EVENT_ATTENDANCE_SOURCES = ['CHECK_IN', 'ADMIN'] as const;
+export const EventAttendanceSource = defineEnum(EVENT_ATTENDANCE_SOURCES);
+export type EventAttendanceSource = (typeof EVENT_ATTENDANCE_SOURCES)[number];
+
+export const EVENT_PROJECT_STATUSES = ['SUBMITTED', 'CHANGES_REQUESTED', 'GRADED'] as const;
+export const EventProjectStatus = defineEnum(EVENT_PROJECT_STATUSES);
+export type EventProjectStatus = (typeof EVENT_PROJECT_STATUSES)[number];
 
 // ---------------------------------------------------------------- Assessments
 

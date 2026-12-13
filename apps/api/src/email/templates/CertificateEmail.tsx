@@ -43,6 +43,9 @@ export interface CertificateEmailProps {
   linkedInUrl: string;
   /** Self-paced courses: the testimonial form on the learning page. */
   testimonialUrl?: string;
+  /** Community events: the heading and first paragraph instead of the course wording. */
+  heading?: string;
+  intro?: string;
 }
 
 /**
@@ -135,22 +138,22 @@ export function CertificateEmail(p: CertificateEmailProps) {
                 textAlign: align,
               }}
             >
-              {p.attendance
+              {p.heading ?? (p.attendance
                 ? ar
                   ? `أتممت ${p.courseTitle}`
                   : `You've completed ${p.courseTitle}`
                 : ar
                   ? `شهادتك في ${p.courseTitle} جاهزة`
-                  : `Your certificate for ${p.courseTitle} is ready`}
+                  : `Your certificate for ${p.courseTitle} is ready`)}
             </Heading>
             <Text style={text}>
-              {p.attendance
+              {p.intro ?? (p.attendance
                 ? ar
                   ? `مبروك يا ${p.holderName}! أنهيت كل الدروس المطلوبة في ${p.courseTitle} ونجحت في اختباراتها، وشهادة الحضور الخاصة بك جاهزة.`
                   : `Congratulations, ${p.holderName}! You've finished every required lesson in ${p.courseTitle} and passed its quizzes. Your Certificate of Attendance is ready.`
                 : ar
                   ? `مبروك يا ${p.holderName}! أصدر فريق الدورة شهادة إتمامك لدورة ${p.courseTitle}.`
-                  : `Congratulations, ${p.holderName}! The course team has issued your Certificate of Completion for ${p.courseTitle}.`}
+                  : `Congratulations, ${p.holderName}! The course team has issued your Certificate of Completion for ${p.courseTitle}.`)}
             </Text>
           </Section>
 

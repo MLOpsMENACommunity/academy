@@ -7,6 +7,8 @@
 #   sudo /opt/academy/bin/deploy 20005ae75e38         # or a commit SHA (7-40 hex)
 #   sudo /opt/academy/bin/deploy rollback             # back to the previous tag
 #   sudo /opt/academy/bin/deploy status               # what is running
+#   ... | sudo /opt/academy/bin/deploy secrets        # NAME=value lines on stdin (bin/sync-env --stdin)
+#   ... | sudo /opt/academy/bin/deploy neon-copy      # Neon URL on stdin (bin/neon-copy --stdin)
 #
 # CI calls it through a restricted SSH key (README, "Deploy user"): that key's authorized_keys
 # line is
@@ -82,6 +84,10 @@ case "${1:-}" in
     [ -n "$prev" ] || die "no previous release recorded"
     deploy_tag "$prev"
     ;;
-  "") die "usage: deploy <tag|sha> | rollback | status" ;;
+  # Both read stdin only (the "Copy secrets to the VPS" workflow pipes the GitHub production
+  # secrets in); nothing comes from the command line. Secrets apply at the next deploy.
+  secrets) exec "$ROOT/bin/sync-env" --stdin ;;
+  neon-copy) exec "$ROOT/bin/neon-copy" --stdin ;;
+  "") die "usage: deploy <tag|sha> | rollback | status | secrets | neon-copy" ;;
   *) deploy_tag "$1" ;;
 esac

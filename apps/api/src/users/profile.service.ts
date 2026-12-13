@@ -5,7 +5,7 @@ import {
   computeCompleteness,
   STUDENT_ONLY_CONSENTS,
   type AdminProfileSection,
-  profileSectionSchemas,
+  profileSectionDraftSchemas,
   sectionSchemaFor,
   type ProfileDto,
   type ProfileSection,
@@ -165,20 +165,23 @@ export class ProfileService {
     let changes: Record<string, unknown>;
     let skills = before.skills;
     if (section === 'skills') {
-      const { skills: ratings, ...rest } = data as z.infer<(typeof profileSectionSchemas)['skills']>;
+      const { skills: ratings, ...rest } = data as z.infer<(typeof profileSectionDraftSchemas)['skills']>;
       changes = rest;
       skills = (Object.entries(ratings) as [Skill, number][]).map(([skill, level]) => ({ profileId: before.id, skill, level }) as SkillRating);
     } else if (section === 'core') {
-      const { acceptTerms: _accept, ...rest } = data as z.infer<(typeof profileSectionSchemas)['core']>;
-      // Only the student accepts the Terms: an admin save keeps the stamp as it is.
-      changes = { ...rest, acceptedTermsAt: adminId ? before.acceptedTermsAt : (before.acceptedTermsAt ?? now) };
+      const { acceptTerms, ...rest } = data as z.infer<(typeof profileSectionDraftSchemas)['core']>;
+      // Only the student accepts the Terms (ticking the box stamps it once; it is never un-accepted
+      // here): an admin save keeps the stamp as it is.
+      changes = { ...rest, acceptedTermsAt: !adminId && acceptTerms ? (before.acceptedTermsAt ?? now) : before.acceptedTermsAt };
       // A new primary area is no longer also a secondary one.
-      if (before.secondaryAreas.includes(rest.primaryArea)) {
+      if (rest.primaryArea && before.secondaryAreas.includes(rest.primaryArea)) {
         changes.secondaryAreas = before.secondaryAreas.filter((a) => a !== rest.primaryArea);
       }
     } else if (section === 'community') {
-      // The student answering the step stamps it; an admin correcting an answer doesn't.
-      changes = adminId ? data : { ...data, communityAnsweredAt: now };
+      // The student answering the Yes/No questions stamps the step; an admin correcting an answer
+      // doesn't. Every field is optional to save, so the stamp needs the community question answered.
+      const answered = data.communityMember === true || data.communityMember === false;
+      changes = adminId ? data : { ...data, communityAnsweredAt: answered ? now : before.communityAnsweredAt };
     } else {
       changes = data;
     }

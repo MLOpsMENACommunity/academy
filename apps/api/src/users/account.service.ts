@@ -24,6 +24,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { SpeakerPortalService } from '../speaker-portal/speaker-portal.service';
 import { ProfileService, toProfileDto } from './profile.service';
 import { assertNotLastSuper } from '../admin-team/last-super';
+import { removeShareCardsForUser } from '../event-share/event-share.service';
 
 export const ANONYMIZE_AFTER_DAYS = 30;
 /** "Add student": how long the choose-your-password link works (then "Forgot password" does). */
@@ -139,6 +140,10 @@ export class AccountService {
         calendarFeed: { select: { createdAt: true, rotatedAt: true, lastFetchedAt: true } },
         notifications: { select: { titleEn: true, bodyEn: true, createdAt: true, readAt: true } },
         eventRegistrations: { select: { createdAt: true, event: { select: { slug: true, titleEn: true, startsAt: true } } } },
+        // Community events they checked in to (the photo is a private file: only whether there is one).
+        eventAttendances: {
+          select: { fullName: true, headline: true, linkedinUrl: true, tracks: true, source: true, photoKey: true, checkedInAt: true, updatedAt: true, event: { select: { slug: true, titleEn: true, startsAt: true } } },
+        },
         speakerApplication: {
           omit: { id: true, userId: true, reviewedById: true },
         },
@@ -208,6 +213,25 @@ export class AccountService {
       select: { email: true, status: true, locale: true, createdAt: true, enrolledAt: true, lastEmailedAt: true, course: { select: { slug: true, titleEn: true } } },
       orderBy: { createdAt: 'asc' },
     });
+    // "I attended …" share images of community events: the public page of each (the PNG is on it).
+    const eventShareCards = await this.prisma.eventShareCard.findMany({
+      where: { attendance: { userId } },
+      select: { id: true, createdAt: true, updatedAt: true, attendance: { select: { event: { select: { slug: true, titleEn: true } } } } },
+      orderBy: { createdAt: 'asc' },
+    });
+    // Community events: certificates and final-project submissions.
+    const [eventCertificates, eventProjects] = await Promise.all([
+      this.prisma.eventCertificate.findMany({
+        where: { attendance: { userId } },
+        orderBy: { issuedAt: 'asc' },
+        select: { kind: true, serial: true, issuedAt: true, revokedAt: true, revokeReason: true, nameOnCertificate: true, eventTitleEn: true, trackNames: true, attendance: { select: { event: { select: { slug: true } } } } },
+      }),
+      this.prisma.eventProjectSubmission.findMany({
+        where: { attendance: { userId } },
+        orderBy: { submittedAt: 'asc' },
+        select: { repoUrl: true, demoUrl: true, extraUrl: true, notes: true, status: true, rubricScores: true, score: true, feedback: true, submittedAt: true, gradedAt: true, attendance: { select: { event: { select: { slug: true, titleEn: true } } } } },
+      }),
+    ]);
     const [points, badges, leaderboards, attendance] = await Promise.all([
       this.prisma.pointsEntry.findMany({
         where: { userId },
@@ -282,6 +306,15 @@ export class AccountService {
         revokeReason: c.revokeReason,
         verify: this.email.url(user.locale, `/certificates/${c.code}`),
       })),
+      eventCertificates: eventCertificates.map(({ attendance: a, revokedAt, ...c }) => ({
+        event: a.event.slug,
+        ...c,
+        status: revokedAt ? 'revoked' : 'valid',
+        revokedAt,
+        verify: this.email.url(user.locale, `/certificates/${c.serial}`),
+      })),
+      // Final projects of community events: links, notes, grade and feedback (the grader stays the team).
+      eventProjects: eventProjects.map(({ attendance: a, ...p }) => ({ event: a.event, ...p })),
       sessionProgress: user.sessionProgress,
       videoPositions: user.lessonWatches.map((w) => ({
         course: w.session.course.slug,
@@ -300,6 +333,7 @@ export class AccountService {
       calendarFeed: user.calendarFeed,
       notifications: user.notifications,
       liveSessionRegistrations: user.eventRegistrations.map((r) => ({ session: r.event, registeredAt: r.createdAt })),
+      communityEventAttendance: user.eventAttendances.map(({ photoKey, ...a }) => ({ ...a, photo: photoKey ? 'uploaded' : null })),
       speakerApplication: user.speakerApplication,
       speakerProfile: user.speakerProfile,
       speakerBookings: user.speakingSlots,
@@ -337,6 +371,12 @@ export class AccountService {
       attendance: attendance.map((a) => ({ course: a.session.course, session: `${a.session.order}. ${a.session.titleEn}`, status: a.status, minutes: a.minutes, percent: a.percent, updatedAt: a.updatedAt })),
       badges: badges.map((b) => ({ badge: b.badge, course: b.course, week: b.period, reason: b.reason, awardedAt: b.awardedAt })),
       leaderboards: leaderboards.map((l) => ({ course: l.course, shownOnLeaderboard: l.optedIn, changedAt: l.updatedAt })),
+      eventShareImages: eventShareCards.map((c) => ({
+        event: c.attendance.event,
+        page: this.email.url(user.locale, `/events/share/${c.id}`),
+        createdAt: c.createdAt,
+        updatedAt: c.updatedAt,
+      })),
     };
   }
 
@@ -436,6 +476,8 @@ export class AccountService {
     // and the edge's copy of the feed is purged with the site's (deploy/cloudflare/src/edge-cache.ts).
     const feeds = await this.prisma.calendarFeed.deleteMany({ where: { userId } });
     if (feeds.count) this.revalidator.changed();
+    // Their public "I attended …" share images go now (an image that can't be deleted yet is retried at anonymisation).
+    await removeShareCardsForUser(this.prisma, (key) => this.profiles.safeDelete(key), userId);
     // Off every leaderboard at once (boards also skip deleted accounts).
     await this.prisma.leaderboardOptIn.deleteMany({ where: { userId } });
     // Off every waiting list: nobody should email a deleted account about new courses.
@@ -467,6 +509,7 @@ export class AccountService {
         submissions: { select: { fileKey: true } },
         enrollments: { select: { certificate: { select: { pdfKey: true } } } },
         consultationsBooked: { select: { screenshotKey: true } },
+        eventAttendances: { select: { photoKey: true } },
       },
     });
     const keys = [
@@ -474,10 +517,15 @@ export class AccountService {
       ...user.applications.flatMap((a) => a.payments.map((p) => p.screenshotKey)),
       ...user.submissions.map((s) => s.fileKey),
       ...user.consultationsBooked.map((c) => c.screenshotKey),
+      // Community event check-in photos.
+      ...user.eventAttendances.map((a) => a.photoKey),
       // Certificate PDFs print the name.
       ...user.enrollments.map((e) => e.certificate?.pdfKey),
     ].filter((k): k is string => Boolean(k));
     // If any file can't be deleted, stop: keys stay referenced and tomorrow's run retries.
+    if (!(await removeShareCardsForUser(this.prisma, (key) => this.profiles.safeDelete(key), userId))) {
+      throw new Error('Storage delete failed; anonymisation will be retried');
+    }
     for (const key of keys) {
       if (!(await this.profiles.safeDelete(key))) {
         throw new Error('Storage delete failed; anonymisation will be retried');
@@ -518,6 +566,9 @@ export class AccountService {
       this.prisma.eventRegistration.deleteMany({ where: { userId } }),
       this.prisma.eventReminderLog.deleteMany({ where: { userId } }),
       this.prisma.eventConfirmation.deleteMany({ where: { userId } }),
+      // Community event attendance: gone, except where a certificate keeps the record (then the form is emptied).
+      this.prisma.eventAttendance.deleteMany({ where: { userId, certificates: { none: {} } } }),
+      this.prisma.eventAttendance.updateMany({ where: { userId }, data: { fullName: '', headline: '', linkedinUrl: null, photoKey: null, tracks: [] } }),
       this.prisma.refreshToken.deleteMany({ where: { userId } }),
       this.prisma.emailVerificationToken.deleteMany({ where: { userId } }),
       this.prisma.passwordResetToken.deleteMany({ where: { userId } }),
@@ -558,6 +609,10 @@ export class AccountService {
       // Certificates stay on record (serial, course, dates: the public page says "no longer
       // available"); the printed name and the PDF go.
       this.prisma.certificate.updateMany({ where: { enrollment: { userId } }, data: { nameOnCertificate: '', nameOnCertificateAr: null, pdfKey: null, revokeReason: null } }),
+      // Community event certificates: the same (the record stays, the name and PDF go).
+      this.prisma.eventCertificate.updateMany({ where: { attendance: { userId } }, data: { nameOnCertificate: '', pdfKey: null, revokeReason: null } }),
+      // Event final projects: the score stays, links, notes and feedback go.
+      this.prisma.eventProjectSubmission.updateMany({ where: { attendance: { userId } }, data: { repoUrl: '', demoUrl: null, extraUrl: null, notes: '', feedback: '' } }),
       // The same for certificates issued before the academy and linked to this account; the email that linked them goes too.
       this.prisma.externalCertificate.updateMany({ where: { userId }, data: { holderName: '', email: null, revokeReason: null } }),
       this.prisma.user.update({

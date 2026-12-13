@@ -79,10 +79,13 @@ test('a signed-out visitor creates an account, confirms the email and is on the 
   // Sign-up, with the way back to the course kept.
   await page.waitForURL(/\/en\/register\?returnTo=/);
   expect(decodeURIComponent(new URL(page.url()).searchParams.get('returnTo') ?? '')).toBe(`/en/courses/${slug}/notify`);
+  await page.getByLabel('Full name (English)').fill('Waitlist Student');
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill('e2e-waitlist-password');
+  await page.getByRole('checkbox').check();
   await page.getByRole('button', { name: 'Create account' }).click();
-  await page.waitForURL(/\/en\/onboarding/);
+  // No onboarding first: straight on to where they were going (joining the list needs a confirmed email).
+  await page.waitForURL(new RegExp(`/en/courses/${slug}/notify`));
 
   // Not confirmed yet: nobody is added.
   const before = await (await admin.get(`/api/admin/courses/${courseId}/waitlist`)).json();

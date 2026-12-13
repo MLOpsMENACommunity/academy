@@ -41,6 +41,8 @@ export const EMAIL_TEMPLATE_PRIORITY = {
   courseAdded: 'normal',
   courseInvite: 'normal',
   eventCancelled: 'normal',
+  eventCertificateIssued: 'normal',
+  eventProjectGraded: 'normal',
   eventRegistered: 'normal',
   eventReminder: 'normal',
   eventRescheduled: 'normal',

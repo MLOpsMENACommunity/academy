@@ -15,6 +15,10 @@ import { ApplicationStatus, CourseType } from './enums';
  *
  *   ADMIN_ENROL ("Enrol by email"): any status except ENROLLED ─▶ ENROLLED, with no payment and
  *   regardless of capacity. Only the invites service sends it, never the applications table.
+ *
+ *   CONFIRM_CARD_PAYMENT: XPay confirmed an online payment (card, Fawry, Apple Pay) ─▶ ENROLLED,
+ *   from AWAITING_PAYMENT, PAYMENT_REJECTED or PAYMENT_SUBMITTED (a manual proof still under review
+ *   is then closed). The seat is already held. Only the card payments service sends it.
  */
 
 export const APPLICATION_EVENTS = [
@@ -27,6 +31,7 @@ export const APPLICATION_EVENTS = [
   'REJECT_PAYMENT',
   'ADMIN_ENROL',
   'WITHDRAW',
+  'CONFIRM_CARD_PAYMENT',
 ] as const;
 export type ApplicationEvent = (typeof APPLICATION_EVENTS)[number];
 
@@ -145,6 +150,13 @@ function nextStatus(
 
     case 'REJECT_PAYMENT':
       if (current === S.PAYMENT_SUBMITTED) return to(S.PAYMENT_REJECTED);
+      break;
+
+    case 'CONFIRM_CARD_PAYMENT':
+      if (ctx.courseType !== CourseType.PAID) return fail('Course is free; no payment expected');
+      if (current === S.AWAITING_PAYMENT || current === S.PAYMENT_REJECTED || current === S.PAYMENT_SUBMITTED) {
+        return to(S.ENROLLED);
+      }
       break;
 
     case 'WITHDRAW':

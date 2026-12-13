@@ -258,8 +258,7 @@ deleted, so you can switch back):
 ```
 
 `release-production.yml` and `deploy-cloudflare.yml` already run only by hand or when
-called, so leave them. Keep `backup.yml`: it's the nightly database backup and costs about
-31 minutes a month (well inside the free 2,000). From then on, stop pushing `v*` tags.
+called, so leave them. From then on, stop pushing `v*` tags.
 
 Then GitHub → **Settings → General → Danger Zone → Change repository visibility →
 Private**. After that, check that a merge to `main` still starts a staging build (the

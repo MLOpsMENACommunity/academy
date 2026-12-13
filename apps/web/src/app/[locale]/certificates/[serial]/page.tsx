@@ -134,8 +134,12 @@ export default async function CertificatePage({ params }: Props) {
       </div>
 
       <dl>
-        <Row label={t('certificates.verify.course')}>
-          {cert.courseSlug ? (
+        <Row label={t(cert.eventSlug ? 'eventCerts.event' : 'certificates.verify.course')}>
+          {cert.eventSlug ? (
+            <Link href={`/${locale}/events/${cert.eventSlug}`} className="font-medium text-primary hover:underline ltr-embed">
+              {cert.courseTitleEn}
+            </Link>
+          ) : cert.courseSlug ? (
             <Link href={`/${locale}/courses/${cert.courseSlug}`} className="font-medium text-primary hover:underline ltr-embed">
               {cert.courseTitleEn}
             </Link>

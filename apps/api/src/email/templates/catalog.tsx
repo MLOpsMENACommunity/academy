@@ -183,6 +183,29 @@ export type EmailTemplate =
       /** Self-paced courses: where the student can write a testimonial. */
       testimonialUrl?: string;
     }
+  /** Community events: a Certificate of Attendance or Completion was issued (or re-issued). English only, like the certificate. */
+  | {
+      name: 'eventCertificateIssued';
+      attendance: boolean;
+      holderName: string;
+      eventTitle: string;
+      serial: string;
+      issuedOn: string;
+      verifyUrl: string;
+      downloadUrl: string;
+      linkedInUrl: string;
+    }
+  /** Community events: the team graded the final project, or asked for changes (in the student's language). */
+  | {
+      name: 'eventProjectGraded';
+      eventTitle: string;
+      status: 'GRADED' | 'CHANGES_REQUESTED';
+      score: number | null;
+      maxScore: number;
+      /** GRADED with a pass score: whether it passed (the Certificate of Completion follows from the team). */
+      passed: boolean | null;
+      url: string;
+    }
   /** Consultations: the student's payment proof was received, approved (book a time) or rejected (why). */
   | {
       name: 'consultationPayment';
@@ -1039,6 +1062,57 @@ export function buildEmail(t: EmailTemplate, locale: Locale): Built {
             downloadUrl={t.downloadUrl}
             linkedInUrl={t.linkedInUrl}
             testimonialUrl={t.testimonialUrl}
+          />
+        ),
+      };
+    }
+    case 'eventCertificateIssued': {
+      const subject = t.attendance ? `Your Certificate of Attendance for ${t.eventTitle}` : `Your Certificate of Completion for ${t.eventTitle}`;
+      return {
+        subject,
+        element: (
+          <CertificateEmail
+            {...base}
+            preview={subject}
+            attendance={t.attendance}
+            holderName={t.holderName}
+            courseTitle={t.eventTitle}
+            serial={t.serial}
+            issuedOn={t.issuedOn}
+            verifyUrl={t.verifyUrl}
+            downloadUrl={t.downloadUrl}
+            linkedInUrl={t.linkedInUrl}
+            heading={t.attendance ? `Thank you for joining ${t.eventTitle}` : `You've completed the ${t.eventTitle} final project`}
+            intro={
+              t.attendance
+                ? `Congratulations, ${t.holderName}! Here is your Certificate of Attendance for ${t.eventTitle}.`
+                : `Congratulations, ${t.holderName}! Your final project passed, and here is your Certificate of Completion for ${t.eventTitle}.`
+            }
+          />
+        ),
+      };
+    }
+    case 'eventProjectGraded': {
+      const graded = t.status === 'GRADED';
+      const subject = graded ? (ar ? `تم تقييم مشروعك في ${t.eventTitle}` : `Your ${t.eventTitle} project is graded`) : ar ? `مطلوب تعديلات على مشروعك في ${t.eventTitle}` : `Changes requested on your ${t.eventTitle} project`;
+      const lines = graded
+        ? [
+            ar ? `قيّم الفريق مشروعك النهائي في ${t.eventTitle}. افتح صفحة الفعالية لقراءة الملاحظات والدرجة لكل معيار.` : `The team has graded your ${t.eventTitle} final project. Open the event page to read the feedback and the points for each criterion.`,
+            ...(t.passed === true ? [ar ? 'نجح مشروعك، وسيرسل الفريق شهادة الإتمام قريبًا.' : 'Your project passed: the team will send your Certificate of Completion soon.'] : []),
+          ]
+        : [
+            ar ? `راجع الفريق مشروعك في ${t.eventTitle} وطلب بعض التعديلات. اقرأ الملاحظات في صفحة الفعالية، ثم حدّث روابطك وأرسلها مرة أخرى.` : `The team reviewed your ${t.eventTitle} project and asked for some changes. Read the feedback on the event page, then update your links and send them again.`,
+          ];
+      return {
+        subject,
+        element: (
+          <Layout
+            {...base}
+            preview={subject}
+            {...(graded && t.score !== null ? { banner: { text: ar ? `درجتك: ${t.score} من ${t.maxScore}` : `Your score: ${t.score}/${t.maxScore}`, tone: 'info' as const } } : {})}
+            heading={t.eventTitle}
+            paragraphs={lines}
+            cta={{ label: ar ? 'اقرأ الملاحظات' : 'Read the feedback', url: t.url }}
           />
         ),
       };

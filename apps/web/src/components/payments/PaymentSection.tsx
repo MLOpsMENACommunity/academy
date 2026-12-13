@@ -5,6 +5,8 @@ import {
   paymentMethodLabels,
   paymentProofSchema,
   paymentStatusLabels,
+  type CardCheckoutDto,
+  type CardCheckoutStartDto,
   type MyApplicationDetailDto,
   type MyPaymentDto,
   type PaymentInstructionsDto,
@@ -66,9 +68,134 @@ function CopyValue({ value }: { value: string }) {
   );
 }
 
+/** Polls after the student comes back from XPay: every 3 s, at most this many times. */
+const CHECK_TRIES = 10;
+
 /**
- * Payment step of a paid application: instructions (from admin Settings),
- * proof upload, and the history of submissions with review outcomes.
+ * Online payment through XPay: the button that opens the hosted page, and, on the way back
+ * (?checkout=return or ?checkout=failed), the outcome read back by the API from XPay.
+ */
+function OnlinePayment({
+  applicationId,
+  canPay,
+  due,
+  onPaid,
+}: {
+  applicationId: string;
+  canPay: boolean;
+  due: string;
+  onPaid: () => void;
+}) {
+  const { locale, t } = useI18n();
+  // Where XPay sent the student back to (read once; the address is cleaned when the notice is closed).
+  const [returned, setReturned] = useState<string | null>(null);
+  const [checkout, setCheckout] = useState<CardCheckoutDto | null>(null);
+  const [checking, setChecking] = useState(false);
+  const [slow, setSlow] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const r = new URLSearchParams(window.location.search).get('checkout');
+    setReturned(r === 'return' || r === 'failed' ? r : null);
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    let tries = 0;
+    if (returned === 'return') setChecking(true);
+    const check = async () => {
+      const c = await api<CardCheckoutDto | null>(`/me/applications/${applicationId}/card-checkout`).catch(() => null);
+      if (cancelled) return;
+      setCheckout(c);
+      if (c?.status === 'PAID') {
+        setChecking(false);
+        onPaid();
+        return;
+      }
+      // Only the return from XPay waits for an answer; an OPEN checkout may still be confirmed.
+      if (returned === 'return' && c?.status === 'OPEN' && ++tries < CHECK_TRIES) {
+        setTimeout(check, 3000);
+        return;
+      }
+      if (returned === 'return' && c?.status === 'OPEN') setSlow(true);
+      setChecking(false);
+    };
+    void check();
+    return () => {
+      cancelled = true;
+    };
+    // onPaid is stable enough: run once per application and return.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [applicationId, returned]);
+
+  async function pay() {
+    setBusy(true);
+    setError(null);
+    try {
+      const { url } = await api<CardCheckoutStartDto>(`/me/applications/${applicationId}/card-checkout`, { method: 'POST', json: { locale } });
+      window.location.assign(url);
+    } catch (err) {
+      const code = err instanceof ApiError ? err.code : undefined;
+      const known = code ? t(`payment.errors.${code}`) : '';
+      setError(known && known !== `payment.errors.${code}` ? known : errorMessage(err, t));
+      setBusy(false);
+    }
+  }
+
+  // The outcome message, if there is one to show.
+  const status = checkout?.status;
+  let notice: { tone: 'success' | 'info' | 'warning' | 'danger'; text: string } | null = null;
+  if (checking) notice = { tone: 'info', text: t('payment.online.checking') };
+  else if (status === 'PAID' && returned) notice = { tone: 'success', text: t('payment.online.paid') };
+  else if (status === 'PENDING') notice = { tone: 'info', text: t('payment.online.pending') };
+  else if (status === 'NEEDS_REFUND') notice = { tone: 'warning', text: t('payment.online.needsRefund') };
+  else if (slow) notice = { tone: 'info', text: t('payment.online.checkingSlow') };
+  else if (returned === 'failed' || (returned && status === 'FAILED')) notice = { tone: 'danger', text: t('payment.online.failed') };
+  else if (returned && status === 'EXPIRED') notice = { tone: 'warning', text: t('payment.online.expired') };
+
+  const showButton = canPay && !checking;
+  return (
+    <>
+      {notice && (
+        <Alert tone={notice.tone} className="mt-4">
+          {notice.text}
+          {returned && !checking && (
+            <>
+              {' '}
+              <button type="button" className="font-semibold underline" onClick={() => {
+                  window.history.replaceState(null, '', window.location.pathname);
+                  setReturned(null);
+                  setSlow(false);
+                }}>
+                {t('common.close')}
+              </button>
+            </>
+          )}
+        </Alert>
+      )}
+      {showButton && (
+        <div className="mt-4 rounded-lg border border-line bg-card p-4">
+          <p className="font-semibold text-fg">{t('payment.online.title')}</p>
+          <p className="mt-1 text-sm">{t('payment.online.body')}</p>
+          <p className="mt-1 text-xs text-muted">{t('payment.online.feeNote')}</p>
+          {error && (
+            <Alert tone="danger" className="mt-3">
+              {error}
+            </Alert>
+          )}
+          <Button type="button" size="lg" variant="accent" className="mt-3" loading={busy} onClick={pay}>
+            {busy ? t('payment.online.redirecting') : t('payment.online.button', { amount: due })}
+          </Button>
+        </div>
+      )}
+    </>
+  );
+}
+
+/**
+ * Payment step of a paid application: online payment through XPay when it's on, the manual
+ * transfer instructions (from admin Settings), proof upload, and the history of submissions.
  */
 export function PaymentSection({ app, onChanged }: { app: MyApplicationDetailDto; onChanged: () => void }) {
   const { locale, t } = useI18n();
@@ -169,6 +296,10 @@ export function PaymentSection({ app, onChanged }: { app: MyApplicationDetailDto
   }
   if (!info) return null;
   const due = formatMoney(info.amount, info.currency, locale);
+  function onPaidOnline() {
+    load();
+    onChanged();
+  }
   const [termsBefore, termsMiddle, termsAfter] = t('payment.policyNote').split(/\{terms\}|\{refund\}/);
 
   return (
@@ -181,6 +312,13 @@ export function PaymentSection({ app, onChanged }: { app: MyApplicationDetailDto
         <div className="rounded-card border border-accent/40 bg-accent-soft/40 p-5">
           <p className="text-sm text-muted">{t('payment.amountDue')}</p>
           <p className="text-3xl font-semibold text-fg">{due}</p>
+          {info.cardEnabled && (
+            <>
+              <OnlinePayment applicationId={app.id} canPay={canSubmit} due={due} onPaid={onPaidOnline} />
+              <h3 className="mt-6 text-base">{t('payment.online.or')}</h3>
+              <p className="mt-1 text-sm text-muted">{t('payment.online.orBody')}</p>
+            </>
+          )}
           <h3 className="mt-4 text-base">{t('payment.howTo')}</h3>
           <ol className="mt-2 list-decimal space-y-1 ps-5 text-sm">
             <li>{t('payment.step1', { amount: due })}</li>

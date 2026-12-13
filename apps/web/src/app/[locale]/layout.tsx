@@ -9,6 +9,7 @@ import type { Metadata, Viewport } from 'next';
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { Analytics } from '@/components/layout/Analytics';
+import { ChatWidget } from '@/components/layout/ChatWidget';
 import { Footer } from '@/components/layout/Footer';
 import { AuthProvider } from '@/components/auth/AuthProvider';
 import { VerifyBanner } from '@/components/auth/VerifyBanner';
@@ -102,6 +103,7 @@ export default async function LocaleLayout({
           // JSON.stringify output is safe here: no user-controlled strings.
           dangerouslySetInnerHTML={{ __html: JSON.stringify(organization) }}
         />
+        <ChatWidget locale={locale} />
       </body>
     </html>
   );

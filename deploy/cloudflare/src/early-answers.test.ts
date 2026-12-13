@@ -46,6 +46,8 @@ test('every real path passes', () => {
     '/api/media/0f8fad5b-d9cb-469f-a165-70867728950e.webp',
     '/api/calendar/abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQ.ics',
     '/api/certificates/GP-MLOPS-2026-01002',
+    '/api/event-share/cards/AbCdEfGhIjKlMnOpQrSt_-/image.png',
+    '/en/events/share/AbCdEfGhIjKlMnOpQrSt_-',
     '/en/courses/llmops/opengraph-image',
     '/.well-known/security.txt',
     '/_internal/revalidate',

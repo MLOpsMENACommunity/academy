@@ -39,11 +39,14 @@ import { viewerTimezone } from '@/lib/format';
 import { issuesToErrors } from '@/lib/zod-errors';
 import { fromLocalInput, toLocalInput } from './CourseForm';
 import { MarkdownField } from './MarkdownField';
+import { CommunityEventFields, communityPayload, EMPTY_COMMUNITY, toCommunityForm, type AdminCommunityEvent, type CommunityFormValue } from './CommunityEventFields';
 import { ImageUploadField } from './ImageUploadField';
 import { TopicsField } from './TopicsField';
 
 /** A live session as the admin API returns it. */
-export interface AdminEvent extends Omit<EventInput, 'startsAt' | 'details'> {
+type CommunityKeys = keyof CommunityFormValue;
+
+export interface AdminEvent extends Omit<EventInput, 'startsAt' | 'details' | CommunityKeys>, AdminCommunityEvent {
   id: string;
   startsAt: string;
   updatedAt: string;
@@ -62,9 +65,11 @@ export interface AdminEvent extends Omit<EventInput, 'startsAt' | 'details'> {
 }
 
 export type CoSpeakerValue = { instructorId: string; role: EventSpeakerRole };
-export type EventFormValue = Omit<EventInput, 'startsAt' | 'coSpeakers'> & {
+export type EventFormValue = Omit<EventInput, 'startsAt' | 'coSpeakers' | CommunityKeys> & {
   startsAt: string;
   coSpeakers: CoSpeakerValue[];
+  /** The Events section, check-in, project and share settings. */
+  community: CommunityFormValue;
 };
 
 export const EMPTY_EVENT: EventFormValue = {
@@ -92,6 +97,7 @@ export const EMPTY_EVENT: EventFormValue = {
   recordingUrl: null,
   coverImageUrl: null,
   capacity: null,
+  community: EMPTY_COMMUNITY,
 };
 
 export function toEventForm(e: AdminEvent): EventFormValue {
@@ -120,6 +126,7 @@ export function toEventForm(e: AdminEvent): EventFormValue {
     recordingUrl: e.recordingUrl,
     coverImageUrl: e.coverImageUrl,
     capacity: e.capacity,
+    community: toCommunityForm(e),
   };
 }
 
@@ -141,8 +148,11 @@ export function EventForm({
   eventId,
   onSaved,
   initialDetails,
+  stored,
 }: {
   initial: EventFormValue;
+  /** The saved session (the community section's uploads and links need it). */
+  stored?: AdminCommunityEvent;
   eventId?: string;
   /** After a save, with the status it was saved with (the page says what it means). */
   onSaved: (id: string, status: EventStatus) => void;
@@ -181,7 +191,13 @@ export function EventForm({
 
   // A stored draft gets the banner: what it needs to go public, and a one-step Publish.
   const draft = Boolean(eventId) && initial.status === 'DRAFT';
-  const missing = eventPublishMissing({ titleAr: v.titleAr, liveUrl: v.liveUrl, startsAt: fromLocalInput(v.startsAt) || null, durationMin: v.durationMin });
+  const missing = eventPublishMissing({
+    titleAr: v.titleAr,
+    liveUrl: v.liveUrl,
+    startsAt: fromLocalInput(v.startsAt) || null,
+    durationMin: v.durationMin,
+    mode: v.community.inEvents ? v.community.mode : null,
+  });
   const need = (field: EventPublishField) => t(`admin.sessions.publish.need.${field}`);
 
   async function onSubmit(e: FormEvent) {
@@ -205,8 +221,10 @@ export function EventForm({
   async function submit(status: EventStatus) {
     setFormError(null);
     // A row left without a person is dropped rather than blocking the save.
+    const { community, ...rest } = v;
     const payload = {
-      ...v,
+      ...rest,
+      ...communityPayload(community),
       status,
       startsAt: fromLocalInput(v.startsAt),
       coSpeakers: v.coSpeakers.filter((c) => c.instructorId),
@@ -278,7 +296,15 @@ export function EventForm({
       {formError && <Alert tone="danger">{formError}</Alert>}
 
       <Fieldset title={t('admin.sessions.basics')}>
-        <TextField label={f('slug')} required dir="ltr" value={v.slug} onChange={set('slug')} error={errors.slug} hint={`/sessions/${v.slug || '…'}`} />
+        <TextField
+          label={f('slug')}
+          required
+          dir="ltr"
+          value={v.slug}
+          onChange={set('slug')}
+          error={errors.slug}
+          hint={`/${v.community.inEvents ? 'events' : 'sessions'}/${v.slug || '…'}`}
+        />
         <SelectField
           label={f('status')}
           required
@@ -342,7 +368,7 @@ export function EventForm({
         />
         <TextField
           label={f('liveUrl')}
-          required={v.status === 'PUBLISHED' && !(v.startsAt && eventEnded(new Date(v.startsAt), v.durationMin))}
+          required={v.status === 'PUBLISHED' && !(v.community.inEvents && v.community.mode === 'OFFLINE') && !(v.startsAt && eventEnded(new Date(v.startsAt), v.durationMin))}
           type="url"
           dir="ltr"
           value={v.liveUrl ?? ''}
@@ -476,6 +502,8 @@ export function EventForm({
           <DetailsFields kind={kind} value={details} onChange={(d) => { setDetails(d); setSaved(false); }} errors={errors} />
         </fieldset>
       </Card>
+
+      <CommunityEventFields value={v.community} onChange={set('community')} errors={errors} stored={stored} />
 
       <Fieldset title={t('admin.sessions.links')}>
         <TextField label={f('recordingUrl')} hint={f('recordingUrlHint')} type="url" dir="ltr" value={v.recordingUrl ?? ''} onChange={url('recordingUrl')} error={errors.recordingUrl} />

@@ -24,8 +24,21 @@ export const registerSchema = z.object({
   returnTo: z.string().max(512).optional(),
   /** "I'm a student" (default) or "I'm a speaker". */
   role: signupRoleSchema.default('STUDENT'),
+  /** The light sign-up's name (saved as the profile's full name). Optional for older clients. */
+  fullName: z.string().trim().min(2, 'Enter your full name').max(120).optional(),
+  /** "I accept the Terms and Privacy Policy": stamps the profile's acceptedTermsAt when true. */
+  acceptTerms: z.boolean().optional(),
 });
 export type RegisterInput = z.infer<typeof registerSchema>;
+
+/**
+ * The sign-up form: only the name, email, password and the Terms (plus student/speaker). Everything
+ * else in the profile is optional until the student applies to a course (see missingForApplication).
+ */
+export const registerFormSchema = registerSchema.extend({
+  fullName: z.string().trim().min(2, 'Enter your full name').max(120),
+  acceptTerms: z.literal(true, { errorMap: () => ({ message: 'You must accept the Terms and Privacy Policy' }) }),
+});
 
 export const loginSchema = z.object({
   email: emailSchema,

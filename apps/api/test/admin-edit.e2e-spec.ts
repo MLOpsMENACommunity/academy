@@ -51,8 +51,9 @@ describe('admin edits students and speakers (e2e)', () => {
       const s = await createUser(app, prisma, { prefix: 'edit-stu' });
       const before = await prisma.profile.findUniqueOrThrow({ where: { userId: s.id } });
 
-      const bad = await http().put(`/api/admin/students/${s.id}/profile/core`).set('Cookie', admin.cookie).send({ ...core, fullNameEn: 'M', city: '' }).expect(400);
-      expect(bad.body.errors.map((e: { path: string }) => e.path).sort()).toEqual(['city', 'fullNameEn']);
+      // An empty field is fine (every field is optional to save); a bad value is not.
+      const bad = await http().put(`/api/admin/students/${s.id}/profile/core`).set('Cookie', admin.cookie).send({ ...core, fullNameEn: 'M', city: '', phone: '12' }).expect(400);
+      expect(bad.body.errors.map((e: { path: string }) => e.path).sort()).toEqual(['fullNameEn', 'phone']);
       // Same cross-checks as the student's: ML/AI experience (1-3 years saved) can't exceed the total.
       const cross = await http().put(`/api/admin/students/${s.id}/profile/core`).set('Cookie', admin.cookie).send({ ...core, experienceYears: 'LT1' }).expect(400);
       expect(cross.body.errors[0].path).toBe('experienceYears');

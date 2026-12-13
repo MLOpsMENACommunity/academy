@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { useAuth } from '@/components/auth/AuthProvider';
+import { CommunityEventLinks } from '@/components/admin/CommunityEventLinks';
 import { DeleteEvent, EventForm, eventStatusTone, toEventForm, type AdminEvent } from '@/components/admin/EventForm';
 import { speakerError } from '@/components/speakers/shared';
 import { Alert } from '@/components/ui/Alert';
@@ -80,8 +81,9 @@ export default function EditSession() {
         <Link href={`/${locale}/admin/sessions/${event.id}/registrations`} className={buttonClass('secondary', 'md')}>
           {t('admin.sessions.registrations')} ({event._count.registrations})
         </Link>
+        {event.inEvents && <CommunityEventLinks id={event.id} />}
         {event.status !== 'DRAFT' && (
-          <a href={`/${locale}/sessions/${event.slug}`} target="_blank" rel="noreferrer" className={buttonClass('ghost', 'md')}>
+          <a href={`/${locale}/${event.inEvents ? 'events' : 'sessions'}/${event.slug}`} target="_blank" rel="noreferrer" className={buttonClass('ghost', 'md')}>
             {t('admin.sessions.viewPublic')} ↗
           </a>
         )}
@@ -96,6 +98,7 @@ export default function EditSession() {
           initial={toEventForm(event)}
           initialDetails={event.details}
           eventId={event.id}
+          stored={event}
           onSaved={(_id, status) => {
             setNotice({ status, published: status === 'PUBLISHED' && event.status !== 'PUBLISHED' });
             setVersion((v) => v + 1);

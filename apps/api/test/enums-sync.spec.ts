@@ -42,6 +42,7 @@ const pairs: Record<string, readonly string[]> = {
   CourseInviteStatus: shared.COURSE_INVITE_STATUSES,
   PaymentMethod: shared.PAYMENT_METHODS,
   PaymentStatus: shared.PAYMENT_STATUSES,
+  CardCheckoutStatus: shared.CARD_CHECKOUT_STATUSES,
   SavedFilterScope: shared.SAVED_FILTER_SCOPES,
   FunnelEvent: shared.FUNNEL_EVENTS,
   ReminderKind: shared.REMINDER_KINDS,
@@ -49,6 +50,10 @@ const pairs: Record<string, readonly string[]> = {
   EventStatus: shared.EVENT_STATUSES,
   EventSpeakerRole: shared.EVENT_SPEAKER_ROLES,
   EventCategory: shared.EVENT_CATEGORIES,
+  EventMode: shared.EVENT_MODES,
+  EventKind: shared.EVENT_KINDS,
+  EventAttendanceSource: shared.EVENT_ATTENDANCE_SOURCES,
+  EventProjectStatus: shared.EVENT_PROJECT_STATUSES,
   // Assessments
   AssessmentType: shared.ASSESSMENT_TYPES,
   AssessmentStatus: shared.ASSESSMENT_STATUSES,

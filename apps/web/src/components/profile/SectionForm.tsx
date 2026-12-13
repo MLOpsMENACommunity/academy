@@ -180,7 +180,7 @@ export function SectionForm({
   const str = (key: string) => (values[key] as string | null | undefined) ?? '';
   const arr = (key: string) => (values[key] as string[] | undefined) ?? [];
   const f = (key: string, vars?: Record<string, string | number>) => t(`profile.fields.${key}`, vars);
-  /** A required Yes/No question with nothing preselected. */
+  /** A Yes/No question with nothing preselected: optional to save, needed by free courses. */
   // A render helper, not a component: a component defined here would remount on every keystroke.
   const yesNo = (name: string, label: string, hint?: string) => {
     const v = values[name];
@@ -188,7 +188,7 @@ export function SectionForm({
       <RadioGroup
         legend={label}
         hint={hint}
-        required
+        hideOptional
         name={name}
         error={errors[name]}
         value={v === true ? 'yes' : v === false ? 'no' : null}
@@ -261,12 +261,12 @@ export function SectionForm({
       const consent = f('acceptTerms', { terms: t('footer.terms'), privacy: t('footer.privacy') });
       body = (
         <div className="grid gap-5 sm:grid-cols-2">
-          <TextField label={f('fullNameEn')} required autoComplete="name" value={str('fullNameEn')} onChange={set('fullNameEn')} error={errors.fullNameEn} />
+          <TextField label={f('fullNameEn')} hideOptional autoComplete="name" value={str('fullNameEn')} onChange={set('fullNameEn')} error={errors.fullNameEn} />
           <TextField label={f('fullNameAr')} dir="rtl" value={str('fullNameAr')} onChange={set('fullNameAr')} error={errors.fullNameAr} />
-          <TextField label={f('phone')} required type="tel" autoComplete="tel" inputMode="tel" placeholder="+20…" hint={f('phoneHint')} value={str('phone')} onChange={set('phone')} error={errors.phone} />
+          <TextField label={f('phone')} hideOptional type="tel" autoComplete="tel" inputMode="tel" placeholder="+20…" hint={f('phoneHint')} value={str('phone')} onChange={set('phone')} error={errors.phone} />
           <TextField
             label={f('googleEmail')}
-            required
+            hideOptional
             type="email"
             autoComplete="email"
             hint={f('googleEmailHint')}
@@ -276,22 +276,22 @@ export function SectionForm({
           />
           <SelectField
             label={f('country')}
-            required
+            hideOptional
             value={str('country')}
             onChange={set('country')}
             options={countryOptions.all}
             groups={[{ label: 'MENA', options: countryOptions.mena }]}
             error={errors.country}
           />
-          <TextField label={f('city')} required autoComplete="address-level2" value={str('city')} onChange={set('city')} error={errors.city} />
-          <SelectField label={f('timezone')} required hint={adminFor ? undefined : f('timezoneHint')} value={str('timezone')} onChange={set('timezone')} options={timezoneOptions} error={errors.timezone} />
-          <SelectField label={f('employmentStatus')} required value={str('employmentStatus')} onChange={set('employmentStatus')} options={options(EMPLOYMENT_STATUSES, employmentStatusLabels, locale)} error={errors.employmentStatus} />
-          <TextField label={f('jobTitle')} required autoComplete="organization-title" value={str('jobTitle')} onChange={set('jobTitle')} error={errors.jobTitle} />
-          <SelectField label={f('experienceYears')} required value={str('experienceYears')} onChange={set('experienceYears')} options={options(EXPERIENCE_RANGES, experienceRangeLabels, locale)} error={errors.experienceYears} />
-          <SelectField label={f('primaryArea')} required value={str('primaryArea')} onChange={set('primaryArea')} options={options(AREAS, areaLabels, locale)} error={errors.primaryArea} />
+          <TextField label={f('city')} hideOptional autoComplete="address-level2" value={str('city')} onChange={set('city')} error={errors.city} />
+          <SelectField label={f('timezone')} hideOptional hint={adminFor ? undefined : f('timezoneHint')} value={str('timezone')} onChange={set('timezone')} options={timezoneOptions} error={errors.timezone} />
+          <SelectField label={f('employmentStatus')} hideOptional value={str('employmentStatus')} onChange={set('employmentStatus')} options={options(EMPLOYMENT_STATUSES, employmentStatusLabels, locale)} error={errors.employmentStatus} />
+          <TextField label={f('jobTitle')} hideOptional autoComplete="organization-title" value={str('jobTitle')} onChange={set('jobTitle')} error={errors.jobTitle} />
+          <SelectField label={f('experienceYears')} hideOptional value={str('experienceYears')} onChange={set('experienceYears')} options={options(EXPERIENCE_RANGES, experienceRangeLabels, locale)} error={errors.experienceYears} />
+          <SelectField label={f('primaryArea')} hideOptional value={str('primaryArea')} onChange={set('primaryArea')} options={options(AREAS, areaLabels, locale)} error={errors.primaryArea} />
           <RadioGroup
             legend={f('preferredLanguage')}
-            required
+            hideOptional
             value={str('preferredLanguage')}
             onChange={set('preferredLanguage')}
             options={[
@@ -326,8 +326,8 @@ export function SectionForm({
         <div className="grid gap-5 sm:grid-cols-2">
           <TextField label={f('company')} autoComplete="organization" value={str('company')} onChange={set('company')} error={errors.company} />
           <SelectField label={f('industry')} value={str('industry')} onChange={set('industry')} error={errors.industry} options={options(INDUSTRIES, industryLabels, locale)} />
-          <SelectField label={f('mlExperienceYears')} required value={str('mlExperienceYears')} onChange={set('mlExperienceYears')} error={errors.mlExperienceYears} options={options(EXPERIENCE_RANGES, experienceRangeLabels, locale)} />
-          <SelectField label={f('seniority')} required value={str('seniority')} onChange={set('seniority')} error={errors.seniority} options={options(SENIORITIES, seniorityLabels, locale)} />
+          <SelectField label={f('mlExperienceYears')} hideOptional value={str('mlExperienceYears')} onChange={set('mlExperienceYears')} error={errors.mlExperienceYears} options={options(EXPERIENCE_RANGES, experienceRangeLabels, locale)} />
+          <SelectField label={f('seniority')} hideOptional value={str('seniority')} onChange={set('seniority')} error={errors.seniority} options={options(SENIORITIES, seniorityLabels, locale)} />
           <div className="sm:col-span-2">
             {/* The primary area (from the basics step) is not offered again here. */}
             <ChipGroup
@@ -343,7 +343,7 @@ export function SectionForm({
     case 'education':
       body = (
         <div className="grid gap-5 sm:grid-cols-2">
-          <SelectField label={f('educationLevel')} required value={str('educationLevel')} onChange={set('educationLevel')} error={errors.educationLevel} options={options(EDUCATION_LEVELS, educationLevelLabels, locale)} />
+          <SelectField label={f('educationLevel')} hideOptional value={str('educationLevel')} onChange={set('educationLevel')} error={errors.educationLevel} options={options(EDUCATION_LEVELS, educationLevelLabels, locale)} />
         </div>
       );
       break;
@@ -408,8 +408,8 @@ export function SectionForm({
       body = (
         <div className="space-y-6">
           <div className="grid gap-5 sm:grid-cols-2">
-            <TextField label={f('linkedinUrl')} required type="url" inputMode="url" placeholder="https://www.linkedin.com/in/…" value={str('linkedinUrl')} onChange={set('linkedinUrl')} error={errors.linkedinUrl} />
-            <TextField label={f('githubUrl')} required type="url" inputMode="url" placeholder="https://github.com/…" value={str('githubUrl')} onChange={set('githubUrl')} error={errors.githubUrl} />
+            <TextField label={f('linkedinUrl')} hideOptional type="url" inputMode="url" placeholder="https://www.linkedin.com/in/…" value={str('linkedinUrl')} onChange={set('linkedinUrl')} error={errors.linkedinUrl} />
+            <TextField label={f('githubUrl')} hideOptional type="url" inputMode="url" placeholder="https://github.com/…" value={str('githubUrl')} onChange={set('githubUrl')} error={errors.githubUrl} />
           </div>
           {/* CVs are no longer collected; a student who uploaded one before can still open or remove it. */}
           {profile.hasCv && !adminFor && <SavedCv profile={profile} onChange={onProfileChange ?? onSaved} />}
@@ -419,13 +419,13 @@ export function SectionForm({
     case 'community':
       body = (
         <div className="space-y-5">
-          <SelectField label={f('referralSource')} required value={str('referralSource')} onChange={set('referralSource')} error={errors.referralSource} options={options(REFERRAL_SOURCES, referralSourceLabels, locale)} />
+          <SelectField label={f('referralSource')} hideOptional value={str('referralSource')} onChange={set('referralSource')} error={errors.referralSource} options={options(REFERRAL_SOURCES, referralSourceLabels, locale)} />
           {yesNo('communityMember', f('communityMember'))}
-          {/* Required for students (the community runs on these chats); an admin may leave them empty. */}
+          {/* Needed to apply to a free course (the community runs on these chats); optional to save. */}
           <div className="grid gap-5 sm:grid-cols-2">
             <TextField
               label={f('telegramUsername')}
-              required={!adminFor}
+              hideOptional
               dir="ltr"
               autoComplete="off"
               autoCapitalize="none"
@@ -438,7 +438,7 @@ export function SectionForm({
             />
             <TextField
               label={f('discordUsername')}
-              required={!adminFor}
+              hideOptional
               dir="ltr"
               autoComplete="off"
               autoCapitalize="none"

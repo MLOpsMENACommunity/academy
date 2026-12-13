@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { MANUAL_PAYMENT_METHODS, type PaymentMethod, type PaymentStatus } from './enums';
+import { MANUAL_PAYMENT_METHODS, type CardCheckoutStatus, type PaymentMethod, type PaymentStatus } from './enums';
 import { realValue } from './settings';
 
 /** Proof-of-payment fields (the screenshot is a separate multipart file). */
@@ -92,6 +92,31 @@ export interface PaymentInstructionsDto {
   methods: ('INSTAPAY' | 'VODAFONE_CASH')[];
   /** False until an admin sets real payment details in Settings. */
   configured: boolean;
+  /** Online payment through XPay (card, Fawry, Apple Pay): on when the API has its XPay keys. */
+  cardEnabled: boolean;
+}
+
+/** XPay payment method types the academy offers (XPay's `paymentMethodTypes`). */
+export const CARD_PAYMENT_TYPES = ['card', 'fawry', 'apple_pay'] as const;
+export type CardPaymentType = (typeof CARD_PAYMENT_TYPES)[number];
+
+/** Answer to "pay online": the XPay hosted checkout page to send the student to. */
+export interface CardCheckoutStartDto {
+  url: string;
+}
+
+/** The student's latest online checkout for an application. */
+export interface CardCheckoutDto {
+  id: string;
+  status: CardCheckoutStatus;
+  /** Course price in whole units (EGP), as for manual payments. */
+  amount: number;
+  currency: string;
+  /** What the student was charged, fees included, in minor units (piasters); null until paid. */
+  amountChargedMinor: number | null;
+  /** The hosted page, while it can still be used (OPEN). */
+  url: string | null;
+  createdAt: string;
 }
 
 /** The manual payment methods whose details are set in Settings (only those are offered). */

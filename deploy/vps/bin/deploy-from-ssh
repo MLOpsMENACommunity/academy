@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # Forced command for the `deploy` user's CI key (README, "Deploy user"). SSH puts what the
 # client asked to run in SSH_ORIGINAL_COMMAND; we accept exactly "deploy <tag>",
-# "deploy rollback" or "deploy status" and never pass anything to a shell.
+# "deploy rollback", "deploy status", "deploy secrets" or "deploy neon-copy" (the last two read
+# their values from stdin) and never pass anything to a shell. bin/deploy checks the word.
 set -euo pipefail
 read -r -a words <<< "${SSH_ORIGINAL_COMMAND:-}"
-[ "${#words[@]}" -eq 2 ] && [ "${words[0]}" = deploy ] || { echo "only: deploy <tag> | deploy rollback | deploy status" >&2; exit 2; }
+[ "${#words[@]}" -eq 2 ] && [ "${words[0]}" = deploy ] || { echo "only: deploy <tag> | rollback | status | secrets | neon-copy" >&2; exit 2; }
 # Runs as the unprivileged deploy user; sudoers allows exactly this one script as root.
 exec sudo -n /opt/academy/bin/deploy "${words[1]}"

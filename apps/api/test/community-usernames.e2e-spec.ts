@@ -18,10 +18,11 @@ describe('community usernames (e2e)', () => {
   const http = () => request(app.getHttpServer());
   const community = { referralSource: 'LINKEDIN', communityMember: false, marketingEmails: false };
 
-  it('the community step needs both usernames and stores them normalised', async () => {
+  it('the community step checks both usernames and stores them normalised (free courses need them)', async () => {
     const s = await createUser(app, prisma, { prefix: 'handles' });
-    const bad = await http().put('/api/me/profile/community').set('Cookie', s.cookie).send(community).expect(400);
-    expect(bad.body.errors.map((e: { path: string }) => e.path).sort()).toEqual(['discordUsername', 'telegramUsername']);
+    // Optional to save: left out, the profile is no longer complete for free courses.
+    const empty = await http().put('/api/me/profile/community').set('Cookie', s.cookie).send(community).expect(200);
+    expect(empty.body).toMatchObject({ telegramUsername: null, discordUsername: null });
     await http().put('/api/me/profile/community').set('Cookie', s.cookie).send({ ...community, telegramUsername: 'abc', discordUsername: 'a..b' }).expect(400);
     const ok = await http()
       .put('/api/me/profile/community')

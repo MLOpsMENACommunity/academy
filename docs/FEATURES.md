@@ -18,6 +18,9 @@ Every feature carries one status. As of 27 Oct 2026:
 
 | Status | Meaning | What it contains |
 |---|---|---|
+| — | **All the website's roadmaps in the academy** ([2.3](#23-roadmaps)): `/roadmaps` shows the eight published roadmaps of the mlopsmena.com CMS instead of three: classical machine learning, deep learning/NLP/CV/generative AI, AI architecture and design patterns, GPU utilization and AWS AI Practitioner (AIF-C01) are new, in English and Arabic. `pnpm roadmaps:sync` now reads the CMS (`https://admin.mlopsmena.com/api/public/content`; `CMS_API_URL`, `--file` for a saved snapshot) because the website moved its roadmaps from `content/roadmaps/*.md` to the CMS; the Arabic overview moved from `content/roadmaps-ar.ts` into each file's front matter; order follows the CMS. The Learn menu lists the first four roadmaps. No migration | Pending |
+| — | **Business address on Contact and About** (Paymob checklist): the business details show the full office address (Nasr City, Administrative Office F, 7th Floor, 1 Mostafa El Nahas St., intersection with Main Abbas El Akkad St., Cairo) in English and Arabic instead of "Cairo, Egypt", under the label Address / العنوان. No migration | Pending |
+| — | **Tax registration number on Contact and About** (Paymob website checklist): the business details on `/contact` and `/about` add the company on the tax card (Opsedia) and its tax registration number, 774-206-292, in both languages (the number stays left-to-right in Arabic). One place to edit: `apps/web/src/content/business-details.ts`. No migration | Pending |
 | **Live** | In production at academy.mlopsmena.com | Release `v2026.10.24-1`: everything up to and including PR #85 |
 | **Staging** | Released to academy-staging.mlopsmena.com, waiting for promotion to production | Release `v2026.10.26-1`: PRs #86–#88 |
 | **Merged** | On `main`, waiting for the next release | PRs #89–#93, #95, #97 (#94 was reverted) |
@@ -30,7 +33,7 @@ When a release reaches staging, change its "Merged" entries to "Staging"; when i
 
 1. [Who can do what](#1-who-can-do-what)
 2. [Public site](#2-public-site)
-   - [Course catalog and course pages](#21-course-catalog-and-course-pages) · [Learning paths](#22-learning-paths) · [Roadmaps](#23-roadmaps) · [Speakers](#24-speakers) · [Live sessions and the recordings archive](#25-live-sessions-and-the-recordings-archive) · [Calendars](#26-calendars) · [Certificate verification](#27-certificate-verification) · [What's new, policies and contact](#28-whats-new-policies-and-contact)
+   - [Course catalog and course pages](#21-course-catalog-and-course-pages) · [Learning paths](#22-learning-paths) · [Roadmaps](#23-roadmaps) · [Speakers](#24-speakers) · [Live sessions and the recordings archive](#25-live-sessions-and-the-recordings-archive) · [Calendars](#26-calendars) · [Certificate verification](#27-certificate-verification) · [What's new, policies and contact](#28-whats-new-policies-and-contact) · [Community events](#29-community-events-events-section-qr-check-in)
 3. [Accounts](#3-accounts)
    - [Sign up as a student or a speaker](#31-sign-up-as-a-student-or-a-speaker) · [Google sign-in](#32-google-sign-in) · [Email verification](#33-email-verification) · [Passwords and sign-in security](#34-passwords-and-sign-in-security) · [Onboarding and the profile](#35-onboarding-and-the-profile) · [Account settings, data export and deletion](#36-account-settings-data-export-and-deletion) · [Notifications](#37-in-app-notifications)
 4. [Applications and admissions](#4-applications-and-admissions)
@@ -191,10 +194,14 @@ public are left out automatically. Paths are edited in code (`apps/web/src/lib/p
 **Status:** Live. **Who:** everyone. **Use:** the community's open-source career roadmaps, shown in
 the academy with links to matching paths.
 
-`/roadmaps` and `/roadmaps/<slug>`: the roadmaps from the mlopsmena.com website repository
-(`content/roadmaps/*.md`), copied byte for byte with `pnpm roadmaps:sync`. Three today: basic MLOps
-engineer, DevOps to MLOps, senior MLOps engineer. Arabic pages show Arabic headings with an English
-notice. Edit roadmaps in the website repo, never in the academy.
+`/roadmaps` and `/roadmaps/<slug>`: every published roadmap of the mlopsmena.com CMS
+(admin.mlopsmena.com, Roadmaps), copied into `apps/web/src/content/roadmaps/*.md` with
+`pnpm roadmaps:sync` (the English and Arabic overview and the CMS order in the front matter, the
+English body unchanged). Eight today, in the CMS order: classical machine learning, basic MLOps
+engineer, DevOps to MLOps, deep learning/NLP/CV/generative AI, AI architecture and design patterns,
+GPU utilization, AWS AI Practitioner (AIF-C01), senior MLOps engineer. The Learn menu lists the
+first four and links to all. Arabic pages show Arabic headings with an English notice. Edit
+roadmaps in the CMS, never in the academy; `pnpm roadmaps:sync --check` reports a stale copy.
 
 ### 2.4 Speakers
 
@@ -266,23 +273,119 @@ everything is digital, access is delivered to the student's account normally wit
 after the payment is verified; the number is `ACCESS_DELIVERY_BUSINESS_DAYS` in
 `apps/web/src/content/policies.ts`) and `/code-of-conduct`, in both languages, all linked from the
 footer's Academy column and listed in the sitemap. The Contact and About pages always show the
-business email, phone and location from `apps/web/src/content/business-details.ts` (the phone is a
-placeholder until replaced there); the support email and WhatsApp from Settings are shown too when
+business email, phone, address (Nasr City, Cairo), company (Opsedia) and its tax registration number from
+`apps/web/src/content/business-details.ts`; the support email and WhatsApp from Settings are shown too when
 set (empty means not shown). These cover the payment provider's (Paymob) website checklist.
 
+### Share image (I attended …)
+
+**Status:** Pending (community events, `/events`). An attendee of a community event (someone with
+an attendance from the venue QR check-in or added by the team) sees a **Share that you attended**
+panel on the event page (`EventSharePanel`). Nobody else sees it, and it shows nothing to visitors.
+
+- **The image** is drawn in the attendee's browser on a `<canvas>` (no server rendering) from the
+  event's template (`LiveEvent.shareTemplate`, only `classic` so far): the attendee's photo in a round
+  frame ringed with the logo's four colours (the MLOps MENA logo there when they added no photo), the
+  line from `LiveEvent.shareTextEn` with `{event}` replaced by the event title (default "I attended
+  {event} with MLOps MENA"), their name and headline from the check-in form, the date (Cairo time),
+  venue and city, the partner ("In partnership with …"), the logo and `academy.mlopsmena.com`. English
+  only; long names shrink, then wrap, then end with "…"; Arabic names are drawn right to left. The team
+  can set a custom background (`LiveEvent.shareBackgroundKey`), shown under a dark veil behind the photo.
+- **Download image**: a landscape 1200×627 PNG (LinkedIn link size) and a square 1080×1080 PNG (to post
+  as a photo). A tip says posting the downloaded image directly gets more reach. Without a photo, a hint
+  points to the check-in details in the "You attended" panel.
+- **Share on LinkedIn**: the landscape PNG is uploaded (PNG only, exactly 1200×627, at most 2 MB) and
+  kept behind a random 22-character link; LinkedIn's share dialog then opens in a new tab on the
+  attendee's own account with the public page `/en/events/share/<id>`, whose preview (Open Graph and
+  Twitter card) is the image. One card per attendance: sharing again replaces the image, the link stays.
+- **Public page** `/{en,ar}/events/share/<id>`: the image, "<name> attended <event> with MLOps MENA",
+  the headline, date, links to the event and to the academy. `noindex`, never cached, and gone (404,
+  image too) as soon as the attendee chooses **Delete public page** or their account is deleted.
+  robots.txt allows `/api/event-share/cards/` so LinkedIn's crawler can fetch the image.
+- **API** (`apps/api/src/event-share`): `GET /api/event-share/events/:slug/me` (what the template needs,
+  or `{ attending: false }`), `GET …/me/photo` (their own check-in photo), `PUT …/me/card` (multipart
+  `file`, 10 a minute), `DELETE …/me/card`; public `GET /api/event-share/events/:slug/background`,
+  `GET /api/event-share/cards/:id` (page data) and `GET /api/event-share/cards/:id/image.png`
+  (`public, max-age=600`, never stored at the edge).
+- **Personal data:** the card (name, headline, photo in the image) is public only through its link. It
+  is listed in the data export (`eventShareImages`), deleted with the account at once (soft delete),
+  and again checked at anonymisation.
+
 ---
+
+### 2.9 Community events (Events section, QR check-in)
+
+**Status:** Live (from the GDG Assiut workshop, 10 Dec 2026). **Who:** everyone sees the list and
+pages; checking in needs an account (email confirmation is not needed); the team runs it from the admin
+panel (`ACADEMIC`).
+
+- **Events section** (`/events`, header menu **Live → Events / الفعاليات**, footer): community events
+  the team runs or joins (workshops, bootcamps, conferences, meetups, talks) in **Offline** and
+  **Online** tabs (`?mode=offline`, `?mode=online`; a hybrid event is in both). Coming-up cards (date,
+  kind, venue and city, partner, cover), then **All the events we've joined** (past ones). The Online
+  tab says "No online events yet" while it is empty. A community event is a live session with
+  **Community event** ticked: it is listed here and **no longer** under `/sessions`, its recordings
+  library or the `/sessions` part of the sitemap; `/events` and each event page are in the sitemap.
+- **Event page** (`/events/<slug>`): description (Markdown), time in your zone, venue with a map link,
+  partner, speakers. A signed-in attendee sees **You attended** with their check-in details and
+  **Edit**. The final project and the share image panels sit below it (separate features).
+- **QR check-in** (`/events/<slug>/check-in?code=…`): the venue QR opens this page. Signed out:
+  **Create an account** or **I have an account**, and both come straight back here (a new account goes
+  to the check-in, not onboarding; the same for Google). Signed in: a short, phone-first form: full
+  name and job title or university (required), LinkedIn profile (optional, must be a
+  `linkedin.com/in/…` link, stored without tracking parameters), a photo (optional, JPG/PNG/WebP up
+  to 5 MB, previewed before sending, kept private), and the event's tracks (several allowed; hidden when
+  the event has none). Then **You're checked in** with a link to the event page. Checking in again
+  updates the same record (one per person and event).
+- **Check-in window:** the code works from 1 hour before the start until 3 hours after the end; the
+  team can set other open/close times on the session. A wrong code, a closed check-in or a code used
+  outside the window gets a clear message in English and Arabic. Someone already checked in can edit
+  their details at any time without the code.
+- **Admin** (Sessions → a session): a **Community event** section (mode, kind, venue EN/AR, city, map
+  link, partner, tracks, check-in times, automatic attendance certificate on/off, final project: brief
+  EN/AR, data PDF up to 10 MB, deadline, rubric, pass score; share image: template, line, background).
+  **Check-in QR** shows a large printable QR of the full check-in link with its code: **Generate code**,
+  **New code** (the printed QR stops working at once) and **Close check-in**. **Attendees** lists name,
+  email, job title or university, LinkedIn, tracks, how they were added (QR or team), time and photo,
+  with **CSV**, **Add an attendee** by the email of an existing account, **Edit** and **Remove**
+  (for someone added by mistake; refused once they have a certificate). Nothing removes attendees
+  automatically. Every admin action is in the audit log. Links to the event's certificates and projects
+  pages are there too.
+- **Privacy:** the form, the photo and the tracks are in the account's data export; on anonymisation
+  the photo is deleted and the record is deleted (or emptied, when a certificate keeps it).
+
+### 2.10 Chat assistant
+
+**Status:** Live once merged. Every page shows the MLOps MENA chat assistant, an AgentSpace
+Website Chat agent (`apps/web/src/components/layout/ChatWidget.tsx`). The same agent runs on
+mlopsmena.com and answers from one knowledge collection built from both sites' public pages
+(courses, sessions, events, consultations, policies, contact, the community site's start here,
+FAQ, services and join pages). The launcher opens in the page's language (English or Arabic) on
+the page's end side (right in English, left in Arabic). The agent id and widget token are public
+values set in that file; empty values switch the widget off. AgentSpace accepts them only from the
+domains allowed in the agent's Deploy tab. The CSP allows `https://agentspace.pro` for scripts and
+connections (the widget only calls its own `/api/v1/deploy/...` endpoints). Knowledge, replies and the
+allowed domains are managed in AgentSpace, not here.
 
 ## 3. Accounts
 
 ### 3.1 Sign up as a student or a speaker
 
 **Status:** Live. Register (`/register`) and log in (`/login`) offer **I'm a student / I'm a speaker**
-(`?as=speaker` preselects speaker). One account has one role:
+(`?as=speaker` preselects speaker). **Sign-up is light:** it asks only for the **full name** (English,
+as it should appear on certificates), **email**, **password** (or Google) and the **Terms** checkbox
+("I am 18 or older and accept the Terms and the Privacy Policy", the same consent as the profile's,
+which stamps it). The rest of the profile is filled in any time later (see 3.5). After sign-up or Google
+sign-in nobody is sent to onboarding: they go to the page they were heading to (`returnTo`, e.g. an
+event check-in link or a course's Apply page), otherwise their home (dashboard, or `/speaker`).
+Continuing with Google shows the "By creating an account you agree…" notice; a Google account
+accepts the Terms in the profile's Basics step (paid courses ask for it). One account has one role:
 
-- **Students** go through onboarding (the profile) and can apply to courses.
-- **Speakers** land on the speaker portal (`/speaker`), their home, and skip onboarding at sign-up.
-  They can **also study like a student**: apply to a course (the same profile, Telegram and Discord
-  usernames are required first), withdraw, pay, be enrolled by email, use the learn page,
+- **Students** land on the dashboard and can apply to courses (the Apply page says what the course
+  still needs from the profile, see 4.1).
+- **Speakers** land on the speaker portal (`/speaker`), their home.
+  They can **also study like a student**: apply to a course (the same profile rules as a student:
+  the full profile for a free course, the basics for a paid one), withdraw, pay, be enrolled by email, use the learn page,
   assessments, attendance, feedback, points, leaderboards, certificates, the waiting list, the
   calendar feed and the reminder emails. Once they have a course application or enrolment, the
   header menu and the speaker portal show **My learning** (the student dashboard, `/dashboard`).
@@ -295,7 +398,7 @@ set (empty means not shown). These cover the payment provider's (Paymob) website
 - The team can also **create a student account** (Admin → Students → Add student): the person gets a
   "choose your password" email, valid 7 days.
 - **Already signed in?** `/login` and `/register` never show the form: a spinner while the session
-  loads, then a full page load to where you belong (the `returnTo`, onboarding, or the speaker
+  loads, then a full page load to where you belong (the `returnTo`, the dashboard, or the speaker
   portal). If that keeps bouncing back, "You are signed in" with a Continue link. Logging in,
   registering and logging out all end with a full page load, so no page the browser cached under
   the previous session is reused.
@@ -337,19 +440,29 @@ apply, register for live sessions, join the team as an admin, and to claim "enro
 **Status:** Live. **Who:** students. **Use:** the team screens applicants and understands the
 community (with consent).
 
-- **Onboarding** (`/onboarding`) walks through the profile steps. **Required** before applying: Core
+- **Nothing is required to save** (light sign-up): every step saves with any field left empty; what is
+  filled in is still checked (phone format, LinkedIn/GitHub links, usernames…). What has to be filled
+  in is decided **when applying** (see 4.1): a **free course** needs the full profile below, a **paid
+  course** only the basics.
+- **Onboarding** (`/onboarding`) walks through the profile steps, and **every step can be skipped**. It is
+  never forced: the dashboard and the profile show a friendly **"Complete your profile"** card with the
+  completeness %, which can be hidden for the rest of the browser session ("Hide for now") and links to
+  onboarding. Steps a free course needs (marked "Needed for free courses"): Core
   (name, phone, country, city, time zone, employment, job title, experience, main area, Google email
   for course materials, preferred language, terms), Professional (ML experience, seniority), Education
-  (highest degree), Links (LinkedIn and GitHub required), Community (how you heard about us, the
+  (highest degree), Links (LinkedIn and GitHub), Community (how you heard about us, the
   community questions, and the **Telegram and Discord usernames**). **Optional:** Skills (self-ratings 1–5, cloud platforms, tools) and Goals
   (goals, topics, weekly hours, preferred times and format).
 - **Profile** (`/profile`) shows completeness (0–100 %), lets students edit any step, upload a **CV**
-  (PDF, 5 MB, optional) and opens the **Points** and **Account** tabs.
-- **Telegram and Discord usernames** (required, Community step): Telegram 5–32 letters, digits or `_`
+  (PDF, 5 MB, optional) and opens the **Points** and **Account** tabs. Opened from the Apply page
+  (`?tab=<step>&returnTo=…`) it shows **Continue** back to the application.
+- **Admins** can save a student's profile with empty fields too (Admin → Students → student → Edit);
+  admin lists, the student page, the CSV and application snapshots show "—" for anything not filled in.
+- **Telegram and Discord usernames** (Community step, needed for free courses): Telegram 5–32 letters, digits or `_`
   (a leading `@` is dropped); Discord the current lowercase username (2–32 letters, digits, `_`, `.`)
   or a legacy `name#1234`. Students who completed their profile before these were asked keep
   everything (courses, learn pages, certificates); the dashboard and profile show a banner asking for
-  them, and they need them before their next application. Admins see both in Admin → Students (list,
+  them, and they need them before their next free-course application. Admins see both in Admin → Students (list,
   detail, CSV) and on each application's profile snapshot, and can correct or clear them (Edit →
   Community & consent).
 - Marketing emails are opt-in and unticked by default. The hiring questions ("open to opportunities",
@@ -399,7 +512,17 @@ relevant page. Times show in the viewer's own time zone; if the list can't load,
 
 1. Course page → **Apply** (or **Enrol** for courses without approval).
 2. Not signed in → register or log in (you come back to the course).
-3. Confirm your email; complete the required profile steps (you come back to the form).
+3. Confirm your email. If the profile is missing something this course needs, the Apply page lists
+   exactly which items, grouped by profile step, each step with a **Fill in …** link to the profile
+   tab and a **Continue** link back to the form:
+   - **Free course:** the full profile (Core, Professional, Education, Links with LinkedIn and GitHub,
+     Community with the Telegram and Discord usernames).
+   - **Paid course:** only what processing the application and the payment uses: full name, phone,
+     country, time zone, preferred language and the accepted Terms; plus the **Google account email**
+     when the recordings are shared on Google Drive (the payment step needs it). No LinkedIn, GitHub,
+     Telegram or Discord.
+   The API enforces the same rule (`403 PROFILE_INCOMPLETE` with the `missing` items). Invited
+   students (4.7) never go through this.
 4. Answer the course's **screening questions** (short/long text, single/multi select with optional
    "please specify", yes/no, number) and submit.
 
@@ -471,8 +594,30 @@ the retention period (Settings, default 180 days); the student is told and can u
    student deleted their account") and FINANCE gets a notification (refund if the money arrived); a
    deleted account's payment can't be approved.
 
-Card payments (Paymob) are not built (see ROADMAP.md). Screenshots are deleted after the retention
-period; payment records stay.
+6. **Pay online (XPay)**, when the API has its XPay keys (`XPAY_SECRET_KEY`, OPERATIONS.md "Card
+   payments (XPay)"): the payment box shows **Pay {amount} online** above the transfer details. It opens
+   XPay's hosted page (in the page's language) for the course price; the student pays by card (Visa,
+   Mastercard, Meeza, with 3-D Secure) or Fawry, and Apple Pay when it is enabled. XPay adds its fee on top
+   only when fee pass-through is on in the XPay account (XPay must approve it); otherwise the academy pays
+   it. 10 starts a minute; an unused page is reused for up to 50 minutes.
+7. XPay's signed webhook (`POST /api/webhooks/xpay`, HMAC-SHA256, at most 5 minutes old), or the
+   student's return to the application page, makes the API read the checkout back from XPay. Only a
+   paid checkout for exactly the course price and currency counts. It writes a **Card** payment, already
+   **Approved** (no review), and enrols the student (email "your seat is confirmed"), once however often
+   XPay reports it. A transfer proof still under review is closed ("Closed: paid online instead…") and
+   FINANCE is notified in case that transfer also arrived.
+8. **Fawry**: the student gets a reference and pays at an outlet; the application shows "Fawry payment
+   waiting" and enrols once XPay reports it paid. The reference never blocks the student: they can still pay
+   by card or by transfer. If both are paid, the later one can't be applied and is marked **Needs refund**
+   (or, if the transfer is still under review, the proof is closed as in item 7).
+9. A failed card, a cancelled or expired page takes no money; the student can try again or pay by
+   transfer. Money that arrives when the application can no longer take it (enrolled, rejected or
+   withdrawn meanwhile, or an amount that doesn't match) is never applied: the checkout is marked
+   **Needs refund**, FINANCE is notified with the XPay session, and the student sees that the team will
+   refund it. Refunds are made in the XPay dashboard.
+10. Audited as `payment.card_checkout_started`, `payment.card_paid` and `payment.card_needs_refund`.
+
+Screenshots are deleted after the retention period; payment records stay.
 
 ### 4.6 Google Drive access (paid courses)
 
@@ -917,6 +1062,49 @@ certificate to the account with that **confirmed** address, at import or when th
 later; linked ones appear in **My certificates** (no PDF). Emails are never shown publicly. Deleting
 the account hides the certificate; anonymisation removes its name and email, and a re-import doesn't
 bring them back. Audited.
+
+**Community event certificates** (Events section, `/events`): Admin → Events → event →
+**Certificates** (`/admin/events/{id}/certificates`, ACADEMIC) lists every attendee (the name typed at
+check-in, email, headline, final-project status and score) with their **Certificate of Attendance** and
+**Certificate of Completion**. **Send now** sends the Certificate of Attendance to every attendee who
+has none (after a confirmation), or select attendees → **Send to selected**, or **Send** on one row.
+Nothing is sent automatically unless the event turns on automatic attendance certificates. The
+**Certificate of Completion** goes only to attendees whose final project is **graded** with at least
+the event's pass score (or any graded project when there's no pass score): send it to every passing
+project at once or one by one. One certificate per attendee and kind (sending twice still gives one);
+**Revoke** with a reason and **Re-issue** (same ID, the name, event title and tracks as they are now,
+today's date) work like course certificates; CSV export; all actions audited. IDs share the course
+certificates' format and ID space (`MMA-2026-7KQ4XM2P`; a new ID is checked against course, event and
+earlier certificates). The PDF uses the same Attendance and Completion designs, **English only**: the
+attendee's name, the event title, a line built from the event ("For attending the GDG Assiut hands-on
+workshop, 10 December 2026, Badr University in Assiut.", with the tracks they picked), the QR code to
+the verification page, the ID, the issue date and the founder's signature. The attendee gets the
+English `eventCertificateIssued` email and a notification; the certificate appears in **My
+certificates** (Download PDF, Add to LinkedIn with the MLOps MENA Community organisation, View, Copy
+link) and on the event page. The public page (`/certificates/{ID}`, `/verify-certificate`) shows the
+holder's name, the event (linked), the kind, the date and Valid/Revoked; emails are never shown.
+Account export includes event certificates and final projects; anonymisation empties the printed
+name (the page then says "no longer available") and removes the project links, notes and feedback.
+
+### 7.1 Final projects for events
+
+**Status:** Pending (this PR). **Who:** attendees submit; ACADEMIC grades.
+
+An event can have a final project (set in the event editor: brief in English and Arabic, a data file,
+deadline, rubric, pass score). On the event page, signed-in **attendees** (anyone with a check-in for
+that event) see the brief (Markdown), the rubric with each criterion's points and the pass score, the
+deadline and a **Download the data file** button (only attendees and admins can download it), then the
+form: **repository link** (required, http(s)), **demo link** (optional: a Telegram bot or the page of a
+website chatbot), **extra link** (optional, e.g. the no-LLM version) and notes. They can edit it until
+it's graded; after the deadline submissions close, except for someone the team asked for changes.
+Non-attendees see nothing. Admin → Events → event → **Final projects**
+(`/admin/events/{id}/projects`): every submission with filters (submitted, changes requested, graded)
+and CSV; **Grade** opens the rubric: points for each criterion (whole numbers from 0 to the criterion's
+points, all required to grade), feedback, then **Save grade** or **Ask for changes** (needs feedback and
+reopens the submission). The attendee gets a notification and the `eventProjectGraded` email in their
+language, and sees the score per criterion and the feedback on the event page. A passing graded project
+makes the attendee eligible for the Certificate of Completion (sent by the team from Certificates).
+Audited.
 
 ---
 
@@ -1401,6 +1589,8 @@ speakerInvited) through Resend, everything else through Brevo, with Mailjet as a
 | assessmentGraded | Work graded | Bulk |
 | badgeAwarded | Badge awarded (also when a challenge entry is approved) | Bulk |
 | certificateIssued | Certificate issued | Bulk |
+| eventCertificateIssued | Event certificate issued (English only) | Bulk |
+| eventProjectGraded | Event final project graded or changes requested | Transactional |
 | waitlistJoined / waitlistOpen | Joined the waiting list / the course opened | Bulk |
 | waitlistOpenGuest | Course opened, guest entry without an account (#62) | Bulk |
 | speakerReviewed | Speaker application approved or rejected | Transactional |
@@ -1446,6 +1636,8 @@ same email is never sent twice.
   so unticking or deleting the account takes effect at once. Entries are in the data export and are
   **deleted on anonymisation** with the points and badges they earned (finisher counts never include
   deleted accounts).
+- **Event share images** ("I attended …", 2 → Share image) are public only through their random link,
+  `noindex`; the attendee deletes them any time, and they are deleted when the account is deleted.
 - **Private files** (CVs, payment screenshots, assessment PDFs, certificate PDFs) are in a private
   bucket under random names, opened only through 5-minute links; views are audited.
 - **Retention:** CVs, payment screenshots and assessment files are deleted after 180 days (Settings);
@@ -1500,6 +1692,20 @@ One entry per pull request in the academy repository. Newest first.
 | PR | Change | Status |
 |---|---|---|
 | #136 | **Visitor analytics: Umami + Microsoft Clarity** (production only). Umami Cloud (EU, cookieless): page views by path and events for course card clicks, catalog filters, Apply/Enrol clicks and lesson plays. Clarity (heatmaps, recordings): only after **Accept** in a new bilingual cookie banner, with **Cookie settings** in the footer. Never on admin/teach/speaker, sign-in, profile, dashboard, application/payment, contact/booking or quiz pages; no personal data sent. Privacy Policy gains a **Visitor analytics** section (en/ar); CSP allows `cloud.umami.is`, `gateway.umami.is`, `*.clarity.ms` and `c.bing.com`. No migration | Pending |
+| #TBD | **Pay online with XPay** ([4.5](#45-payments-paid-courses)): paid-course students can pay by card (Visa, Mastercard, Meeza), Fawry or Apple Pay on XPay's hosted page and are enrolled automatically once XPay confirms it (signed webhook at `/api/webhooks/xpay`, or the student's return, always read back from XPay); InstaPay and Vodafone Cash stay. New state-machine event `CONFIRM_CARD_PAYMENT`, new settings `XPAY_SECRET_KEY`, `XPAY_WEBHOOK_SECRET`, `XPAY_PAYMENT_METHODS` (off until set). Migration `20261213090000_xpay_card_checkout` (new table `CardCheckout`) | Pending |
+| #153 | **Chat assistant** ([2.10](#210-chat-assistant)): the AgentSpace chat widget on every page, in the page's language, with the same agent as mlopsmena.com; CSP allows `agentspace.pro` for scripts and connections. No migration | Pending |
+| #151 | **Admin fixes for community events**: attendees and session registrations made with a team (admin) account show a "Team account" badge instead of a link to Admin → Students (which lists students and speakers only, so the link said "Student not found"); Back on an event's Certificates and Final projects pages goes to the event in Admin → Live sessions (it pointed to a page that doesn't exist), and `/admin/events` and `/admin/events/<id>` forward there. |
+| #150 | **Light sign-up** (3.1, 3.5, 4.1): sign-up asks only for the full name, email, password (or Google) and the Terms checkbox (stamps `acceptedTermsAt`); student/speaker choice kept. Nobody is forced through onboarding: after sign-up or Google sign-in they go to the `returnTo` (e.g. an event check-in) or their home. Every profile step saves with empty fields (filled-in fields are checked as before) and every onboarding step can be skipped; the dashboard and profile show a "Complete your profile" card with the completeness %, hidden for the session on request. Applying decides what is needed: a free course the full profile as before (LinkedIn, GitHub, Telegram, Discord included), a paid course only name, phone, country, time zone, preferred language and Terms (plus the Google email for Drive courses); the Apply page lists the missing items with links to fill them and come back, and the API refuses with `PROFILE_INCOMPLETE` and the `missing` list. Admin edits accept empty fields too. Students with a complete profile are unaffected. No migration | Pending |
+| #149 | **Events section and QR check-in** ([2.9](#29-community-events-events-section-qr-check-in)): `/events` with Offline and Online tabs and past events, event pages with "You attended", the venue QR check-in (`/events/<slug>/check-in?code=…`, sign-up/sign-in come straight back, short form with optional photo and tracks), the admin Community event fields on the session form, Check-in QR (generate, rotate, close, print) and Attendees (CSV, add by email, edit, remove). Community events leave `/sessions` and its recordings library. An offline community event can be published without a live link. Attendance is in the data export and anonymisation. No migration (uses the foundation tables) | Pending |
+| #148 | **Event certificates and final projects** (`apps/api/src/event-certificates`, `/admin/events/{id}/certificates`, `/admin/events/{id}/projects`, `EventProjectPanel` on the event page): Certificate of Attendance (Send now to all, selected or one) and Certificate of Completion (passing graded project) for community events, revoke and re-issue, CSV, the same PDF designs (English only), ID space, verification page, LinkedIn link and My certificates as course certificates; new emails `eventCertificateIssued` (English) and `eventProjectGraded`. Final project: brief, rubric, deadline and data file for attendees only, submission (repository, demo, extra link, notes) until graded, closed after the deadline unless changes are requested; grading with the rubric. Account export and anonymisation cover both. No migration | Pending |
+| #147 | **Events: share image (I attended …)**: attendees of a community event get a panel on the event page that draws an "I attended <event> with MLOps MENA" image in the browser (`classic` template: photo or logo in a ring of the logo colours, name, headline, date, venue, partner), downloads it square (1080×1080) or landscape (1200×627), and shares it on LinkedIn from their own account through a public page `/events/share/<id>` whose preview is the image. New module `apps/api/src/event-share` (PNG upload ≤ 2 MB, exactly 1200×627; random 22-character ids; 404 once deleted). Cards are in the data export and deleted with the account. robots.txt allows `/api/event-share/cards/` for LinkedIn's crawler. No migration (uses `EventShareCard` from #146) | Pending |
+| #144 | **Worker forwards to the VPS only; Cloudflare Containers removed** (`deploy/cloudflare/`): the origin (`ORIGIN_URL`, the VPS) is the only backend and the `ACADEMY_BACKEND` switch is gone (a leftover `containers` value fails the deploy). `wrangler.jsonc` drops the containers, the Durable Object bindings and the cron trigger, and a `v2` migration deletes the `ApiContainer` and `WebContainer` classes; `@cloudflare/containers`, the container code and the Worker's jobs cron are removed (the API on the VPS runs its own jobs). The release deploys only the Worker (no images), always requires `ORIGIN_SHARED_SECRET`, and uploads only the Worker's own secrets. Redirects, early answers, the edge cache, robots and admin-edit revalidation behave exactly as in origin mode. The Worker now needs nothing from Workers Paid. Rollback to the containers is no longer possible. No user-facing change, no migration | Pending |
+| #TBD | **VPS settings: optional values commented out** (`deploy/vps/env.example`): optional settings (seed admin, bot token, Drive service account, Sentry, Brevo, Mailjet) are commented out instead of left empty, because the API refuses to start on an empty value that has a format; found on the first VPS start. No production change, no user-facing change, no migration | Pending |
+| #142 | **VPS database on Postgres 18** (`deploy/vps/compose.yml`): the VPS Postgres moves from 16 to 18, the same major version as Neon, so the cutover copy can be restored (a dump can't go to an older version); the volume is mounted at `/var/lib/postgresql` as Postgres 18 requires. The VPS database was empty, so nothing is migrated. No production change, no user-facing change, no migration | Pending |
+| #141 | **VPS secrets from GitHub** (`deploy/vps/`): a manual **Copy secrets to the VPS** workflow, approved like a deploy, copies the production secrets from the GitHub `production` environment into the VPS `.env` over the restricted deploy key (stdin only, a fixed list of names, never `DATABASE_URL` or any switch, never printed), and can also copy the Neon database into the VPS Postgres for the test copy and the cutover (`bin/neon-copy`, Neon only read). No production change, no user-facing change, no migration | Pending |
+| #140 | **Worker origin mode for the VPS** (`deploy/cloudflare/`, in progress): with the variable `ACADEMY_BACKEND=origin` the Worker sends every request that went to the containers to the VPS (`ORIGIN_URL`, default `https://academy-origin.mlopsmena.com`) with the same method, path, query and body, plus the shared secret (`X-Origin-Auth`, Worker secret `ORIGIN_SHARED_SECRET`) and the visitor's IP (`X-Academy-Client-IP`); copies of either header from the visitor are dropped. Redirects, early answers, the edge cache, robots and admin-edit revalidation (now of the VPS web app, then the edge purge) work the same; the jobs cron does nothing in origin mode (the API on the VPS runs its own). If the VPS can't answer, visitors get a 503 page in English and Arabic (JSON for `/api`). Origin mode needs no Container, Durable Object, email binding or cron. Containers stay the default, and rollback is the variable back to `containers`. No production change until the variable is switched, no migration | Pending |
+| #139 | **Release to the VPS** (in progress): **Release to production** gets a `target` input; `vps` builds the api and web images (linux/amd64, same public build values as the Cloudflare release, layer cache in GHCR) and pushes them to GHCR tagged with the release tag and commit SHA, then, after a `production` approver, deploys them on the VPS over SSH with a restricted key (forced command, pinned host key, secrets only in the `production` environment). The default stays `cloudflare`, so production is unchanged until the cutover. No user-facing change, no migration | Pending |
+| #137 | **VPS web server: nginx and Cloudflare certificates** (`deploy/vps/`, in progress): the Cloudflare Tunnel is replaced by nginx on the host with one config file per domain (`academy.mlopsmena.com`, a `nash2a.com` stub, a template), Cloudflare Origin CA certificates (15 years, no certbot) with SSL mode Full (strict) and Authenticated Origin Pulls, and a firewall that opens 80/443 to Cloudflare's IP ranges only (refreshed weekly; SSH stays on 22). The Worker's origin hostname also needs a shared secret; the visitor's IP reaches the API exactly once, so rate limits and login lockout stay per visitor. Containers are published on 127.0.0.1 only. No production change, no user-facing change, no migration | Pending |
 | #135 | **Email across free tiers**: critical mail (verification, password reset, security notices, account created/deleted, speaker invite) goes through Resend; everything else through Brevo, then Mailjet; each provider stays under 95% of its free daily and monthly quota, a provider that is down is skipped for 15 minutes, normal mail waits for the next day when all are full and critical mail is retried every 10 minutes. Turns on once the Brevo or Mailjet keys are set; until then nothing changes. Admin: `GET /api/admin/email-usage`. Migration: `OutboundEmail.provider`, new `EmailProviderUsage` table (additive) | Pending |
 | #134 | **VPS hosting files** (`deploy/vps/`, in progress): Docker Compose stack for the Hostinger VPS (Postgres 16, api, web, cloudflared; memory and CPU limits; no public ports), `.env` template, a deploy script with rollback for a restricted CI key, daily encrypted database backups to Google Drive only (no R2; last 3 kept on the server) with a restore drill, server health alerts by email (CPU, RAM, disk, containers, backups, traffic), README with setup and the cutover checklist; DEPLOY.md points to it. No production change, no user-facing change, no migration | Pending |
 | #132 | **Fewer container wake-ups** (hosting cost): the Worker answers scanner probes (`/wp-login.php`, `/.env`…) with a 404, `/` and other paths without a locale with the same redirect the web app sends, and refused calls to the community-bot feed, all without starting a container; the edge keeps `robots.txt` and `sitemap.xml` an hour; an email stuck for over 2 hours no longer makes the jobs tick wake the API every 15 minutes. No user-facing change, no migration | Pending |

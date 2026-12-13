@@ -26,6 +26,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // Every past session with a recording, not only the recent ones /events lists.
   const recordings = (await serverGet<{ items: { kind: string; path: string; startsAt: string }[] }>('/recordings', 3600))?.items ?? [];
   const speakers = (await serverGet<{ slug: string; updatedAt: string }[]>('/speakers', 3600)) ?? [];
+  const communityEvents = (await serverGet<{ upcoming: { slug: string }[]; past: { slug: string }[] }>('/community-events', 3600)) ?? { upcoming: [], past: [] };
   const pastPaths = [
     ...new Set([...events.past.map((e) => `/sessions/${e.slug}`), ...recordings.filter((r) => r.kind === 'event').map((r) => r.path)]),
   ];
@@ -36,6 +37,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...entry('/sessions', undefined, 0.8),
     ...events.upcoming.flatMap((e) => entry(`/sessions/${e.slug}`, undefined, 0.7)),
     ...entry('/sessions/recordings', undefined, 0.7),
+    ...entry('/events', undefined, 0.7),
+    ...[...communityEvents.upcoming, ...communityEvents.past].flatMap((e) => entry(`/events/${e.slug}`, undefined, 0.6)),
     ...entry('/learning-paths', undefined, 0.7),
     ...LEARNING_PATHS.flatMap((p) => entry(`/learning-paths/${p.slug}`, undefined, 0.6)),
     // The roadmaps index only: each roadmap's canonical is its original on mlopsmena.com

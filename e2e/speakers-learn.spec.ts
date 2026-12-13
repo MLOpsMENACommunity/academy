@@ -108,8 +108,10 @@ test('a speaker clicks Apply on a course, completes the profile and submits, and
   // Sign up as a speaker: the home is the speaker portal, which says speakers can study too.
   await page.goto('/en/register?as=speaker');
   await expect(page.getByRole('radio', { name: "I'm a speaker" })).toBeChecked();
+  await page.getByLabel('Full name (English)').fill(speaker.name);
   await page.getByLabel('Email').fill(speaker.email);
   await page.getByLabel('Password').fill(speaker.password);
+  await page.getByRole('checkbox').check();
   await page.getByRole('button', { name: 'Create account' }).click();
   await page.waitForURL(/\/en\/speaker$/);
   await expect(page.getByText('Speakers can study too')).toBeVisible();
@@ -135,10 +137,14 @@ test('a speaker clicks Apply on a course, completes the profile and submits, and
     `E2E Speaker Learns ${stamp}`,
   );
 
-  // The same profile as a student, before applying.
-  await page.getByRole('link', { name: 'Complete my profile' }).click();
-  await page.waitForURL(/\/en\/onboarding\?returnTo=/);
-  await page.getByLabel('Full name (English)').fill(speaker.name);
+  // A free course needs the same full profile as a student's: the Apply page lists what is
+  // missing, step by step (LinkedIn, GitHub, Telegram, Discord…), with a way back here.
+  await expect(page.getByText('Before you apply, add these to your profile')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Fill in Links' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Fill in Community & consent' })).toBeVisible();
+  // Onboarding walks through all of it and comes back to the course.
+  await page.goto(`/en/onboarding?returnTo=${encodeURIComponent(`/en/courses/${slug}/apply`)}`);
+  await expect(page.getByLabel('Full name (English)')).toHaveValue(speaker.name);
   await page.getByLabel('Phone / WhatsApp').fill('01001234567');
   await page.getByLabel('Google account email').fill(`e2e.spk.${stamp}@gmail.com`);
   await page.getByLabel('Country of residence').selectOption('EG');
@@ -169,11 +175,7 @@ test('a speaker clicks Apply on a course, completes the profile and submits, and
   for (const q of [/member of the community/, /Email me about new courses/]) {
     await page.getByRole('radiogroup', { name: q }).getByLabel('No').check();
   }
-  // The Telegram and Discord usernames are required, as for students.
-  await page.getByRole('button', { name: 'Save and continue' }).click();
-  await expect(page.getByText('This field is required.')).toHaveCount(2);
-  // The first invalid field takes focus; wait for it so it can't steal the next keystrokes.
-  await expect(page.getByLabel('Telegram username')).toBeFocused();
+  // The Telegram and Discord usernames, needed for free courses, as for students.
   await page.getByLabel('Telegram username').fill('@e2e_speaker');
   await page.getByLabel('Discord username').fill('E2E.Speaker');
   await page.getByRole('button', { name: 'Save and continue' }).click();

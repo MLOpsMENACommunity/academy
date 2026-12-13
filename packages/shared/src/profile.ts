@@ -291,6 +291,54 @@ export const profileSectionSchemas = {
   community: communitySectionSchema,
 } as const satisfies Record<ProfileSection, z.ZodTypeAny>;
 
+// ------------------------------------------------------------------ saving a step (light sign-up)
+
+/**
+ * Every step can be saved with any field left empty: sign-up asks only for the name, email,
+ * password and the Terms, and the rest of the profile is filled in whenever the student likes.
+ * What has to be filled in is decided when they apply (see `missingForApplication`): a free
+ * course needs the full profile, a paid one only the basics. A field that is filled in is still
+ * checked exactly as before (phone format, LinkedIn/GitHub links, usernames, …).
+ */
+const blankToNull = (v: unknown) => (v === '' || v === undefined ? null : v);
+
+type OptionalOnSave<S extends z.ZodRawShape, K extends keyof S> = Omit<S, K> & {
+  [P in K]: z.ZodEffects<z.ZodNullable<S[P]>, z.output<S[P]> | null, unknown>;
+};
+
+function optionalOnSave<S extends z.ZodRawShape, K extends keyof S & string>(schema: z.ZodObject<S>, keys: readonly K[]): z.ZodObject<OptionalOnSave<S, K>> {
+  const shape: z.ZodRawShape = {};
+  for (const k of keys) shape[k] = z.preprocess(blankToNull, (schema.shape[k] as z.ZodTypeAny).nullable());
+  return schema.extend(shape) as unknown as z.ZodObject<OptionalOnSave<S, K>>;
+}
+
+const CORE_SAVE_KEYS = [
+  'fullNameEn', 'phone', 'country', 'city', 'timezone', 'employmentStatus', 'jobTitle',
+  'experienceYears', 'primaryArea', 'googleEmail', 'preferredLanguage',
+] as const;
+
+/** The core step as a student saves it: every field optional; ticking "I accept the Terms" stamps it once. */
+const coreDraftFields = optionalOnSave(coreFields.omit({ acceptTerms: true }), CORE_SAVE_KEYS).extend({
+  acceptTerms: z.boolean().optional(),
+});
+
+/** Yes/No answered or not (null). */
+const optionalYesNo = z.preprocess(blankToNull, z.boolean().nullable());
+
+export const profileSectionDraftSchemas = {
+  core: z.preprocess(normalizeCorePhone, coreDraftFields),
+  professional: optionalOnSave(professionalSectionSchema, ['mlExperienceYears', 'seniority']),
+  education: optionalOnSave(educationSectionSchema, ['educationLevel']),
+  skills: skillsSectionSchema,
+  goals: goalsSectionSchema,
+  links: optionalOnSave(linksSectionSchema, ['linkedinUrl', 'githubUrl']),
+  community: optionalOnSave(communitySectionSchema, ['referralSource', 'telegramUsername', 'discordUsername']).extend({
+    communityMember: optionalYesNo,
+    // Consent is never assumed: unanswered means no marketing emails.
+    marketingEmails: optionalYesNo.transform((v) => v ?? false),
+  }),
+} as const satisfies Record<ProfileSection, z.ZodTypeAny>;
+
 // ------------------------------------------------------------------ cross-section checks
 
 export const ML_EXPERIENCE_MESSAGE = "ML/AI experience can't be more than your total professional experience";
@@ -313,14 +361,14 @@ export type SavedProfileFacts = Partial<Pick<ProfileDto, 'experienceYears' | 'ml
  */
 export function sectionSchemaFor(section: ProfileSection, saved: SavedProfileFacts): z.ZodTypeAny {
   if (section === 'professional') {
-    return withCrossChecks(professionalSectionSchema, (raw, addIssue) => {
+    return withCrossChecks(profileSectionDraftSchemas.professional, (raw, addIssue) => {
       if (mlExperienceExceedsTotal(saved?.experienceYears, raw.mlExperienceYears as string)) {
         addIssue(['mlExperienceYears'], ML_EXPERIENCE_MESSAGE);
       }
     }).transform((d) => ({ ...d, secondaryAreas: d.secondaryAreas.filter((a) => a !== saved?.primaryArea) }));
   }
-  if (section === 'core') return coreWithChecks(coreSectionSchema, saved);
-  return profileSectionSchemas[section];
+  if (section === 'core') return coreWithChecks(profileSectionDraftSchemas.core, saved);
+  return profileSectionDraftSchemas[section];
 }
 
 function coreWithChecks(schema: z.ZodTypeAny, saved: SavedProfileFacts): z.ZodTypeAny {
@@ -341,8 +389,8 @@ function coreWithChecks(schema: z.ZodTypeAny, saved: SavedProfileFacts): z.ZodTy
 export const ADMIN_PROFILE_SECTIONS = [...PROFILE_SECTIONS, 'other'] as const;
 export type AdminProfileSection = (typeof ADMIN_PROFILE_SECTIONS)[number];
 
-/** The core step without "I accept the Terms": only the student can accept them. */
-export const adminCoreSectionSchema = z.preprocess(normalizeCorePhone, coreFields.omit({ acceptTerms: true }));
+/** The core step without "I accept the Terms": only the student can accept them. Any field may be empty. */
+export const adminCoreSectionSchema = z.preprocess(normalizeCorePhone, coreDraftFields.omit({ acceptTerms: true }));
 
 const optionalLink = z
   .string()
@@ -371,7 +419,7 @@ export type AdminOtherSection = z.infer<typeof adminOtherSectionSchema>;
 
 /** The schema an admin save of `section` is checked against (same cross-checks as the student's). */
 /** The community step for an admin: the chat usernames can be corrected or cleared, not required. */
-export const adminCommunitySectionSchema = communitySectionSchema.extend({
+export const adminCommunitySectionSchema = profileSectionDraftSchemas.community.extend({
   telegramUsername: optionalHandle(normalizeTelegramUsername, TELEGRAM_USERNAME_MESSAGE),
   discordUsername: optionalHandle(normalizeDiscordUsername, DISCORD_USERNAME_MESSAGE),
 });
@@ -543,3 +591,62 @@ export function computeCompleteness(p: Partial<ProfileDto>): Completeness {
 
 /** Students are nudged to review their profile after this many days. */
 export const PROFILE_REVIEW_DAYS = 182;
+
+// ------------------------------------------------------------------ what applying needs
+
+/**
+ * A free course needs the full profile, as before the light sign-up: every required step
+ * (Core, Professional, Education, Links with LinkedIn and GitHub, Community) plus the Telegram
+ * and Discord usernames.
+ */
+export const FREE_COURSE_FIELDS = [...CORE_FIELDS, 'telegramUsername', 'discordUsername'] as const;
+export type ApplicationField = (typeof FREE_COURSE_FIELDS)[number];
+
+/**
+ * A paid course needs only what processing the application and the payment uses: who they are
+ * (name), how the team reaches them about the payment (phone, country), when sessions happen for
+ * them (time zone), the language of the emails, and the accepted Terms (the refund policy is
+ * part of them). No LinkedIn, GitHub, Telegram or Discord.
+ */
+export const PAID_COURSE_FIELDS = [
+  'fullNameEn',
+  'phone',
+  'country',
+  'timezone',
+  'preferredLanguage',
+  'acceptedTermsAt',
+] as const satisfies readonly ApplicationField[];
+
+/** Which profile step each item is filled in on. */
+export const APPLICATION_FIELD_SECTION: Record<ApplicationField, (typeof REQUIRED_SECTIONS)[number]> = {
+  ...CORE_FIELD_SECTION,
+  telegramUsername: 'community',
+  discordUsername: 'community',
+};
+
+/** The course facts that decide what applying needs. */
+export interface ApplicationCourseFacts {
+  type: string;
+  recordingsPlatform?: string | null;
+}
+
+/**
+ * The profile items applying to `course` needs. Paid courses whose recordings are shared on
+ * Google Drive also need the Google account email (the payment step already refuses without it).
+ */
+export function requiredFieldsFor(course: ApplicationCourseFacts): readonly ApplicationField[] {
+  if (course.type !== 'PAID') return FREE_COURSE_FIELDS;
+  return course.recordingsPlatform === 'GOOGLE_DRIVE' ? [...PAID_COURSE_FIELDS, 'googleEmail'] : PAID_COURSE_FIELDS;
+}
+
+export interface MissingProfileItem {
+  field: ApplicationField;
+  section: (typeof REQUIRED_SECTIONS)[number];
+}
+
+/** What the student still has to fill in before applying to `course` (empty = ready). Used by the Apply page and the API. */
+export function missingForApplication(p: Partial<ProfileDto> | null | undefined, course: ApplicationCourseFacts): MissingProfileItem[] {
+  return requiredFieldsFor(course)
+    .filter((f) => !filled(p?.[f]))
+    .map((field) => ({ field, section: APPLICATION_FIELD_SECTION[field] }));
+}
