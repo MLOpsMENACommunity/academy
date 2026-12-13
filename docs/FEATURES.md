@@ -18,6 +18,7 @@ Every feature carries one status. As of 27 Oct 2026:
 
 | Status | Meaning | What it contains |
 |---|---|---|
+| — | **Business address on Contact and About** (Paymob checklist): the business details show the full office address (Nasr City, Administrative Office F, 7th Floor, 1 Mostafa El Nahas St., intersection with Main Abbas El Akkad St., Cairo) in English and Arabic instead of "Cairo, Egypt", under the label Address / العنوان. No migration | Pending |
 | — | **Tax registration number on Contact and About** (Paymob website checklist): the business details on `/contact` and `/about` add the company on the tax card (Opsedia) and its tax registration number, 774-206-292, in both languages (the number stays left-to-right in Arabic). One place to edit: `apps/web/src/content/business-details.ts`. No migration | Pending |
 | **Live** | In production at academy.mlopsmena.com | Release `v2026.10.24-1`: everything up to and including PR #85 |
 | **Staging** | Released to academy-staging.mlopsmena.com, waiting for promotion to production | Release `v2026.10.26-1`: PRs #86–#88 |
@@ -267,7 +268,7 @@ everything is digital, access is delivered to the student's account normally wit
 after the payment is verified; the number is `ACCESS_DELIVERY_BUSINESS_DAYS` in
 `apps/web/src/content/policies.ts`) and `/code-of-conduct`, in both languages, all linked from the
 footer's Academy column and listed in the sitemap. The Contact and About pages always show the
-business email, phone, location, company (Opsedia) and its tax registration number from
+business email, phone, address (Nasr City, Cairo), company (Opsedia) and its tax registration number from
 `apps/web/src/content/business-details.ts`; the support email and WhatsApp from Settings are shown too when
 set (empty means not shown). These cover the payment provider's (Paymob) website checklist.
 
