@@ -736,7 +736,7 @@ export default async function CoursePage({ params }: Props) {
         </aside>
       </Container>
       {/* Sticky (not fixed) inside <main>: it follows the visitor down the page and stops above the footer. */}
-      <div className="sticky bottom-0 z-30 border-t border-line bg-card/95 px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur lg:hidden">
+      <div data-mobile-cta className="sticky bottom-0 z-30 border-t border-line bg-card/95 px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur lg:hidden">
         {cta(true)}
       </div>
     </>

@@ -64,8 +64,8 @@ export function Footer({ locale }: { locale: Locale }) {
 
   return (
     <footer className="border-t border-line bg-card text-[0.9375rem]">
-      <div className="mx-auto grid w-full max-w-[75rem] gap-10 px-5 pt-14 pb-10 sm:grid-cols-2 sm:px-6 lg:grid-cols-[2fr_repeat(4,minmax(0,1fr))] lg:gap-8 lg:px-10 lg:pt-18">
-        <div className="flex flex-col gap-3 sm:col-span-2 lg:col-span-1">
+      <div className="mx-auto grid w-full max-w-[75rem] grid-cols-2 gap-x-6 gap-y-10 px-5 pt-14 pb-10 sm:gap-10 sm:px-6 lg:grid-cols-[2fr_repeat(4,minmax(0,1fr))] lg:gap-8 lg:px-10 lg:pt-18">
+        <div className="col-span-2 flex flex-col gap-3 lg:col-span-1">
           <Link href={`/${locale}`} className="inline-flex min-h-11 items-center gap-2.5 self-start font-semibold text-fg">
             <Image src="/logo.svg" alt="" width={40} height={23} className="h-[23px] w-10" />
             {t('meta.siteName')}
@@ -77,7 +77,7 @@ export function Footer({ locale }: { locale: Locale }) {
             <h2 id={`footer-${col.id}`} className="text-[0.9375rem] font-medium text-fg">
               {col.heading}
             </h2>
-            <ul className={`mt-2 ${col.id === 'community' ? 'grid grid-cols-2 gap-x-4 sm:block' : ''}`}>
+            <ul className="mt-2">
               {col.links.map((link) => (
                 <li key={link.href}>
                   {link.external ? (
