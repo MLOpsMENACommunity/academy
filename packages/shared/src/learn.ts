@@ -89,6 +89,12 @@ export interface LearnSessionDto {
    * null when nothing is saved. 0 means from the beginning (finished, or barely started).
    */
   resumeAt: number | null;
+  /**
+   * Self-paced lessons: how much of the video they have really played (seeks don't count), and
+   * the furthest second reached by playing (the player won't let them skip past it). The lesson
+   * completes by itself at WATCH_REQUIRED_RATIO. Null for live courses and lessons without a video.
+   */
+  watch: { percent: number; maxReachedSec: number } | null;
 }
 
 export interface LearnCourseDto {

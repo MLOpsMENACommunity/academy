@@ -17,6 +17,8 @@ export interface PlayerInfo {
   /** The video's length in seconds (0 until the player knows it). */
   duration?: number;
   playerState?: number;
+  /** Playback speed (1 = normal). */
+  playbackRate?: number;
 }
 
 const finite = (v: unknown): number | undefined => (typeof v === 'number' && Number.isFinite(v) ? v : undefined);
@@ -47,10 +49,17 @@ export function parsePlayerMessage(raw: unknown): PlayerInfo | null {
   const currentTime = finite(i.currentTime);
   const duration = finite(i.duration);
   const playerState = finite(i.playerState);
+  const playbackRate = finite(i.playbackRate);
+  if (playbackRate !== undefined && playbackRate > 0) out.playbackRate = playbackRate;
   if (currentTime !== undefined && currentTime >= 0) out.currentTime = currentTime;
   if (duration !== undefined && duration >= 0) out.duration = duration;
   if (playerState !== undefined) out.playerState = playerState;
   return Object.keys(out).length ? out : null;
+}
+
+/** A command for the embedded player (pauseVideo, seekTo, setPlaybackRate), as a postMessage payload. */
+export function youtubeCommand(func: 'pauseVideo' | 'seekTo' | 'setPlaybackRate', args: unknown[] = []): string {
+  return JSON.stringify({ event: 'command', func, args, id: 1, channel: 'widget' });
 }
 
 /** Whether a message from the embedded player says the video reached its end. Anything else: false. */
