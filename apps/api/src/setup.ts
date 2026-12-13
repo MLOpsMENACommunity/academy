@@ -3,7 +3,7 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
-import { json, type NextFunction, type Request, type Response } from 'express';
+import { json, raw, type NextFunction, type Request, type Response } from 'express';
 import { ENV } from './config/config.module';
 import type { Env } from './config/env';
 import { bodyParserErrors } from './common/exception.filter';
@@ -14,6 +14,8 @@ import { requestLog } from './common/request-log';
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 /** POST …/assessments/import, for admins and course staff (also under the old /speaker/courses prefix). */
 export const QUIZ_IMPORT_PATH = /^\/api\/(?:admin|teach|speaker)\/courses\/[^/]+\/assessments\/import$/;
+/** XPay's webhook: its signature covers the exact bytes, so the body stays raw (a Buffer). */
+export const XPAY_WEBHOOK_PATH = '/api/webhooks/xpay';
 
 export function configureApp(app: NestExpressApplication): void {
   const env = app.get<Env>(ENV);
@@ -38,6 +40,7 @@ export function configureApp(app: NestExpressApplication): void {
   app.use((req: Request, res: Response, next: NextFunction) => (req.path.startsWith('/api/docs') ? docs : strict)(req, res, next));
   // A quiz import (up to 1,000 questions) is the one larger body; it is parsed first, with its own limit.
   app.use(QUIZ_IMPORT_PATH, json({ limit: '4mb' }));
+  app.use(XPAY_WEBHOOK_PATH, raw({ type: () => true, limit: '256kb' }));
   app.useBodyParser('json', { limit: '256kb' });
   // Malformed or oversized bodies get a generic message, not the parser's (exception.filter.ts).
   app.use(bodyParserErrors);

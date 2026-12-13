@@ -290,6 +290,16 @@ enum PaymentStatus {
   REJECTED
 }
 
+/// See CardCheckout.
+enum CardCheckoutStatus {
+  OPEN
+  PENDING
+  PAID
+  FAILED
+  EXPIRED
+  NEEDS_REFUND
+}
+
 /// "Enrol by email" (see packages/shared/src/invites.ts).
 enum CourseInviteStatus {
   PENDING
@@ -802,6 +812,40 @@ model CourseSession {
 
 // ======================================================================= Applications & payments
 
+/// One XPay hosted checkout for a course application (apps/api/src/payments/card-payments.service.ts).
+/// XPay's signed webhook (or the student's return, read back from XPay) settles it: on PAID a
+/// CARD Payment is written, already APPROVED, and the application moves to ENROLLED.
+model CardCheckout {
+  id                 String             @id @default(cuid())
+  applicationId      String
+  /// Restrict: payment records are kept for accounting.
+  application        Application        @relation(fields: [applicationId], references: [id], onDelete: Restrict)
+  /// XPay's checkout session id (cs_test_… / cs_live_…).
+  sessionId          String             @unique
+  status             CardCheckoutStatus @default(OPEN)
+  /// Course price in whole units, as on Payment.
+  amount             Int
+  currency           String             @default("EGP")
+  /// The hosted page; cleared once it can't be used any more.
+  url                String?
+  /// Charged, fees included, in minor units (piasters). Set when paid.
+  amountChargedMinor Int?
+  /// XPay payment intent (pi_…), needed for a refund.
+  paymentIntentId    String?
+  /// card, fawry or apple_pay, as XPay reports it.
+  paymentMethodType  String?
+  livemode           Boolean            @default(false)
+  expiresAt          DateTime
+  paymentId          String?            @unique
+  payment            Payment?           @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  settledAt          DateTime?
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+
+  @@index([applicationId, createdAt])
+  @@index([status])
+}
+
 model Application {
   id              String            @id @default(cuid())
   userId          String
@@ -823,10 +867,11 @@ model Application {
   createdAt       DateTime          @default(now())
   updatedAt       DateTime          @updatedAt
 
-  history    ApplicationStatusHistory[]
-  payments   Payment[]
-  enrollment Enrollment?
-  notes      AdminNote[]
+  history       ApplicationStatusHistory[]
+  payments      Payment[]
+  cardCheckouts CardCheckout[]
+  enrollment    Enrollment?
+  notes         AdminNote[]
 
   @@unique([userId, courseId])
   @@index([courseId, status])
@@ -875,6 +920,8 @@ model Payment {
   reviewedAt          DateTime?
   rejectionReason     String?
   createdAt           DateTime      @default(now())
+  /// Set when the payment was made online through XPay (method CARD).
+  cardCheckout        CardCheckout?
 
   @@index([status, createdAt])
   @@index([transactionRefKey])

@@ -594,8 +594,30 @@ the retention period (Settings, default 180 days); the student is told and can u
    student deleted their account") and FINANCE gets a notification (refund if the money arrived); a
    deleted account's payment can't be approved.
 
-Card payments (Paymob) are not built (see ROADMAP.md). Screenshots are deleted after the retention
-period; payment records stay.
+6. **Pay online (XPay)**, when the API has its XPay keys (`XPAY_SECRET_KEY`, OPERATIONS.md "Card
+   payments (XPay)"): the payment box shows **Pay {amount} online** above the transfer details. It opens
+   XPay's hosted page (in the page's language) for the course price; the student pays by card (Visa,
+   Mastercard, Meeza, with 3-D Secure) or Fawry, and Apple Pay when it is enabled. XPay adds its fee on top
+   only when fee pass-through is on in the XPay account (XPay must approve it); otherwise the academy pays
+   it. 10 starts a minute; an unused page is reused for up to 50 minutes.
+7. XPay's signed webhook (`POST /api/webhooks/xpay`, HMAC-SHA256, at most 5 minutes old), or the
+   student's return to the application page, makes the API read the checkout back from XPay. Only a
+   paid checkout for exactly the course price and currency counts. It writes a **Card** payment, already
+   **Approved** (no review), and enrols the student (email "your seat is confirmed"), once however often
+   XPay reports it. A transfer proof still under review is closed ("Closed: paid online instead…") and
+   FINANCE is notified in case that transfer also arrived.
+8. **Fawry**: the student gets a reference and pays at an outlet; the application shows "Fawry payment
+   waiting" and enrols once XPay reports it paid. The reference never blocks the student: they can still pay
+   by card or by transfer. If both are paid, the later one can't be applied and is marked **Needs refund**
+   (or, if the transfer is still under review, the proof is closed as in item 7).
+9. A failed card, a cancelled or expired page takes no money; the student can try again or pay by
+   transfer. Money that arrives when the application can no longer take it (enrolled, rejected or
+   withdrawn meanwhile, or an amount that doesn't match) is never applied: the checkout is marked
+   **Needs refund**, FINANCE is notified with the XPay session, and the student sees that the team will
+   refund it. Refunds are made in the XPay dashboard.
+10. Audited as `payment.card_checkout_started`, `payment.card_paid` and `payment.card_needs_refund`.
+
+Screenshots are deleted after the retention period; payment records stay.
 
 ### 4.6 Google Drive access (paid courses)
 
@@ -1660,6 +1682,7 @@ One entry per pull request in the academy repository. Newest first.
 
 | PR | Change | Status |
 |---|---|---|
+| #TBD | **Pay online with XPay** ([4.5](#45-payments-paid-courses)): paid-course students can pay by card (Visa, Mastercard, Meeza), Fawry or Apple Pay on XPay's hosted page and are enrolled automatically once XPay confirms it (signed webhook at `/api/webhooks/xpay`, or the student's return, always read back from XPay); InstaPay and Vodafone Cash stay. New state-machine event `CONFIRM_CARD_PAYMENT`, new settings `XPAY_SECRET_KEY`, `XPAY_WEBHOOK_SECRET`, `XPAY_PAYMENT_METHODS` (off until set). Migration `20261213090000_xpay_card_checkout` (new table `CardCheckout`) | Pending |
 | #153 | **Chat assistant** ([2.10](#210-chat-assistant)): the AgentSpace chat widget on every page, in the page's language, with the same agent as mlopsmena.com; CSP allows `agentspace.pro` for scripts and connections. No migration | Pending |
 | #151 | **Admin fixes for community events**: attendees and session registrations made with a team (admin) account show a "Team account" badge instead of a link to Admin → Students (which lists students and speakers only, so the link said "Student not found"); Back on an event's Certificates and Final projects pages goes to the event in Admin → Live sessions (it pointed to a page that doesn't exist), and `/admin/events` and `/admin/events/<id>` forward there. |
 | #150 | **Light sign-up** (3.1, 3.5, 4.1): sign-up asks only for the full name, email, password (or Google) and the Terms checkbox (stamps `acceptedTermsAt`); student/speaker choice kept. Nobody is forced through onboarding: after sign-up or Google sign-in they go to the `returnTo` (e.g. an event check-in) or their home. Every profile step saves with empty fields (filled-in fields are checked as before) and every onboarding step can be skipped; the dashboard and profile show a "Complete your profile" card with the completeness %, hidden for the session on request. Applying decides what is needed: a free course the full profile as before (LinkedIn, GitHub, Telegram, Discord included), a paid course only name, phone, country, time zone, preferred language and Terms (plus the Google email for Drive courses); the Apply page lists the missing items with links to fill them and come back, and the API refuses with `PROFILE_INCOMPLETE` and the `missing` list. Admin edits accept empty fields too. Students with a complete profile are unaffected. No migration | Pending |

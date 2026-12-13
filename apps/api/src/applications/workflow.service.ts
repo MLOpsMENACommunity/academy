@@ -33,6 +33,8 @@ import { toProfileDto } from '../users/profile.service';
 export const PAYMENT_WAIVED_REASON = 'Waived: enrolled by the course team';
 /** Stored on a payment still under review when the student's account was deleted (nothing was decided). */
 export const PAYMENT_CLOSED_ACCOUNT_DELETED = 'Closed: the student deleted their account';
+/** Reason on a manual proof still under review when the student paid online instead. */
+export const PAYMENT_CLOSED_PAID_BY_CARD = 'Closed: paid online instead (if this transfer was also received, it will be refunded)';
 /** History reason when deleting an account withdraws its open applications. */
 export const WITHDRAWN_ACCOUNT_DELETED = 'Account deleted';
 
@@ -328,7 +330,13 @@ export class ApplicationWorkflow {
   }
 
   /** Closes the application's payments still under review (rejected, with `reason`), audited. Returns their ids. */
-  async closePendingPayments(tx: Tx, app: Pick<Application, 'id'>, actor: Actor | null, reason: string): Promise<string[]> {
+  async closePendingPayments(
+    tx: Tx,
+    app: Pick<Application, 'id'>,
+    actor: Actor | null,
+    reason: string,
+    auditReason: 'account_deleted' | 'paid_by_card' = 'account_deleted',
+  ): Promise<string[]> {
     const waiting = await tx.payment.findMany({ where: { applicationId: app.id, status: 'PENDING_REVIEW' }, select: { id: true } });
     for (const p of waiting) {
       await tx.payment.update({
@@ -336,7 +344,7 @@ export class ApplicationWorkflow {
         data: { status: 'REJECTED', rejectionReason: reason, reviewedById: actor?.role === 'ADMIN' ? actor.id : null, reviewedAt: new Date() },
       });
       await this.audit.log(
-        { actorId: actor?.id ?? null, action: 'payment.closed', entityType: 'Payment', entityId: p.id, metadata: { applicationId: app.id, reason: 'account_deleted' } },
+        { actorId: actor?.id ?? null, action: 'payment.closed', entityType: 'Payment', entityId: p.id, metadata: { applicationId: app.id, reason: auditReason } },
         tx,
       );
     }
