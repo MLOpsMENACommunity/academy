@@ -69,8 +69,8 @@ test('catalog filters run in the browser on the static catalog', async ({ page }
   const total = await cards.count();
   await expect(status).toHaveText(`${total} courses`);
 
+  // Filters apply as soon as they change (the Apply button stays only for no-JavaScript visitors).
   await page.getByLabel('Price').selectOption('FREE');
-  await page.getByRole('button', { name: 'Apply filters' }).click();
   await expect(page).toHaveURL(/\/en\/courses\?type=FREE$/);
   const shown = await cards.count();
   await expect(status).toHaveText(`${shown} courses`);
