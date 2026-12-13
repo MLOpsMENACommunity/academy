@@ -43,6 +43,7 @@ const pairs: Record<string, readonly string[]> = {
   PaymentMethod: shared.PAYMENT_METHODS,
   PaymentStatus: shared.PAYMENT_STATUSES,
   CardCheckoutStatus: shared.CARD_CHECKOUT_STATUSES,
+  CouponDiscountType: shared.COUPON_DISCOUNT_TYPES,
   SavedFilterScope: shared.SAVED_FILTER_SCOPES,
   FunnelEvent: shared.FUNNEL_EVENTS,
   ReminderKind: shared.REMINDER_KINDS,

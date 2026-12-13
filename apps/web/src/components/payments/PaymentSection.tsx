@@ -19,6 +19,7 @@ import { RadioGroup, TextField } from '@/components/forms/fields';
 import { Alert } from '@/components/ui/Alert';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
+import { inputClass } from '@/components/ui/input';
 import { useI18n } from '@/i18n/client';
 import { api, ApiError } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
@@ -194,6 +195,94 @@ function OnlinePayment({
 }
 
 /**
+ * The coupon field: a code from the course team lowers the amount due for every payment method.
+ * Shown only when the course has a coupon that can be used now (or one is already applied).
+ */
+function CouponField({
+  applicationId,
+  applied,
+  currency,
+  onChange,
+}: {
+  applicationId: string;
+  applied: { code: string; discount: number } | null;
+  currency: string;
+  onChange: () => void;
+}) {
+  const { locale, t } = useI18n();
+  const [code, setCode] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function run(method: 'POST' | 'DELETE') {
+    setBusy(true);
+    setError(null);
+    try {
+      await api(`/me/applications/${applicationId}/coupon`, method === 'POST' ? { method, json: { code } } : { method });
+      setCode('');
+      onChange();
+    } catch (err) {
+      const c = err instanceof ApiError ? err.code : undefined;
+      const known = c ? t(`payment.coupon.errors.${c}`) : '';
+      setError(known && known !== `payment.coupon.errors.${c}` ? known : errorMessage(err, t));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (applied) {
+    return (
+      <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+        <span>
+          {t('payment.coupon.applied', { discount: formatMoney(applied.discount, currency, locale) })}{' '}
+          <strong className="font-mono" dir="ltr">
+            {applied.code}
+          </strong>
+        </span>
+        <button type="button" className="font-semibold underline disabled:opacity-60" disabled={busy} onClick={() => run('DELETE')}>
+          {t('payment.coupon.remove')}
+        </button>
+        {error && <p className="w-full text-danger">{error}</p>}
+      </div>
+    );
+  }
+  return (
+    <form
+      className="mt-3"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (code.trim()) void run('POST');
+      }}
+    >
+      <label htmlFor="coupon-code" className="block text-sm font-medium text-fg">
+        {t('payment.coupon.label')}
+      </label>
+      <div className="mt-1 flex max-w-sm gap-2">
+        <input
+          id="coupon-code"
+          className={inputClass}
+          value={code}
+          onChange={(e) => setCode(e.target.value)}
+          autoCapitalize="characters"
+          autoComplete="off"
+          dir="ltr"
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? 'coupon-error' : undefined}
+        />
+        <Button type="submit" variant="secondary" loading={busy}>
+          {t('payment.coupon.apply')}
+        </Button>
+      </div>
+      {error && (
+        <p id="coupon-error" className="mt-1 text-sm text-danger">
+          {error}
+        </p>
+      )}
+    </form>
+  );
+}
+
+/**
  * Payment step of a paid application: online payment through XPay when it's on, the manual
  * transfer instructions (from admin Settings), proof upload, and the history of submissions.
  */
@@ -216,6 +305,7 @@ export function PaymentSection({ app, onChanged }: { app: MyApplicationDetailDto
   const [formError, setFormError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [busy, setBusy] = useState(false);
+  const dueSeen = useRef<number | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
 
   const load = useCallback(() => {
@@ -226,6 +316,9 @@ export function PaymentSection({ app, onChanged }: { app: MyApplicationDetailDto
         // Offer only the methods the academy has set up.
         setMethod((m) => (i.methods.includes(m as 'INSTAPAY') ? m : (i.methods[0] ?? 'INSTAPAY')));
         setAmount((a) => a || String(i.amount));
+        // The amount due changed (a coupon was applied or removed): prefill the new one.
+        if (dueSeen.current !== null && dueSeen.current !== i.amount) setAmount(String(i.amount));
+        dueSeen.current = i.amount;
         // Deep links (#payment-title from the dashboard) can only scroll once this has rendered.
         if (window.location.hash === '#payment-title') {
           requestAnimationFrame(() => document.getElementById('payment-title')?.scrollIntoView({ block: 'start' }));
@@ -311,7 +404,13 @@ export function PaymentSection({ app, onChanged }: { app: MyApplicationDetailDto
       {canSubmit && (
         <div className="rounded-card border border-accent/40 bg-accent-soft/40 p-5">
           <p className="text-sm text-muted">{t('payment.amountDue')}</p>
-          <p className="text-3xl font-semibold text-fg">{due}</p>
+          <p className="text-3xl font-semibold text-fg">
+            {due}
+            {info.coupon && (
+              <s className="ms-3 inline-block whitespace-nowrap text-base font-normal text-muted">{formatMoney(info.listPrice, info.currency, locale)}</s>
+            )}
+          </p>
+          {info.couponsAvailable && <CouponField applicationId={app.id} applied={info.coupon} currency={info.currency} onChange={load} />}
           {info.cardEnabled && (
             <>
               <OnlinePayment applicationId={app.id} canPay={canSubmit} due={due} onPaid={onPaidOnline} />

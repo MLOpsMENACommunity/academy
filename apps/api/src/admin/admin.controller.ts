@@ -178,7 +178,7 @@ export class AdminController {
   // ------------------------------------------------------------------ courses
 
   @Get('courses')
-  @AdminCan('ACADEMIC', 'ADMISSIONS')
+  @AdminCan('ACADEMIC', 'ADMISSIONS', 'FINANCE')
   listCourses() {
     return this.courses.list();
   }
@@ -190,7 +190,7 @@ export class AdminController {
   }
 
   @Get('courses/:id')
-  @AdminCan('ACADEMIC', 'ADMISSIONS')
+  @AdminCan('ACADEMIC', 'ADMISSIONS', 'FINANCE')
   course(@Param('id') id: string) {
     return this.courses.get(id);
   }
