@@ -11,6 +11,7 @@ import { api } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
 import { viewerTimezone } from '@/lib/format';
 import { egp, expertName, StatusBadge, whenLabel } from './shared';
+import { pick } from '@/lib/sessions';
 
 export function MyBookings() {
   const { locale, t } = useI18n();
@@ -41,6 +42,7 @@ export function MyBookings() {
               <p className="font-medium text-fg">{expertName(b.consultant, locale)}</p>
               <p className="text-[0.875rem] text-muted">
                 {b.startsAt ? whenLabel(b.startsAt, locale, tz) : t(b.status === 'PAID' ? 'consultations.mine.pickTime' : 'consultations.mine.noTime')} ·{' '}
+                {b.offering && `${pick(locale, b.offering.nameEn, b.offering.nameAr)} · `}
                 {t('consultations.minutes', { min: b.durationMin })} · {egp(b.priceEgp, locale)}
               </p>
             </div>

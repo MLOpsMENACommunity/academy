@@ -4,6 +4,8 @@ import {
   availabilitySchema,
   consultantSettingsSchema,
   consultationPurchaseSchema,
+  consultationOfferingSchema,
+  consultationRequestSchema,
   consultationPrice,
   consultationSlots,
   localDay,
@@ -140,5 +142,34 @@ describe('schemas', () => {
   it('prices by call length', () => {
     expect(consultationPrice({ price30Egp: 500, price60Egp: null }, 30)).toBe(500);
     expect(consultationPrice({ price30Egp: 500, price60Egp: null }, 60)).toBeNull();
+  });
+
+  const coaching = { nameEn: 'Career coaching', nameAr: 'توجيه مهني', mode: 'BOOK', durationMin: 60, price: 3000, currency: 'EGP' };
+  const company = { nameEn: 'Company consultation', nameAr: 'استشارة للشركات', mode: 'REQUEST', durationMin: 60, price: 200, currency: 'USD' };
+
+  it('takes named session types; only a request (invoiced) type may be priced in USD', () => {
+    expect(consultationOfferingSchema.safeParse(coaching).success).toBe(true);
+    expect(consultationOfferingSchema.safeParse(company).success).toBe(true);
+    expect(consultationOfferingSchema.safeParse({ ...coaching, currency: 'USD' }).success).toBe(false);
+    expect(consultationOfferingSchema.safeParse({ ...coaching, durationMin: 45 }).success).toBe(false);
+    expect(consultationOfferingSchema.safeParse({ ...coaching, price: 0 }).success).toBe(false);
+  });
+
+  it('lists an expert with session types and no plain price', () => {
+    const typesOnly = { ...base, price30Egp: null, enabled: true, offerings: [coaching, company] };
+    expect(adminConsultantSchema.safeParse(typesOnly).success).toBe(true);
+    expect(adminConsultantSchema.safeParse({ ...typesOnly, offerings: [] }).success).toBe(false);
+    expect(consultantSettingsSchema.parse(base).offerings).toEqual([]);
+  });
+
+  it('buys a session type by id instead of a length', () => {
+    expect(consultationPurchaseSchema.parse({ offeringId: 'off_1', method: 'INSTAPAY' })).toMatchObject({ offeringId: 'off_1', method: 'INSTAPAY' });
+  });
+
+  it('needs a company and a real message for a request', () => {
+    const ok = { offeringId: 'off_2', company: 'Acme', message: 'We want to connect our CRM to an LLM assistant.' };
+    expect(consultationRequestSchema.parse(ok)).toEqual({ ...ok, phone: '' });
+    expect(consultationRequestSchema.safeParse({ ...ok, message: 'help' }).success).toBe(false);
+    expect(consultationRequestSchema.safeParse({ ...ok, company: '' }).success).toBe(false);
   });
 });

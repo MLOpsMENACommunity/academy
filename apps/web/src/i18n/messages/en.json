@@ -237,7 +237,10 @@
       "CHALLENGE_NOT_STARTED": "This challenge hasn't started yet.",
       "CHALLENGE_CLOSED": "This challenge has ended.",
       "CHALLENGE_APPROVED": "Your entry is already approved.",
-      "CHALLENGE_NOT_ELIGIBLE": "This challenge is for the students of its course."
+      "CHALLENGE_NOT_ELIGIBLE": "This challenge is for the students of its course.",
+      "OFFERING_NOT_FOUND": "This session type is no longer offered. Refresh the page and pick again.",
+      "DURATION_REQUIRED": "Choose a call length or session type.",
+      "TOO_MANY_REQUESTS": "You already have 3 open requests. Wait for our team to reply before sending another."
     },
     "termsNotice": "By creating an account you agree to the {terms} and {privacy}.",
     "googleHint": "If you signed up with Google, use “Continue with Google”.",
@@ -4084,7 +4087,8 @@
       "reference": "Transaction reference (optional)",
       "referenceHint": "The number your app shows for the transfer, if any.",
       "submitPayment": "Send payment proof",
-      "afterPay": "We check payments within a day. Then you get an email to book your time."
+      "afterPay": "We check payments within a day. Then you get an email to book your time.",
+      "kind": "Session type"
     },
     "mine": {
       "title": "My consultations",
@@ -4157,7 +4161,23 @@
       "remove": "Remove",
       "addHours": "Add hours",
       "saved": "Saved.",
-      "save": "Save"
+      "save": "Save",
+      "offerings": "Session types",
+      "offeringsHint": "Optional. Add named session types, such as career coaching or a company consultation. Each has its own length and price.",
+      "offeringNameEn": "Name (English)",
+      "offeringNameAr": "Name (Arabic)",
+      "offeringDescriptionEn": "Description (English)",
+      "offeringDescriptionAr": "Description (Arabic)",
+      "offeringMode": "How it is sold",
+      "modeBOOK": "Book and pay on the site",
+      "modeREQUEST": "Request, then invoice",
+      "modeHintBOOK": "Students pick a time and pay in EGP, like any booking.",
+      "modeHintREQUEST": "Visitors send a request with no payment. The team contacts them and sends an invoice (EGP or USD).",
+      "offeringLength": "Length",
+      "offeringPrice": "Price",
+      "offeringCurrency": "Currency",
+      "removeOffering": "Remove session type",
+      "addOffering": "Add session type"
     },
     "portal": {
       "title": "Consultations",
@@ -4177,7 +4197,8 @@
       "intro": "Check each payment screenshot, then approve it (the student books a time) or reject it with a reason.",
       "tabs": {
         "bookings": "Bookings",
-        "experts": "Experts"
+        "experts": "Experts",
+        "requests": "Requests"
       },
       "filter": "Show",
       "all": "All bookings",
@@ -4208,7 +4229,19 @@
       "approveYes": "Yes, approve",
       "rejectYes": "Reject payment",
       "cancelYes": "Cancel the call",
-      "rejectReason": "Reason (the student sees it)"
+      "rejectReason": "Reason (the student sees it)",
+      "requestsIntro": "Consultation requests that need an invoice. Contact the requester, agree the scope, send the invoice, then mark the request.",
+      "noRequests": "No consultation requests yet.",
+      "requestStatus": {
+        "NEW": "New",
+        "CONTACTED": "Contacted",
+        "CLOSED": "Closed"
+      },
+      "markRequest": {
+        "NEW": "Mark as new",
+        "CONTACTED": "Mark as contacted",
+        "CLOSED": "Close"
+      }
     },
     "google": {
       "title": "Google Calendar",
@@ -4225,6 +4258,19 @@
         "permissions": "Google Calendar wasn't connected: please allow both calendar permissions on Google's page.",
         "failed": "Google Calendar couldn't be connected. Try again."
       }
+    },
+    "offeringLine": "{name}: {min} min · {price}",
+    "request": {
+      "signIn": "Sign in to send a consultation request.",
+      "sent": "Request sent. Our team will contact you to agree the scope and send an invoice.",
+      "title": "Request a consultation",
+      "intro": "No payment now. Tell us what your company needs, and our team will contact you with the details and an invoice.",
+      "company": "Company name",
+      "phone": "Phone or WhatsApp (optional)",
+      "phoneHint": "Include the country code.",
+      "message": "What do you need help with?",
+      "messageHint": "Your systems (CRM, ERP, others), the problem, and your timeline. At least 20 characters.",
+      "submit": "Send request"
     }
   },
   "challenges": {

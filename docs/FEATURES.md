@@ -1384,12 +1384,25 @@ checked by hand until Paymob arrives. **Pay first, then book.**
    told; refunds in Admin → Consultations) and unlists an expert; anonymisation deletes the
    screenshot and clears the reference and note (time, price and status stay for accounting). A
    speaker profile with bookings can't be deleted, only unlisted.
+10. **Session types (optional, per expert):** besides the plain 30/60-minute prices, an expert can
+    have up to 6 named session types, each with an English and Arabic name and description, a
+    length (30 or 60 minutes) and a price. Two kinds:
+    - **Book and pay on the site** (EGP only): works like any call (pick a time, pay, review, book);
+      the booking keeps the type's name and price even if the type changes or is removed later.
+    - **Request, then invoice** (EGP or USD), e.g. company consultations: no payment and no time on
+      the site. A signed-in visitor with a confirmed email sends the company name, an optional phone
+      and what they need (20 to 2,000 characters); FINANCE and SPEAKERS admins get a notification.
+      **Admin → Consultations → Requests** (FINANCE) lists them (new first) with the requester's
+      name and email; the team contacts them, sends the invoice by hand, and marks the request
+      **Contacted** or **Closed**. At most 3 new requests per account; 5 a minute.
+    An expert with session types and no plain price is still listed. Requests are in the data export
+    and deleted on anonymisation.
 
 **Pages:** **Consultations** in the top menu (`/consultations`); `/consultations/<expert>` (open times,
 then the payment form); **My consultations** in the account menu (`/consultations/bookings` and each
 booking: review status, rejection reason, book a time, the link and calendar buttons, change time);
 `/consultations/expert` (the expert's paid and booked calls, Google Calendar, hours, link and prices;
-a card on `/speaker` and `/consultations` for experts); **Admin → Consultations** (Bookings for FINANCE;
+a card on `/speaker` and `/consultations` for experts); **Admin → Consultations** (Bookings and Requests for FINANCE;
 Experts for SPEAKERS, with each expert's Google status). Admin → Settings has the Orange Cash and e&
 money fields.
 
@@ -1702,6 +1715,7 @@ One entry per pull request in the academy repository. Newest first.
 
 | PR | Change | Status |
 |---|---|---|
+| #TBD | **Consultation session types and company requests** ([9.5](#95-consultations-paid-11-calls)): experts can have named session types (EN/AR name and description, 30 or 60 minutes, price). "Book and pay" types (EGP) are paid and booked like any call and the booking keeps the type's name; "Request, then invoice" types (EGP or USD, e.g. company consultations) let a signed-in visitor send a request (company, phone, need) with no payment, listed for FINANCE in the new **Admin → Consultations → Requests** tab to contact and invoice by hand. An expert with only session types is listed. New `POST /api/consultations/experts/:slug/requests`, `GET /api/admin/consultations/requests`, `POST /api/admin/consultations/requests/:id/status`; requests are in the data export and anonymisation. Migration `20261215090000_consultation_offerings` (tables `ConsultationOffering`, `ConsultationRequest`; three nullable columns on `ConsultationBooking`) | Pending |
 | #158 | **Self-paced lessons count only what was really watched** ([Self-paced free courses](#self-paced-free-courses)): a lesson completes by itself at 95% of its video really played (seeks don't count, at most 2x); **Mark as complete** is gone; seeking past the furthest point watched is sent back and the video pauses when the student leaves the page, until the lesson is completed; under the video, the percent watched. Earlier completions stay. Migration `20261214150000_lesson_watched_ranges` (three columns on `LessonWatch`) | Pending |
 | #TBD | **Pay online with XPay** ([4.5](#45-payments-paid-courses)): paid-course students can pay by card (Visa, Mastercard, Meeza), Fawry or Apple Pay on XPay's hosted page and are enrolled automatically once XPay confirms it (signed webhook at `/api/webhooks/xpay`, or the student's return, always read back from XPay); InstaPay and Vodafone Cash stay. New state-machine event `CONFIRM_CARD_PAYMENT`, new settings `XPAY_SECRET_KEY`, `XPAY_WEBHOOK_SECRET`, `XPAY_PAYMENT_METHODS` (off until set). Migration `20261213090000_xpay_card_checkout` (new table `CardCheckout`) | Pending |
 | #153 | **Chat assistant** ([2.10](#210-chat-assistant)): the AgentSpace chat widget on every page, in the page's language, with the same agent as mlopsmena.com; CSP allows `agentspace.pro` for scripts and connections. No migration | Pending |

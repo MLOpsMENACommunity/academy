@@ -15,6 +15,7 @@ import { errorMessage } from '@/lib/errors';
 import { viewerTimezone } from '@/lib/format';
 import { ConsultantSettingsForm } from './ConsultantSettingsForm';
 import { egp, StatusBadge, whenLabel } from './shared';
+import { pick } from '@/lib/sessions';
 
 type Overview = ExpertOverviewDto;
 
@@ -120,7 +121,8 @@ export function ExpertPortal() {
                 <Card className="flex flex-col gap-2">
                   <div className="flex flex-wrap items-center gap-3">
                     <p className="flex-1 font-medium text-fg">
-                      {b.student.name} · {b.startsAt ? whenLabel(b.startsAt, locale, tz) : t('consultations.portal.noTimeYet')} · {t('consultations.minutes', { min: b.durationMin })}
+                      {b.student.name} · {b.startsAt ? whenLabel(b.startsAt, locale, tz) : t('consultations.portal.noTimeYet')} · {b.offering && `${pick(locale, b.offering.nameEn, b.offering.nameAr)} · `}
+                      {t('consultations.minutes', { min: b.durationMin })}
                     </p>
                     <StatusBadge status={b.status} t={t} />
                   </div>

@@ -99,6 +99,41 @@ export const availabilitySchema = z
 /** At least 1 EGP: a free call would sit waiting for a payment that never comes (free office hours are v2). */
 const price = z.number().int().min(1).max(100_000).nullable();
 
+/** How a named offering is taken up: paid and booked on the site (EGP), or requested and invoiced by hand. */
+export const CONSULTATION_OFFERING_MODES = ['BOOK', 'REQUEST'] as const;
+export type ConsultationOfferingMode = (typeof CONSULTATION_OFFERING_MODES)[number];
+export const CONSULTATION_CURRENCIES = ['EGP', 'USD'] as const;
+export type ConsultationCurrency = (typeof CONSULTATION_CURRENCIES)[number];
+/** A request for a REQUEST offering: NEW → CONTACTED (the team reached out) → CLOSED. */
+export const CONSULTATION_REQUEST_STATUSES = ['NEW', 'CONTACTED', 'CLOSED'] as const;
+export type ConsultationRequestStatus = (typeof CONSULTATION_REQUEST_STATUSES)[number];
+/** Open (NEW) requests one person may have at a time. */
+export const CONSULTATION_MAX_OPEN_REQUESTS = 3;
+export const CONSULTATION_MAX_OFFERINGS = 6;
+
+/**
+ * A named kind of call (e.g. "Career coaching"). BOOK offerings are paid in EGP through the
+ * wallets and booked like any call; REQUEST offerings show their price (EGP or USD) and take a
+ * request that the team follows up on. `id` keeps an existing offering; leave it out for a new one.
+ */
+export const consultationOfferingSchema = z
+  .object({
+    id: z.string().min(1).max(40).optional(),
+    nameEn: z.string().trim().min(2, 'Enter a name').max(80),
+    nameAr: z.string().trim().min(2, 'Enter the Arabic name').max(80),
+    descriptionEn: z.string().trim().max(1000).default(''),
+    descriptionAr: z.string().trim().max(1000).default(''),
+    mode: z.enum(CONSULTATION_OFFERING_MODES),
+    durationMin: z.union([z.literal(30), z.literal(60)]),
+    price: z.number().int().min(1).max(100_000),
+    currency: z.enum(CONSULTATION_CURRENCIES),
+  })
+  .refine((o) => o.mode !== 'BOOK' || o.currency === 'EGP', {
+    message: 'Calls paid on the site are priced in EGP. Use "Request" for a price in USD.',
+    path: ['currency'],
+  });
+export type ConsultationOfferingInput = z.infer<typeof consultationOfferingSchema>;
+
 const settingsFields = {
   /** EGP for a 30-minute call; null = not offered. */
   price30Egp: price,
@@ -120,7 +155,14 @@ const settingsFields = {
   /** How many days ahead students can book. */
   horizonDays: z.number().int().min(1).max(90),
   availability: availabilitySchema,
+  /** Named offerings, in the order shown. A save replaces them all. */
+  offerings: z.array(consultationOfferingSchema).max(CONSULTATION_MAX_OFFERINGS).default([]),
 };
+
+/** Something a student can take up: a 30/60-minute price or at least one offering. */
+export function offersAnything(c: { price30Egp: number | null; price60Egp: number | null; offerings: unknown[] }): boolean {
+  return c.price30Egp !== null || c.price60Egp !== null || c.offerings.length > 0;
+}
 
 /** What an expert edits in the speaker portal. Every field is required: a save replaces them all, so a missing one must not reset it. */
 export const consultantSettingsSchema = z.object(settingsFields);
@@ -132,15 +174,18 @@ export type ConsultantSettingsInput = z.infer<typeof consultantSettingsSchema>;
  */
 export const adminConsultantSchema = z
   .object({ ...settingsFields, enabled: z.boolean() })
-  .refine((c) => !c.enabled || c.price30Egp !== null || c.price60Egp !== null, {
-    message: 'Offer at least one call length before listing this expert',
+  .refine((c) => !c.enabled || offersAnything(c), {
+    message: 'Offer at least one call length or offering before listing this expert',
     path: ['price30Egp'],
   });
 export type AdminConsultantInput = z.infer<typeof adminConsultantSchema>;
 
 /** Paying for a call (multipart form fields, so numbers arrive as text), with the screenshot as the file. */
 export const consultationPurchaseSchema = z.object({
-  durationMin: z.coerce.number().pipe(z.union([z.literal(30), z.literal(60)])),
+  /** A plain call's length; ignored when `offeringId` is set (the offering's length is used). */
+  durationMin: z.coerce.number().pipe(z.union([z.literal(30), z.literal(60)])).optional(),
+  /** A BOOK offering of this expert. */
+  offeringId: z.string().trim().min(1).max(40).optional(),
   method: z.enum(CONSULTATION_WALLETS),
   /** The transfer's reference number, when the app shows one. */
   transactionRef: z.string().trim().max(100).default(''),
@@ -148,6 +193,19 @@ export const consultationPurchaseSchema = z.object({
   note: z.string().trim().max(1000).default(''),
 });
 export type ConsultationPurchaseInput = z.infer<typeof consultationPurchaseSchema>;
+
+/** Requesting a REQUEST offering (e.g. a company consultation): the team follows up and invoices. */
+export const consultationRequestSchema = z.object({
+  offeringId: z.string().trim().min(1).max(40),
+  company: z.string().trim().min(2, 'Enter the company name').max(120),
+  /** Optional: a phone or WhatsApp number to reach them on. */
+  phone: z.string().trim().max(40).default(''),
+  message: z.string().trim().min(20, 'Tell the expert what you need (at least 20 characters)').max(2000),
+});
+export type ConsultationRequestInput = z.infer<typeof consultationRequestSchema>;
+
+export const consultationRequestStatusSchema = z.object({ status: z.enum(CONSULTATION_REQUEST_STATUSES) });
+export type ConsultationRequestStatusInput = z.infer<typeof consultationRequestStatusSchema>;
 
 /** Booking (or moving) a paid call to one of the expert's open times. */
 export const consultationTimeSchema = z.object({ startsAt: z.string().datetime({ offset: true }) });
@@ -280,6 +338,19 @@ export function consultationPrice(c: { price30Egp: number | null; price60Egp: nu
 
 // ------------------------------------------------------------------ DTOs
 
+/** An offering as students see it. */
+export interface ConsultationOfferingDto {
+  id: string;
+  nameEn: string;
+  nameAr: string;
+  descriptionEn: string;
+  descriptionAr: string;
+  mode: ConsultationOfferingMode;
+  durationMin: 30 | 60;
+  price: number;
+  currency: ConsultationCurrency;
+}
+
 export interface ConsultantCardDto {
   slug: string;
   name: string;
@@ -289,6 +360,7 @@ export interface ConsultantCardDto {
   photoUrl: string | null;
   price30Egp: number | null;
   price60Egp: number | null;
+  offerings: ConsultationOfferingDto[];
   timezone: string;
 }
 
@@ -320,6 +392,8 @@ export interface ConsultationBookingDto {
   status: ConsultationStatus;
   durationMin: number;
   priceEgp: number;
+  /** The named offering paid for, if any. */
+  offering: { nameEn: string; nameAr: string } | null;
   note: string;
   method: ConsultationWallet;
   transactionRef: string;
@@ -357,8 +431,25 @@ export interface ConsultationBookingAdminDto extends ConsultationBookingDto {
   sameProofAs: string[];
 }
 
-export interface ConsultantSettingsDto extends ConsultantSettingsInput {
+export interface ConsultantSettingsDto extends Omit<ConsultantSettingsInput, 'offerings'> {
   enabled: boolean;
+  offerings: ConsultationOfferingDto[];
+}
+
+/** A request for a REQUEST offering, as the admins see it. */
+export interface ConsultationRequestDto {
+  id: string;
+  status: ConsultationRequestStatus;
+  consultant: { slug: string; name: string; nameAr: string | null };
+  offeringNameEn: string;
+  offeringNameAr: string;
+  price: number;
+  currency: ConsultationCurrency;
+  requester: { name: string; email: string };
+  company: string;
+  phone: string;
+  message: string;
+  createdAt: string;
 }
 
 /** The expert's Google Calendar connection. */

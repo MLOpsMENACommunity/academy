@@ -1,18 +1,21 @@
 'use client';
 
 import {
+  CONSULTATION_REQUEST_STATUSES,
   CONSULTATION_STATUSES,
   CONSULTATION_WALLET_LABELS,
   hasAdminPermission,
   type AdminConsultantRowDto,
   type ConsultantSettingsDto,
   type ConsultationBookingAdminDto,
+  type ConsultationRequestDto,
+  type ConsultationRequestStatus,
   type ConsultationStatus,
 } from '@academy/shared';
 import { useEffect, useState } from 'react';
 import { useAuth } from '@/components/auth/AuthProvider';
-import { ConsultantSettingsForm, EMPTY_SETTINGS } from '@/components/consultations/ConsultantSettingsForm';
-import { egp, expertName, StatusBadge, whenLabel } from '@/components/consultations/shared';
+import { ConsultantSettingsForm, EMPTY_SETTINGS, type ConsultantSettingsBody } from '@/components/consultations/ConsultantSettingsForm';
+import { egp, expertName, offeringPrice, StatusBadge, whenLabel } from '@/components/consultations/shared';
 import { SelectField, TextField } from '@/components/forms/fields';
 import { Alert } from '@/components/ui/Alert';
 import { Badge } from '@/components/ui/Badge';
@@ -23,15 +26,16 @@ import { useI18n } from '@/i18n/client';
 import { api } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
 import { viewerTimezone } from '@/lib/format';
+import { pick } from '@/lib/sessions';
 
-type Tab = 'bookings' | 'experts';
+type Tab = 'bookings' | 'requests' | 'experts';
 
 /** Admin → Consultations: bookings and payments (FINANCE), who is listed and how (SPEAKERS). */
 export default function AdminConsultationsPage() {
   const { t } = useI18n();
   const { user } = useAuth();
   const tabs: Tab[] = [
-    ...(hasAdminPermission(user, ['FINANCE']) ? (['bookings'] as const) : []),
+    ...(hasAdminPermission(user, ['FINANCE']) ? (['bookings', 'requests'] as const) : []),
     ...(hasAdminPermission(user, ['SPEAKERS']) ? (['experts'] as const) : []),
   ];
   const [tab, setTab] = useState<Tab | null>(null);
@@ -60,7 +64,83 @@ export default function AdminConsultationsPage() {
           ))}
         </div>
       )}
-      <div role="tabpanel">{shown === 'bookings' ? <Bookings /> : <Experts />}</div>
+      <div role="tabpanel">{shown === 'bookings' ? <Bookings /> : shown === 'requests' ? <Requests /> : <Experts />}</div>
+    </div>
+  );
+}
+
+const REQUEST_TONE: Record<ConsultationRequestStatus, 'warning' | 'info' | 'neutral'> = { NEW: 'warning', CONTACTED: 'info', CLOSED: 'neutral' };
+
+/** Requests for consultations invoiced by hand (e.g. company consultations): contact them, then close. */
+function Requests() {
+  const { locale, t } = useI18n();
+  const [rows, setRows] = useState<ConsultationRequestDto[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [tz, setTz] = useState('Africa/Cairo');
+  const [busy, setBusy] = useState<string | null>(null);
+
+  useEffect(() => {
+    setTz(viewerTimezone());
+    api<ConsultationRequestDto[]>('/admin/consultations/requests')
+      .then(setRows)
+      .catch((err) => setError(errorMessage(err, t)));
+  }, [t]);
+
+  async function setStatus(id: string, status: ConsultationRequestStatus) {
+    setBusy(id);
+    setError(null);
+    try {
+      await api(`/admin/consultations/requests/${id}/status`, { method: 'POST', json: { status } });
+      setRows((r) => r && r.map((x) => (x.id === id ? { ...x, status } : x)));
+    } catch (err) {
+      setError(errorMessage(err, t));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-4">
+      <p className="text-[0.9375rem] text-muted">{t('consultations.admin.requestsIntro')}</p>
+      {error && <Alert tone="danger">{error}</Alert>}
+      {!rows ? (
+        <PageSpinner />
+      ) : rows.length === 0 ? (
+        <p className="text-muted">{t('consultations.admin.noRequests')}</p>
+      ) : (
+        <ul className="flex flex-col gap-3">
+          {rows.map((r) => (
+            <li key={r.id}>
+              <Card className="flex flex-col gap-2">
+                <div className="flex flex-wrap items-center gap-3">
+                  <p className="flex-1 font-medium text-fg">
+                    {r.company} · {expertName(r.consultant, locale)} · {pick(locale, r.offeringNameEn, r.offeringNameAr)} · {offeringPrice(r, locale)}
+                  </p>
+                  <Badge tone={REQUEST_TONE[r.status]}>{t(`consultations.admin.requestStatus.${r.status}`)}</Badge>
+                </div>
+                <p className="text-[0.9375rem] text-body">
+                  {r.requester.name} · <span dir="ltr">{r.requester.email}</span>
+                  {r.phone && (
+                    <>
+                      {' · '}
+                      <span dir="ltr">{r.phone}</span>
+                    </>
+                  )}
+                </p>
+                <p className="text-[0.9375rem] leading-relaxed whitespace-pre-line text-body">{r.message}</p>
+                <p className="text-[0.875rem] text-muted">{t('consultations.admin.submitted', { time: whenLabel(r.createdAt, locale, tz) })}</p>
+                <div className="flex flex-wrap gap-2">
+                  {CONSULTATION_REQUEST_STATUSES.filter((st) => st !== r.status).map((st) => (
+                    <Button key={st} type="button" variant="secondary" size="sm" loading={busy === r.id} onClick={() => void setStatus(r.id, st)}>
+                      {t(`consultations.admin.markRequest.${st}`)}
+                    </Button>
+                  ))}
+                </div>
+              </Card>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }
@@ -136,7 +216,8 @@ function Bookings() {
               <Card className="flex flex-col gap-2">
                 <div className="flex flex-wrap items-center gap-3">
                   <p className="flex-1 font-medium text-fg">
-                    {b.reference} · {expertName(b.consultant, locale)} · {t('consultations.minutes', { min: b.durationMin })} · {egp(b.priceEgp, locale)}
+                    {b.reference} · {expertName(b.consultant, locale)}
+                    {b.offering && ` · ${pick(locale, b.offering.nameEn, b.offering.nameAr)}`} · {t('consultations.minutes', { min: b.durationMin })} · {egp(b.priceEgp, locale)}
                   </p>
                   <StatusBadge status={b.status} t={t} />
                 </div>
@@ -248,7 +329,7 @@ function Experts() {
   if (!rows) return <PageSpinner />;
   const experts = rows.filter((r) => r.settings);
   const others = rows.filter((r) => !r.settings && r.slug);
-  const save = (instructorId: string) => async (body: Omit<ConsultantSettingsDto, 'enabled'> & { enabled?: boolean }) => {
+  const save = (instructorId: string) => async (body: ConsultantSettingsBody) => {
     const next = await api<ConsultantSettingsDto>(`/admin/consultations/experts/${instructorId}`, { method: 'PUT', json: body });
     setRows((r) => r && r.map((x) => (x.instructorId === instructorId ? { ...x, settings: next } : x)));
     return next;
