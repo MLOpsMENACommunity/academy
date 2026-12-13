@@ -18,7 +18,8 @@ import type { Env } from '../config/env';
  *     before the response goes out. In production the jobs run through the hourly tick, a
  *     POST, so they clear it too; so does JobsRegistry.runAll. (The in-process crons, local
  *     only with JOBS_ENABLED, don't change what is cached.) The one exception is listed in
- *     NON_CLEARING_WRITES: the video player's position save, which writes only LessonWatch.
+ *     NON_CLEARING_WRITES: the video player's position save, which writes LessonWatch (and, when a
+ *     self-paced lesson reaches 95% watched, its completion and certificate: none of them cached).
  *   - A load that started before a clear is never stored after it (the entry holds the
  *     promise from the start, and clear() drops it).
  * A change made outside this process (a script, psql) shows within SIGNED_IN_CACHE_TTL_S.

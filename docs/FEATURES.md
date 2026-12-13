@@ -775,9 +775,29 @@ views count on our channel.
   calendar and session dates are hidden.
 - **Resume:** each video starts where the student stopped (section 5, "Resume at the exact second");
   a completed lesson starts from the beginning. Saving a position never completes a lesson.
-- **Completing a lesson:** automatically when the video reaches its end, or with **Mark as complete**
-  (which can be undone). Each completion stores how it happened (watched or marked). Optional videos
-  can be completed but don't count; a lesson with no YouTube link can't be completed and doesn't count.
+- **Completing a lesson (really watched):** a lesson completes by itself once **95% of its video has
+  really been played**; there is no **Mark as complete** any more (the API refuses a manual completion
+  with `WATCH_REQUIRED`, and a completion before 95% with `NOT_WATCHED_ENOUGH`). Lessons completed
+  before keep their tick (watched or marked). Under the video: "You have watched 42% of this video"
+  with a bar, and "It completes by itself once you have watched 95% of the video. Skipping ahead
+  doesn't count." Optional videos can be completed but don't count; a lesson with no YouTube link
+  can't be completed and doesn't count.
+  - **What counts:** the player reports, with each position save, the stretches played since the
+    last one: two player reports count only when the video moved forward no faster than 2x for the
+    time between them, so a seek or a jump never counts and watching a part twice counts once. The
+    server merges them per student and lesson (`LessonWatch.watchedRanges`, `watchedSec`,
+    `maxReachedSec`) and keeps a save's stretches only when they add no more than 2 × the seconds
+    since the last save + 30 s, so a forged request can't complete a video faster than watching it.
+    The video's length never shrinks once reported.
+  - **No skipping ahead:** until the lesson is completed, a seek more than 5 s past the furthest
+    point played is sent back there, with "You can't skip ahead to a part you haven't watched yet".
+    Going back is free. Speeds above 2x are set back to 2x. Students who saved a position before
+    this change can seek up to that position.
+  - **Paused when they leave:** until the lesson is completed, the video pauses when the student
+    switches tab, app or window (the page is hidden or loses focus; a click into the video itself
+    doesn't count), with "The video paused because you left the page. Press play to carry on."
+  - A completed lesson plays freely (rewatch, skip, any speed). Live courses' recordings only save
+    the position, as before.
 - **Progress** is required videos finished. Attendance, and sessions ticked before PR #87, don't count.
 - **Attendance certificate:** issued automatically, with an email and a notification, as soon as the
   student has finished every required video and scored at least 80% on every mandatory assessment
@@ -1685,6 +1705,7 @@ One entry per pull request in the academy repository. Newest first.
 | PR | Change | Status |
 |---|---|---|
 | #157 | **Course pages and catalog: UI fixes** ([2.1](#21-course-catalog-and-course-pages), [2.10](#210-chat-assistant)): no "No students enrolled yet" on a course with no enrolments; course cards name the instructors; catalog filters apply on change; paid courses without screening say "Enrolled as soon as your payment is confirmed" instead of "Instant enrolment", and the payment note no longer says "after you're accepted"; the chat launcher no longer covers the Apply bar on phones; the footer uses two columns on phones; two Google Slides links in the MLOps Engineer learning path that returned 404 are removed until replaced. No migration | Pending |
+| #158 | **Self-paced lessons count only what was really watched** ([Self-paced free courses](#self-paced-free-courses)): a lesson completes by itself at 95% of its video really played (seeks don't count, at most 2x); **Mark as complete** is gone; seeking past the furthest point watched is sent back and the video pauses when the student leaves the page, until the lesson is completed; under the video, the percent watched. Earlier completions stay. Migration `20261214150000_lesson_watched_ranges` (three columns on `LessonWatch`) | Pending |
 | #TBD | **Pay online with XPay** ([4.5](#45-payments-paid-courses)): paid-course students can pay by card (Visa, Mastercard, Meeza), Fawry or Apple Pay on XPay's hosted page and are enrolled automatically once XPay confirms it (signed webhook at `/api/webhooks/xpay`, or the student's return, always read back from XPay); InstaPay and Vodafone Cash stay. New state-machine event `CONFIRM_CARD_PAYMENT`, new settings `XPAY_SECRET_KEY`, `XPAY_WEBHOOK_SECRET`, `XPAY_PAYMENT_METHODS` (off until set). Migration `20261213090000_xpay_card_checkout` (new table `CardCheckout`) | Pending |
 | #153 | **Chat assistant** ([2.10](#210-chat-assistant)): the AgentSpace chat widget on every page, in the page's language, with the same agent as mlopsmena.com; CSP allows `agentspace.pro` for scripts and connections. No migration | Pending |
 | #151 | **Admin fixes for community events**: attendees and session registrations made with a team (admin) account show a "Team account" badge instead of a link to Admin → Students (which lists students and speakers only, so the link said "Student not found"); Back on an event's Certificates and Final projects pages goes to the event in Admin → Live sessions (it pointed to a page that doesn't exist), and `/admin/events` and `/admin/events/<id>` forward there. |

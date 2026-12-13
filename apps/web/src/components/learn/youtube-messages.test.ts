@@ -62,3 +62,11 @@ describe('youtubeEmbedUrl', () => {
     expect(new URL(youtubeEmbedUrl('abc', origin, { start: 0 })).searchParams.has('start')).toBe(false);
   });
 });
+
+describe('playbackRate and commands', () => {
+  it('reads the playback speed and writes commands for the player', async () => {
+    const { parsePlayerMessage, youtubeCommand } = await import('./youtube-messages');
+    expect(parsePlayerMessage(JSON.stringify({ event: 'infoDelivery', info: { playbackRate: 2 } }))).toEqual({ playbackRate: 2 });
+    expect(JSON.parse(youtubeCommand('seekTo', [42, true]))).toEqual({ event: 'command', func: 'seekTo', args: [42, true], id: 1, channel: 'widget' });
+  });
+});
