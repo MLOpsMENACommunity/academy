@@ -369,6 +369,7 @@ model User {
   passwordResetTokens         PasswordResetToken[]
   sessionProgress             SessionProgress[]
   lessonWatches               LessonWatch[]
+  checkpointAnswers           LessonCheckpointAnswer[]
   sessionFeedback             SessionFeedback[]
   testimonials                Testimonial[]              @relation("TestimonialAuthor")
   testimonialsReviewed        Testimonial[]              @relation("TestimonialReviewer")
@@ -800,6 +801,7 @@ model CourseSession {
 
   progress    SessionProgress[]
   watches     LessonWatch[]
+  checkpoints LessonCheckpoint[]
   feedback    SessionFeedback[]
   reminders   ReminderLog[]
   assessments Assessment[]
@@ -1066,6 +1068,37 @@ model LessonWatch {
 
   @@id([userId, sessionId])
   @@index([sessionId])
+}
+
+/// A question that pauses a self-paced lesson's video at `atSec` (shown under the player). The
+/// lesson completes only once every one is answered correctly (packages/shared/src/checkpoints.ts).
+model LessonCheckpoint {
+  id          String                   @id @default(cuid())
+  sessionId   String
+  session     CourseSession            @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  atSec       Int
+  prompt      String
+  /// [{ label, correct }], exactly one correct. Only the labels reach students.
+  options     Json
+  explanation String?
+  createdAt   DateTime                 @default(now())
+  answers     LessonCheckpointAnswer[]
+
+  @@index([sessionId, atSec])
+}
+
+/// A student's answers to one video question: wrong tries are counted, the first right one ends it.
+model LessonCheckpointAnswer {
+  userId       String
+  user         User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  checkpointId String
+  checkpoint   LessonCheckpoint @relation(fields: [checkpointId], references: [id], onDelete: Cascade)
+  wrong        Int              @default(0)
+  correctAt    DateTime?
+  updatedAt    DateTime         @updatedAt
+
+  @@id([userId, checkpointId])
+  @@index([checkpointId])
 }
 
 /// Who attended a live session, from the Google Meet attendance file (or set by hand). One row

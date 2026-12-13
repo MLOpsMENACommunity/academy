@@ -1,6 +1,6 @@
 'use client';
 
-import { googleCalendarLink, resumeStart, stoppedAtFromResume, type AssessmentSummaryDto, type LearnCourseDto, type LessonPositionInput, type LearnSessionDto } from '@academy/shared';
+import { googleCalendarLink, resumeStart, stoppedAtFromResume, type AssessmentSummaryDto, type CheckpointAnswerDto, type LearnCourseDto, type LessonPositionInput, type LearnSessionDto } from '@academy/shared';
 import { useCallback, useRef, useState } from 'react';
 import { LocalTime } from '@/components/course/LocalTime';
 import { Badge } from '@/components/ui/Badge';
@@ -84,6 +84,15 @@ export function SessionCard({
     [s.id, positionPath, savedPositions, onLessonChange],
   );
   const onPosition = course.canTrackProgress ? savePosition : undefined;
+  // A right answer can complete the lesson, and the counts under the video change: reload the course.
+  const answerCheckpoint = useCallback(
+    async (id: string, option: number) => {
+      const r = await api<CheckpointAnswerDto>(`/learn/${course.slug}/checkpoints/${id}/answer`, { method: 'POST', json: { option } });
+      if (r.correct) onLessonChange?.();
+      return r;
+    },
+    [course.slug, onLessonChange],
+  );
   const resumeNote = stoppedAt > 0 && (
     <p className="text-sm text-muted">
       <TextWithTime k="learn.stoppedAt" sec={stoppedAt} />
@@ -105,6 +114,8 @@ export function SessionCard({
             onEnded={onVideoEnded}
             onPosition={onPosition}
             guard={course.canTrackProgress && !s.lessonCompletion ? { maxReachedSec: s.watch?.maxReachedSec ?? 0 } : null}
+            checkpoints={s.checkpoints}
+            answerCheckpoint={course.canTrackProgress ? answerCheckpoint : undefined}
           />
           {resumeNote}
         </div>
@@ -165,7 +176,7 @@ export function SessionCard({
       </div>
 
       {lessonVideoId && course.canTrackProgress && (
-        <LessonCompletion completion={s.lessonCompletion} watch={s.watch} />
+        <LessonCompletion completion={s.lessonCompletion} watch={s.watch} checkpoints={s.checkpoints} />
       )}
 
       {s.phase !== 'ended' &&

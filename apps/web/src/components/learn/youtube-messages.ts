@@ -58,7 +58,7 @@ export function parsePlayerMessage(raw: unknown): PlayerInfo | null {
 }
 
 /** A command for the embedded player (pauseVideo, seekTo, setPlaybackRate), as a postMessage payload. */
-export function youtubeCommand(func: 'pauseVideo' | 'seekTo' | 'setPlaybackRate', args: unknown[] = []): string {
+export function youtubeCommand(func: 'playVideo' | 'pauseVideo' | 'seekTo' | 'setPlaybackRate', args: unknown[] = []): string {
   return JSON.stringify({ event: 'command', func, args, id: 1, channel: 'widget' });
 }
 

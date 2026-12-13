@@ -796,6 +796,31 @@ views count on our channel.
     doesn't count), with "The video paused because you left the page. Press play to carry on."
   - A completed lesson plays freely (rewatch, skip, any speed). Live courses' recordings only save
     the position, as before.
+- **Video questions:** a lesson can have up to 10 questions, each at a set second of its video (at
+  least 30 s apart). When the video reaches an unanswered one it pauses, leaves full screen and the
+  question appears **under** the player (never on top of it: YouTube's embed rules), with "Question
+  1 of 3 · at 12:30" and one right option. Playing on is paused again until it is answered. A right
+  answer shows the explanation (if any) and "Continue the video"; a wrong one locks the options and
+  sends the student back to rewatch from the previous question (at most 5 minutes back), with no
+  skipping ahead while they rewatch; the question comes back when the video reaches it again. The
+  question can't be copied, cut or dragged out. Above the completion box, "This video stops for 3
+  questions…" and in it "Video questions answered: 1 of 3".
+  - **Completion:** a lesson completes only once 95% of its video was played **and** every question is
+    answered correctly (`CHECKPOINTS_LEFT` otherwise); a right answer completes it when it was the last
+    thing missing. Lessons completed before questions were added stay completed.
+  - **Server checks:** which option is right never reaches the page; an answer is accepted only once
+    the student has played up to the question (30 s tolerance for the save interval, `NOT_REACHED`
+    otherwise); wrong tries are counted per student and question (`LessonCheckpointAnswer.wrong`), and
+    answers after the right one change nothing. 20 answers a minute per user.
+  - **Admin (Sessions tab of a self-paced course, ACADEMIC):** **Video questions**: download the
+    template (.xlsx or .csv), fill one row per question — `lesson` (its number in the course), `at`
+    (12:30, 1:02:03 or seconds; an Excel time cell without seconds is read as minutes:seconds),
+    `question`, `option1`–`option6`, `correct` (one number or letter) and `explanation` (optional) —
+    upload it (read in the browser), check the preview with each bad row's problem, and **Save the
+    questions**. Each lesson in the file gets exactly its rows (its old questions and the answers to
+    them go, after a confirmation). Below, each lesson's questions with "N right · N wrong tries", and
+    **Remove lesson N's questions**. Uploads and removals are audit-logged. The data export lists the
+    student's answers; deleting the account deletes them.
 - **Progress** is required videos finished. Attendance, and sessions ticked before PR #87, don't count.
 - **Attendance certificate:** issued automatically, with an email and a notification, as soon as the
   student has finished every required video and scored at least 80% on every mandatory assessment
@@ -1702,6 +1727,7 @@ One entry per pull request in the academy repository. Newest first.
 
 | PR | Change | Status |
 |---|---|---|
+| PR B | **Video questions in self-paced lessons** ([Self-paced free courses](#self-paced-free-courses)): questions at set times pause the video and appear under it; a right answer continues, a wrong one sends the student back to rewatch; a lesson completes only when watched and every question is answered. Admins upload them from Excel/CSV in the Sessions tab. Migration `20261214160000_lesson_checkpoints` (two new tables) | Pending |
 | #158 | **Self-paced lessons count only what was really watched** ([Self-paced free courses](#self-paced-free-courses)): a lesson completes by itself at 95% of its video really played (seeks don't count, at most 2x); **Mark as complete** is gone; seeking past the furthest point watched is sent back and the video pauses when the student leaves the page, until the lesson is completed; under the video, the percent watched. Earlier completions stay. Migration `20261214150000_lesson_watched_ranges` (three columns on `LessonWatch`) | Pending |
 | #TBD | **Pay online with XPay** ([4.5](#45-payments-paid-courses)): paid-course students can pay by card (Visa, Mastercard, Meeza), Fawry or Apple Pay on XPay's hosted page and are enrolled automatically once XPay confirms it (signed webhook at `/api/webhooks/xpay`, or the student's return, always read back from XPay); InstaPay and Vodafone Cash stay. New state-machine event `CONFIRM_CARD_PAYMENT`, new settings `XPAY_SECRET_KEY`, `XPAY_WEBHOOK_SECRET`, `XPAY_PAYMENT_METHODS` (off until set). Migration `20261213090000_xpay_card_checkout` (new table `CardCheckout`) | Pending |
 | #153 | **Chat assistant** ([2.10](#210-chat-assistant)): the AgentSpace chat widget on every page, in the page's language, with the same agent as mlopsmena.com; CSP allows `agentspace.pro` for scripts and connections. No migration | Pending |
