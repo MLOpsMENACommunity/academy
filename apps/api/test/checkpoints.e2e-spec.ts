@@ -137,4 +137,27 @@ describe('video questions in self-paced lessons (e2e)', () => {
     await http().put(`/api/learn/${c.course.slug}/sessions/${c.l2.id}/position`).set('Cookie', c.student.cookie).send({ positionSec: 600, durationSec: 600 }).expect(204);
     expect((await lessonOf(c, c.l2.id)).lessonCompletion).toBe('WATCHED');
   });
+
+  it('records integrity signals once per 10 s and shows the counts to admins', async () => {
+    const c = await setup();
+    const signal = (kind: string, sessionId = c.l1.id, cookie = c.student.cookie) => http().post(`/api/learn/${c.course.slug}/integrity`).set('Cookie', cookie).send({ kind, sessionId });
+    await signal('PAGE_LEFT_VIDEO').expect(204);
+    await signal('PAGE_LEFT_VIDEO').expect(204); // within 10 s: the same signal
+    await signal('PAGE_LEFT_QUESTION').expect(204);
+    await signal('COPY_QUESTION', c.l2.id).expect(204);
+    await signal('SOMETHING_ELSE').expect(400);
+    await signal('PAGE_LEFT_VIDEO', 'nope').expect(404);
+    // Not enrolled: refused.
+    const other = await createUser(app, prisma, { prefix: 'cp-other' });
+    await signal('PAGE_LEFT_VIDEO', c.l1.id, other.cookie).expect(403);
+    expect(await prisma.integrityEvent.count({ where: { userId: c.student.id } })).toBe(3);
+
+    const rows = (await http().get(`/api/admin/courses/${c.course.id}/enrollments`).set('Cookie', c.admin.cookie).expect(200)).body;
+    expect(rows.find((r: { userId: string }) => r.userId === c.student.id).integrity).toEqual({ PAGE_LEFT_VIDEO: 1, PAGE_LEFT_QUESTION: 1, COPY_QUESTION: 1 });
+
+    // A course that isn't self-paced records nothing.
+    const live = await setup(false);
+    await http().post(`/api/learn/${live.course.slug}/integrity`).set('Cookie', live.student.cookie).send({ kind: 'PAGE_LEFT_VIDEO', sessionId: live.l1.id }).expect(204);
+    expect(await prisma.integrityEvent.count({ where: { userId: live.student.id } })).toBe(0);
+  });
 });

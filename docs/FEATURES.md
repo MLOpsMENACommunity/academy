@@ -821,6 +821,15 @@ views count on our channel.
     them go, after a confirmation). Below, each lesson's questions with "N right · N wrong tries", and
     **Remove lesson N's questions**. Uploads and removals are audit-logged. The data export lists the
     student's answers; deleting the account deletes them.
+- **Integrity signals:** on a lesson page (enrolled student, self-paced course) these are recorded as
+  possible cheating: leaving the page (other tab, window or app) while the video plays
+  (`PAGE_LEFT_VIDEO`, the video also pauses), leaving it while a video question is open
+  (`PAGE_LEFT_QUESTION`) and trying to copy, cut or drag a question (`COPY_QUESTION`, blocked). The
+  same signal within 10 s counts once; 30 reports a minute per user. The student is told above the
+  video that this is recorded, and a note says so each time. They never block anyone: admins see
+  per-student counts in the **Enrolled** tab of a self-paced course ("Integrity signals"). They come
+  from the browser, so they are signals, not proof. The data export lists them; deleting the
+  account deletes them.
 - **Progress** is required videos finished. Attendance, and sessions ticked before PR #87, don't count.
 - **Attendance certificate:** issued automatically, with an email and a notification, as soon as the
   student has finished every required video and scored at least 80% on every mandatory assessment
@@ -1727,7 +1736,7 @@ One entry per pull request in the academy repository. Newest first.
 
 | PR | Change | Status |
 |---|---|---|
-| #159 | **Video questions in self-paced lessons** ([Self-paced free courses](#self-paced-free-courses)): questions at set times pause the video and appear under it; a right answer continues, a wrong one sends the student back to rewatch; a lesson completes only when watched and every question is answered. Admins upload them from Excel/CSV in the Sessions tab. Migration `20261214160000_lesson_checkpoints` (two new tables) | Pending |
+| #159 | **Video questions in self-paced lessons** ([Self-paced free courses](#self-paced-free-courses)): questions at set times pause the video and appear under it; a right answer continues, a wrong one sends the student back to rewatch; a lesson completes only when watched and every question is answered. Admins upload them from Excel/CSV in the Sessions tab. Migration `20261214160000_lesson_checkpoints` (two new tables). Also **integrity signals** (left the page during the video or a question, tried to copy a question), counted per student in the Enrolled tab; migration `20261214170000_integrity_events` | Pending |
 | #158 | **Self-paced lessons count only what was really watched** ([Self-paced free courses](#self-paced-free-courses)): a lesson completes by itself at 95% of its video really played (seeks don't count, at most 2x); **Mark as complete** is gone; seeking past the furthest point watched is sent back and the video pauses when the student leaves the page, until the lesson is completed; under the video, the percent watched. Earlier completions stay. Migration `20261214150000_lesson_watched_ranges` (three columns on `LessonWatch`) | Pending |
 | #TBD | **Pay online with XPay** ([4.5](#45-payments-paid-courses)): paid-course students can pay by card (Visa, Mastercard, Meeza), Fawry or Apple Pay on XPay's hosted page and are enrolled automatically once XPay confirms it (signed webhook at `/api/webhooks/xpay`, or the student's return, always read back from XPay); InstaPay and Vodafone Cash stay. New state-machine event `CONFIRM_CARD_PAYMENT`, new settings `XPAY_SECRET_KEY`, `XPAY_WEBHOOK_SECRET`, `XPAY_PAYMENT_METHODS` (off until set). Migration `20261213090000_xpay_card_checkout` (new table `CardCheckout`) | Pending |
 | #153 | **Chat assistant** ([2.10](#210-chat-assistant)): the AgentSpace chat widget on every page, in the page's language, with the same agent as mlopsmena.com; CSP allows `agentspace.pro` for scripts and connections. No migration | Pending |

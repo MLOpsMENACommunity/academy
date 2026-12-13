@@ -3,6 +3,8 @@ import { completedSessionsBy } from '../attendance/completed-sessions';
 import {
   addWatched,
   CHECKPOINT_REACH_TOLERANCE_SEC,
+  INTEGRITY_DEDUPE_SEC,
+  type IntegrityEventInput,
   type CheckpointAnswerDto,
   type CheckpointAnswerInput,
   type LearnCheckpointDto,
@@ -293,6 +295,21 @@ export class LearnService {
   /** The lesson's video questions this student hasn't answered correctly yet. */
   private async checkpointsLeft(userId: string, sessionId: string): Promise<number> {
     return this.prisma.lessonCheckpoint.count({ where: { sessionId, answers: { none: { userId, correctAt: { not: null } } } } });
+  }
+
+  /**
+   * A possible-cheating signal from a proctored self-paced lesson (integrity.ts), for the course
+   * team. The same signal for the same lesson within INTEGRITY_DEDUPE_SEC counts once.
+   */
+  async recordIntegrity(user: AuthUser, slug: string, input: IntegrityEventInput, now = new Date()): Promise<void> {
+    const { course, session } = await this.sessionOf(user, slug, input.sessionId, 'write');
+    if (!course.selfPaced) return;
+    const recent = await this.prisma.integrityEvent.findFirst({
+      where: { userId: user.id, sessionId: session.id, kind: input.kind, createdAt: { gt: new Date(now.getTime() - INTEGRITY_DEDUPE_SEC * 1000) } },
+      select: { id: true },
+    });
+    if (recent) return;
+    await this.prisma.integrityEvent.create({ data: { userId: user.id, courseId: course.id, sessionId: session.id, kind: input.kind, createdAt: now } });
   }
 
   /**

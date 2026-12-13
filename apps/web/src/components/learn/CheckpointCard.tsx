@@ -20,6 +20,7 @@ export function CheckpointCard({
   answer,
   onContinue,
   onRewatch,
+  onCopyAttempt,
 }: {
   checkpoint: LearnCheckpointDto;
   /** 1-based, of `total` in this video. */
@@ -30,6 +31,8 @@ export function CheckpointCard({
   answer: (option: number) => Promise<CheckpointAnswerDto>;
   onContinue: () => void;
   onRewatch: () => void;
+  /** They tried to copy, cut or drag the question out (it is blocked either way). */
+  onCopyAttempt?: () => void;
 }) {
   const { t } = useI18n();
   const name = useId();
@@ -66,9 +69,18 @@ export function CheckpointCard({
       className="flex flex-col gap-3 rounded-xl border-2 border-primary/40 bg-card p-4 select-none focus:outline-none sm:p-5"
       data-testid="checkpoint"
       // The question isn't for pasting into an AI chat: no copying, cutting or dragging it out.
-      onCopy={(e) => e.preventDefault()}
-      onCut={(e) => e.preventDefault()}
-      onDragStart={(e) => e.preventDefault()}
+      onCopy={(e) => {
+        e.preventDefault();
+        onCopyAttempt?.();
+      }}
+      onCut={(e) => {
+        e.preventDefault();
+        onCopyAttempt?.();
+      }}
+      onDragStart={(e) => {
+        e.preventDefault();
+        onCopyAttempt?.();
+      }}
       onContextMenu={(e) => e.preventDefault()}
     >
       <p className="text-sm font-semibold text-primary">{t('learn.checkpoint.title', { n: number, total, time: formatVideoTime(checkpoint.atSec) })}</p>

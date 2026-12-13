@@ -6,6 +6,8 @@ import {
   type CheckpointAnswerDto,
   type CheckpointAnswerInput,
   feedbackSchema,
+  integrityEventSchema,
+  type IntegrityEventInput,
   lessonCompletionSchema,
   lessonPositionSchema,
   type LessonPositionInput,
@@ -103,6 +105,14 @@ export class LearnController {
     @Body(new ZodPipe(checkpointAnswerSchema)) body: CheckpointAnswerInput,
   ): Promise<CheckpointAnswerDto> {
     return this.learn.answerCheckpoint(user, slug, checkpointId, body);
+  }
+
+  /** Self-paced lessons: a possible-cheating signal (left the page, tried to copy a question) for the course team. */
+  @Post('learn/:slug/integrity')
+  @HttpCode(204)
+  @Throttle({ default: { limit: 30, ttl: 60_000 } })
+  async integrity(@CurrentUser() user: AuthUser, @Param('slug') slug: string, @Body(new ZodPipe(integrityEventSchema)) body: IntegrityEventInput): Promise<void> {
+    await this.learn.recordIntegrity(user, slug, body);
   }
 
   @Put('learn/:slug/feedback')

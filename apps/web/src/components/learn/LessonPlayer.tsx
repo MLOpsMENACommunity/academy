@@ -1,7 +1,7 @@
 'use client';
 
-import { rewatchFrom, type CheckpointAnswerDto, type LearnCheckpointDto } from '@academy/shared';
-import { useMemo, useRef, useState } from 'react';
+import { rewatchFrom, type CheckpointAnswerDto, type IntegrityKind, type LearnCheckpointDto } from '@academy/shared';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useI18n } from '@/i18n/client';
 import { CheckpointCard } from './CheckpointCard';
 import type { SavePosition } from './position-tracker';
@@ -21,6 +21,8 @@ import { youtubeEmbedUrl } from './youtube-messages';
  * the server at 95%). With `guard` (a lesson not completed yet) a seek past what they have watched
  * is sent back, and the video pauses when they leave the page; a note under the video says why.
  * With `checkpoints` (and a guard) the video also pauses at each unanswered question, shown under it.
+ * With `reportIntegrity`, leaving the page (while it plays, or while a question is open) and trying
+ * to copy a question are reported for the course team, and the student is told so.
  */
 export function LessonPlayer({
   id,
@@ -31,6 +33,7 @@ export function LessonPlayer({
   guard,
   checkpoints = [],
   answerCheckpoint,
+  reportIntegrity,
 }: {
   id: string;
   title: string;
@@ -43,14 +46,29 @@ export function LessonPlayer({
   /** The lesson's video questions, in order (used only with a guard). */
   checkpoints?: LearnCheckpointDto[];
   answerCheckpoint?: (id: string, option: number) => Promise<CheckpointAnswerDto>;
+  reportIntegrity?: (kind: IntegrityKind) => void;
 }) {
   const { t } = useI18n();
   const frame = useRef<HTMLIFrameElement>(null);
   const [src] = useState(() => youtubeEmbedUrl(id, window.location.origin, { start }));
-  const [note, setNote] = useState<'away' | 'skip' | null>(null);
+  const [note, setNote] = useState<'away' | 'skip' | 'leftQuestion' | 'copy' | null>(null);
+  const report = useRef(reportIntegrity);
+  useEffect(() => {
+    report.current = reportIntegrity;
+  }, [reportIntegrity]);
   const maxReachedSec = guard?.maxReachedSec ?? null;
   const watchGuard = useMemo(
-    () => (maxReachedSec === null ? null : { maxReachedSec, onAway: () => setNote('away'), onSkipBlocked: () => setNote('skip') }),
+    () =>
+      maxReachedSec === null
+        ? null
+        : {
+            maxReachedSec,
+            onAway: () => {
+              setNote('away');
+              report.current?.('PAGE_LEFT_VIDEO');
+            },
+            onSkipBlocked: () => setNote('skip'),
+          },
     [maxReachedSec],
   );
   // Questions answered on this page (the course reloads after each, but not instantly).
@@ -63,6 +81,25 @@ export function LessonPlayer({
   const controls = useYouTubePlayer(frame, id, true, { onEnded, onPosition, trackWatched: Boolean(onPosition), guard: watchGuard, checkpoints: checkpointWatch });
   const current = open ? checkpoints.find((c) => c.id === open) : undefined;
   const rewatchAt = current ? rewatchFrom(current.atSec, checkpoints.map((c) => c.atSec)) : 0;
+  // While a question is on screen the video is paused, so the player's own check is off: leaving
+  // the page now (to look the answer up?) is watched here.
+  const questionOpen = Boolean(current);
+  useEffect(() => {
+    if (!questionOpen) return;
+    const left = () => {
+      setNote('leftQuestion');
+      report.current?.('PAGE_LEFT_QUESTION');
+    };
+    const onVisibility = () => document.visibilityState === 'hidden' && left();
+    const onBlur = () => setTimeout(() => !document.hasFocus() && left(), 0);
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('blur', onBlur);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('blur', onBlur);
+    };
+  }, [questionOpen]);
+  const tracked = Boolean(reportIntegrity);
 
   return (
     <div className="flex flex-col gap-2">
@@ -78,7 +115,10 @@ export function LessonPlayer({
       />
     </div>
       {asking && !current && (
-        <p className="text-sm text-muted">{t('learn.checkpoint.intro', { count: checkpoints.length, left: pending.length })}</p>
+        <p className="text-sm text-muted">
+          {t('learn.checkpoint.intro', { count: checkpoints.length, left: pending.length })}
+          {tracked && ` ${t('learn.integrity.notice')}`}
+        </p>
       )}
       {current && answerCheckpoint && (
         <CheckpointCard
@@ -88,6 +128,10 @@ export function LessonPlayer({
           total={checkpoints.length}
           rewatchAt={rewatchAt}
           answer={(option) => answerCheckpoint(current.id, option)}
+          onCopyAttempt={() => {
+            setNote('copy');
+            report.current?.('COPY_QUESTION');
+          }}
           onContinue={() => {
             setDone((d) => new Set(d).add(current.id));
             setOpen(null);
@@ -102,9 +146,13 @@ export function LessonPlayer({
           }}
         />
       )}
-      {note && !current && (
+      {note && (!current || note === 'leftQuestion' || note === 'copy') && (
         <p role="status" className="rounded-lg border border-warning/30 bg-warning-soft px-3 py-2 text-sm text-fg">
-          {t(note === 'away' ? 'learn.watchPausedAway' : 'learn.watchNoSkip')}
+          {note === 'skip'
+            ? t('learn.watchNoSkip')
+            : note === 'away'
+              ? `${t('learn.watchPausedAway')}${tracked ? ` ${t('learn.integrity.recorded')}` : ''}`
+              : t(note === 'copy' ? 'learn.integrity.copy' : 'learn.integrity.leftQuestion')}
         </p>
       )}
     </div>

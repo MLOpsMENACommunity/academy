@@ -370,6 +370,7 @@ model User {
   sessionProgress             SessionProgress[]
   lessonWatches               LessonWatch[]
   checkpointAnswers           LessonCheckpointAnswer[]
+  integrityEvents             IntegrityEvent[]
   sessionFeedback             SessionFeedback[]
   testimonials                Testimonial[]              @relation("TestimonialAuthor")
   testimonialsReviewed        Testimonial[]              @relation("TestimonialReviewer")
@@ -739,6 +740,7 @@ model Course {
   questions           CourseQuestion[]
   studyPlans          StudyPlan[]
   challenges          Challenge[]
+  integrityEvents     IntegrityEvent[]
 
   @@index([status])
 }
@@ -802,6 +804,7 @@ model CourseSession {
   progress    SessionProgress[]
   watches     LessonWatch[]
   checkpoints LessonCheckpoint[]
+  integrity   IntegrityEvent[]
   feedback    SessionFeedback[]
   reminders   ReminderLog[]
   assessments Assessment[]
@@ -1099,6 +1102,25 @@ model LessonCheckpointAnswer {
 
   @@id([userId, checkpointId])
   @@index([checkpointId])
+}
+
+/// Something a student did while a self-paced lesson was being proctored that may be cheating
+/// (packages/shared/src/integrity.ts): left the page while the video played or a question was
+/// open, or tried to copy a question. Shown to the course team; never blocks the student by itself.
+model IntegrityEvent {
+  id        String         @id @default(cuid())
+  userId    String
+  user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  courseId  String
+  course    Course         @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  sessionId String?
+  session   CourseSession? @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  /// PAGE_LEFT_VIDEO | PAGE_LEFT_QUESTION | COPY_QUESTION
+  kind      String
+  createdAt DateTime       @default(now())
+
+  @@index([courseId, userId])
+  @@index([userId])
 }
 
 /// Who attended a live session, from the Google Meet attendance file (or set by hand). One row

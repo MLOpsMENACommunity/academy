@@ -190,7 +190,7 @@ function CourseEditor() {
           />
         )}
         {tab === 'leaderboard' && <CourseLeaderboard courseId={course.id} />}
-        {tab === 'enrolled' && <EnrolledStudents courseId={course.id} usesDrive={course.recordingsPlatform === 'GOOGLE_DRIVE' || Boolean(course.driveFolderUrl)} initialPendingOnly={search.get('driveAccess') === 'pending'} />}
+        {tab === 'enrolled' && <EnrolledStudents courseId={course.id} selfPaced={course.selfPaced} usesDrive={course.recordingsPlatform === 'GOOGLE_DRIVE' || Boolean(course.driveFolderUrl)} initialPendingOnly={search.get('driveAccess') === 'pending'} />}
         {tab === 'invites' && <EnrolByEmail courseId={course.id} paid={course.type === 'PAID'} onChange={refresh} />}
         {tab === 'certificates' && <CertificatesPanel courseId={course.id} onRuleSaved={refresh} />}
         {tab === 'announcements' && <Announcements courseId={course.id} />}

@@ -1,6 +1,6 @@
 'use client';
 
-import { googleCalendarLink, resumeStart, stoppedAtFromResume, type AssessmentSummaryDto, type CheckpointAnswerDto, type LearnCourseDto, type LessonPositionInput, type LearnSessionDto } from '@academy/shared';
+import { googleCalendarLink, resumeStart, stoppedAtFromResume, type AssessmentSummaryDto, type CheckpointAnswerDto, type IntegrityKind, type LearnCourseDto, type LessonPositionInput, type LearnSessionDto } from '@academy/shared';
 import { useCallback, useRef, useState } from 'react';
 import { LocalTime } from '@/components/course/LocalTime';
 import { Badge } from '@/components/ui/Badge';
@@ -93,6 +93,11 @@ export function SessionCard({
     },
     [course.slug, onLessonChange],
   );
+  // A possible-cheating signal for the course team; keepalive, since it is often sent as the page hides.
+  const reportIntegrity = useCallback(
+    (kind: IntegrityKind) => apiKeepalive(`/learn/${course.slug}/integrity`, 'POST', { kind, sessionId: s.id }),
+    [course.slug, s.id],
+  );
   const resumeNote = stoppedAt > 0 && (
     <p className="text-sm text-muted">
       <TextWithTime k="learn.stoppedAt" sec={stoppedAt} />
@@ -116,6 +121,7 @@ export function SessionCard({
             guard={course.canTrackProgress && !s.lessonCompletion ? { maxReachedSec: s.watch?.maxReachedSec ?? 0 } : null}
             checkpoints={s.checkpoints}
             answerCheckpoint={course.canTrackProgress ? answerCheckpoint : undefined}
+            reportIntegrity={course.canTrackProgress && course.selfPaced ? reportIntegrity : undefined}
           />
           {resumeNote}
         </div>

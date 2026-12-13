@@ -1369,7 +1369,15 @@
       },
       "learnAccess": "Learn page access",
       "learnAccessHint": "Every enrolled student can open the course’s learn page, quizzes and assignments.",
-      "learnAccessYes": "Yes"
+      "learnAccessYes": "Yes",
+      "integrity": {
+        "title": "Integrity signals",
+        "hint": "Self-paced lessons: times the student left the page while the video played or a question was open, or tried to copy a question. Signals from the browser, not proof.",
+        "none": "None",
+        "PAGE_LEFT_VIDEO": "Left during video",
+        "PAGE_LEFT_QUESTION": "Left during a question",
+        "COPY_QUESTION": "Tried to copy a question"
+      }
     },
     "settings": {
       "title": "Settings",
@@ -2723,7 +2731,13 @@
     "stoppedAt": "You stopped at {time}. The video continues from there.",
     "continueLesson": "Continue video {n} at {time}",
     "continueSession": "Continue the recording of session {n} at {time}",
-    "qaTab": "Q&A"
+    "qaTab": "Q&A",
+    "integrity": {
+      "notice": "Leaving this page while the video plays or a question is open, and copying a question, are recorded and shown to the course team.",
+      "recorded": "This was recorded for the course team.",
+      "leftQuestion": "You left the page while a question was open. This was recorded for the course team.",
+      "copy": "Questions can't be copied. The attempt was recorded for the course team."
+    }
   },
   "speakerAnnouncements": {
     "title": "My courses & sessions",
