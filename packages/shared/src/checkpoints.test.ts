@@ -101,7 +101,7 @@ describe('parseCheckpointSheet', () => {
     const close = parseCheckpointSheet([header, ['1', '1:00', 'A', 'a', 'b', '', '1'], ['1', '1:20', 'B', 'a', 'b', '', '1']]);
     expect(close.errors.map((e) => [e.row, e.code])).toEqual([[3, 'TOO_CLOSE']]);
     expect(close.lessons).toEqual([]);
-    const many = parseCheckpointSheet([header, ...Array.from({ length: 11 }, (_, i) => ['2', String(60 * (i + 1)), `Q${i}`, 'a', 'b', '', '1'])]);
+    const many = parseCheckpointSheet([header, ...Array.from({ length: 21 }, (_, i) => ['2', String(60 * (i + 1)), `Q${i}`, 'a', 'b', '', '1'])]);
     expect(many.errors.map((e) => e.code)).toEqual(['TOO_MANY_IN_LESSON']);
   });
 

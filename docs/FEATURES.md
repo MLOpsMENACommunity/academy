@@ -796,7 +796,7 @@ views count on our channel.
     doesn't count), with "The video paused because you left the page. Press play to carry on."
   - A completed lesson plays freely (rewatch, skip, any speed). Live courses' recordings only save
     the position, as before.
-- **Video questions:** a lesson can have up to 10 questions, each at a set second of its video (at
+- **Video questions:** a lesson can have up to 20 questions, each at a set second of its video (at
   least 30 s apart). When the video reaches an unanswered one it pauses, leaves full screen and the
   question appears **under** the player (never on top of it: YouTube's embed rules), with "Question
   1 of 3 · at 12:30" and one right option. Playing on is paused again until it is answered. A right

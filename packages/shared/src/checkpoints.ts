@@ -18,7 +18,8 @@ import { normalizeSheetWord as norm } from './quiz-sheet';
  *   explanation  optional, shown once they answer correctly
  */
 
-export const CHECKPOINT_MAX_PER_LESSON = 10;
+/** A 3-hour session with a question every ~15 minutes needs 12; room for more. */
+export const CHECKPOINT_MAX_PER_LESSON = 20;
 export const CHECKPOINT_MAX_OPTIONS = 6;
 /** Rows per upload. */
 export const CHECKPOINT_SHEET_MAX_ROWS = 500;
