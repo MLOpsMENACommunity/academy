@@ -18,6 +18,7 @@ Every feature carries one status. As of 27 Oct 2026:
 
 | Status | Meaning | What it contains |
 |---|---|---|
+| — | **All the website's roadmaps in the academy** ([2.3](#23-roadmaps)): `/roadmaps` shows the eight published roadmaps of the mlopsmena.com CMS instead of three: classical machine learning, deep learning/NLP/CV/generative AI, AI architecture and design patterns, GPU utilization and AWS AI Practitioner (AIF-C01) are new, in English and Arabic. `pnpm roadmaps:sync` now reads the CMS (`https://admin.mlopsmena.com/api/public/content`; `CMS_API_URL`, `--file` for a saved snapshot) because the website moved its roadmaps from `content/roadmaps/*.md` to the CMS; the Arabic overview moved from `content/roadmaps-ar.ts` into each file's front matter; order follows the CMS. The Learn menu lists the first four roadmaps. No migration | Pending |
 | — | **Business address on Contact and About** (Paymob checklist): the business details show the full office address (Nasr City, Administrative Office F, 7th Floor, 1 Mostafa El Nahas St., intersection with Main Abbas El Akkad St., Cairo) in English and Arabic instead of "Cairo, Egypt", under the label Address / العنوان. No migration | Pending |
 | — | **Tax registration number on Contact and About** (Paymob website checklist): the business details on `/contact` and `/about` add the company on the tax card (Opsedia) and its tax registration number, 774-206-292, in both languages (the number stays left-to-right in Arabic). One place to edit: `apps/web/src/content/business-details.ts`. No migration | Pending |
 | **Live** | In production at academy.mlopsmena.com | Release `v2026.10.24-1`: everything up to and including PR #85 |
@@ -193,10 +194,14 @@ public are left out automatically. Paths are edited in code (`apps/web/src/lib/p
 **Status:** Live. **Who:** everyone. **Use:** the community's open-source career roadmaps, shown in
 the academy with links to matching paths.
 
-`/roadmaps` and `/roadmaps/<slug>`: the roadmaps from the mlopsmena.com website repository
-(`content/roadmaps/*.md`), copied byte for byte with `pnpm roadmaps:sync`. Three today: basic MLOps
-engineer, DevOps to MLOps, senior MLOps engineer. Arabic pages show Arabic headings with an English
-notice. Edit roadmaps in the website repo, never in the academy.
+`/roadmaps` and `/roadmaps/<slug>`: every published roadmap of the mlopsmena.com CMS
+(admin.mlopsmena.com, Roadmaps), copied into `apps/web/src/content/roadmaps/*.md` with
+`pnpm roadmaps:sync` (the English and Arabic overview and the CMS order in the front matter, the
+English body unchanged). Eight today, in the CMS order: classical machine learning, basic MLOps
+engineer, DevOps to MLOps, deep learning/NLP/CV/generative AI, AI architecture and design patterns,
+GPU utilization, AWS AI Practitioner (AIF-C01), senior MLOps engineer. The Learn menu lists the
+first four and links to all. Arabic pages show Arabic headings with an English notice. Edit
+roadmaps in the CMS, never in the academy; `pnpm roadmaps:sync --check` reports a stale copy.
 
 ### 2.4 Speakers
 

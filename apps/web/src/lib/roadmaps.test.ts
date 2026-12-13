@@ -1,25 +1,72 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
-import { ROADMAPS_AR } from '@/content/roadmaps-ar';
 import { createTranslator } from '@/i18n/translator';
-import { getRoadmap, getRoadmaps, localizeRoadmap, phaseLabel, websiteRoadmapUrl } from './roadmaps';
+import {
+  getRoadmap,
+  getRoadmaps,
+  localizeRoadmap,
+  phaseLabel,
+  roadmapArabic,
+  websiteRoadmapUrl,
+} from './roadmaps';
 
 // The real module refuses to load outside a React Server Components bundle.
 vi.mock('server-only', () => ({}));
 
 /**
- * What mlopsmena.com shows for the same files (its src/lib/roadmaps.ts): the number of
- * "## Phase n — …" / "## Specialization n — …" headings and of "- [link](…)" bullets.
- * If a sync changes these, the website changed too: update them together.
+ * What mlopsmena.com shows for the same CMS roadmaps (its src/lib/roadmaps.ts), in the CMS
+ * order: the number of "## Phase n — …" / "## Specialization n — …" headings and of
+ * "- [link](…)" bullets. If a sync changes these, the CMS changed: update them together.
  */
 const WEBSITE = {
-  'basic-mlops-engineer': { phases: 5, resources: 51, first: { label: 'Phase 0', title: 'Foundations', when: 'Month 1-2' } },
-  'devops-to-mlops': { phases: 5, resources: 31, first: { label: 'Phase 1', title: 'Fill the Python & ML Gap', when: 'Month 1' } },
-  'senior-mlops-engineer': { phases: 7, resources: 85, first: { label: 'Specialization 1', title: 'LLMOps', when: '' } },
+  'classical-machine-learning': {
+    phases: 11,
+    resources: 34,
+    first: { label: 'Phase 0', title: 'Python & OOP', when: 'Week 1' },
+  },
+  'basic-mlops-engineer': {
+    phases: 5,
+    resources: 51,
+    first: { label: 'Phase 0', title: 'Foundations', when: 'Month 1-2' },
+  },
+  'devops-to-mlops': {
+    phases: 5,
+    resources: 31,
+    first: { label: 'Phase 1', title: 'Fill the Python & ML Gap', when: 'Month 1' },
+  },
+  'deep-learning-nlp-cv-genai': {
+    phases: 22,
+    resources: 88,
+    first: { label: 'Phase 1', title: 'Math for Neural Networks', when: 'Week 1 · ~10h' },
+  },
+  'ai-architecture-design-patterns': {
+    phases: 6,
+    resources: 6,
+    first: { label: 'Phase 1', title: 'Mental Model', when: 'Month 1' },
+  },
+  'gpu-utilization': {
+    phases: 5,
+    resources: 19,
+    first: { label: 'Phase 0', title: 'Foundations', when: 'Month 1' },
+  },
+  'aws-ai-practitioner-aif-c01': {
+    phases: 4,
+    resources: 8,
+    first: {
+      label: 'Phase 1',
+      title: 'Match Business Problems to AI Solutions',
+      when: 'Weeks 1–2',
+    },
+  },
+  'senior-mlops-engineer': {
+    phases: 7,
+    resources: 85,
+    first: { label: 'Specialization 1', title: 'LLMOps', when: '' },
+  },
 };
 
 describe('open-source roadmaps', () => {
-  it('parses the three roadmaps in the website order, with its phases and resource counts', () => {
+  it('parses every roadmap in the CMS order, with its phases and resource counts', () => {
     const roadmaps = getRoadmaps();
     expect(roadmaps.map((r) => r.slug)).toEqual(Object.keys(WEBSITE));
     for (const r of roadmaps) {
@@ -27,9 +74,12 @@ describe('open-source roadmaps', () => {
       expect(r.phases).toHaveLength(expected.phases);
       expect(r.resourceCount).toBe(expected.resources);
       expect(r.phases[0]).toMatchObject(expected.first);
-      expect(r.title && r.tagline && r.level && r.duration && r.commitment && r.audience).toBeTruthy();
+      expect(
+        r.title && r.tagline && r.level && r.duration && r.commitment && r.audience,
+      ).toBeTruthy();
       expect(r.published).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-      expect(r.sourceUrl).toMatch(/^https:\/\/www\.linkedin\.com\/pulse\//);
+      // The three roadmaps first published as LinkedIn articles keep their link; the newer ones have none.
+      expect(r.sourceUrl).toMatch(/^(https:\/\/www\.linkedin\.com\/pulse\/.+)?$/);
       expect(['cyan', 'amber', 'violet']).toContain(r.accent);
     }
   });
@@ -52,7 +102,7 @@ describe('open-source roadmaps', () => {
 
   it('has an Arabic overview for every roadmap and phase, and keeps the body, anchors and dates English', () => {
     for (const r of getRoadmaps()) {
-      const ar = ROADMAPS_AR[r.slug];
+      const ar = roadmapArabic(r.slug);
       expect(ar, r.slug).toBeDefined();
       expect(Object.keys(ar!.phases).sort()).toEqual(r.phases.map((p) => p.label).sort());
       const l = localizeRoadmap(r, 'ar');
@@ -72,8 +122,12 @@ describe('open-source roadmaps', () => {
   });
 
   it('points the canonical at the original on mlopsmena.com', () => {
-    expect(websiteRoadmapUrl('devops-to-mlops', 'en')).toBe('https://mlopsmena.com/roadmaps/devops-to-mlops/');
-    expect(websiteRoadmapUrl('devops-to-mlops', 'ar')).toBe('https://mlopsmena.com/ar/roadmaps/devops-to-mlops/');
+    expect(websiteRoadmapUrl('devops-to-mlops', 'en')).toBe(
+      'https://mlopsmena.com/roadmaps/devops-to-mlops/',
+    );
+    expect(websiteRoadmapUrl('devops-to-mlops', 'ar')).toBe(
+      'https://mlopsmena.com/ar/roadmaps/devops-to-mlops/',
+    );
   });
 });
 
@@ -81,7 +135,9 @@ describe('roadmap pages', () => {
   it('prerender every roadmap, and 404 an unknown slug', async () => {
     const page = await import('@/app/[locale]/roadmaps/[slug]/page');
     expect(page.generateStaticParams()).toEqual(getRoadmaps().map((r) => ({ slug: r.slug })));
-    await expect(page.default({ params: Promise.resolve({ locale: 'en', slug: 'nope' }) })).rejects.toThrow(/NEXT_HTTP_ERROR_FALLBACK;404|NEXT_NOT_FOUND/);
+    await expect(
+      page.default({ params: Promise.resolve({ locale: 'en', slug: 'nope' }) }),
+    ).rejects.toThrow(/NEXT_HTTP_ERROR_FALLBACK;404|NEXT_NOT_FOUND/);
   });
 
   it('render in Arabic with the English body in a left-to-right block, without calling the API', async () => {
@@ -99,7 +155,9 @@ describe('roadmap pages', () => {
     expect(meta.alternates?.canonical).toBe('https://mlopsmena.com/ar/roadmaps/devops-to-mlops/');
 
     const index = await import('@/app/[locale]/roadmaps/page');
-    const list = renderToStaticMarkup(await index.default({ params: Promise.resolve({ locale: 'en' }) }));
+    const list = renderToStaticMarkup(
+      await index.default({ params: Promise.resolve({ locale: 'en' }) }),
+    );
     expect(list).toContain('Open-source roadmaps');
     for (const r of getRoadmaps()) expect(list).toContain(`href="/en/roadmaps/${r.slug}"`);
     expect(fetchSpy).not.toHaveBeenCalled();
