@@ -2,6 +2,7 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
 import { addDays, localIsoDate } from '@academy/shared';
 import { AutomationService } from '../src/automation/automation.service';
+import { weekIndex } from '../src/automation/engine';
 import { PublicRevalidator } from '../src/common/revalidate';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { StudyPlanJobs } from '../src/study-plan/study-plan.jobs';
@@ -199,7 +200,9 @@ describe('study plans (e2e)', () => {
     expect(await automation.preview(c.course.id, 'STUDY_PLAN_BEHIND', { enabled: true, params: { items: 3 } }, now)).toMatchObject({ count: 1 });
     await prisma.courseAutomationRule.create({ data: { courseId: c.course.id, type: 'STUDY_PLAN_BEHIND', enabled: true, params: { items: 3 } } });
     await automation.runAll(now);
-    await automation.runAll(new Date(now.getTime() + 3600_000));
+    // A second run in the same week (an hour later, or earlier when later would cross into Monday UTC).
+    const later = weekIndex(now.getTime() + 3600_000) === weekIndex(now.getTime()) ? now.getTime() + 3600_000 : now.getTime() - 3600_000;
+    await automation.runAll(new Date(later));
     expect(await prisma.automationFiring.count({ where: { courseId: c.course.id, type: 'STUDY_PLAN_BEHIND' } })).toBe(1);
     expect(await prisma.enrollment.count({ where: { courseId: c.course.id } })).toBe(1);
   });
