@@ -1,6 +1,7 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
+import { useI18n } from '@/i18n/client';
 import type { SavePosition } from './position-tracker';
 import { useYouTubePlayer } from './use-youtube-player';
 import { youtubeEmbedUrl } from './youtube-messages';
@@ -12,7 +13,11 @@ import { youtubeEmbedUrl } from './youtube-messages';
  * `start` seconds (where they stopped last time) and saves where they are with `onPosition`.
  *
  * It talks to the embed with postMessage instead of loading YouTube's API script, so the CSP
- * doesn't change. If YouTube ever changes these messages, "Mark as complete" still works.
+ * doesn't change.
+ *
+ * For an enrolled student the saves carry the stretches really played (the lesson completes on
+ * the server at 95%). With `guard` (a lesson not completed yet) a seek past what they have watched
+ * is sent back, and the video pauses when they leave the page; a note under the video says why.
  */
 export function LessonPlayer({
   id,
@@ -20,6 +25,7 @@ export function LessonPlayer({
   start = 0,
   onEnded,
   onPosition,
+  guard,
 }: {
   id: string;
   title: string;
@@ -27,12 +33,22 @@ export function LessonPlayer({
   start?: number;
   onEnded: () => void;
   onPosition?: SavePosition;
+  /** The furthest second already played (from the server), or null for no guard. */
+  guard?: { maxReachedSec: number } | null;
 }) {
+  const { t } = useI18n();
   const frame = useRef<HTMLIFrameElement>(null);
   const [src] = useState(() => youtubeEmbedUrl(id, window.location.origin, { start }));
-  useYouTubePlayer(frame, id, true, { onEnded, onPosition });
+  const [note, setNote] = useState<'away' | 'skip' | null>(null);
+  const maxReachedSec = guard?.maxReachedSec ?? null;
+  const watchGuard = useMemo(
+    () => (maxReachedSec === null ? null : { maxReachedSec, onAway: () => setNote('away'), onSkipBlocked: () => setNote('skip') }),
+    [maxReachedSec],
+  );
+  useYouTubePlayer(frame, id, true, { onEnded, onPosition, trackWatched: Boolean(onPosition), guard: watchGuard });
 
   return (
+    <div className="flex flex-col gap-2">
     <div className="relative aspect-video w-full overflow-hidden rounded-xl bg-ink">
       <iframe
         ref={frame}
@@ -43,6 +59,12 @@ export function LessonPlayer({
         allowFullScreen
         referrerPolicy="strict-origin-when-cross-origin"
       />
+    </div>
+      {note && (
+        <p role="status" className="rounded-lg border border-warning/30 bg-warning-soft px-3 py-2 text-sm text-fg">
+          {t(note === 'away' ? 'learn.watchPausedAway' : 'learn.watchNoSkip')}
+        </p>
+      )}
     </div>
   );
 }

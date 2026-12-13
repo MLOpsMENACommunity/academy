@@ -21,6 +21,15 @@ export const lessonPositionSchema = z
   .object({
     positionSec: z.number().int().min(0).max(RESUME_MAX_SEC),
     durationSec: z.number().int().min(1).max(RESUME_MAX_SEC).optional(),
+    /** Self-paced lessons: the stretches played since the previous save, [from, to) in seconds (watch.ts). */
+    watched: z
+      .array(
+        z
+          .tuple([z.number().int().min(0).max(RESUME_MAX_SEC), z.number().int().min(0).max(RESUME_MAX_SEC)])
+          .refine(([a, b]) => b > a, 'A stretch ends after it starts'),
+      )
+      .max(50)
+      .optional(),
   })
   .strict();
 export type LessonPositionInput = z.infer<typeof lessonPositionSchema>;

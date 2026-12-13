@@ -18,6 +18,7 @@ export * from './payment';
 export * from './calendar';
 export * from './learn';
 export * from './resume';
+export * from './watch';
 export * from './testimonials';
 export * from './admin';
 export * from './events';
