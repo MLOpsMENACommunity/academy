@@ -161,8 +161,9 @@ describe('public enrolled count and seats left (e2e)', () => {
     }
     const dash = (await http().get('/api/admin/dashboard').set('Cookie', finance.cookie).expect(200)).body as { courses: { id: string; enrolledCount: number }[] };
     expect(dash.courses.find((c) => c.id === course.id)).toMatchObject({ enrolledCount: 1 });
-    // The presets the routes already had: finance has no course list.
-    await http().get('/api/admin/courses').set('Cookie', finance.cookie).expect(403);
+    // Finance reads the course list too (to reach each course's coupons), with the same totals.
+    const financeRows = (await http().get('/api/admin/courses').set('Cookie', finance.cookie).expect(200)).body as { id: string; enrolledCount: number }[];
+    expect(financeRows.find((c) => c.id === course.id)).toMatchObject({ enrolledCount: 1 });
     // Every course in the list carries a number, without a capacity too.
     const open = await createCourse(prisma, { requiresApproval: false, capacity: null });
     const rows = (await http().get('/api/admin/courses').set('Cookie', academic.cookie).expect(200)).body as { id: string; enrolledCount: number }[];

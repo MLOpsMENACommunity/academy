@@ -115,6 +115,24 @@ describe('card payments through XPay (e2e)', () => {
     expect(create).not.toHaveBeenCalled();
   });
 
+  it('charges the amount due after a coupon, and enrols when that amount is paid', async () => {
+    const { course, student, applicationId } = await awaitingPayment();
+    const admin = await createUser(app, prisma, { role: 'ADMIN', prefix: 'admin' });
+    await http().post(`/api/admin/courses/${course.id}/coupons`).set('Cookie', admin.cookie).send({ code: 'UNI500', discountType: 'AMOUNT', value: 500 }).expect(201);
+    await http().post(`/api/me/applications/${applicationId}/coupon`).set('Cookie', student.cookie).send({ code: 'UNI500' }).expect(200);
+
+    const id = `cs_test_e2e${Date.now()}${n++}`;
+    const create = jest.spyOn(xpay, 'createSession').mockResolvedValue(session(id, { amountSubtotal: 100000 }));
+    await http().post(`/api/me/applications/${applicationId}/card-checkout`).set('Cookie', student.cookie).send({ locale: 'en' }).expect(200);
+    expect(create).toHaveBeenCalledWith(expect.objectContaining({ amountMinor: 100000 }));
+
+    jest.spyOn(xpay, 'getSession').mockResolvedValue(paid(id, applicationId, { amountSubtotal: 100000, amountTotal: 102600 }));
+    await webhook(event('checkout.session.completed', id)).expect(200);
+    const mine = await http().get(`/api/me/applications/${applicationId}`).set('Cookie', student.cookie).expect(200);
+    expect(mine.body.status).toBe('ENROLLED');
+    expect(await prisma.payment.findFirst({ where: { applicationId, method: 'CARD' } })).toMatchObject({ amount: 1000, status: 'APPROVED' });
+  });
+
   it('enrols on a signed webhook, once, after reading the session back from XPay', async () => {
     const { student, applicationId } = await awaitingPayment();
     const id = await startCheckout(student.cookie, applicationId);
