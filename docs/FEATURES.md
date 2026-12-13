@@ -128,7 +128,8 @@ each course card here (`/courses/<slug>?ref=main-site`, see [INTEGRATION.md](../
 
 - **Catalog** (`/courses`): every course that isn't a draft or archived. Filters: level (Junior, Mid,
   Senior, Lead), price (free/paid), language, status. Filters run in the browser and live in the URL,
-  so a filtered view can be shared.
+  so a filtered view can be shared. A filter applies as soon as it changes (the Apply button is only
+  there before the page is interactive). Each card names the course's instructors ("With …").
 - **Course page** (`/courses/<slug>`): outline, schedule in the visitor's own time zone, instructors
   (linked to their speaker pages), price, seats left, who it's for and not for, prerequisites,
   "Before the course starts", what's included, FAQ, and the certificate rule.
@@ -136,8 +137,8 @@ each course card here (`/courses/<slug>?ref=main-site`, see [INTEGRATION.md](../
   and on the home page say "**N students enrolled**", plus "**X seats left**" (or "**Course
   full**") while applications are open and the course has a capacity. Only the number is public,
   never who. It counts active enrolments of accounts that aren't deleted; seats left use the same
-  seat rule as admissions. "No students enrolled yet" shows only on a course open for
-  applications. Enrolling, withdrawing, a claimed invite and a deleted account refresh the pages
+  seat rule as admissions. Nothing shows while no student is enrolled (no "No students enrolled
+  yet"). Enrolling, withdrawing, a claimed invite and a deleted account refresh the pages
   within seconds. The course team can hide the count per course: Admin → Courses → {course} →
   Schedule → **Show enrolled count publicly** (on by default). The public API returns
   `enrolledCount` (null when hidden) and `seatsLeft`.
@@ -365,7 +366,8 @@ the page's end side (right in English, left in Arabic). The agent id and widget 
 values set in that file; empty values switch the widget off. AgentSpace accepts them only from the
 domains allowed in the agent's Deploy tab. The CSP allows `https://agentspace.pro` for scripts and
 connections (the widget only calls its own `/api/v1/deploy/...` endpoints). Knowledge, replies and the
-allowed domains are managed in AgentSpace, not here.
+allowed domains are managed in AgentSpace, not here. On phones the launcher sits above the course
+page's pinned Apply bar instead of covering it (`globals.css`, `data-mobile-cta`).
 
 ## 3. Accounts
 
@@ -1716,6 +1718,7 @@ One entry per pull request in the academy repository. Newest first.
 | PR | Change | Status |
 |---|---|---|
 | #161 | **Consultation session types and company requests** ([9.5](#95-consultations-paid-11-calls)): experts can have named session types (EN/AR name and description, 30 or 60 minutes, price). "Book and pay" types (EGP) are paid and booked like any call and the booking keeps the type's name; "Request, then invoice" types (EGP or USD, e.g. company consultations) let a signed-in visitor send a request (company, phone, need) with no payment, listed for FINANCE in the new **Admin → Consultations → Requests** tab to contact and invoice by hand. An expert with only session types is listed. New `POST /api/consultations/experts/:slug/requests`, `GET /api/admin/consultations/requests`, `POST /api/admin/consultations/requests/:id/status`; requests are in the data export and anonymisation. Migration `20261215090000_consultation_offerings` (tables `ConsultationOffering`, `ConsultationRequest`; three nullable columns on `ConsultationBooking`) | Pending |
+| #157 | **Course pages and catalog: UI fixes** ([2.1](#21-course-catalog-and-course-pages), [2.10](#210-chat-assistant)): no "No students enrolled yet" on a course with no enrolments; course cards name the instructors; catalog filters apply on change; paid courses without screening say "Enrolled as soon as your payment is confirmed" instead of "Instant enrolment", and the payment note no longer says "after you're accepted"; the chat launcher no longer covers the Apply bar on phones; the footer uses two columns on phones; two Google Slides links in the MLOps Engineer learning path that returned 404 are removed until replaced. No migration | Pending |
 | #158 | **Self-paced lessons count only what was really watched** ([Self-paced free courses](#self-paced-free-courses)): a lesson completes by itself at 95% of its video really played (seeks don't count, at most 2x); **Mark as complete** is gone; seeking past the furthest point watched is sent back and the video pauses when the student leaves the page, until the lesson is completed; under the video, the percent watched. Earlier completions stay. Migration `20261214150000_lesson_watched_ranges` (three columns on `LessonWatch`) | Pending |
 | #TBD | **Pay online with XPay** ([4.5](#45-payments-paid-courses)): paid-course students can pay by card (Visa, Mastercard, Meeza), Fawry or Apple Pay on XPay's hosted page and are enrolled automatically once XPay confirms it (signed webhook at `/api/webhooks/xpay`, or the student's return, always read back from XPay); InstaPay and Vodafone Cash stay. New state-machine event `CONFIRM_CARD_PAYMENT`, new settings `XPAY_SECRET_KEY`, `XPAY_WEBHOOK_SECRET`, `XPAY_PAYMENT_METHODS` (off until set). Migration `20261213090000_xpay_card_checkout` (new table `CardCheckout`) | Pending |
 | #153 | **Chat assistant** ([2.10](#210-chat-assistant)): the AgentSpace chat widget on every page, in the page's language, with the same agent as mlopsmena.com; CSP allows `agentspace.pro` for scripts and connections. No migration | Pending |

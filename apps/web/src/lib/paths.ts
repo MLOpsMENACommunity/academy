@@ -155,7 +155,7 @@ const MLOPS_ENGINEER_STEPS: PathStepRef[] = [
       ar: 'أنماط الاستدلال ومنظومة تقديم النماذج: التنسيق بـ Airflow، والمعالجة الدفعية والمتدفقة، وBentoML وTriton وTensorRT، وONNX Runtime وOpenVINO، وvLLM، واختبار الحِمل، والإصدار التدريجي (Canary) وShadow.',
     },
     links: [
-      { kind: 'slides', url: 'https://docs.google.com/presentation/d/1AU9q6sHmLBuU5VSbPexlI23PzwfbUwCzVrZUrXdvFg/edit?usp=sharing' },
+      // Slides link removed: the old Google Slides address returns 404. Add the new link here.
       { kind: 'code', url: `${COURSE_REPO}/tree/main/session_3` },
     ],
     youtube: 'https://www.youtube.com/watch?v=Gnro52bcUsg',
@@ -198,7 +198,7 @@ const MLOPS_ENGINEER_STEPS: PathStepRef[] = [
       ar: 'لماذا تفشل النماذج بصمت: انحراف البيانات والمفاهيم والتنبؤات والتسميات؛ وPrometheus وGrafana وEvidently AI؛ وحوادث إنتاج حقيقية؛ والتتبّع بـ Langfuse والتقييم بـ RAGAS.',
     },
     links: [
-      { kind: 'slides', url: 'https://docs.google.com/presentation/d/1Ks0-0fyQ7fYVTAtn2sGyMj5xocNymrQSrpfB4hM-dI/edit?usp=sharing' },
+      // Slides link removed: the old Google Slides address returns 404. Add the new link here.
       { kind: 'code', url: COURSE_REPO },
     ],
     youtube: 'https://www.youtube.com/watch?v=g79F3WLZKSQ',
