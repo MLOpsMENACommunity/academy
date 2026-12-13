@@ -128,7 +128,8 @@ each course card here (`/courses/<slug>?ref=main-site`, see [INTEGRATION.md](../
 
 - **Catalog** (`/courses`): every course that isn't a draft or archived. Filters: level (Junior, Mid,
   Senior, Lead), price (free/paid), language, status. Filters run in the browser and live in the URL,
-  so a filtered view can be shared.
+  so a filtered view can be shared. A filter applies as soon as it changes (the Apply button is only
+  there before the page is interactive). Each card names the course's instructors ("With …").
 - **Course page** (`/courses/<slug>`): outline, schedule in the visitor's own time zone, instructors
   (linked to their speaker pages), price, seats left, who it's for and not for, prerequisites,
   "Before the course starts", what's included, FAQ, and the certificate rule.
@@ -136,8 +137,8 @@ each course card here (`/courses/<slug>?ref=main-site`, see [INTEGRATION.md](../
   and on the home page say "**N students enrolled**", plus "**X seats left**" (or "**Course
   full**") while applications are open and the course has a capacity. Only the number is public,
   never who. It counts active enrolments of accounts that aren't deleted; seats left use the same
-  seat rule as admissions. "No students enrolled yet" shows only on a course open for
-  applications. Enrolling, withdrawing, a claimed invite and a deleted account refresh the pages
+  seat rule as admissions. Nothing shows while no student is enrolled (no "No students enrolled
+  yet"). Enrolling, withdrawing, a claimed invite and a deleted account refresh the pages
   within seconds. The course team can hide the count per course: Admin → Courses → {course} →
   Schedule → **Show enrolled count publicly** (on by default). The public API returns
   `enrolledCount` (null when hidden) and `seatsLeft`.
@@ -365,7 +366,8 @@ the page's end side (right in English, left in Arabic). The agent id and widget 
 values set in that file; empty values switch the widget off. AgentSpace accepts them only from the
 domains allowed in the agent's Deploy tab. The CSP allows `https://agentspace.pro` for scripts and
 connections (the widget only calls its own `/api/v1/deploy/...` endpoints). Knowledge, replies and the
-allowed domains are managed in AgentSpace, not here.
+allowed domains are managed in AgentSpace, not here. On phones the launcher sits above the course
+page's pinned Apply bar instead of covering it (`globals.css`, `data-mobile-cta`).
 
 ## 3. Accounts
 
@@ -1682,6 +1684,7 @@ One entry per pull request in the academy repository. Newest first.
 
 | PR | Change | Status |
 |---|---|---|
+| #TBD | **Course pages and catalog: UI fixes** ([2.1](#21-course-catalog-and-course-pages), [2.10](#210-chat-assistant)): no "No students enrolled yet" on a course with no enrolments; course cards name the instructors; catalog filters apply on change; paid courses without screening say "Enrolled as soon as your payment is confirmed" instead of "Instant enrolment", and the payment note no longer says "after you're accepted"; the chat launcher no longer covers the Apply bar on phones; the footer uses two columns on phones; two Google Slides links in the MLOps Engineer learning path that returned 404 are removed until replaced. No migration | Pending |
 | #TBD | **Pay online with XPay** ([4.5](#45-payments-paid-courses)): paid-course students can pay by card (Visa, Mastercard, Meeza), Fawry or Apple Pay on XPay's hosted page and are enrolled automatically once XPay confirms it (signed webhook at `/api/webhooks/xpay`, or the student's return, always read back from XPay); InstaPay and Vodafone Cash stay. New state-machine event `CONFIRM_CARD_PAYMENT`, new settings `XPAY_SECRET_KEY`, `XPAY_WEBHOOK_SECRET`, `XPAY_PAYMENT_METHODS` (off until set). Migration `20261213090000_xpay_card_checkout` (new table `CardCheckout`) | Pending |
 | #153 | **Chat assistant** ([2.10](#210-chat-assistant)): the AgentSpace chat widget on every page, in the page's language, with the same agent as mlopsmena.com; CSP allows `agentspace.pro` for scripts and connections. No migration | Pending |
 | #151 | **Admin fixes for community events**: attendees and session registrations made with a team (admin) account show a "Team account" badge instead of a link to Admin → Students (which lists students and speakers only, so the link said "Student not found"); Back on an event's Certificates and Final projects pages goes to the event in Admin → Live sessions (it pointed to a page that doesn't exist), and `/admin/events` and `/admin/events/<id>` forward there. |

@@ -7,10 +7,10 @@ describe('enrolmentFacts (course page and cards)', () => {
   it('says how many students are enrolled, with plurals in both languages', () => {
     expect(enrolmentFacts({ ...open, enrolledCount: 1, seatsLeft: null }, 'en').enrolled).toBe('1 student enrolled');
     expect(enrolmentFacts({ ...open, enrolledCount: 12, seatsLeft: null }, 'en').enrolled).toBe('12 students enrolled');
-    expect(enrolmentFacts({ ...open, enrolledCount: 0, seatsLeft: null }, 'en').enrolled).toBe('No students enrolled yet');
+    expect(enrolmentFacts({ ...open, enrolledCount: 0, seatsLeft: null }, 'en').enrolled).toBeNull();
     expect(enrolmentFacts({ ...open, enrolledCount: 2, seatsLeft: null }, 'ar').enrolled).toBe('طالبان مسجّلان');
     expect(enrolmentFacts({ ...open, enrolledCount: 5, seatsLeft: null }, 'ar').enrolled).toBe('5 طلاب مسجّلون');
-    expect(enrolmentFacts({ ...open, enrolledCount: 0, seatsLeft: null }, 'ar').enrolled).toBe('لا يوجد طلاب مسجلون بعد');
+    expect(enrolmentFacts({ ...open, enrolledCount: 0, seatsLeft: null }, 'ar').enrolled).toBeNull();
   });
 
   it('seats left while open, "Course full" at 0, nothing when the API sends null', () => {
