@@ -125,7 +125,7 @@ export class AccountService {
         sessionProgress: true,
         // Where they stopped in each video (the learn page's "Continue at 42:10").
         lessonWatches: {
-          select: { positionSec: true, durationSec: true, updatedAt: true, session: { select: { order: true, titleEn: true, course: { select: { slug: true } } } } },
+          select: { positionSec: true, durationSec: true, watchedRanges: true, watchedSec: true, updatedAt: true, session: { select: { order: true, titleEn: true, course: { select: { slug: true } } } } },
           orderBy: { updatedAt: 'asc' },
         },
         sessionFeedback: true,
@@ -322,6 +322,9 @@ export class AccountService {
         sessionTitle: w.session.titleEn,
         positionSec: w.positionSec,
         durationSec: w.durationSec,
+        // Self-paced lessons: the parts of the video they played, and the total.
+        watchedRanges: w.watchedRanges,
+        watchedSec: w.watchedSec,
         savedAt: w.updatedAt,
       })),
       feedback: user.sessionFeedback,
