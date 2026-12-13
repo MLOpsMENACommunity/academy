@@ -29,6 +29,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { SettingsService } from '../settings/settings.service';
 import { detectFileType, MAX_UPLOAD_BYTES } from '../storage/file-type';
 import { SIGNED_URL_TTL_SECONDS, StorageService } from '../storage/storage.service';
+import { XpayClient } from './xpay.client';
 
 const PAYABLE = ['AWAITING_PAYMENT', 'PAYMENT_REJECTED'] as const;
 
@@ -64,6 +65,7 @@ export class PaymentsService {
     private readonly storage: StorageService,
     private readonly settings: SettingsService,
     private readonly audit: AuditService,
+    private readonly xpay: XpayClient,
   ) {}
 
   private async ownApplication(userId: string, applicationId: string) {
@@ -89,6 +91,7 @@ export class PaymentsService {
       ...publicContact(s),
       methods: configuredPaymentMethods(s),
       configured: paymentsConfigured(s),
+      cardEnabled: this.xpay.enabled,
     };
   }
 

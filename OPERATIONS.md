@@ -186,6 +186,40 @@ If you ever add a tool that sets non-essential cookies (marketing pixels, chat w
 
 Students can subscribe to a private feed of their course sessions and the live sessions they registered for. The feed asks clients to poll every 6 hours (`REFRESH-INTERVAL`/`X-PUBLISHED-TTL` `PT6H`). Apple and Outlook follow that; Google polls on its own schedule (often every 12–24 hours). Each poll wakes the API container and the database, so many subscribers mean the containers sleep less often. A shorter interval would keep them awake around the clock. Last-minute session changes reach students through the reminder emails, not the feed.
 
+## Card payments (XPay)
+
+Students of paid courses can pay online through XPay (card, Fawry, Apple Pay) next to InstaPay and
+Vodafone Cash (FEATURES.md 4.5). It is off until the API has `XPAY_SECRET_KEY`.
+
+**Settings** (API environment; on the VPS through **Copy secrets to the VPS** or
+`sudo /opt/academy/bin/sync-env XPAY_SECRET_KEY XPAY_WEBHOOK_SECRET`):
+
+| Name | Value |
+|---|---|
+| `XPAY_SECRET_KEY` | XPay dashboard → Developers (منصة المطورين) → API keys → **Secret key** (`sk_test_…` in test mode, `sk_live_…` once the account is activated). |
+| `XPAY_WEBHOOK_SECRET` | The signing secret (`whsec_…`) shown once when the webhook endpoint is created. Required in production when the key is set. |
+| `XPAY_PAYMENT_METHODS` | Optional, default `card,fawry`. Apple Pay is for registered companies only (Opsedia qualifies). Set `card,fawry,apple_pay` only after XPay confirms Apple Pay is enabled on the account: XPay refuses the whole checkout (card and Fawry too) when a listed method is not enabled (checked 2026-12-13: "Payment method types [apple_pay] are not enabled for this merchant"). |
+
+**Webhook endpoint**: XPay dashboard → Developers → Webhooks → create an endpoint with the URL
+`https://academy.mlopsmena.com/api/webhooks/xpay` and at least the events `checkout.session.completed`,
+`checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed` and
+`checkout.session.expired`. Test and live mode each have their own endpoint and secret. XPay can't call
+localhost: locally, payments are confirmed when you come back to the application page (the API reads the
+checkout from XPay), so a tunnel is only needed to test the webhook itself.
+
+**Testing** (test mode, `sk_test_` key): XPay's test cards, for example Visa `4508 7500 1574 1019`,
+CVV `100`; the expiry chooses the result (`01/39` approved, `05/39` declined). Test Fawry and ValU need at
+least 50 EGP.
+
+**Fees**: XPay's standard fees (VAT included): Egyptian cards 2.5% + 2.50 EGP, foreign cards 2.75% +
+2.50 EGP, Fawry 1.5% + 2.50 EGP, Apple Pay 2.75% + 2.50 EGP. For the student to pay them, XPay must approve
+**fee pass-through**, then it is switched on in the XPay dashboard's fee settings; the academy sends no
+fee setting, so nothing changes in the code.
+
+**Refunds and "Needs refund"**: a payment that arrived when the application could no longer take it is
+never applied; FINANCE gets "An online payment needs a refund" with the XPay session id. Refund it in the
+XPay dashboard (Transactions), then tell the student. Card refunds take 7 to 14 days to reach the card.
+
 ## Rate limits
 
 Per signed-in user, otherwise per IP. The default is 300 requests per minute. Stricter limits apply to:

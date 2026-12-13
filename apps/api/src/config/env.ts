@@ -127,6 +127,18 @@ const envSchema = z.object({
   /** Shared secret for that call (the web app and the Worker check it). */
   REVALIDATE_TOKEN: z.string().min(32).optional(),
 
+  // ---- Online payments through XPay (payments/card-payments.service.ts, OPERATIONS.md "Card payments (XPay)").
+  /** Secret API key (sk_test_… or sk_live_…). Unset turns online payment off; manual payment still works. */
+  XPAY_SECRET_KEY: z.string().regex(/^sk_(test|live)_/, 'must start with sk_test_ or sk_live_').optional(),
+  /** Signing secret of the XPay webhook endpoint (whsec_…). Without it the webhook refuses everything and payments are confirmed when the student returns. */
+  XPAY_WEBHOOK_SECRET: z.string().regex(/^whsec_/, 'must start with whsec_').optional(),
+  XPAY_API_URL: z.string().url().default('https://api.xpay.app'),
+  /** Comma-separated XPay payment method types offered: card, fawry, apple_pay. */
+  XPAY_PAYMENT_METHODS: z
+    .string()
+    .default('card,fawry')
+    .refine((v) => v.split(',').every((m) => ['card', 'fawry', 'apple_pay'].includes(m.trim())), 'use card, fawry and/or apple_pay'),
+
   // ---- Capacity (see DEPLOY.md, "Capacity and caching"). Sized for one ¼-vCPU, 1 GiB container.
   /** Prisma's pgbouncer mode, for a PgBouncer older than 1.21 or without prepared statements (Neon's pooler needs neither; see prisma/database-url.ts). Local only: on Cloudflare add pgbouncer=true to DATABASE_URL instead. */
   DB_PGBOUNCER: bool.default('false'),
@@ -164,6 +176,7 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
     if (env.EMAIL_PROVIDER === 'router' && !env.RESEND_API_KEY && !env.BREVO_API_KEY && !(env.MAILJET_API_KEY && env.MAILJET_API_SECRET)) {
       problems.push('EMAIL_PROVIDER=router needs at least one of RESEND_API_KEY, BREVO_API_KEY or MAILJET_API_KEY + MAILJET_API_SECRET');
     }
+    if (env.XPAY_SECRET_KEY && !env.XPAY_WEBHOOK_SECRET) problems.push('XPAY_WEBHOOK_SECRET must be set when XPAY_SECRET_KEY is');
     if (env.EMAIL_PROVIDER === 'cloudflare' && !(env.CLOUDFLARE_EMAIL_API_TOKEN && env.CLOUDFLARE_EMAIL_ACCOUNT_ID)) {
       problems.push('CLOUDFLARE_EMAIL_API_TOKEN and CLOUDFLARE_EMAIL_ACCOUNT_ID must be set');
     }

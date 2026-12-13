@@ -275,8 +275,18 @@ export type ApplicationStatus = (typeof APPLICATION_STATUSES)[number];
 export const PAYMENT_METHODS = ['INSTAPAY', 'VODAFONE_CASH', 'CARD'] as const;
 export const PaymentMethod = defineEnum(PAYMENT_METHODS);
 export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
-/** Card is modelled for later (Paymob) but not offered in v1. */
+/** Paid by hand and proven with a screenshot. CARD is paid online through XPay (card, Fawry, Apple Pay). */
 export const MANUAL_PAYMENT_METHODS = ['INSTAPAY', 'VODAFONE_CASH'] as const;
+
+/**
+ * An XPay checkout for a course application (see apps/api/src/payments/card-payments.service.ts).
+ * OPEN: the hosted page was created. PENDING: Fawry reference issued, not paid yet. PAID: paid and
+ * the student enrolled. FAILED / EXPIRED: no money taken. NEEDS_REFUND: paid, but the application
+ * could no longer take it (enrolled, rejected or withdrawn meanwhile): the finance team refunds it.
+ */
+export const CARD_CHECKOUT_STATUSES = ['OPEN', 'PENDING', 'PAID', 'FAILED', 'EXPIRED', 'NEEDS_REFUND'] as const;
+export const CardCheckoutStatus = defineEnum(CARD_CHECKOUT_STATUSES);
+export type CardCheckoutStatus = (typeof CARD_CHECKOUT_STATUSES)[number];
 
 export const PAYMENT_STATUSES = ['PENDING_REVIEW', 'APPROVED', 'REJECTED'] as const;
 export const PaymentStatus = defineEnum(PAYMENT_STATUSES);
