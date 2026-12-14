@@ -96,13 +96,13 @@ export default async function LocaleLayout({
             </main>
             <Footer locale={locale} />
           </AuthProvider>
+          <Analytics />
         </I18nProvider>
         <script
           type="application/ld+json"
           // JSON.stringify output is safe here: no user-controlled strings.
           dangerouslySetInnerHTML={{ __html: JSON.stringify(organization) }}
         />
-        <Analytics />
         <ChatWidget locale={locale} />
       </body>
     </html>
