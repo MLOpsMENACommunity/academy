@@ -13,6 +13,7 @@ import {
 } from '@academy/shared';
 import { Prisma } from '@prisma/client';
 import type { Actor } from '../applications/workflow.service';
+import { StorageService } from '../storage/storage.service';
 import { AuditService } from '../audit/audit.service';
 import { copyStaff, ensureBuiltinRoles, setCourseInstructors } from '../course-staff/staff-sync';
 import { NO_SEATS, toInstructorDto, type SeatCount } from '../courses/course.mapper';
@@ -56,6 +57,7 @@ export class AdminCoursesService {
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
     private readonly catalog: CoursesService,
+    private readonly storage: StorageService,
   ) {}
 
   async list() {
@@ -239,8 +241,11 @@ export class AdminCoursesService {
         message: 'This course has applicants or students, so it can only be archived (their records are kept).',
       });
     }
+    // Hosted lesson videos go with the course (they are files, not rows).
+    const videos = await this.prisma.courseSession.findMany({ where: { courseId: id, videoKey: { not: null } }, select: { videoKey: true } });
     try {
       await this.prisma.course.delete({ where: { id } });
+      for (const v of videos) await this.storage.delete(v.videoKey!).catch(() => undefined);
     } catch (err) {
       // An application arrived since the check (the foreign key blocks the delete), or it's already gone.
       if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2003') {
@@ -412,6 +417,8 @@ export class AdminCoursesService {
               liveUrl: null,
               recordingUrl: null,
               assignmentUrl: null,
+              // A hosted video file belongs to one lesson: removing it there would break the copy.
+              videoKey: null,
               courseId: created.id,
             })),
           });
@@ -439,8 +446,10 @@ export class AdminCoursesService {
   }
 
   async deleteSession(courseId: string, sessionId: string, admin: Actor) {
+    const video = await this.prisma.courseSession.findFirst({ where: { id: sessionId, courseId }, select: { videoKey: true } });
     const r = await this.prisma.courseSession.deleteMany({ where: { id: sessionId, courseId } });
     if (!r.count) throw new NotFoundException('Session not found');
+    if (video?.videoKey) await this.storage.delete(video.videoKey).catch(() => undefined);
     await this.takeOver(courseId);
     await this.audit.log({ actorId: admin.id, action: 'session.deleted', entityType: 'CourseSession', entityId: sessionId });
   }

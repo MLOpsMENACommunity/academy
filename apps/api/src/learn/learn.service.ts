@@ -38,6 +38,7 @@ import { CertificatesService } from '../certificates/certificates.service';
 import { CourseAccessService } from '../course-access/course-access.service';
 import type { AuthUser } from '../common/decorators';
 import { courseKey, SignedInCache } from '../common/signed-in-cache';
+import { StorageService } from '../storage/storage.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { PointsService } from '../points/points.service';
 import { reviewEligibility } from '../testimonials/eligibility';
@@ -69,6 +70,7 @@ export class LearnService {
     private readonly cache: SignedInCache,
     private readonly certificates: CertificatesService,
     private readonly courseAccess: CourseAccessService,
+    private readonly storage: StorageService,
   ) {}
 
   /**
@@ -164,6 +166,12 @@ export class LearnService {
     const last = watches.find((w) => resumeOf(w) > 0) ?? null;
     const counted = course.selfPaced ? sessions.filter(isRequiredLesson) : sessions;
     const completed = counted.filter((x) => isDone(x.id)).length;
+    // Hosted videos (paid self-paced courses): a signed link per lesson, for this page load only.
+    const hostedUrls = new Map(
+      course.selfPaced
+        ? await Promise.all(sessions.filter((x) => x.videoKey).map(async (x) => [x.id, await this.storage.videoUrl(x.videoKey!)] as const))
+        : [],
+    );
 
     return {
       slug: course.slug,
@@ -188,6 +196,7 @@ export class LearnService {
       lastWatched: last ? { sessionId: last.sessionId, positionSec: last.positionSec } : null,
       canModerateQA,
       sessions: sessions.map((x) => {
+        const hostedVideoUrl = hostedUrls.get(x.id) ?? null;
         const visible = hasAdminPermission(user, ['ACADEMIC']) || liveLinkVisible(x.startsAt, x.durationMin, reveal, now);
         const fb = fbBySession.get(x.id);
         return {
@@ -206,6 +215,7 @@ export class LearnService {
           recording: x.recordingUrl
             ? { url: x.recordingUrl, kind: recordingKind(x.recordingUrl), youtubeId: youtubeId(x.recordingUrl) }
             : null,
+          hostedVideoUrl,
           materials: (x.materials as Material[] | null) ?? [],
           assignmentUrl: x.assignmentUrl,
           completed: isDone(x.id),
