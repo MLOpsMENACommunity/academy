@@ -790,6 +790,15 @@ on YouTube (unlisted for a paid course), so views count on our channel.
   payment step (XPay, transfer proof, discount codes as in [4.5](#45-payments-paid-courses)); once the
   payment is confirmed they are enrolled and the lessons open. Access never expires: an enrolled student
   keeps the course for good, whatever its later status.
+- **Lessons under modules:** Admin → Courses → course → Sessions → a lesson → **Module** picks one of the
+  course's outline modules (Details → Outline), or **No module**. As soon as one lesson has a module, a
+  self-paced course's page shows under each module of the syllabus "**2 lessons · 57 min**", which opens the
+  lesson titles and lengths, and above the syllabus "**3 modules · 6 recorded lessons · 3 h 1 min of
+  video**". The learn page's lesson list is grouped by module with "done/total" per module; lessons before
+  the first module sit under **Start here**, later lessons in no module under **More lessons**. A module
+  number past the end of the outline (a module removed later) counts as no module. Live courses are
+  unchanged. Course staff with **Manage sessions** keep a lesson's module when they edit it; choosing it
+  is in Admin for now.
 - **Public pages:** while the course is open, its status reads **Start any time** (ابدأ في أي وقت) instead of
   "Applications open", on the course page, course cards, the Learn menu and speaker pages. The facts row
   shows **Format: 12 video lessons at your own pace** (the number of lessons) instead of the duration in
@@ -1729,6 +1738,7 @@ One entry per pull request in the academy repository. Newest first.
 
 | PR | Change | Status |
 |---|---|---|
+| #162 | **Recorded lessons under modules** ([Self-paced courses](#self-paced-courses-free-or-paid)): each lesson can sit under one of the outline's modules; self-paced course pages list each module's lessons and lengths with a course total, and the learn page groups lessons by module. Migration `20261215140000_session_module` (nullable column `CourseSession.module`) | Pending |
 | #162 | **Paid self-paced courses** ([Self-paced courses](#self-paced-courses-free-or-paid)): a self-paced (recorded) course can now be paid; students pay first (XPay, transfer, coupons) and keep the course forever. A self-paced course still has no approval step, and now must use YouTube recordings, not a Drive folder. No migration | Pending |
 | #160 | **Course coupons** ([4.5](#45-payments-paid-courses), items 11 to 14): per-course discount codes (percent or fixed amount, maximum uses, start and end dates, on/off) managed by FINANCE in a new course tab; students enter a code at the payment step and the amount due drops for transfers and XPay alike; FINANCE can now open Courses (read-only) to reach the tab. New routes `POST/DELETE /api/me/applications/:id/coupon`, `GET/POST/PUT/DELETE /api/admin/courses/:id/coupons`. Migration `20261215090000_course_coupons` (new tables `Coupon`, `CouponRedemption`) | Pending |
 | #157 | **Course pages and catalog: UI fixes** ([2.1](#21-course-catalog-and-course-pages), [2.10](#210-chat-assistant)): no "No students enrolled yet" on a course with no enrolments; course cards name the instructors; catalog filters apply on change; paid courses without screening say "Enrolled as soon as your payment is confirmed" instead of "Instant enrolment", and the payment note no longer says "after you're accepted"; the chat launcher no longer covers the Apply bar on phones; the footer uses two columns on phones; two Google Slides links in the MLOps Engineer learning path that returned 404 are removed until replaced. No migration | Pending |

@@ -16,6 +16,34 @@ export const outlineModuleSchema = z.object({
 });
 export type OutlineModule = z.infer<typeof outlineModuleSchema>;
 
+/** One module of the outline with the lessons filed under it; `module` null holds lessons in no module. */
+export interface ModuleGroup<S> {
+  /** 1-based position in the outline; null for lessons in no module. */
+  module: number | null;
+  sessions: S[];
+  minutes: number;
+}
+
+/**
+ * Lessons grouped under the outline's modules, in lesson order: a group starts where its first lesson
+ * stands, so a module split by lessons of another shows twice. A module number past the end of the
+ * outline counts as no module. Empty when no lesson has a module (the list stays flat).
+ */
+export function groupByModule<S extends { module: number | null; durationMin: number }>(sessions: S[], moduleCount: number): ModuleGroup<S>[] {
+  const valid = (m: number | null) => (m !== null && m >= 1 && m <= moduleCount ? m : null);
+  if (!sessions.some((s) => valid(s.module) !== null)) return [];
+  const groups: ModuleGroup<S>[] = [];
+  for (const s of sessions) {
+    const m = valid(s.module);
+    const last = groups[groups.length - 1];
+    if (last && last.module === m) {
+      last.sessions.push(s);
+      last.minutes += s.durationMin;
+    } else groups.push({ module: m, sessions: [s], minutes: s.durationMin });
+  }
+  return groups;
+}
+
 export const faqItemSchema = z.object({
   questionEn: z.string().min(1),
   questionAr: z.string().min(1),

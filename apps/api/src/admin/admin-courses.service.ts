@@ -315,6 +315,7 @@ export class AdminCoursesService {
       recordingUrl: s.recordingUrl ?? null,
       assignmentUrl: s.assignmentUrl ?? null,
       optional: s.optional,
+      module: s.module ?? null,
       materials: s.materials as Json,
       topics: s.topics,
     };

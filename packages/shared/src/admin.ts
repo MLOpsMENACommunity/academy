@@ -307,6 +307,8 @@ export const sessionInputSchema = z.object({
   assignmentUrl: optionalUrl,
   /** Self-paced courses: this video doesn't count toward the certificate. */
   optional: z.boolean().default(false),
+  /** The course outline module this lesson belongs to (1-based); null: none. */
+  module: z.coerce.number().int().min(1).max(50).nullish().or(z.literal('').transform(() => null)),
   materials: z.array(materialSchema).max(20).default([]),
   topics: topicsSchema.default([]),
 });

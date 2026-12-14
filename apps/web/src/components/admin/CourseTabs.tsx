@@ -8,6 +8,7 @@ import {
   sessionInputSchema,
   type DriveSharingStatusDto,
   type Material,
+  type OutlineModule,
   type QuestionOption,
   type QuestionType,
 } from '@academy/shared';
@@ -160,6 +161,8 @@ export interface SessionRow {
   recordingUrl: string | null;
   assignmentUrl: string | null;
   optional: boolean;
+  /** Outline module (1-based); null: none. */
+  module: number | null;
   materials: Material[];
   topics: string[];
 }
@@ -177,12 +180,24 @@ const EMPTY_SESSION: SessionDraft = {
   recordingUrl: null,
   assignmentUrl: null,
   optional: false,
+  module: null,
   materials: [],
   topics: [],
 };
 
-function SessionForm({ initial, onSubmit, onCancel }: { initial: SessionDraft; onSubmit: (s: SessionDraft) => Promise<void>; onCancel?: () => void }) {
-  const { t } = useI18n();
+function SessionForm({
+  initial,
+  modules = [],
+  onSubmit,
+  onCancel,
+}: {
+  initial: SessionDraft;
+  /** The course outline: offered as the lesson's module when it has any. */
+  modules?: OutlineModule[];
+  onSubmit: (s: SessionDraft) => Promise<void>;
+  onCancel?: () => void;
+}) {
+  const { locale, t } = useI18n();
   const [s, setS] = useState(initial);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
@@ -222,6 +237,17 @@ function SessionForm({ initial, onSubmit, onCancel }: { initial: SessionDraft; o
         <TextField label={c('liveUrl')} type="url" dir="ltr" value={s.liveUrl ?? ''} onChange={(x) => set('liveUrl')(x || null)} error={errors.liveUrl} />
         <TextField label={c('recordingUrl')} type="url" dir="ltr" value={s.recordingUrl ?? ''} onChange={(x) => set('recordingUrl')(x || null)} error={errors.recordingUrl} />
         <TextField label={c('assignmentUrl')} type="url" dir="ltr" value={s.assignmentUrl ?? ''} onChange={(x) => set('assignmentUrl')(x || null)} error={errors.assignmentUrl} />
+        {modules.length > 0 && (
+          <SelectField
+            label={c('sessionModule')}
+            hint={c('sessionModuleHint')}
+            value={s.module === null ? null : String(s.module)}
+            onChange={(x) => set('module')(x ? Number(x) : null)}
+            placeholder={c('sessionNoModule')}
+            options={modules.map((m, i) => ({ value: String(i + 1), label: `${t('course.module', { n: i + 1 })}: ${locale === 'ar' ? m.titleAr : m.titleEn}` }))}
+            error={errors.module}
+          />
+        )}
         <TopicsField label={c('fields.sessionTags')} hint={t('admin.sessions.fields.topicsHint')} value={s.topics ?? []} onChange={set('topics')} error={errors.topics} />
       </div>
       <CheckboxField label={c('sessionOptional')} checked={s.optional} onChange={set('optional')} />
@@ -353,9 +379,12 @@ export function SessionsEditor({
   onChange,
   apiBase,
   attendanceHref,
+  modules = [],
 }: {
   courseId: string;
   initial: SessionRow[];
+  /** The course outline, to file each lesson under a module. */
+  modules?: OutlineModule[];
   onChange?: () => void;
   apiBase?: string;
   attendanceHref?: ((sessionId: string) => string) | null;
@@ -406,6 +435,7 @@ export function SessionsEditor({
               {editing === s.id ? (
                 <SessionForm
                   initial={toDraft(s)}
+                  modules={modules}
                   onCancel={() => setEditing(null)}
                   onSubmit={async (d) => {
                     const saved = await api<SessionRow>(`${base}/${s.id}`, { method: 'PUT', json: payload(d) });
@@ -427,6 +457,7 @@ export function SessionsEditor({
                       {s.liveUrl && <Badge tone="info">{t('admin.courses.badgeLive')}</Badge>}
                       {s.recordingUrl && <Badge tone="success">{t('admin.courses.badgeRecording')}</Badge>}
                       {s.optional && <Badge>{t('admin.courses.badgeOptional')}</Badge>}
+                      {s.module !== null && modules[s.module - 1] && <Badge tone="info">{t('course.module', { n: s.module })}</Badge>}
                       {s.assignmentUrl && <Badge tone="accent">{t('admin.courses.badgeAssignment')}</Badge>}
                       {s.materials.length > 0 && <Badge>{t('admin.courses.badgeMaterials', { count: s.materials.length })}</Badge>}
                     </div>
@@ -460,6 +491,7 @@ export function SessionsEditor({
         <Card>
           <SessionForm
             initial={EMPTY_SESSION}
+            modules={modules}
             onCancel={() => setEditing(null)}
             onSubmit={async (d) => {
               const created = await api<SessionRow>(base, { method: 'POST', json: payload(d) });
