@@ -82,11 +82,11 @@ test('the course page shows the enrolled count and seats left, and updates after
   const visitor = await (await browser.newContext()).newPage();
   const enrolment = visitor.getByTestId('course-enrolment');
 
-  // Before: nobody yet, every seat free (and the page is now rendered and cached).
+  // Before: nobody yet, so only the seats left show (a zero count is hidden), and the page is now cached.
   await visitor.goto(`/en/courses/${slug}`);
-  await expect(enrolment).toHaveText(/No students enrolled yet\s*·\s*20 seats left/);
+  await expect(enrolment).toHaveText('20 seats left');
   await visitor.goto(`/ar/courses/${slug}`);
-  await expect(enrolment).toContainText('لا يوجد طلاب مسجلون بعد');
+  await expect(enrolment).toHaveText('متبقٍ 20 مقعدًا');
 
   // The admin enrols the student by email.
   await uiLogin(page, ADMIN.email, ADMIN.password);

@@ -60,6 +60,7 @@ export interface PaymentFlags {
 
 export function computePaymentFlags(
   p: { id: string; transactionRef: string; screenshotSha256: string | null; amount: number },
+  /** What the student owes: the course price less any coupon. */
   coursePrice: number,
   others: { id: string; transactionRef: string; screenshotSha256: string | null }[],
 ): PaymentFlags {
@@ -79,7 +80,14 @@ export const approvePaymentSchema = z.object({
 });
 
 export interface PaymentInstructionsDto {
+  /** Amount due: the course price less the applied coupon's discount. */
   amount: number;
+  /** The course price before any coupon. */
+  listPrice: number;
+  /** The coupon applied to this application, if any. */
+  coupon: { code: string; discount: number } | null;
+  /** The course has at least one coupon that can be used now: show the coupon field. */
+  couponsAvailable: boolean;
   currency: string;
   instapayHandle: string;
   instapayName: string;
@@ -158,6 +166,8 @@ export interface AdminPaymentDto extends MyPaymentDto {
   duplicates: { id: string; studentName: string | null; courseTitle: string; status: PaymentStatus; createdAt: string }[];
   application: { id: string; status: string; createdAt: string };
   course: { id: string; slug: string; titleEn: string; titleAr: string; price: number; currency: string };
+  /** The coupon the student applied, and what they owed with it (the amount check uses this). */
+  coupon: { code: string; discount: number; amountDue: number } | null;
   student: {
     id: string;
     email: string;

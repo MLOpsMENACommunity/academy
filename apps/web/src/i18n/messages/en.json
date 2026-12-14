@@ -443,6 +443,7 @@
     "imageOrPdf": "Please choose a JPG, PNG or PDF file."
   },
   "catalog": {
+    "taughtBy": "With {names}",
     "title": "Courses",
     "metaDescription": "Live, cohort-based courses on MLOps, LLMOps, Kubernetes and AI engineering, taught by practitioners from the MENA region.",
     "subtitle": "Live cohorts taught by practitioners. Free community courses and paid deep-dives, in Arabic and English.",
@@ -514,6 +515,7 @@
     "free": "Free",
     "screened": "Applications are reviewed; seats are limited.",
     "instant": "Instant enrolment.",
+    "paidInstant": "Enrolled as soon as your payment is confirmed.",
     "apply": "Apply now",
     "enroll": "Enroll now",
     "closed": "Applications closed",
@@ -526,7 +528,7 @@
     "sessionsCount": "{count, plural, one {# session} other {# sessions}}",
     "minutes": "{count} min",
     "share": "Share",
-    "paidNote": "Paid by InstaPay or Vodafone Cash after you're accepted. See the {refund}.",
+    "paidNote": "You pay after you apply, by InstaPay or Vodafone Cash. See the {refund}.",
     "fit": "Is this course for you?",
     "breadcrumbLabel": "Breadcrumb",
     "priceTba": "Price to be announced",
@@ -671,6 +673,22 @@
       "failed": "The payment didn't go through and no money was taken. You can try again, or pay by transfer.",
       "expired": "The payment page expired before you paid. Start again when you're ready.",
       "needsRefund": "We received your online payment after this application had closed, so it wasn't applied. Our team will contact you about a refund."
+    },
+    "coupon": {
+      "label": "Have a coupon code?",
+      "apply": "Apply",
+      "remove": "Remove",
+      "applied": "Coupon applied: {discount} off with",
+      "errors": {
+        "COUPON_NOT_FOUND": "This code isn't valid for this course.",
+        "COUPON_OFF": "This code is no longer valid.",
+        "COUPON_NOT_STARTED": "This code isn't valid yet.",
+        "COUPON_EXPIRED": "This code has expired.",
+        "COUPON_USED_UP": "This code has been used the maximum number of times.",
+        "COUPON_NO_DISCOUNT": "This code gives no discount on this course.",
+        "COUPON_LOCKED": "A Fawry payment is waiting, so the coupon can't be changed now. Pay the Fawry reference, or wait for it to expire.",
+        "NOT_AWAITING_PAYMENT": "The coupon can't be changed after you've sent a payment."
+      }
     }
   },
   "admin": {
@@ -777,7 +795,8 @@
       "rejectReason": "Reason (sent to the student)",
       "reviewedBy": "Reviewed by {who} on {date}",
       "back": "Back to queue",
-      "openProfile": "Profile"
+      "openProfile": "Profile",
+      "coupon": "Coupon"
     },
     "common": {
       "search": "Search",
@@ -2570,6 +2589,53 @@
           "title": "Question waiting for an answer",
           "desc": "Alerts the team about questions in the course Q&A that nobody has answered after the set number of hours."
         }
+      }
+    },
+    "coupons": {
+      "tab": "Coupons",
+      "intro": "Discount codes for this course. A student types the code at the payment step and the amount due drops, for InstaPay, Vodafone Cash and online payment alike. The amount due never goes below 1; for a free place use Enrol by email.",
+      "freeCourse": "Coupons are for paid courses. This course is free.",
+      "add": "Add a coupon",
+      "newTitle": "New coupon",
+      "editTitle": "Edit coupon",
+      "code": "Code",
+      "codeHint": "3 to 32 letters, digits, - or _. Students can type it in any case.",
+      "type": "Discount type",
+      "percent": "Percentage of the price",
+      "amount": "Fixed amount ({currency})",
+      "valuePercent": "Percentage off (1 to 99)",
+      "valueAmount": "Amount off ({currency})",
+      "preview": "Students pay {amount} instead of {price}.",
+      "maxUses": "Maximum uses",
+      "maxUsesHint": "Leave empty for no limit. Withdrawn and rejected applications give their use back.",
+      "startsAt": "Starts",
+      "endsAt": "Ends",
+      "dateHint": "Optional. Your local time.",
+      "note": "Note for the team",
+      "noteHint": "For example the partner university. Students never see it.",
+      "active": "Active",
+      "activeHint": "Switch off to stop new students using it. Students who already applied it keep their discount.",
+      "create": "Create coupon",
+      "save": "Save changes",
+      "empty": "No coupons yet.",
+      "discount": "Discount",
+      "uses": "Used",
+      "window": "Valid",
+      "status": "Status",
+      "usedOf": "{used} of {max}",
+      "usedUnlimited": "{used} (no limit)",
+      "enrolled": "{count, plural, =0 {none enrolled yet} one {# enrolled} other {# enrolled}}",
+      "now": "Now",
+      "noEnd": "no end",
+      "edit": "Edit",
+      "delete": "Delete",
+      "confirmDelete": "Delete the coupon {code}? This can't be undone.",
+      "state": {
+        "ACTIVE": "Active",
+        "SCHEDULED": "Scheduled",
+        "EXPIRED": "Expired",
+        "USED_UP": "Used up",
+        "OFF": "Off"
       }
     }
   },

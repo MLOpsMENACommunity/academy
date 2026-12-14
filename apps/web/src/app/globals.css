@@ -355,3 +355,15 @@ html[lang='ar'] {
   }
 }
 
+
+/*
+ * The chat assistant's launcher (components/layout/ChatWidget.tsx) is fixed to the bottom corner.
+ * On phones the course page pins its Apply bar there too, so lift the launcher above the bar.
+ * The widget draws itself in a shadow root on a <div lang dir> appended to <body>, and reads
+ * its offset from --w-bottom on that host element.
+ */
+@media (max-width: 63.99rem) {
+  body:has([data-mobile-cta]) > div[lang][dir] {
+    --w-bottom: calc(6rem + env(safe-area-inset-bottom));
+  }
+}

@@ -45,9 +45,9 @@ function courseLook(c: CourseSummaryDto, locale: Locale): { bar: CardBar; tone: 
 
 /**
  * "12 students enrolled" and "8 seats left" (or "Course full"), for the course page and cards.
- * The count only when the course shows it, and "No students enrolled yet" only on a course
- * open for applications (a past cohort run elsewhere has no enrolments here). Seats left only
- * while applications are open (seatsLeft is null otherwise).
+ * The count only when at least one student is enrolled: an empty count ("No students enrolled
+ * yet") reads as a warning to visitors, so it is never shown. Seats left only while
+ * applications are open (seatsLeft is null otherwise).
  */
 export function enrolmentFacts(
   c: Pick<CourseSummaryDto, 'enrolledCount' | 'seatsLeft' | 'availability' | 'completed'>,
@@ -55,7 +55,7 @@ export function enrolmentFacts(
 ): { enrolled: string | null; seats: string | null } {
   const t = createTranslator(locale);
   const count = c.enrolledCount ?? null;
-  const showCount = count !== null && (count > 0 || (c.availability === 'OPEN' && !c.completed));
+  const showCount = count !== null && count > 0;
   const seatsLeft = c.seatsLeft ?? null;
   return {
     enrolled: showCount ? t('catalog.enrolled', { count }) : null,
@@ -102,6 +102,7 @@ export function CourseCard({
     [courseLevelsText(c, locale), c.selfPaced ? t('catalog.selfPaced') : c.durationWeeks ? t('catalog.weeks', { count: c.durationWeeks }) : null].filter(Boolean).join(' · '),
     // The language isn't decided while the course is coming soon.
     [c.comingSoon ? null : courseLanguageLabels[c.language][locale], priceTag ? null : priceLabel(c, locale)].filter(Boolean).join(' · '),
+    c.instructorNames.length ? t('catalog.taughtBy', { names: c.instructorNames.join(locale === 'ar' ? '، ' : ', ') }) : null,
     when,
     [enrolled, seats].filter(Boolean).join(' · '),
     rating && (

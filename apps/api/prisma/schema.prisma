@@ -734,6 +734,7 @@ model Course {
   announcements       Announcement[]
   interests           CourseInterest[]
   invites             CourseInvite[]
+  coupons             Coupon[]
   /// The speaker booking this course was drafted from, if any.
   speakingSlot        SpeakingSlot?
   automationRules     CourseAutomationRule[]
@@ -872,11 +873,13 @@ model Application {
   createdAt       DateTime          @default(now())
   updatedAt       DateTime          @updatedAt
 
-  history       ApplicationStatusHistory[]
-  payments      Payment[]
-  cardCheckouts CardCheckout[]
-  enrollment    Enrollment?
-  notes         AdminNote[]
+  history          ApplicationStatusHistory[]
+  payments         Payment[]
+  cardCheckouts    CardCheckout[]
+  /// The coupon the student applied at the payment step (at most one).
+  couponRedemption CouponRedemption?
+  enrollment       Enrollment?
+  notes            AdminNote[]
 
   @@unique([userId, courseId])
   @@index([courseId, status])
@@ -2568,4 +2571,50 @@ model QuestionFollow {
 
   @@id([questionId, userId])
   @@index([userId])
+}
+
+/// How a coupon lowers the price: a percentage of it, or a fixed amount in the course currency.
+enum CouponDiscountType {
+  PERCENT
+  AMOUNT
+}
+
+/// A discount code for one paid course (Admin → Courses → {course} → Coupons). The student types
+/// it at the payment step; it lowers the amount due for InstaPay / Vodafone Cash and XPay alike.
+model Coupon {
+  id           String             @id @default(cuid())
+  courseId     String
+  course       Course             @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  /// Upper case, unique within the course.
+  code         String
+  discountType CouponDiscountType
+  /// PERCENT: 1..99. AMOUNT: whole units of the course currency.
+  value        Int
+  /// null = no limit. Counts applications that use it, except withdrawn or rejected ones.
+  maxUses      Int?
+  startsAt     DateTime?
+  endsAt       DateTime?
+  active       Boolean            @default(true)
+  /// For the team only (e.g. "Cairo University partnership").
+  note         String?
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+  redemptions  CouponRedemption[]
+
+  @@unique([courseId, code])
+  @@index([courseId])
+}
+
+/// A coupon applied to one application. The discount is fixed when it is applied.
+model CouponRedemption {
+  id            String      @id @default(cuid())
+  couponId      String
+  coupon        Coupon      @relation(fields: [couponId], references: [id], onDelete: Cascade)
+  applicationId String      @unique
+  application   Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  /// Amount taken off the course price, in whole units of the course currency.
+  discount      Int
+  createdAt     DateTime    @default(now())
+
+  @@index([couponId])
 }
