@@ -116,7 +116,7 @@ export function BookingPanel({ expert }: { expert: ConsultantDetailDto }) {
       )}
 
       {isRequest && choice?.offering ? (
-        <RequestForm expert={expert} offering={choice.offering} signedIn={Boolean(user)} authLoading={authLoading} here={here} />
+        <RequestForm key={choice.offering.id} expert={expert} offering={choice.offering} signedIn={Boolean(user)} authLoading={authLoading} here={here} />
       ) : (
         <>
 

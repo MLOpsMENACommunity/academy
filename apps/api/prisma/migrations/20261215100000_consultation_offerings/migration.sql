@@ -59,7 +59,7 @@ CREATE INDEX "ConsultationRequest_userId_idx" ON "ConsultationRequest"("userId")
 ALTER TABLE "ConsultationOffering" ADD CONSTRAINT "ConsultationOffering_consultantId_fkey" FOREIGN KEY ("consultantId") REFERENCES "ConsultantProfile"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "ConsultationRequest" ADD CONSTRAINT "ConsultationRequest_consultantId_fkey" FOREIGN KEY ("consultantId") REFERENCES "ConsultantProfile"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "ConsultationRequest" ADD CONSTRAINT "ConsultationRequest_consultantId_fkey" FOREIGN KEY ("consultantId") REFERENCES "ConsultantProfile"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "ConsultationRequest" ADD CONSTRAINT "ConsultationRequest_offeringId_fkey" FOREIGN KEY ("offeringId") REFERENCES "ConsultationOffering"("id") ON DELETE SET NULL ON UPDATE CASCADE;

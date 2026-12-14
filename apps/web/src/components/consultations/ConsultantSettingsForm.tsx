@@ -1,6 +1,6 @@
 'use client';
 
-import { CONSULTATION_MAX_OFFERINGS, DEFAULT_TIMEZONE, minutesOf, type AvailabilityWindow, type ConsultantSettingsDto, type ConsultationOfferingDto } from '@academy/shared';
+import { CONSULTATION_MAX_OFFERINGS, DEFAULT_TIMEZONE, minutesOf, type AvailabilityWindow, type ConsultantSettingsBody, type ConsultantSettingsDto, type ConsultationOfferingDto } from '@academy/shared';
 import { useState } from 'react';
 import { CheckboxField, SelectField, TextAreaField, TextField } from '@/components/forms/fields';
 import { Alert } from '@/components/ui/Alert';
@@ -54,11 +54,6 @@ const priceValue = (s: string): number | null => (s.trim() === '' ? null : Numbe
  * An expert's consultation settings: prices, meeting link, time zone, notice, how far ahead,
  * and weekly hours. The speaker portal sends them without `enabled`; Admin → Consultations with it.
  */
-export type ConsultantSettingsBody = Omit<ConsultantSettingsDto, 'enabled' | 'offerings'> & {
-  enabled?: boolean;
-  offerings: (Omit<ConsultationOfferingDto, 'id'> & { id?: string })[];
-};
-
 export function ConsultantSettingsForm({
   initial,
   withEnabled,

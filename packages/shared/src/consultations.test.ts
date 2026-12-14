@@ -129,7 +129,9 @@ describe('schemas', () => {
   it('lists an expert only with at least one price (the link-or-Google rule is in the API)', () => {
     expect(adminConsultantSchema.safeParse({ ...base, enabled: true }).success).toBe(true);
     expect(adminConsultantSchema.safeParse({ ...base, enabled: true, meetingUrl: '' }).success).toBe(true);
-    expect(adminConsultantSchema.safeParse({ ...base, enabled: true, price30Egp: null }).success).toBe(false);
+    expect(adminConsultantSchema.safeParse({ ...base, enabled: true, price30Egp: null, offerings: [] }).success).toBe(false);
+    // Without session types in the save, the API checks the saved ones.
+    expect(adminConsultantSchema.safeParse({ ...base, enabled: true, price30Egp: null }).success).toBe(true);
     expect(adminConsultantSchema.safeParse({ ...base, enabled: false, meetingUrl: '', price30Egp: null }).success).toBe(true);
   });
 
@@ -159,7 +161,8 @@ describe('schemas', () => {
     const typesOnly = { ...base, price30Egp: null, enabled: true, offerings: [coaching, company] };
     expect(adminConsultantSchema.safeParse(typesOnly).success).toBe(true);
     expect(adminConsultantSchema.safeParse({ ...typesOnly, offerings: [] }).success).toBe(false);
-    expect(consultantSettingsSchema.parse(base).offerings).toEqual([]);
+    // Left out (an older form): kept as they are, not wiped.
+    expect(consultantSettingsSchema.parse(base).offerings).toBeUndefined();
   });
 
   it('buys a session type by id instead of a length', () => {

@@ -599,7 +599,7 @@ export class ConsultationsService {
     const { offerings, ...rest } = input;
     const updated = await this.prisma.$transaction(async (tx) => {
       await tx.consultantProfile.update({ where: { id: p.id }, data: { ...rest, availability: rest.availability as Prisma.InputJsonValue } });
-      await this.saveOfferings(tx, p.id, offerings);
+      if (offerings) await this.saveOfferings(tx, p.id, offerings);
       return tx.consultantProfile.findUniqueOrThrow({ where: { id: p.id }, include: { offerings: { orderBy: { position: 'asc' } } } });
     });
     await this.audit.log({ actorId: userId, action: 'consultant.settings_updated', entityType: 'ConsultantProfile', entityId: p.id });
@@ -715,8 +715,16 @@ export class ConsultationsService {
     const data = { ...rest, availability: rest.availability as Prisma.InputJsonValue };
     const p = await this.prisma.$transaction(async (tx) => {
       const saved = await tx.consultantProfile.upsert({ where: { instructorId }, create: { instructorId, ...data }, update: data });
-      await this.saveOfferings(tx, saved.id, offerings);
-      return tx.consultantProfile.findUniqueOrThrow({ where: { id: saved.id }, include: { offerings: { orderBy: { position: 'asc' } } } });
+      if (offerings) await this.saveOfferings(tx, saved.id, offerings);
+      const full = await tx.consultantProfile.findUniqueOrThrow({ where: { id: saved.id }, include: { offerings: { orderBy: { position: 'asc' } } } });
+      if (input.enabled && !offersAnything(full)) {
+        throw new BadRequestException({
+          statusCode: 400,
+          message: 'Validation failed',
+          errors: [{ path: 'price30Egp', message: 'Offer at least one call length or offering before listing this expert' }],
+        });
+      }
+      return full;
     });
     await this.audit.log({ actorId: admin.id, action: 'consultant.updated', entityType: 'ConsultantProfile', entityId: p.id, metadata: { instructorId, enabled: input.enabled } });
     return settingsOf(p);
@@ -773,24 +781,25 @@ export class ConsultationsService {
           bodyAr: `${p.instructor.nameAr || p.instructor.name}، ${o.nameAr}: ${input.company}`,
           link: '/admin/consultations',
         },
-        ['FINANCE', 'SPEAKERS'],
+        ['FINANCE'],
       )
       .catch(() => undefined);
     return { id };
   }
 
   async adminRequests(): Promise<ConsultationRequestDto[]> {
-    const rows = await this.prisma.consultationRequest.findMany({
-      include: {
-        consultant: { include: { instructor: { select: { slug: true, name: true, nameAr: true } } } },
-        user: { select: { email: true, profile: { select: { fullNameEn: true, fullNameAr: true } } } },
-      },
-      orderBy: { createdAt: 'desc' },
-      take: 500,
-    });
-    // New ones first (oldest first, fair), then contacted, then closed (newest first).
-    const rank = { NEW: 0, CONTACTED: 1, CLOSED: 2 } as Record<string, number>;
-    rows.sort((a, b) => rank[a.status]! - rank[b.status]! || (a.status === 'NEW' ? a.createdAt.getTime() - b.createdAt.getTime() : b.createdAt.getTime() - a.createdAt.getTime()));
+    const include = {
+      consultant: { include: { instructor: { select: { slug: true, name: true, nameAr: true } } } },
+      user: { select: { email: true, profile: { select: { fullNameEn: true, fullNameAr: true } } } },
+    } as const;
+    // Every new one (oldest first, fair: at most 3 per account), then the latest handled ones.
+    const [open, handled] = await Promise.all([
+      this.prisma.consultationRequest.findMany({ where: { status: 'NEW' }, include, orderBy: { createdAt: 'asc' } }),
+      this.prisma.consultationRequest.findMany({ where: { status: { not: 'NEW' } }, include, orderBy: { createdAt: 'desc' }, take: 300 }),
+    ]);
+    const rank = { CONTACTED: 0, CLOSED: 1 } as Record<string, number>;
+    handled.sort((a, b) => rank[a.status]! - rank[b.status]! || b.createdAt.getTime() - a.createdAt.getTime());
+    const rows = [...open, ...handled];
     return rows.map((r) => ({
       id: r.id,
       status: r.status as ConsultationRequestStatus,

@@ -380,8 +380,14 @@ describe('consultations (e2e)', () => {
     // Answering a request frees a place for the next one.
     await ask(student.cookie).expect(201);
 
+    // A save from an older form (no session types in it) keeps them; the profile can't be deleted
+    // while it has requests (kept for invoicing).
+    await put(settings({ price30Egp: null, price60Egp: null })).expect(200);
+    // …but listing with neither a price nor a saved type is still refused.
+    await put(settings({ price30Egp: null, price60Egp: null, offerings: [] })).expect(400);
+    expect(await prisma.consultationOffering.count({ where: { id: { in: [book.id, req.id] } } })).toBe(2);
     // Removing the types keeps what was already paid or asked for (by name).
-    await put(settings()).expect(200);
+    await put(settings({ offerings: [] })).expect(200);
     expect(await prisma.consultationOffering.count({ where: { id: { in: [book.id, req.id] } } })).toBe(0);
     expect((await http().get(`/api/consultations/bookings/${paid.id}`).set('Cookie', student.cookie).expect(200)).body.offering).toEqual({ nameEn: 'Career coaching', nameAr: 'توجيه مهني' });
   });

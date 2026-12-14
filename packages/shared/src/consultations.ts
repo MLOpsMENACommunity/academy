@@ -155,13 +155,16 @@ const settingsFields = {
   /** How many days ahead students can book. */
   horizonDays: z.number().int().min(1).max(90),
   availability: availabilitySchema,
-  /** Named offerings, in the order shown. A save replaces them all. */
-  offerings: z.array(consultationOfferingSchema).max(CONSULTATION_MAX_OFFERINGS).default([]),
+  /**
+   * Named offerings, in the order shown. When present, a save replaces them all; when left out
+   * (an older form), the saved ones are kept untouched.
+   */
+  offerings: z.array(consultationOfferingSchema).max(CONSULTATION_MAX_OFFERINGS).optional(),
 };
 
 /** Something a student can take up: a 30/60-minute price or at least one offering. */
-export function offersAnything(c: { price30Egp: number | null; price60Egp: number | null; offerings: unknown[] }): boolean {
-  return c.price30Egp !== null || c.price60Egp !== null || c.offerings.length > 0;
+export function offersAnything(c: { price30Egp: number | null; price60Egp: number | null; offerings?: unknown[] }): boolean {
+  return c.price30Egp !== null || c.price60Egp !== null || (c.offerings?.length ?? 0) > 0;
 }
 
 /** What an expert edits in the speaker portal. Every field is required: a save replaces them all, so a missing one must not reset it. */
@@ -174,7 +177,8 @@ export type ConsultantSettingsInput = z.infer<typeof consultantSettingsSchema>;
  */
 export const adminConsultantSchema = z
   .object({ ...settingsFields, enabled: z.boolean() })
-  .refine((c) => !c.enabled || offersAnything(c), {
+  // Without `offerings` (an older form) the saved ones count: the API checks after saving.
+  .refine((c) => !c.enabled || c.offerings === undefined || offersAnything(c), {
     message: 'Offer at least one call length or offering before listing this expert',
     path: ['price30Egp'],
   });
@@ -435,6 +439,12 @@ export interface ConsultantSettingsDto extends Omit<ConsultantSettingsInput, 'of
   enabled: boolean;
   offerings: ConsultationOfferingDto[];
 }
+
+/** What the settings forms send (expert and admin): new session types have no id yet. */
+export type ConsultantSettingsBody = Omit<ConsultantSettingsDto, 'enabled' | 'offerings'> & {
+  enabled?: boolean;
+  offerings: (Omit<ConsultationOfferingDto, 'id'> & { id?: string })[];
+};
 
 /** A request for a REQUEST offering, as the admins see it. */
 export interface ConsultationRequestDto {

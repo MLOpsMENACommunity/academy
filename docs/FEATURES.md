@@ -1413,12 +1413,13 @@ checked by hand until Paymob arrives. **Pay first, then book.**
       the booking keeps the type's name and price even if the type changes or is removed later.
     - **Request, then invoice** (EGP or USD), e.g. company consultations: no payment and no time on
       the site. A signed-in visitor with a confirmed email sends the company name, an optional phone
-      and what they need (20 to 2,000 characters); FINANCE and SPEAKERS admins get a notification.
+      and what they need (20 to 2,000 characters); FINANCE admins get a notification.
       **Admin → Consultations → Requests** (FINANCE) lists them (new first) with the requester's
       name and email; the team contacts them, sends the invoice by hand, and marks the request
       **Contacted** or **Closed**. At most 3 new requests per account; 5 a minute.
     An expert with session types and no plain price is still listed. Requests are in the data export
-    and deleted on anonymisation.
+    and deleted on anonymisation. A speaker profile with requests can't be deleted, only unlisted. A
+    settings save without session types (an older page) keeps the saved ones.
 
 **Pages:** **Consultations** in the top menu (`/consultations`); `/consultations/<expert>` (open times,
 then the payment form); **My consultations** in the account menu (`/consultations/bookings` and each

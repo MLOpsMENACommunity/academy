@@ -11,10 +11,11 @@ import {
   type ConsultationRequestDto,
   type ConsultationRequestStatus,
   type ConsultationStatus,
+  type ConsultantSettingsBody,
 } from '@academy/shared';
 import { useEffect, useState } from 'react';
 import { useAuth } from '@/components/auth/AuthProvider';
-import { ConsultantSettingsForm, EMPTY_SETTINGS, type ConsultantSettingsBody } from '@/components/consultations/ConsultantSettingsForm';
+import { ConsultantSettingsForm, EMPTY_SETTINGS } from '@/components/consultations/ConsultantSettingsForm';
 import { egp, expertName, offeringPrice, StatusBadge, whenLabel } from '@/components/consultations/shared';
 import { SelectField, TextField } from '@/components/forms/fields';
 import { Alert } from '@/components/ui/Alert';

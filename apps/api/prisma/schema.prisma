@@ -2369,7 +2369,7 @@ model ConsultationOffering {
 model ConsultationRequest {
   id             String                @id @default(cuid())
   consultantId   String
-  consultant     ConsultantProfile     @relation(fields: [consultantId], references: [id], onDelete: Cascade)
+  consultant     ConsultantProfile     @relation(fields: [consultantId], references: [id], onDelete: Restrict)
   offeringId     String?
   offering       ConsultationOffering? @relation(fields: [offeringId], references: [id], onDelete: SetNull)
   /// The offering's name and price when sent (the offering may change or go).
