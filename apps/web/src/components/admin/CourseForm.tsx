@@ -269,7 +269,7 @@ export function CourseForm({ initial, courseId, onSaved, staffEndpoint }: { init
       <Fieldset title={t('admin.courses.delivery')}>
         <div className="grid gap-4 sm:grid-cols-2">
           <SelectField label={f('deliveryPlatform')} required value={v.deliveryPlatform} onChange={(x) => set('deliveryPlatform')((x ?? 'GOOGLE_MEET') as CourseFormValue['deliveryPlatform'])} options={opts(DELIVERY_PLATFORMS, deliveryPlatformLabels)} />
-          <SelectField label={f('recordingsPlatform')} required value={v.recordingsPlatform} onChange={(x) => set('recordingsPlatform')((x ?? 'YOUTUBE') as CourseFormValue['recordingsPlatform'])} options={opts(RECORDINGS_PLATFORMS, recordingsPlatformLabels)} />
+          <SelectField label={f('recordingsPlatform')} required value={v.recordingsPlatform} onChange={(x) => set('recordingsPlatform')((x ?? 'YOUTUBE') as CourseFormValue['recordingsPlatform'])} options={opts(RECORDINGS_PLATFORMS, recordingsPlatformLabels)} error={errors.recordingsPlatform} />
           <TextField label={f('playlist')} type="url" dir="ltr" value={v.youtubePlaylistUrl ?? ''} onChange={(x) => set('youtubePlaylistUrl')(x || null)} error={errors.youtubePlaylistUrl} />
           <div>
             <TextField label={f('driveFolder')} type="url" dir="ltr" value={v.driveFolderUrl ?? ''} onChange={(x) => set('driveFolderUrl')(x || null)} error={errors.driveFolderUrl} />
