@@ -166,9 +166,9 @@ export class LearnService {
     const last = watches.find((w) => resumeOf(w) > 0) ?? null;
     const counted = course.selfPaced ? sessions.filter(isRequiredLesson) : sessions;
     const completed = counted.filter((x) => isDone(x.id)).length;
-    // Hosted videos (paid self-paced courses): a signed link per lesson, for this page load only.
+    // Hosted videos (paid self-paced courses only; free courses use YouTube): a signed link per lesson, for this page load only.
     const hostedUrls = new Map(
-      course.selfPaced
+      course.selfPaced && course.type === 'PAID'
         ? await Promise.all(sessions.filter((x) => x.videoKey).map(async (x) => [x.id, await this.storage.videoUrl(x.videoKey!)] as const))
         : [],
     );

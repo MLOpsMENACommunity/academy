@@ -169,7 +169,7 @@ function CourseEditor() {
         {tab === 'questions' && <QuestionsEditor courseId={course.id} initial={course.questions} onChange={refresh} />}
         {tab === 'applications' && <CourseApplications courseId={course.id} slug={course.slug} paid={course.type === 'PAID'} onChange={refresh} />}
         {tab === 'sessions' && <SessionsEditor courseId={course.id} initial={course.sessions} onChange={refresh} />}
-        {tab === 'sessions' && course.selfPaced && <HostedVideosPanel courseId={course.id} revision={course.sessions.map((s) => `${s.id}:${s.order}`).join(',')} />}
+        {tab === 'sessions' && course.selfPaced && course.type === 'PAID' && <HostedVideosPanel courseId={course.id} revision={course.sessions.map((s) => `${s.id}:${s.order}`).join(',')} />}
         {tab === 'sessions' && course.selfPaced && (
           <VideoQuestionsPanel
             courseId={course.id}

@@ -190,6 +190,9 @@ describe('self-paced courses (e2e)', () => {
   it('plays a video the academy hosts like a YouTube lesson: a signed link, and it counts as required', async () => {
     const c = await setup();
     await prisma.courseSession.update({ where: { id: c.noVideo.id }, data: { videoKey: 'videos/lesson-4.mp4' } });
+    // Free courses play YouTube only: no link even with a file set.
+    expect((await learn(c)).sessions.find((s: { id: string }) => s.id === c.noVideo.id).hostedVideoUrl).toBeNull();
+    await prisma.course.update({ where: { id: c.course.id }, data: { type: 'PAID' } });
     const body = await learn(c);
     const hosted = body.sessions.find((s: { id: string }) => s.id === c.noVideo.id);
     expect(hosted.hostedVideoUrl).toEqual(expect.stringContaining('videos/lesson-4.mp4'));
