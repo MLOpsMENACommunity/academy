@@ -1,4 +1,3 @@
-import type { Locale } from '@academy/shared';
 import { Inject, Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
 import type { CardPaymentType } from '@academy/shared';
 import { createHmac, timingSafeEqual } from 'node:crypto';
@@ -39,7 +38,7 @@ export interface CreateSessionInput {
   productName: string;
   returnUrl: string;
   cancelUrl: string;
-  locale: Locale;
+  locale: 'en' | 'ar';
   externalCustomerId: string;
   paymentMethodTypes: CardPaymentType[];
   expiresAfterMinutes: number;

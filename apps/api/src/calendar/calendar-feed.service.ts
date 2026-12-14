@@ -231,7 +231,7 @@ export class CalendarFeedService {
         if (!start) continue;
         const first = titles.get(day.items[0]!.id);
         const firstTitle = (ar ? first?.titleAr : first?.titleEn) ?? '';
-        const list = day.items.map((i) => `- ${(ar ? titles.get(i.id)?.titleAr : titles.get(i.id)?.titleEn) ?? ''} (${i.minutes} ${ar ? 'دقيقة' : fr ? 'min' : 'min'})`).join('\n');
+        const list = day.items.map((i) => `- ${(ar ? titles.get(i.id)?.titleAr : titles.get(i.id)?.titleEn) ?? ''} (${i.minutes} ${ar ? 'دقيقة' : 'min'})`).join('\n');
         events.push({
           uid: `study-${p.id}-${day.date}`,
           title: ar ? `دراسة: ${courseTitle} — ${firstTitle}` : fr ? `Étude : ${courseTitle} — ${firstTitle}` : `Study: ${courseTitle} — ${firstTitle}`,

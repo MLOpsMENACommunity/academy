@@ -16,7 +16,7 @@ import { tokenMatches } from './access.ts';
  */
 
 /** The locales of apps/web/src/i18n/config.ts; the first is the default. */
-const LOCALES = ['en', 'ar'] as const;
+const LOCALES = ['en', 'ar', 'fr'] as const;
 
 /** File types the site never serves: requests for them are scanners. */
 const SCANNER_EXTENSION =

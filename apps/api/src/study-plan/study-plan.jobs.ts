@@ -49,7 +49,7 @@ function itemLine(i: StudyDay['items'][number], title: StudyItemTitle | undefine
   const name = (ar ? title?.titleAr : title?.titleEn) || (ar ? 'درس' : fr ? 'Leçon' : 'Lesson');
   const label = i.kind === 'quiz' ? (ar ? `اختبار: ${name}` : fr ? `Quiz : ${name}` : `Quiz: ${name}`) : name;
   const part = i.parts > 1 ? (ar ? ` (الجزء ${i.part} من ${i.parts})` : fr ? ` (partie ${i.part} sur ${i.parts})` : ` (part ${i.part} of ${i.parts})`) : '';
-  return `${label}${part} · ${ar ? `${i.minutes} دقيقة` : fr ? `${i.minutes} min` : `${i.minutes} min`}`;
+  return `${label}${part} · ${ar ? `${i.minutes} دقيقة` : `${i.minutes} min`}`;
 }
 
 /**
