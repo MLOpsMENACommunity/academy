@@ -369,6 +369,8 @@ model User {
   passwordResetTokens         PasswordResetToken[]
   sessionProgress             SessionProgress[]
   lessonWatches               LessonWatch[]
+  checkpointAnswers           LessonCheckpointAnswer[]
+  integrityEvents             IntegrityEvent[]
   sessionFeedback             SessionFeedback[]
   testimonials                Testimonial[]              @relation("TestimonialAuthor")
   testimonialsReviewed        Testimonial[]              @relation("TestimonialReviewer")
@@ -740,6 +742,7 @@ model Course {
   questions           CourseQuestion[]
   studyPlans          StudyPlan[]
   challenges          Challenge[]
+  integrityEvents     IntegrityEvent[]
 
   @@index([status])
 }
@@ -802,6 +805,8 @@ model CourseSession {
 
   progress    SessionProgress[]
   watches     LessonWatch[]
+  checkpoints LessonCheckpoint[]
+  integrity   IntegrityEvent[]
   feedback    SessionFeedback[]
   reminders   ReminderLog[]
   assessments Assessment[]
@@ -1070,6 +1075,56 @@ model LessonWatch {
 
   @@id([userId, sessionId])
   @@index([sessionId])
+}
+
+/// A question that pauses a self-paced lesson's video at `atSec` (shown under the player). The
+/// lesson completes only once every one is answered correctly (packages/shared/src/checkpoints.ts).
+model LessonCheckpoint {
+  id          String                   @id @default(cuid())
+  sessionId   String
+  session     CourseSession            @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  atSec       Int
+  prompt      String
+  /// [{ label, correct }], exactly one correct. Only the labels reach students.
+  options     Json
+  explanation String?
+  createdAt   DateTime                 @default(now())
+  answers     LessonCheckpointAnswer[]
+
+  @@index([sessionId, atSec])
+}
+
+/// A student's answers to one video question: wrong tries are counted, the first right one ends it.
+model LessonCheckpointAnswer {
+  userId       String
+  user         User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  checkpointId String
+  checkpoint   LessonCheckpoint @relation(fields: [checkpointId], references: [id], onDelete: Cascade)
+  wrong        Int              @default(0)
+  correctAt    DateTime?
+  updatedAt    DateTime         @updatedAt
+
+  @@id([userId, checkpointId])
+  @@index([checkpointId])
+}
+
+/// Something a student did while a self-paced lesson was being proctored that may be cheating
+/// (packages/shared/src/integrity.ts): left the page while the video played or a question was
+/// open, or tried to copy a question. Shown to the course team; never blocks the student by itself.
+model IntegrityEvent {
+  id        String         @id @default(cuid())
+  userId    String
+  user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  courseId  String
+  course    Course         @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  sessionId String?
+  session   CourseSession? @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  /// PAGE_LEFT_VIDEO | PAGE_LEFT_QUESTION | COPY_QUESTION
+  kind      String
+  createdAt DateTime       @default(now())
+
+  @@index([courseId, userId])
+  @@index([userId])
 }
 
 /// Who attended a live session, from the Google Meet attendance file (or set by hand). One row

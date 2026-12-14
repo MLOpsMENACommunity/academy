@@ -22,6 +22,23 @@ export interface WatchGuard {
 }
 
 /**
+ * Self-paced lessons with video questions: when the video reaches the first unanswered one
+ * (`pending`, sorted by time), it pauses, leaves full screen (the question is under the player) and
+ * `onReach` names it. While `open` is set, any play is paused again until the question is done.
+ */
+export interface CheckpointWatch {
+  pending: { id: string; atSec: number }[];
+  open: string | null;
+  onReach: (id: string) => void;
+}
+
+/** What the lesson can ask of the player: go on, or rewatch a part (no skipping ahead of it meanwhile). */
+export interface PlayerControls {
+  play: () => void;
+  rewatch: (fromSec: number) => void;
+}
+
+/**
  * Listens to an embedded YouTube player through postMessage (no YouTube API script, so the CSP
  * doesn't change): reports the end of the video and, with `onPosition`, saves where the student
  * is (position-tracker.ts), including when they leave the page (keepalive) or the lesson. With
@@ -32,9 +49,10 @@ export function useYouTubePlayer(
   frame: RefObject<HTMLIFrameElement | null>,
   key: string,
   active: boolean,
-  handlers: { onEnded?: () => void; onPosition?: SavePosition; trackWatched?: boolean; guard?: WatchGuard | null; onFirstPlay?: () => void },
-): void {
+  handlers: { onEnded?: () => void; onPosition?: SavePosition; trackWatched?: boolean; guard?: WatchGuard | null; checkpoints?: CheckpointWatch | null; onFirstPlay?: () => void },
+): RefObject<PlayerControls | null> {
   const latest = useRef(handlers);
+  const controls = useRef<PlayerControls | null>(null);
   useEffect(() => {
     latest.current = handlers;
   });
@@ -47,6 +65,26 @@ export function useYouTubePlayer(
     const tracker = createPositionTracker((body, opts) => latest.current.onPosition?.(body, opts), undefined, undefined, Boolean(latest.current.trackWatched));
     const command = (func: Parameters<typeof youtubeCommand>[0], args: unknown[] = []) => el.contentWindow?.postMessage(youtubeCommand(func, args), YOUTUBE_EMBED_ORIGIN);
     let playing = false;
+    // After a wrong answer: the furthest second they may be at while rewatching (it moves on as they play).
+    let lock: number | null = null;
+    // Set by play/rewatch until the page has closed the question (and, for a rewatch, the player
+    // reports the earlier second): messages already on their way must not reopen it.
+    let released = false;
+    let seekingTo: number | null = null;
+    controls.current = {
+      play: () => {
+        lock = null;
+        released = true;
+        command('playVideo');
+      },
+      rewatch: (fromSec) => {
+        lock = fromSec;
+        released = true;
+        seekingTo = fromSec;
+        command('seekTo', [fromSec, true]);
+        command('playVideo');
+      },
+    };
     const pauseAway = () => {
       const guard = latest.current.guard;
       if (!guard || !playing) return;
@@ -81,12 +119,37 @@ export function useYouTubePlayer(
       if (info.playerState !== undefined) playing = info.playerState === PLAYER_STATE.PLAYING;
       const guard = latest.current.guard;
       if (guard) {
-        const frontier = Math.max(guard.maxReachedSec, tracker.furthest());
-        if (info.currentTime !== undefined && info.currentTime > frontier + WATCH_SKIP_TOLERANCE_SEC) {
+        const frontier = lock ?? Math.max(guard.maxReachedSec, tracker.furthest());
+        if (seekingTo === null && info.currentTime !== undefined && info.currentTime > frontier + WATCH_SKIP_TOLERANCE_SEC) {
           command('seekTo', [frontier, true]);
           guard.onSkipBlocked();
+        } else if (lock !== null && info.currentTime !== undefined && playing && info.currentTime <= lock + 3) {
+          // Played on (2x at most between two reports): small seeks ahead don't move it.
+          lock = Math.max(lock, info.currentTime);
         }
         if (info.playbackRate !== undefined && info.playbackRate > WATCH_MAX_RATE) command('setPlaybackRate', [WATCH_MAX_RATE]);
+      }
+      const cps = latest.current.checkpoints;
+      if (cps && released && cps.open === null && (seekingTo === null || (info.currentTime !== undefined && info.currentTime <= seekingTo + 2))) {
+        released = false;
+        seekingTo = null;
+      }
+      if (cps && !released) {
+        if (cps.open !== null) {
+          if (playing) {
+            command('pauseVideo');
+            playing = false;
+          }
+        } else if (info.currentTime !== undefined) {
+          const due = cps.pending.find((c) => info.currentTime! >= c.atSec);
+          if (due) {
+            command('pauseVideo');
+            playing = false;
+            if (document.fullscreenElement) document.exitFullscreen().catch(() => undefined);
+            cps.onReach(due.id);
+            return;
+          }
+        }
       }
       if (info.playerState === PLAYER_STATE.ENDED) latest.current.onEnded?.();
     };
@@ -117,6 +180,8 @@ export function useYouTubePlayer(
       window.removeEventListener('blur', onBlur);
       clearInterval(focusCheck);
       document.removeEventListener('visibilitychange', onVisibility);
+      controls.current = null;
     };
   }, [frame, key, active]);
+  return controls;
 }
