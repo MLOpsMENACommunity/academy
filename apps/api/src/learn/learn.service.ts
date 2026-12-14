@@ -1,8 +1,12 @@
 import { ConflictException, ForbiddenException, GoneException, Injectable, NotFoundException } from '@nestjs/common';
 import { completedSessionsBy } from '../attendance/completed-sessions';
 import {
+  addWatched,
   isRequiredLesson,
   isVideoLesson,
+  parseStoredRanges,
+  watchedEnough,
+  watchedPercent,
   type LessonCompletionInput,
   type LessonPositionInput,
   liveLinkVisible,
@@ -95,7 +99,7 @@ export class LearnService {
       // Where they stopped in each video ("Continue at 42:10"), newest first: one read for the course.
       this.prisma.lessonWatch.findMany({
         where: { userId: user.id, session: { courseId: course.id } },
-        select: { sessionId: true, positionSec: true, durationSec: true },
+        select: { sessionId: true, positionSec: true, durationSec: true, watchedSec: true, maxReachedSec: true },
         orderBy: { updatedAt: 'desc' },
       }),
       this.courseAccess.can(user, course.id, 'ANSWER_QUESTIONS'),
@@ -124,6 +128,9 @@ export class LearnService {
     // nothing about how much of the recording they have watched.
     const resumeOf = (w: (typeof watches)[number]) => resumeStart(w.positionSec, w.durationSec, course.selfPaced && lessonSource.has(w.sessionId));
     const watchBySession = new Map(watches.map((w) => [w.sessionId, w]));
+    // Positions saved before stretches were tracked still let them seek up to where they were.
+    const watchOf = (w: (typeof watches)[number] | undefined) =>
+      w ? { percent: watchedPercent(w.watchedSec, w.durationSec), maxReachedSec: Math.max(w.maxReachedSec, w.positionSec) } : { percent: 0, maxReachedSec: 0 };
     const last = watches.find((w) => resumeOf(w) > 0) ?? null;
     const counted = course.selfPaced ? sessions.filter(isRequiredLesson) : sessions;
     const completed = counted.filter((x) => isDone(x.id)).length;
@@ -177,6 +184,7 @@ export class LearnService {
           attendance: attended.get(x.id) ?? null,
           myFeedback: fb ? { rating: fb.rating, comment: fb.comment } : null,
           resumeAt: watchBySession.has(x.id) ? resumeOf(watchBySession.get(x.id)!) : null,
+          watch: course.selfPaced && isVideoLesson(x) ? watchOf(watchBySession.get(x.id)) : null,
         };
       }),
     };
@@ -226,38 +234,73 @@ export class LearnService {
     throw new GoneException({ code: 'PROGRESS_RETIRED', message: 'Sessions are counted from attendance now' });
   }
 
-  /** Self-paced lessons: completes one (a video that reached its end outranks a manual tick) or undoes it. */
+  /**
+   * Self-paced lessons: completes one or undoes it. A lesson completes only once 95% of its video
+   * has really been played (setPosition does that by itself); "mark as complete" is gone, so a
+   * MANUAL completion is refused. Completions made before stay as they are.
+   */
   async setLessonCompletion(user: AuthUser, slug: string, sessionId: string, input: LessonCompletionInput): Promise<void> {
     const { course, session } = await this.sessionOf(user, slug, sessionId, 'write');
     if (!course.selfPaced || !isVideoLesson(session)) {
       throw new ConflictException({ code: 'NOT_A_LESSON', message: 'This is not a video lesson of a self-paced course' });
     }
-    const key = { userId_sessionId: { userId: user.id, sessionId: session.id } };
     if (!input.completed) {
       await this.prisma.sessionProgress.deleteMany({ where: { userId: user.id, sessionId: session.id, source: { not: null } } });
       return;
     }
+    if (input.source === 'MANUAL') {
+      throw new ConflictException({ code: 'WATCH_REQUIRED', message: 'Watch the video to complete this lesson' });
+    }
+    const watch = await this.prisma.lessonWatch.findUnique({
+      where: { userId_sessionId: { userId: user.id, sessionId: session.id } },
+      select: { watchedSec: true, durationSec: true },
+    });
+    if (!watch || !watchedEnough(watch.watchedSec, watch.durationSec)) {
+      throw new ConflictException({ code: 'NOT_WATCHED_ENOUGH', message: 'Watch at least 95% of the video to complete this lesson' });
+    }
+    await this.completeLesson(course.id, user.id, session.id);
+  }
+
+  /** Marks a lesson WATCHED (once) and issues the certificate if that was the last thing missing. */
+  private async completeLesson(courseId: string, userId: string, sessionId: string): Promise<void> {
+    const key = { userId_sessionId: { userId, sessionId } };
     const existing = await this.prisma.sessionProgress.findUnique({ where: key, select: { source: true } });
-    const source = existing?.source === 'WATCHED' ? 'WATCHED' : input.source;
-    await this.prisma.sessionProgress.upsert({ where: key, update: { source }, create: { userId: user.id, sessionId: session.id, source } });
-    await this.certificates.issueIfEarned(course.id, user.id);
+    if (existing?.source === 'WATCHED') return;
+    await this.prisma.sessionProgress.upsert({ where: key, update: { source: 'WATCHED' }, create: { userId, sessionId, source: 'WATCHED' } });
+    await this.certificates.issueIfEarned(courseId, userId);
   }
 
   /**
    * Where the student stopped in a session's video (saved by the player every ~15 s while playing,
-   * on pause and on leaving the page). Only a position: completion keeps its own rules.
+   * on pause and on leaving the page). In a self-paced course the save also carries the stretches
+   * played since the last one: they are added to what is stored (no faster than 2x the time that
+   * passed, see addWatched), and the lesson completes once 95% of the video has been played.
    */
-  async setPosition(user: AuthUser, slug: string, sessionId: string, input: LessonPositionInput): Promise<void> {
-    const { session } = await this.sessionOf(user, slug, sessionId, 'write');
+  async setPosition(user: AuthUser, slug: string, sessionId: string, input: LessonPositionInput, now = new Date()): Promise<void> {
+    const { course, session } = await this.sessionOf(user, slug, sessionId, 'write');
     if (!isVideoLesson(session)) {
       throw new ConflictException({ code: 'NO_VIDEO', message: 'This session has no video to resume' });
     }
-    const data = { positionSec: input.positionSec, durationSec: input.durationSec ?? null };
-    await this.prisma.lessonWatch.upsert({
-      where: { userId_sessionId: { userId: user.id, sessionId: session.id } },
-      update: data,
-      create: { ...data, userId: user.id, sessionId: session.id },
+    const key = { userId_sessionId: { userId: user.id, sessionId: session.id } };
+    const existing = await this.prisma.lessonWatch.findUnique({
+      where: key,
+      select: { durationSec: true, watchedRanges: true, watchedSec: true, updatedAt: true },
     });
+    // The length never shrinks: a smaller one reported later can't make 95% easier to reach.
+    const durationSec = Math.max(existing?.durationSec ?? 0, input.durationSec ?? 0) || null;
+    const data: { positionSec: number; durationSec: number | null; watchedRanges?: [number, number][]; watchedSec?: number; maxReachedSec?: number } = {
+      positionSec: input.positionSec,
+      durationSec,
+    };
+    let watchedSec = existing?.watchedSec ?? 0;
+    if (course.selfPaced && input.watched?.length) {
+      const elapsedSec = existing ? (now.getTime() - existing.updatedAt.getTime()) / 1000 : null;
+      const w = addWatched(parseStoredRanges(existing?.watchedRanges), input.watched, durationSec, elapsedSec);
+      Object.assign(data, { watchedRanges: w.ranges, watchedSec: w.watchedSec, maxReachedSec: w.maxReachedSec });
+      watchedSec = w.watchedSec;
+    }
+    await this.prisma.lessonWatch.upsert({ where: key, update: data, create: { ...data, userId: user.id, sessionId: session.id } });
+    if (course.selfPaced && watchedEnough(watchedSec, durationSec)) await this.completeLesson(course.id, user.id, session.id);
   }
 
   async setFeedback(user: AuthUser, slug: string, input: FeedbackInput, now = new Date()): Promise<void> {

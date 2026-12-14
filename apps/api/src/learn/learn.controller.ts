@@ -61,7 +61,7 @@ export class LearnController {
     await this.learn.setProgress();
   }
 
-  /** Self-paced courses: the video reached its end (WATCHED), or the student marked it (MANUAL). */
+  /** Self-paced courses: completes a lesson once 95% of its video was played (WATCHED; MANUAL is refused), or undoes it. */
   @Put('learn/:slug/sessions/:sessionId/lesson-completion')
   @HttpCode(204)
   async lessonCompletion(

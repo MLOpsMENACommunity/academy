@@ -6,6 +6,7 @@ import {
   consultationPaymentMethods,
   consultationPrice,
   consultationPurchaseSchema,
+  offersAnything,
   consultationSlots,
   googleCalendarLink,
   normalizeTransactionRef,
@@ -13,6 +14,13 @@ import {
   studentCanReschedule,
   UNBOOKED_CONSULTATION_STATUSES,
   type AdminConsultantInput,
+  type ConsultationOfferingDto,
+  type ConsultationOfferingInput,
+  type ConsultationRequestDto,
+  type ConsultationRequestInput,
+  type ConsultationRequestStatus,
+  CONSULTATION_MAX_OPEN_REQUESTS,
+  consultationRequestSchema,
   type AdminConsultantRowDto,
   type AvailabilityWindow,
   type BusyRange,
@@ -30,7 +38,7 @@ import {
   type Locale,
   type MyConsultationDto,
 } from '@academy/shared';
-import { Prisma, type ConsultantProfile, type ConsultationBooking, type Instructor } from '@prisma/client';
+import { Prisma, type ConsultantProfile, type ConsultationBooking, type ConsultationOffering, type Instructor } from '@prisma/client';
 import { formatDueAt } from '../assessments/due-format';
 import { AuditService } from '../audit/audit.service';
 import { sha256 } from '../common/crypto';
@@ -52,14 +60,17 @@ const REFERENCE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const GOOGLE_BUSY_CACHE_MS = 2 * 60_000;
 const UNBOOKED = [...UNBOOKED_CONSULTATION_STATUSES];
 
-type Profile = ConsultantProfile & { instructor: Instructor & { user: { id: string; email: string; locale: Locale } | null } };
+type Profile = ConsultantProfile & { instructor: Instructor & { user: { id: string; email: string; locale: Locale } | null }; offerings: ConsultationOffering[] };
 type Booking = ConsultationBooking & {
   consultant: Profile;
   student: { id: string; email: string; locale: Locale; profile: { fullNameEn: string | null; fullNameAr: string | null; timezone: string | null } | null };
 };
 type Booked = Booking & { startsAt: Date; endsAt: Date };
 
-const profileInclude = { instructor: { include: { user: { select: { id: true, email: true, locale: true } } } } } as const;
+const profileInclude = {
+  instructor: { include: { user: { select: { id: true, email: true, locale: true } } } },
+  offerings: { orderBy: { position: 'asc' } },
+} as const;
 const bookingInclude = {
   consultant: { include: profileInclude },
   student: { select: { id: true, email: true, locale: true, profile: { select: { fullNameEn: true, fullNameAr: true, timezone: true } } } },
@@ -83,11 +94,31 @@ function availabilityOf(p: ConsultantProfile): AvailabilityWindow[] {
   return parsed.success ? parsed.data : [];
 }
 
-function settingsOf(p: ConsultantProfile): ConsultantSettingsDto {
+function offeringDto(o: ConsultationOffering): ConsultationOfferingDto {
+  return {
+    id: o.id,
+    nameEn: o.nameEn,
+    nameAr: o.nameAr,
+    descriptionEn: o.descriptionEn,
+    descriptionAr: o.descriptionAr,
+    mode: o.mode as ConsultationOfferingDto['mode'],
+    durationMin: o.durationMin as 30 | 60,
+    price: o.price,
+    currency: o.currency as ConsultationOfferingDto['currency'],
+  };
+}
+
+/** A BOOK offering's price, or a plain call's: what a student pays for that length. */
+function bookable(p: Pick<Profile, 'price30Egp' | 'price60Egp' | 'offerings'>, durationMin: number): boolean {
+  return consultationPrice(p, durationMin) !== null || p.offerings.some((o) => o.mode === 'BOOK' && o.durationMin === durationMin);
+}
+
+function settingsOf(p: ConsultantProfile & { offerings: ConsultationOffering[] }): ConsultantSettingsDto {
   return {
     enabled: p.enabled,
     price30Egp: p.price30Egp,
     price60Egp: p.price60Egp,
+    offerings: p.offerings.map(offeringDto),
     meetingUrl: p.meetingUrl,
     timezone: p.timezone,
     minNoticeHours: p.minNoticeHours,
@@ -118,6 +149,7 @@ function card(p: Profile): ConsultantCardDto {
     photoUrl: p.instructor.photoUrl,
     price30Egp: p.price30Egp,
     price60Egp: p.price60Egp,
+    offerings: p.offerings.map(offeringDto),
     timezone: p.timezone,
   };
 }
@@ -192,7 +224,7 @@ export class ConsultationsService {
   /** The open times of a listed expert: what a student sees before paying. */
   async slots(slug: string, durationMin: number, now = new Date()): Promise<string[]> {
     const p = await this.listed(slug);
-    if (consultationPrice(p, durationMin) === null) return [];
+    if (!bookable(p, durationMin)) return [];
     return this.openTimes(p, durationMin, now);
   }
 
@@ -317,7 +349,19 @@ export class ConsultationsService {
       throw new BadRequestException({ statusCode: 400, message: 'Validation failed', errors: parsed.error.issues.map((i) => ({ path: i.path.join('.'), message: i.message })) });
     }
     const input = parsed.data;
-    const price = consultationPrice(p, input.durationMin);
+    let durationMin: number;
+    let price: number | null;
+    let offering: ConsultationOffering | null = null;
+    if (input.offeringId) {
+      offering = p.offerings.find((o) => o.id === input.offeringId && o.mode === 'BOOK') ?? null;
+      if (!offering) throw new BadRequestException({ code: 'OFFERING_NOT_FOUND', message: 'This expert does not offer that call any more' });
+      durationMin = offering.durationMin;
+      price = offering.price;
+    } else {
+      if (!input.durationMin) throw new BadRequestException({ code: 'DURATION_REQUIRED', message: 'Choose a call length' });
+      durationMin = input.durationMin;
+      price = consultationPrice(p, durationMin);
+    }
     if (price === null) throw new BadRequestException({ code: 'DURATION_NOT_OFFERED', message: 'This expert does not offer that call length' });
     const methods = consultationPaymentMethods(await this.settings.get());
     if (!methods.length) throw new ServiceUnavailableException({ code: 'PAYMENTS_NOT_SET_UP', message: 'Payments open once the academy has set up payment details' });
@@ -341,8 +385,11 @@ export class ConsultationsService {
         const created = await this.createWithReference(tx, {
           consultantId: p.id,
           studentId: session.id,
-          durationMin: input.durationMin,
+          durationMin,
           priceEgp: price,
+          offeringId: offering?.id ?? null,
+          offeringNameEn: offering?.nameEn ?? null,
+          offeringNameAr: offering?.nameAr ?? null,
           note: input.note,
           method: input.method,
           transactionRef: input.transactionRef,
@@ -365,8 +412,8 @@ export class ConsultationsService {
           type: 'consultation.payment',
           titleEn: 'Consultation payment to review',
           titleAr: 'دفع استشارة للمراجعة',
-          bodyEn: `${p.instructor.name}, ${input.durationMin} min, EGP ${price}`,
-          bodyAr: `${p.instructor.nameAr || p.instructor.name}، ${input.durationMin} دقيقة، ${price} جنيه`,
+          bodyEn: `${p.instructor.name}, ${offering ? `${offering.nameEn}, ` : ''}${durationMin} min, EGP ${price}`,
+          bodyAr: `${p.instructor.nameAr || p.instructor.name}، ${offering ? `${offering.nameAr}، ` : ''}${durationMin} دقيقة، ${price} جنيه`,
           link: '/admin/consultations',
         },
         ['FINANCE'],
@@ -545,11 +592,16 @@ export class ConsultationsService {
 
   async updateExpertSettings(userId: string, input: ConsultantSettingsInput): Promise<ConsultantSettingsDto> {
     const p = await this.ownProfile(userId);
-    if (p.enabled && input.price30Egp === null && input.price60Egp === null) {
-      throw new BadRequestException({ code: 'LISTED_NEEDS_LINK_AND_PRICE', message: 'While you are listed, keep at least one price' });
+    if (p.enabled && !offersAnything(input)) {
+      throw new BadRequestException({ code: 'LISTED_NEEDS_LINK_AND_PRICE', message: 'While you are listed, keep at least one price or offering' });
     }
     this.requireLinkWhenListed(p.enabled, input.meetingUrl, p);
-    const updated = await this.prisma.consultantProfile.update({ where: { id: p.id }, data: { ...input, availability: input.availability as Prisma.InputJsonValue } });
+    const { offerings, ...rest } = input;
+    const updated = await this.prisma.$transaction(async (tx) => {
+      await tx.consultantProfile.update({ where: { id: p.id }, data: { ...rest, availability: rest.availability as Prisma.InputJsonValue } });
+      if (offerings) await this.saveOfferings(tx, p.id, offerings);
+      return tx.consultantProfile.findUniqueOrThrow({ where: { id: p.id }, include: { offerings: { orderBy: { position: 'asc' } } } });
+    });
     await this.audit.log({ actorId: userId, action: 'consultant.settings_updated', entityType: 'ConsultantProfile', entityId: p.id });
     return settingsOf(updated);
   }
@@ -607,6 +659,21 @@ export class ConsultationsService {
     return this.googleStatus(updated);
   }
 
+  /**
+   * Replaces the expert's offerings with these, in this order: ones with an id are updated (an id
+   * from another expert is ignored and becomes a new offering), the rest created, the missing
+   * ones deleted (past bookings and requests keep the name they were paid or sent with).
+   */
+  private async saveOfferings(tx: Prisma.TransactionClient, consultantId: string, offerings: ConsultationOfferingInput[]): Promise<void> {
+    const existing = new Set((await tx.consultationOffering.findMany({ where: { consultantId }, select: { id: true } })).map((o) => o.id));
+    const kept = offerings.map((o) => o.id).filter((id): id is string => Boolean(id && existing.has(id)));
+    await tx.consultationOffering.deleteMany({ where: { consultantId, id: { notIn: kept } } });
+    for (const [position, { id, ...o }] of offerings.entries()) {
+      if (id && existing.has(id)) await tx.consultationOffering.update({ where: { id }, data: { ...o, position } });
+      else await tx.consultationOffering.create({ data: { ...o, position, consultantId } });
+    }
+  }
+
   /** A listed expert needs a way to meet: a fixed link, or a Google Calendar that makes Meet links. */
   private requireLinkWhenListed(enabled: boolean, meetingUrl: string, google: Pick<ConsultantProfile, 'googleRefreshToken' | 'googleError'>): void {
     if (enabled && !meetingUrl && !googleUsable(google)) {
@@ -619,7 +686,7 @@ export class ConsultationsService {
   async adminConsultants(now = new Date()): Promise<AdminConsultantRowDto[]> {
     const instructors = await this.prisma.instructor.findMany({
       orderBy: { name: 'asc' },
-      select: { id: true, slug: true, name: true, userId: true, consultant: true },
+      select: { id: true, slug: true, name: true, userId: true, consultant: { include: { offerings: { orderBy: { position: 'asc' } } } } },
     });
     const upcoming = await this.prisma.consultationBooking.groupBy({
       by: ['consultantId'],
@@ -644,10 +711,116 @@ export class ConsultationsService {
     if (input.enabled && !instructor.slug) throw new BadRequestException({ code: 'NO_PUBLIC_PAGE', message: 'This speaker has no public page yet' });
     const existing = await this.prisma.consultantProfile.findUnique({ where: { instructorId } });
     this.requireLinkWhenListed(input.enabled, input.meetingUrl, existing ?? { googleRefreshToken: null, googleError: null });
-    const data = { ...input, availability: input.availability as Prisma.InputJsonValue };
-    const p = await this.prisma.consultantProfile.upsert({ where: { instructorId }, create: { instructorId, ...data }, update: data });
+    const { offerings, ...rest } = input;
+    const data = { ...rest, availability: rest.availability as Prisma.InputJsonValue };
+    const p = await this.prisma.$transaction(async (tx) => {
+      const saved = await tx.consultantProfile.upsert({ where: { instructorId }, create: { instructorId, ...data }, update: data });
+      if (offerings) await this.saveOfferings(tx, saved.id, offerings);
+      const full = await tx.consultantProfile.findUniqueOrThrow({ where: { id: saved.id }, include: { offerings: { orderBy: { position: 'asc' } } } });
+      if (input.enabled && !offersAnything(full)) {
+        throw new BadRequestException({
+          statusCode: 400,
+          message: 'Validation failed',
+          errors: [{ path: 'price30Egp', message: 'Offer at least one call length or offering before listing this expert' }],
+        });
+      }
+      return full;
+    });
     await this.audit.log({ actorId: admin.id, action: 'consultant.updated', entityType: 'ConsultantProfile', entityId: p.id, metadata: { instructorId, enabled: input.enabled } });
     return settingsOf(p);
+  }
+
+  // ------------------------------------------------------------------ requests (invoiced by hand)
+
+  /** Asks for a REQUEST offering (e.g. a company consultation): the team gets it and follows up. */
+  async request(session: AuthUser, slug: string, body: unknown): Promise<{ id: string }> {
+    const user = await this.prisma.user.findUniqueOrThrow({ where: { id: session.id }, select: { emailVerifiedAt: true } });
+    if (!user.emailVerifiedAt) {
+      throw new ForbiddenException({ code: 'EMAIL_NOT_VERIFIED', message: 'Confirm your email address before sending a request' });
+    }
+    const p = await this.listed(slug);
+    if (p.instructor.userId === session.id) throw new BadRequestException({ code: 'OWN_PROFILE', message: "You can't request a consultation with yourself" });
+    const parsed = consultationRequestSchema.safeParse(body);
+    if (!parsed.success) {
+      throw new BadRequestException({ statusCode: 400, message: 'Validation failed', errors: parsed.error.issues.map((i) => ({ path: i.path.join('.'), message: i.message })) });
+    }
+    const input: ConsultationRequestInput = parsed.data;
+    const o = p.offerings.find((x) => x.id === input.offeringId && x.mode === 'REQUEST');
+    if (!o) throw new BadRequestException({ code: 'OFFERING_NOT_FOUND', message: 'This expert does not offer that consultation any more' });
+    const id = await this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT "id" FROM "User" WHERE "id" = ${session.id} FOR NO KEY UPDATE`;
+      const open = await tx.consultationRequest.count({ where: { userId: session.id, status: 'NEW' } });
+      if (open >= CONSULTATION_MAX_OPEN_REQUESTS) {
+        throw new ConflictException({ code: 'TOO_MANY_REQUESTS', message: 'We are still answering your earlier requests. We will be in touch soon.' });
+      }
+      const r = await tx.consultationRequest.create({
+        data: {
+          consultantId: p.id,
+          offeringId: o.id,
+          offeringNameEn: o.nameEn,
+          offeringNameAr: o.nameAr,
+          price: o.price,
+          currency: o.currency,
+          userId: session.id,
+          company: input.company,
+          phone: input.phone,
+          message: input.message,
+        },
+        select: { id: true },
+      });
+      await this.audit.log({ actorId: session.id, action: 'consultation.requested', entityType: 'ConsultationRequest', entityId: r.id }, tx);
+      return r.id;
+    });
+    await this.notifications
+      .notifyAdmins(
+        {
+          type: 'consultation.request',
+          titleEn: 'New consultation request',
+          titleAr: 'طلب استشارة جديد',
+          bodyEn: `${p.instructor.name}, ${o.nameEn}: ${input.company}`,
+          bodyAr: `${p.instructor.nameAr || p.instructor.name}، ${o.nameAr}: ${input.company}`,
+          link: '/admin/consultations',
+        },
+        ['FINANCE'],
+      )
+      .catch(() => undefined);
+    return { id };
+  }
+
+  async adminRequests(): Promise<ConsultationRequestDto[]> {
+    const include = {
+      consultant: { include: { instructor: { select: { slug: true, name: true, nameAr: true } } } },
+      user: { select: { email: true, profile: { select: { fullNameEn: true, fullNameAr: true } } } },
+    } as const;
+    // Every new one (oldest first, fair: at most 3 per account), then the latest handled ones.
+    const [open, handled] = await Promise.all([
+      this.prisma.consultationRequest.findMany({ where: { status: 'NEW' }, include, orderBy: { createdAt: 'asc' } }),
+      this.prisma.consultationRequest.findMany({ where: { status: { not: 'NEW' } }, include, orderBy: { createdAt: 'desc' }, take: 300 }),
+    ]);
+    const rank = { CONTACTED: 0, CLOSED: 1 } as Record<string, number>;
+    handled.sort((a, b) => rank[a.status]! - rank[b.status]! || b.createdAt.getTime() - a.createdAt.getTime());
+    const rows = [...open, ...handled];
+    return rows.map((r) => ({
+      id: r.id,
+      status: r.status as ConsultationRequestStatus,
+      consultant: { slug: r.consultant.instructor.slug ?? '', name: r.consultant.instructor.name, nameAr: r.consultant.instructor.nameAr },
+      offeringNameEn: r.offeringNameEn,
+      offeringNameAr: r.offeringNameAr,
+      price: r.price,
+      currency: r.currency as ConsultationRequestDto['currency'],
+      requester: { name: r.user.profile?.fullNameEn || r.user.profile?.fullNameAr || r.user.email.split('@')[0]!, email: r.user.email },
+      company: r.company,
+      phone: r.phone,
+      message: r.message,
+      createdAt: r.createdAt.toISOString(),
+    }));
+  }
+
+  async setRequestStatus(admin: AuthUser, id: string, status: ConsultationRequestStatus): Promise<{ id: string; status: ConsultationRequestStatus }> {
+    const r = await this.prisma.consultationRequest.updateMany({ where: { id }, data: { status } });
+    if (r.count !== 1) throw new NotFoundException('Request not found');
+    await this.audit.log({ actorId: admin.id, action: 'consultation.request_status', entityType: 'ConsultationRequest', entityId: id, metadata: { status } });
+    return { id, status };
   }
 
   async adminBookings(status: ConsultationStatus | undefined, now = new Date()): Promise<ConsultationBookingAdminDto[]> {
@@ -885,6 +1058,7 @@ export class ConsultationsService {
       status,
       durationMin: b.durationMin,
       priceEgp: b.priceEgp,
+      offering: b.offeringNameEn ? { nameEn: b.offeringNameEn, nameAr: b.offeringNameAr || b.offeringNameEn } : null,
       note: b.note,
       method: b.method as ConsultationWallet,
       transactionRef: as === 'expert' ? '' : b.transactionRef,

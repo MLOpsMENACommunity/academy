@@ -469,3 +469,8 @@ export type TestimonialStatus = (typeof TESTIMONIAL_STATUSES)[number];
 /** What a certificate states. */
 export const CERTIFICATE_KINDS = ['COMPLETION', 'ATTENDANCE'] as const;
 export type CertificateKind = (typeof CERTIFICATE_KINDS)[number];
+
+/** How a course coupon lowers the price (Prisma `CouponDiscountType`). */
+export const COUPON_DISCOUNT_TYPES = ['PERCENT', 'AMOUNT'] as const;
+export const CouponDiscountType = defineEnum(COUPON_DISCOUNT_TYPES);
+export type CouponDiscountType = (typeof COUPON_DISCOUNT_TYPES)[number];

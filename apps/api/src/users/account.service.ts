@@ -125,7 +125,7 @@ export class AccountService {
         sessionProgress: true,
         // Where they stopped in each video (the learn page's "Continue at 42:10").
         lessonWatches: {
-          select: { positionSec: true, durationSec: true, updatedAt: true, session: { select: { order: true, titleEn: true, course: { select: { slug: true } } } } },
+          select: { positionSec: true, durationSec: true, watchedRanges: true, watchedSec: true, updatedAt: true, session: { select: { order: true, titleEn: true, course: { select: { slug: true } } } } },
           orderBy: { updatedAt: 'asc' },
         },
         sessionFeedback: true,
@@ -152,6 +152,10 @@ export class AccountService {
           select: { startsAt: true, durationMin: true, status: true, title: true, abstract: true, bookedAt: true, event: { select: { slug: true, status: true } } },
           orderBy: { startsAt: 'asc' },
         },
+        consultationRequests: {
+          select: { offeringNameEn: true, price: true, currency: true, company: true, phone: true, message: true, status: true, createdAt: true, consultant: { select: { instructor: { select: { name: true } } } } },
+          orderBy: { createdAt: 'asc' },
+        },
         consultationsBooked: {
           select: {
             reference: true,
@@ -160,6 +164,7 @@ export class AccountService {
             startsAt: true,
             durationMin: true,
             priceEgp: true,
+            offeringNameEn: true,
             note: true,
             status: true,
             createdAt: true,
@@ -322,6 +327,9 @@ export class AccountService {
         sessionTitle: w.session.titleEn,
         positionSec: w.positionSec,
         durationSec: w.durationSec,
+        // Self-paced lessons: the parts of the video they played, and the total.
+        watchedRanges: w.watchedRanges,
+        watchedSec: w.watchedSec,
         savedAt: w.updatedAt,
       })),
       feedback: user.sessionFeedback,
@@ -348,6 +356,7 @@ export class AccountService {
       questionVotes: user.questionVotes.map((x) => ({ question: x.question.title, at: x.createdAt })),
       questionsFollowed: user.questionFollows.map((x) => ({ question: x.question.title, at: x.createdAt })),
       consultations: user.consultationsBooked.map(({ consultant, ...c }) => ({ expert: consultant.instructor, ...c })),
+      consultationRequests: user.consultationRequests.map(({ consultant, ...r }) => ({ expert: consultant.instructor.name, ...r })),
       // Quizzes, labs and assignments: answers, links, grades and feedback (uploaded PDFs by name only).
       assessmentSubmissions: user.submissions.map(({ assessment, ...s }) => ({ assessment: assessment.titleEn, type: assessment.type, course: assessment.course.slug, ...s })),
       waitingLists: waitingLists.map((w) => ({ course: w.course, email: w.email, language: w.locale, joinedAt: w.createdAt, notifiedAt: w.notifiedAt })),
@@ -596,6 +605,8 @@ export class AccountService {
         where: { studentId: userId },
         data: { note: '', cancelReason: null, transactionRef: '', screenshotKey: null, screenshotSha256: null, screenshotDeletedAt: new Date() },
       }),
+      // Requests for consultations invoiced by hand (company, phone, message): personal, no accounting value on the site.
+      this.prisma.consultationRequest.deleteMany({ where: { userId } }),
       // Points, badges and leaderboard choices are personal: removed (boards never showed deleted accounts).
       this.prisma.pointsEntry.deleteMany({ where: { userId } }),
       // Attendance (minutes per session) is personal too; course counts never included deleted accounts.

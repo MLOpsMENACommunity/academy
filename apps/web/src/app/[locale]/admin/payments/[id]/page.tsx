@@ -87,7 +87,7 @@ export default function PaymentReview() {
             {p.flags.amountMismatch && (
               <li>
                 {t('admin.payments.flags.amountMismatch')}: {formatMoney(p.amount, p.currency, locale)} ≠{' '}
-                {formatMoney(p.course.price, p.course.currency, locale)}
+                {formatMoney(p.coupon ? p.coupon.amountDue : p.course.price, p.course.currency, locale)}
               </li>
             )}
           </ul>
@@ -101,6 +101,16 @@ export default function PaymentReview() {
             {row(t('payment.method'), paymentMethodLabels[p.method][locale])}
             {row(t('payment.amountIn', { currency: currencyLabel(p.currency, locale) }), formatMoney(p.amount, p.currency, locale))}
             {row(t('admin.payments.expected'), formatMoney(p.course.price, p.course.currency, locale))}
+            {p.coupon &&
+              row(
+                t('admin.payments.coupon'),
+                <>
+                  <span className="font-mono" dir="ltr">
+                    {p.coupon.code}
+                  </span>{' '}
+                  −{formatMoney(p.coupon.discount, p.course.currency, locale)} = {formatMoney(p.coupon.amountDue, p.course.currency, locale)}
+                </>,
+              )}
             {row(t('payment.transactionRef'), <span className="ltr-embed font-mono">{p.transactionRef}</span>)}
             {row(t('payment.senderName'), p.senderName)}
             {row(t('payment.senderPhone'), <span className="ltr-embed">{p.senderPhone}</span>)}

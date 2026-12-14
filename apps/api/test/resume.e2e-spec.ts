@@ -69,11 +69,7 @@ describe('resume at the exact second (e2e)', () => {
     expect((await sessionOf(c, c.first.id)).resumeAt).toBe(0);
 
     await save(c, c.second.id, { positionSec: 600, durationSec: 3600 }).expect(204);
-    await http()
-      .put(`/api/learn/${c.course.slug}/sessions/${c.second.id}/lesson-completion`)
-      .set('Cookie', c.student.cookie)
-      .send({ completed: true, source: 'MANUAL' })
-      .expect(204);
+    await prisma.sessionProgress.create({ data: { userId: c.student.id, sessionId: c.second.id, source: 'WATCHED' } });
     const body = await learn(c);
     expect(body.sessions.find((s: { id: string }) => s.id === c.second.id).resumeAt).toBe(0);
     // Nothing left to resume: no "Continue".
@@ -87,11 +83,7 @@ describe('resume at the exact second (e2e)', () => {
     expect((await learn(c)).lastWatched).toEqual({ sessionId: c.second.id, positionSec: 120 });
 
     // The second one finished (completed): the first one is what's left to continue.
-    await http()
-      .put(`/api/learn/${c.course.slug}/sessions/${c.second.id}/lesson-completion`)
-      .set('Cookie', c.student.cookie)
-      .send({ completed: true, source: 'WATCHED' })
-      .expect(204);
+    await prisma.sessionProgress.create({ data: { userId: c.student.id, sessionId: c.second.id, source: 'WATCHED' } });
     expect((await learn(c)).lastWatched).toEqual({ sessionId: c.first.id, positionSec: 300 });
 
     // Watching the first one to its end leaves nothing to continue.

@@ -86,6 +86,10 @@ export function CatalogForm() {
   const { q, apply } = useCatalog();
   const [draft, setDraft] = useState<CatalogQuery>(q);
   useEffect(() => setDraft(q), [q]);
+  // Once the page is interactive, a filter applies as soon as it changes; the Apply button is
+  // only for the form before hydration (method="get").
+  const [live, setLive] = useState(false);
+  useEffect(() => setLive(true), []);
   const filtered = KEYS.some((k) => q[k]);
 
   function onSubmit(e: FormEvent) {
@@ -99,7 +103,11 @@ export function CatalogForm() {
       <select
         name={name}
         value={draft[name] ?? ''}
-        onChange={(e) => setDraft((d) => ({ ...d, [name]: e.target.value || undefined }))}
+        onChange={(e) => {
+          const next = { ...draft, [name]: e.target.value || undefined };
+          setDraft(next);
+          apply(next);
+        }}
         className={inputClass}
       >
         <option value="">{t('catalog.any')}</option>
@@ -126,8 +134,8 @@ export function CatalogForm() {
         {/* A course matches when the level is one of its levels (or it is for all levels). */}
         {select('level', t('catalog.level'), AUDIENCE_LEVELS, audienceLevelLabels)}
         {select('language', t('catalog.language'), COURSE_LANGUAGES, courseLanguageLabels)}
-        <div className="col-span-2 flex flex-wrap gap-2 lg:col-span-1">
-          <button type="submit" className={buttonClass('primary', 'md')}>
+        <div className={`col-span-2 flex flex-wrap gap-2 lg:col-span-1 ${live && !filtered ? 'hidden lg:block' : ''}`}>
+          <button type="submit" className={live ? 'sr-only' : buttonClass('primary', 'md')}>
             {t('catalog.apply')}
           </button>
           {filtered && (

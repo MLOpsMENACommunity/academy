@@ -16,6 +16,7 @@ import { ENV } from '../config/config.module';
 import type { Env } from '../config/env';
 import { NotificationsService } from '../notifications/notifications.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { CouponsService } from './coupons.service';
 import { verifyXpaySignature, XpayClient, type XpayEvent, type XpaySession } from './xpay.client';
 
 /** Statuses from which a student may start paying online (as for a manual proof). */
@@ -45,7 +46,7 @@ function toDto(c: CardCheckout): CardCheckoutDto {
 /**
  * Online payment of a paid course through XPay (card, Fawry, Apple Pay), next to the manual
  * InstaPay / Vodafone Cash proofs (payments.service.ts):
- * - the student starts a hosted XPay checkout for the course price; XPay adds its fee on top
+ * - the student starts a hosted XPay checkout for the amount due (course price less any coupon); XPay adds its fee on top
  *   when the account's fee pass-through is on;
  * - XPay's signed webhook, or the student's return to the academy, makes the API read the
  *   session back from XPay with the secret key. Only that answer counts: never the webhook
@@ -67,6 +68,7 @@ export class CardPaymentsService {
     private readonly audit: AuditService,
     private readonly notifications: NotificationsService,
     @Inject(ENV) private readonly env: Env,
+    private readonly coupons: CouponsService,
   ) {}
 
   get enabled(): boolean {
@@ -100,6 +102,8 @@ export class CardPaymentsService {
       }
     }
     if (app.course.price <= 0) throw new BadRequestException({ code: 'NOT_PAID', message: 'This course has no price' });
+    // The course price less the student's coupon, if any.
+    const { amount } = await this.coupons.amountDue(applicationId, app.course.price);
 
     const recent = await this.prisma.cardCheckout.findMany({
       where: { applicationId, status: { in: [...UNSETTLED] } },
@@ -109,14 +113,14 @@ export class CardPaymentsService {
     // An unpaid Fawry reference (PENDING) never blocks: the student may change their mind and pay
     // another way. If both are paid, the second one can't be applied and is marked NEEDS_REFUND.
     const reusable = recent.find(
-      (c) => c.status === 'OPEN' && c.url && c.amount === app.course.price && c.expiresAt.getTime() - Date.now() > REUSE_MARGIN_MS,
+      (c) => c.status === 'OPEN' && c.url && c.amount === amount && c.expiresAt.getTime() - Date.now() > REUSE_MARGIN_MS,
     );
     if (reusable?.url) return { url: reusable.url };
 
     const base = `${this.env.WEB_URL.replace(/\/$/, '')}/${locale}/dashboard/applications/${applicationId}`;
     const session = await this.xpay.createSession({
       idempotencyKey: randomUUID(),
-      amountMinor: app.course.price * 100,
+      amountMinor: amount * 100,
       currency: app.course.currency,
       productName: locale === 'ar' ? app.course.titleAr : app.course.titleEn,
       returnUrl: `${base}?checkout=return#payment-title`,
@@ -135,7 +139,7 @@ export class CardPaymentsService {
       data: {
         applicationId,
         sessionId: session.id,
-        amount: app.course.price,
+        amount,
         currency: app.course.currency,
         url: session.url,
         livemode: Boolean(session.livemode),
@@ -147,7 +151,7 @@ export class CardPaymentsService {
       action: 'payment.card_checkout_started',
       entityType: 'Application',
       entityId: applicationId,
-      metadata: { sessionId: session.id, amount: app.course.price },
+      metadata: { sessionId: session.id, amount },
     });
     return { url: session.url };
   }

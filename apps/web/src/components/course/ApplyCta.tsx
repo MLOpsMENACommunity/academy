@@ -142,7 +142,7 @@ export function ApplyCta({ slug, availability: served, applicationDeadline = nul
       {action}
       {(!status?.status || status.status === 'WITHDRAWN') && availability === 'OPEN' && !completed && (
         <p className="text-center text-sm leading-relaxed text-muted">
-          {priceText} · {requiresApproval ? t('course.screened') : full ? t('course.fullInstant') : t('course.instant')}
+          {priceText} · {requiresApproval ? t('course.screened') : full ? t('course.fullInstant') : isFree ? t('course.instant') : t('course.paidInstant')}
         </p>
       )}
     </div>

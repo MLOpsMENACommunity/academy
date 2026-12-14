@@ -128,7 +128,8 @@ each course card here (`/courses/<slug>?ref=main-site`, see [INTEGRATION.md](../
 
 - **Catalog** (`/courses`): every course that isn't a draft or archived. Filters: level (Junior, Mid,
   Senior, Lead), price (free/paid), language, status. Filters run in the browser and live in the URL,
-  so a filtered view can be shared.
+  so a filtered view can be shared. A filter applies as soon as it changes (the Apply button is only
+  there before the page is interactive). Each card names the course's instructors ("With …").
 - **Course page** (`/courses/<slug>`): outline, schedule in the visitor's own time zone, instructors
   (linked to their speaker pages), price, seats left, who it's for and not for, prerequisites,
   "Before the course starts", what's included, FAQ, and the certificate rule.
@@ -136,8 +137,8 @@ each course card here (`/courses/<slug>?ref=main-site`, see [INTEGRATION.md](../
   and on the home page say "**N students enrolled**", plus "**X seats left**" (or "**Course
   full**") while applications are open and the course has a capacity. Only the number is public,
   never who. It counts active enrolments of accounts that aren't deleted; seats left use the same
-  seat rule as admissions. "No students enrolled yet" shows only on a course open for
-  applications. Enrolling, withdrawing, a claimed invite and a deleted account refresh the pages
+  seat rule as admissions. Nothing shows while no student is enrolled (no "No students enrolled
+  yet"). Enrolling, withdrawing, a claimed invite and a deleted account refresh the pages
   within seconds. The course team can hide the count per course: Admin → Courses → {course} →
   Schedule → **Show enrolled count publicly** (on by default). The public API returns
   `enrolledCount` (null when hidden) and `seatsLeft`.
@@ -365,7 +366,8 @@ the page's end side (right in English, left in Arabic). The agent id and widget 
 values set in that file; empty values switch the widget off. AgentSpace accepts them only from the
 domains allowed in the agent's Deploy tab. The CSP allows `https://agentspace.pro` for scripts and
 connections (the widget only calls its own `/api/v1/deploy/...` endpoints). Knowledge, replies and the
-allowed domains are managed in AgentSpace, not here.
+allowed domains are managed in AgentSpace, not here. On phones the launcher sits above the course
+page's pinned Apply bar instead of covering it (`globals.css`, `data-mobile-cta`).
 
 ## 3. Accounts
 
@@ -619,6 +621,26 @@ the retention period (Settings, default 180 days); the student is told and can u
 
 Screenshots are deleted after the retention period; payment records stay.
 
+**Coupons (discount codes per course).** Admin → Courses → a course → **Coupons** (FINANCE):
+
+11. An admin adds a code for one course (letters, digits and dashes, typed in any case and stored in
+    capitals), a **percentage** (1 to 99) or a **fixed amount** off, an optional **maximum number of
+    uses** (e.g. 100), optional **start** and **end** dates and times (in the admin's local time), an internal note, and an
+    **Active** switch. The list shows each code's status (Active, Scheduled, Expired, Used up, Off), how
+    many used it and how many of those are enrolled. A code can be edited at any time; it can be deleted
+    only while nobody has used it (otherwise switch it off). The same code can exist on two courses.
+12. When the course has at least one usable code, the student sees **Have a discount code?** in the
+    payment box. A valid code lowers the amount due (the list price is shown struck through); the
+    amount due never goes below 1, so a free place is still made with Enrol by email. Wrong, expired,
+    not-yet-started, switched-off and used-up codes each get their own message. 10 tries a minute.
+13. The discounted amount is what the transfer instructions, the amount field, the **amount mismatch**
+    flag, the payment review page (which shows the code and the discount) and XPay all use. A student can
+    remove or change the code until they pay, except while a Fawry reference is waiting.
+14. A use counts from the moment the code is applied, one per application, and the limit is checked
+    under a lock so two students can't take the last use. A withdrawn or rejected application gives its
+    use back. Audited as `coupon.created`, `coupon.updated`, `coupon.deleted`, `coupon.applied` and
+    `coupon.removed`.
+
 ### 4.6 Google Drive access (paid courses)
 
 **Status:** Live (manual); automatic sharing is **Pending**. Paid-course recordings live in a private
@@ -773,9 +795,29 @@ views count on our channel.
   calendar and session dates are hidden.
 - **Resume:** each video starts where the student stopped (section 5, "Resume at the exact second");
   a completed lesson starts from the beginning. Saving a position never completes a lesson.
-- **Completing a lesson:** automatically when the video reaches its end, or with **Mark as complete**
-  (which can be undone). Each completion stores how it happened (watched or marked). Optional videos
-  can be completed but don't count; a lesson with no YouTube link can't be completed and doesn't count.
+- **Completing a lesson (really watched):** a lesson completes by itself once **95% of its video has
+  really been played**; there is no **Mark as complete** any more (the API refuses a manual completion
+  with `WATCH_REQUIRED`, and a completion before 95% with `NOT_WATCHED_ENOUGH`). Lessons completed
+  before keep their tick (watched or marked). Under the video: "You have watched 42% of this video"
+  with a bar, and "It completes by itself once you have watched 95% of the video. Skipping ahead
+  doesn't count." Optional videos can be completed but don't count; a lesson with no YouTube link
+  can't be completed and doesn't count.
+  - **What counts:** the player reports, with each position save, the stretches played since the
+    last one: two player reports count only when the video moved forward no faster than 2x for the
+    time between them, so a seek or a jump never counts and watching a part twice counts once. The
+    server merges them per student and lesson (`LessonWatch.watchedRanges`, `watchedSec`,
+    `maxReachedSec`) and keeps a save's stretches only when they add no more than 2 × the seconds
+    since the last save + 30 s, so a forged request can't complete a video faster than watching it.
+    The video's length never shrinks once reported.
+  - **No skipping ahead:** until the lesson is completed, a seek more than 5 s past the furthest
+    point played is sent back there, with "You can't skip ahead to a part you haven't watched yet".
+    Going back is free. Speeds above 2x are set back to 2x. Students who saved a position before
+    this change can seek up to that position.
+  - **Paused when they leave:** until the lesson is completed, the video pauses when the student
+    switches tab, app or window (the page is hidden or loses focus; a click into the video itself
+    doesn't count), with "The video paused because you left the page. Press play to carry on."
+  - A completed lesson plays freely (rewatch, skip, any speed). Live courses' recordings only save
+    the position, as before.
 - **Progress** is required videos finished. Attendance, and sessions ticked before PR #87, don't count.
 - **Attendance certificate:** issued automatically, with an email and a notification, as soon as the
   student has finished every required video and scored at least 80% on every mandatory assessment
@@ -1364,12 +1406,26 @@ checked by hand until Paymob arrives. **Pay first, then book.**
    told; refunds in Admin → Consultations) and unlists an expert; anonymisation deletes the
    screenshot and clears the reference and note (time, price and status stay for accounting). A
    speaker profile with bookings can't be deleted, only unlisted.
+10. **Session types (optional, per expert):** besides the plain 30/60-minute prices, an expert can
+    have up to 6 named session types, each with an English and Arabic name and description, a
+    length (30 or 60 minutes) and a price. Two kinds:
+    - **Book and pay on the site** (EGP only): works like any call (pick a time, pay, review, book);
+      the booking keeps the type's name and price even if the type changes or is removed later.
+    - **Request, then invoice** (EGP or USD), e.g. company consultations: no payment and no time on
+      the site. A signed-in visitor with a confirmed email sends the company name, an optional phone
+      and what they need (20 to 2,000 characters); FINANCE admins get a notification.
+      **Admin → Consultations → Requests** (FINANCE) lists them (new first) with the requester's
+      name and email; the team contacts them, sends the invoice by hand, and marks the request
+      **Contacted** or **Closed**. At most 3 new requests per account; 5 a minute.
+    An expert with session types and no plain price is still listed. Requests are in the data export
+    and deleted on anonymisation. A speaker profile with requests can't be deleted, only unlisted. A
+    settings save without session types (an older page) keeps the saved ones.
 
 **Pages:** **Consultations** in the top menu (`/consultations`); `/consultations/<expert>` (open times,
 then the payment form); **My consultations** in the account menu (`/consultations/bookings` and each
 booking: review status, rejection reason, book a time, the link and calendar buttons, change time);
 `/consultations/expert` (the expert's paid and booked calls, Google Calendar, hours, link and prices;
-a card on `/speaker` and `/consultations` for experts); **Admin → Consultations** (Bookings for FINANCE;
+a card on `/speaker` and `/consultations` for experts); **Admin → Consultations** (Bookings and Requests for FINANCE;
 Experts for SPEAKERS, with each expert's Google status). Admin → Settings has the Orange Cash and e&
 money fields.
 
@@ -1692,6 +1748,10 @@ One entry per pull request in the academy repository. Newest first.
 | PR | Change | Status |
 |---|---|---|
 | #136 | **Visitor analytics: Umami + Microsoft Clarity** (production only). Umami Cloud (EU, cookieless): page views by path and events for course card clicks, catalog filters, Apply/Enrol clicks and lesson plays. Clarity (heatmaps, recordings): only after **Accept** in a new bilingual cookie banner, with **Cookie settings** in the footer. Never on admin/teach/speaker, sign-in, profile, dashboard, application/payment, contact/booking or quiz pages; no personal data sent. Privacy Policy gains a **Visitor analytics** section (en/ar); CSP allows `cloud.umami.is`, `gateway.umami.is`, `*.clarity.ms` and `c.bing.com`. No migration | Pending |
+| #161 | **Consultation session types and company requests** ([9.5](#95-consultations-paid-11-calls)): experts can have named session types (EN/AR name and description, 30 or 60 minutes, price). "Book and pay" types (EGP) are paid and booked like any call and the booking keeps the type's name; "Request, then invoice" types (EGP or USD, e.g. company consultations) let a signed-in visitor send a request (company, phone, need) with no payment, listed for FINANCE in the new **Admin → Consultations → Requests** tab to contact and invoice by hand. An expert with only session types is listed. New `POST /api/consultations/experts/:slug/requests`, `GET /api/admin/consultations/requests`, `POST /api/admin/consultations/requests/:id/status`; requests are in the data export and anonymisation. Migration `20261215100000_consultation_offerings` (tables `ConsultationOffering`, `ConsultationRequest`; three nullable columns on `ConsultationBooking`) | Pending |
+| #160 | **Course coupons** ([4.5](#45-payments-paid-courses), items 11 to 14): per-course discount codes (percent or fixed amount, maximum uses, start and end dates, on/off) managed by FINANCE in a new course tab; students enter a code at the payment step and the amount due drops for transfers and XPay alike; FINANCE can now open Courses (read-only) to reach the tab. New routes `POST/DELETE /api/me/applications/:id/coupon`, `GET/POST/PUT/DELETE /api/admin/courses/:id/coupons`. Migration `20261215090000_course_coupons` (new tables `Coupon`, `CouponRedemption`) | Pending |
+| #157 | **Course pages and catalog: UI fixes** ([2.1](#21-course-catalog-and-course-pages), [2.10](#210-chat-assistant)): no "No students enrolled yet" on a course with no enrolments; course cards name the instructors; catalog filters apply on change; paid courses without screening say "Enrolled as soon as your payment is confirmed" instead of "Instant enrolment", and the payment note no longer says "after you're accepted"; the chat launcher no longer covers the Apply bar on phones; the footer uses two columns on phones; two Google Slides links in the MLOps Engineer learning path that returned 404 are removed until replaced. No migration | Pending |
+| #158 | **Self-paced lessons count only what was really watched** ([Self-paced free courses](#self-paced-free-courses)): a lesson completes by itself at 95% of its video really played (seeks don't count, at most 2x); **Mark as complete** is gone; seeking past the furthest point watched is sent back and the video pauses when the student leaves the page, until the lesson is completed; under the video, the percent watched. Earlier completions stay. Migration `20261214150000_lesson_watched_ranges` (three columns on `LessonWatch`) | Pending |
 | #TBD | **Pay online with XPay** ([4.5](#45-payments-paid-courses)): paid-course students can pay by card (Visa, Mastercard, Meeza), Fawry or Apple Pay on XPay's hosted page and are enrolled automatically once XPay confirms it (signed webhook at `/api/webhooks/xpay`, or the student's return, always read back from XPay); InstaPay and Vodafone Cash stay. New state-machine event `CONFIRM_CARD_PAYMENT`, new settings `XPAY_SECRET_KEY`, `XPAY_WEBHOOK_SECRET`, `XPAY_PAYMENT_METHODS` (off until set). Migration `20261213090000_xpay_card_checkout` (new table `CardCheckout`) | Pending |
 | #153 | **Chat assistant** ([2.10](#210-chat-assistant)): the AgentSpace chat widget on every page, in the page's language, with the same agent as mlopsmena.com; CSP allows `agentspace.pro` for scripts and connections. No migration | Pending |
 | #151 | **Admin fixes for community events**: attendees and session registrations made with a team (admin) account show a "Team account" badge instead of a link to Admin → Students (which lists students and speakers only, so the link said "Student not found"); Back on an event's Certificates and Final projects pages goes to the event in Admin → Live sessions (it pointed to a page that doesn't exist), and `/admin/events` and `/admin/events/<id>` forward there. |

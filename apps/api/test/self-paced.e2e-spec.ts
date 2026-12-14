@@ -118,32 +118,72 @@ describe('self-paced courses (e2e)', () => {
       .send({ answers: { [c.quiz!.questionId]: [optionId] } })
       .expect(200);
   }
-  const finishRequired = async (c: Ctx) => {
-    await put(c, c.required1.id, { completed: true, source: 'WATCHED' }).expect(204);
-    await put(c, c.required2.id, { completed: true, source: 'MANUAL' }).expect(204);
+  /** As if the player had reported the whole 10-minute video as played. */
+  const watched = (c: Ctx, sessionId: string, sec = 600) =>
+    prisma.lessonWatch.upsert({
+      where: { userId_sessionId: { userId: c.student.id, sessionId } },
+      update: { positionSec: sec, durationSec: 600, watchedRanges: [[0, sec]], watchedSec: sec, maxReachedSec: sec },
+      create: { userId: c.student.id, sessionId, positionSec: sec, durationSec: 600, watchedRanges: [[0, sec]], watchedSec: sec, maxReachedSec: sec },
+    });
+  const finish = async (c: Ctx, sessionId: string) => {
+    await watched(c, sessionId);
+    await put(c, sessionId, { completed: true, source: 'WATCHED' }).expect(204);
   };
+  const finishRequired = async (c: Ctx) => {
+    await finish(c, c.required1.id);
+    await finish(c, c.required2.id);
+  };
+  const position = (c: Ctx, sessionId: string, body: Record<string, unknown>) =>
+    http().put(`/api/learn/${c.course.slug}/sessions/${sessionId}/position`).set('Cookie', c.student.cookie).send(body);
 
-  it('records how a lesson was completed, and a video that ended outranks a manual tick', async () => {
+  it('completes a lesson only once 95% of its video was watched, and refuses a manual tick', async () => {
     const c = await setup();
-    await put(c, c.required1.id, { completed: true, source: 'MANUAL' }).expect(204);
-    let lesson = (await learn(c)).sessions.find((s: { id: string }) => s.id === c.required1.id);
-    expect(lesson).toMatchObject({ completed: true, lessonCompletion: 'MANUAL', phase: 'ended' });
-
+    await put(c, c.required1.id, { completed: true, source: 'MANUAL' }).expect(409);
+    await put(c, c.required1.id, { completed: true, source: 'WATCHED' }).expect(409);
+    await watched(c, c.required1.id, 569);
+    await put(c, c.required1.id, { completed: true, source: 'WATCHED' }).expect(409);
+    await watched(c, c.required1.id, 570);
     await put(c, c.required1.id, { completed: true, source: 'WATCHED' }).expect(204);
-    await put(c, c.required1.id, { completed: true, source: 'MANUAL' }).expect(204);
-    lesson = (await learn(c)).sessions.find((s: { id: string }) => s.id === c.required1.id);
-    expect(lesson.lessonCompletion).toBe('WATCHED');
+    let lesson = (await learn(c)).sessions.find((s: { id: string }) => s.id === c.required1.id);
+    expect(lesson).toMatchObject({ completed: true, lessonCompletion: 'WATCHED', phase: 'ended', watch: { percent: 95, maxReachedSec: 570 } });
 
-    await put(c, c.required1.id, { completed: false, source: 'MANUAL' }).expect(204);
+    await put(c, c.required1.id, { completed: false, source: 'WATCHED' }).expect(204);
     lesson = (await learn(c)).sessions.find((s: { id: string }) => s.id === c.required1.id);
     expect(lesson).toMatchObject({ completed: false, lessonCompletion: null });
+    // A lesson with no video has nothing to watch.
+    expect((await learn(c)).sessions.find((s: { id: string }) => s.id === c.noVideo.id).watch).toBeNull();
+  });
+
+  it('adds the stretches the player reports, no faster than 2x, and completes the lesson by itself', async () => {
+    const c = await setup();
+    await position(c, c.required1.id, { positionSec: 30, durationSec: 600, watched: [[0, 30]] }).expect(204);
+    // Right away, 9 more minutes can't have been played: the stretch is ignored, the position kept.
+    await position(c, c.required1.id, { positionSec: 590, durationSec: 600, watched: [[30, 590]] }).expect(204);
+    let row = await prisma.lessonWatch.findUniqueOrThrow({ where: { userId_sessionId: { userId: c.student.id, sessionId: c.required1.id } } });
+    expect(row).toMatchObject({ positionSec: 590, watchedSec: 30, maxReachedSec: 30 });
+    // A shorter length reported later never makes it easier.
+    await position(c, c.required1.id, { positionSec: 30, durationSec: 60 }).expect(204);
+    expect((await prisma.lessonWatch.findUniqueOrThrow({ where: { userId_sessionId: { userId: c.student.id, sessionId: c.required1.id } } })).durationSec).toBe(600);
+
+    // Five minutes later: 5 minutes at up to 2x is 10 minutes, so the rest counts.
+    await prisma.$executeRaw`UPDATE "LessonWatch" SET "updatedAt" = now() - interval '5 minutes' WHERE "userId" = ${c.student.id} AND "sessionId" = ${c.required1.id}`;
+    await position(c, c.required1.id, { positionSec: 600, durationSec: 600, watched: [[30, 600]] }).expect(204);
+    row = await prisma.lessonWatch.findUniqueOrThrow({ where: { userId_sessionId: { userId: c.student.id, sessionId: c.required1.id } } });
+    expect(row).toMatchObject({ watchedSec: 600, maxReachedSec: 600, watchedRanges: [[0, 600]] });
+    const lesson = (await learn(c)).sessions.find((s: { id: string }) => s.id === c.required1.id);
+    expect(lesson).toMatchObject({ lessonCompletion: 'WATCHED', watch: { percent: 100 } });
+
+    // A live course's recording keeps only the position.
+    const live = await setup({ selfPaced: false });
+    await position(live, live.required1.id, { positionSec: 30, durationSec: 600, watched: [[0, 30]] }).expect(204);
+    expect((await prisma.lessonWatch.findUniqueOrThrow({ where: { userId_sessionId: { userId: live.student.id, sessionId: live.required1.id } } })).watchedSec).toBe(0);
   });
 
   it('counts only required videos toward progress', async () => {
     const c = await setup();
-    await put(c, c.optional.id, { completed: true, source: 'MANUAL' }).expect(204);
+    await finish(c, c.optional.id);
     expect((await learn(c)).progress).toEqual({ completed: 0, total: 2, percent: 0 });
-    await put(c, c.required1.id, { completed: true, source: 'WATCHED' }).expect(204);
+    await finish(c, c.required1.id);
     expect((await learn(c)).progress).toEqual({ completed: 1, total: 2, percent: 50 });
   });
 
@@ -185,9 +225,9 @@ describe('self-paced courses (e2e)', () => {
   it('issues it when the last video is finished after the quiz, and does not need the optional one', async () => {
     const c = await setup();
     await takeQuiz(c, c.quiz!.right);
-    await put(c, c.required1.id, { completed: true, source: 'MANUAL' }).expect(204);
+    await finish(c, c.required1.id);
     expect(await certOf(c)).toBeNull();
-    await put(c, c.required2.id, { completed: true, source: 'WATCHED' }).expect(204);
+    await finish(c, c.required2.id);
     expect((await certOf(c))?.kind).toBe('ATTENDANCE');
   });
 

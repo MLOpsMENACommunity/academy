@@ -55,10 +55,6 @@ export function SessionCard({
 
   const hasMaterials = s.materials.length > 0 || Boolean(s.assignmentUrl);
   const lessonVideoId = course.selfPaced ? s.recording?.youtubeId ?? null : null;
-  const [lessonBusy, setLessonBusy] = useState(false);
-  const [lessonError, setLessonError] = useState<string | null>(null);
-  // YouTube reports the end more than once.
-  const endReported = useRef(false);
 
   // Where the video starts: read once per opening of the lesson, so a refresh of the course
   // while it plays never moves the player.
@@ -69,13 +65,23 @@ export function SessionCard({
   const stoppedAt = start > 0 ? (savedPositions?.get(s.id)?.positionSec ?? stoppedAtFromResume(start)) : 0;
   const positionPath = `/learn/${course.slug}/sessions/${s.id}/position`;
   // Admins previewing a course aren't enrolled: nothing to save. A failed save is silent (the next one retries).
+  // When the video reaches its end the server may have just completed the lesson (95% watched):
+  // reload the course once the save that carried the last stretch is in.
+  const reloadAfterSave = useRef(false);
   const savePosition = useCallback<SavePosition>(
     (body, { keepalive }) => {
       savedPositions?.set(s.id, body);
       if (keepalive) apiKeepalive(positionPath, 'PUT', body);
-      else api(positionPath, { method: 'PUT', json: body }).catch(() => undefined);
+      else
+        api(positionPath, { method: 'PUT', json: body })
+          .then(() => {
+            if (!reloadAfterSave.current) return;
+            reloadAfterSave.current = false;
+            onLessonChange?.();
+          })
+          .catch(() => undefined);
     },
-    [s.id, positionPath, savedPositions],
+    [s.id, positionPath, savedPositions, onLessonChange],
   );
   const onPosition = course.canTrackProgress ? savePosition : undefined;
   const resumeNote = stoppedAt > 0 && (
@@ -84,32 +90,22 @@ export function SessionCard({
     </p>
   );
 
-  const saveLesson = useCallback(
-    (completed: boolean, source: 'WATCHED' | 'MANUAL') => {
-      setLessonBusy(true);
-      setLessonError(null);
-      api(`/learn/${course.slug}/sessions/${s.id}/lesson-completion`, { method: 'PUT', json: { completed, source } })
-        .then(() => onLessonChange?.())
-        .catch((err: unknown) => {
-          endReported.current = false;
-          setLessonError(errorMessage(err, t));
-        })
-        .finally(() => setLessonBusy(false));
-    },
-    [course.slug, s.id, onLessonChange, t],
-  );
-  // The end of the video can also upgrade a manual tick; the server keeps WATCHED once it is set.
   const onVideoEnded = () => {
-    if (!course.canTrackProgress || s.lessonCompletion === 'WATCHED' || endReported.current) return;
-    endReported.current = true;
-    saveLesson(true, 'WATCHED');
+    if (!course.canTrackProgress || s.lessonCompletion) return;
+    reloadAfterSave.current = true;
   };
-
   return (
     <article id={`session-${s.order}`} className="flex scroll-mt-6 flex-col gap-6" aria-labelledby={`session-${s.id}-title`}>
       {lessonVideoId && (
         <div className="flex flex-col gap-2">
-          <LessonPlayer id={lessonVideoId} title={title} start={start} onEnded={onVideoEnded} onPosition={onPosition} />
+          <LessonPlayer
+            id={lessonVideoId}
+            title={title}
+            start={start}
+            onEnded={onVideoEnded}
+            onPosition={onPosition}
+            guard={course.canTrackProgress && !s.lessonCompletion ? { maxReachedSec: s.watch?.maxReachedSec ?? 0 } : null}
+          />
           {resumeNote}
         </div>
       )}
@@ -169,10 +165,7 @@ export function SessionCard({
       </div>
 
       {lessonVideoId && course.canTrackProgress && (
-        <LessonCompletion completion={s.lessonCompletion} busy={lessonBusy} error={lessonError} onChange={(completed) => {
-            endReported.current = false;
-            saveLesson(completed, 'MANUAL');
-          }} />
+        <LessonCompletion completion={s.lessonCompletion} watch={s.watch} />
       )}
 
       {s.phase !== 'ended' &&
