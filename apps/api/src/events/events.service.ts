@@ -519,7 +519,7 @@ export function toSpeakerRef(s: Pick<SpeakerRef, 'slug' | 'name' | 'nameAr' | 't
 }
 
 /** "Sunday 18 October, 19:00 EEST" in the reader's language and time zone. */
-export function formatWhen(at: Date, locale: 'en' | 'ar', timezone?: string | null): string {
+export function formatWhen(at: Date, locale: Locale, timezone?: string | null): string {
   const timeZone = timezone && isValidTimezone(timezone) ? timezone : DEFAULT_TIMEZONE;
   return new Intl.DateTimeFormat(locale === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB', {
     weekday: 'long',

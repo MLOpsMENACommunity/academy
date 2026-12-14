@@ -135,7 +135,7 @@ export class AnnouncementDelivery implements OnApplicationBootstrap {
    */
   private async guestLinks(
     email: string,
-    locale: 'en' | 'ar',
+    locale: Locale,
     slug: string,
   ): Promise<{ url: string; hasAccount: boolean; courseUrl: string } | { verifiedUserId: string }> {
     const account = await this.prisma.user.findFirst({

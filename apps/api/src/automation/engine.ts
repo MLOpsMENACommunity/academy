@@ -58,7 +58,7 @@ interface Student {
   userId: string;
   enrollmentId: string;
   enrolledAt: Date;
-  locale: 'en' | 'ar';
+  locale: Locale;
   label: string;
   timezone: string | null;
   telegram: string | null;

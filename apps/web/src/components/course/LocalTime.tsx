@@ -1,13 +1,13 @@
 'use client';
 
-import { DEFAULT_TIMEZONE } from '@academy/shared';
+import { DEFAULT_TIMEZONE, type Locale } from '@academy/shared';
 import { useEffect, useState } from 'react';
 import { useI18n } from '@/i18n/client';
 import { intlLocale } from '@/i18n/config';
 
 type Style = 'date' | 'datetime' | 'time' | 'weekday-datetime';
 
-function fmt(iso: string, locale: 'en' | 'ar', style: Style, timeZone: string): string {
+function fmt(iso: string, locale: Locale, style: Style, timeZone: string): string {
   const opts: Intl.DateTimeFormatOptions =
     style === 'date'
       ? { dateStyle: 'medium' }

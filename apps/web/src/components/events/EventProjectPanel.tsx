@@ -1,6 +1,6 @@
 'use client';
 
-import { eventProjectStatusLabels, eventProjectSubmitSchema, type EventProjectDto, type EventProjectSubmissionDto } from '@academy/shared';
+import { eventProjectStatusLabels, eventProjectSubmitSchema, type EventProjectDto, type EventProjectSubmissionDto, type Locale } from '@academy/shared';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { CertificateActions } from '@/components/certificates/CertificateActions';
 import { Markdown } from '@/components/course/Markdown';
@@ -25,7 +25,7 @@ const toForm = (s: EventProjectSubmissionDto | null): Form => ({ repoUrl: s?.rep
  * certificates for the event. Renders nothing for anyone who isn't an attendee, or when the event
  * has no final project.
  */
-export default function EventProjectPanel(props: { slug: string; locale: 'en' | 'ar' }) {
+export default function EventProjectPanel(props: { slug: string; locale: Locale }) {
   const { slug, locale } = props;
   const { t } = useI18n();
   const p = (k: string, v?: Record<string, string | number>) => t(`eventCerts.project.${k}`, v);

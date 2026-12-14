@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { Localized } from './labels';
 import { realValue } from './settings';
 import { isValidTimezone } from './time';
 
@@ -50,11 +51,11 @@ export function consultationPaymentMethods(s: WalletSettings): ConsultationPayme
 }
 
 /** "InstaPay", "Vodafone Cash", … in the reader's language. */
-export const CONSULTATION_WALLET_LABELS: Record<ConsultationWallet, { en: string; ar: string }> = {
-  INSTAPAY: { en: 'InstaPay', ar: 'InstaPay' },
-  VODAFONE_CASH: { en: 'Vodafone Cash', ar: 'فودافون كاش' },
-  ORANGE_CASH: { en: 'Orange Cash', ar: 'أورنج كاش' },
-  ETISALAT_CASH: { en: 'e& money', ar: 'e& money' },
+export const CONSULTATION_WALLET_LABELS: Record<ConsultationWallet, Localized> = {
+  INSTAPAY: { en: 'InstaPay', ar: 'InstaPay', fr: 'InstaPay' },
+  VODAFONE_CASH: { en: 'Vodafone Cash', ar: 'فودافون كاش', fr: 'Vodafone Cash' },
+  ORANGE_CASH: { en: 'Orange Cash', ar: 'أورنج كاش', fr: 'Orange Cash' },
+  ETISALAT_CASH: { en: 'e& money', ar: 'e& money', fr: 'e& money' },
 };
 
 /**

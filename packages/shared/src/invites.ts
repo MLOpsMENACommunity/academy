@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { emailSchema } from './auth';
-import { LOCALES, type CourseInviteStatus, type Role } from './enums';
+import { LOCALES, type CourseInviteStatus, type Locale, type Role } from './enums';
 import { parseCsv } from './csv';
 
 /**
@@ -97,7 +97,7 @@ export interface CourseInviteDto {
   email: string;
   status: CourseInviteStatus;
   note: string | null;
-  locale: 'en' | 'ar';
+  locale: Locale;
   invitedBy: string | null;
   createdAt: string;
   enrolledAt: string | null;

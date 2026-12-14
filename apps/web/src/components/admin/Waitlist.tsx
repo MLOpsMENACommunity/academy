@@ -7,6 +7,7 @@ import { Alert } from '@/components/ui/Alert';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
+import { localeNames } from '@/i18n/config';
 import { useI18n } from '@/i18n/client';
 import { api } from '@/lib/api';
 import { downloadViaApi } from '@/lib/download';
@@ -201,7 +202,7 @@ export function Waitlist({ courseId, status, titleEn, titleAr, apiBase }: { cour
                   </p>
                   <p className="text-xs text-muted">{e.student ? (e.name ?? w('student')) : w('visitor')}</p>
                 </td>
-                <td className="p-3">{e.locale === 'ar' ? 'العربية' : 'English'}</td>
+                <td className="p-3">{localeNames[e.locale]}</td>
                 <td className="p-3 whitespace-nowrap">{formatDate(e.joinedAt, locale)}</td>
                 <td className="p-3">
                   {e.notifiedAt ? (

@@ -1,4 +1,4 @@
-import { cairoMonthKey } from '@academy/shared';
+import { cairoMonthKey, type Locale } from '@academy/shared';
 import type { Tone } from '@/components/ui/Badge';
 import { intlLocale } from '@/i18n/config';
 import type { Translate } from '@/i18n/translator';
@@ -24,7 +24,7 @@ export function speakerError(err: unknown, t: Translate): string {
 }
 
 /** "2026-11" → "November 2026" in the reader's language. */
-export function monthLabel(key: string, locale: 'en' | 'ar'): string {
+export function monthLabel(key: string, locale: Locale): string {
   const [y, m] = key.split('-').map(Number) as [number, number];
   return new Intl.DateTimeFormat(intlLocale(locale), { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(Date.UTC(y, m - 1, 15)));
 }

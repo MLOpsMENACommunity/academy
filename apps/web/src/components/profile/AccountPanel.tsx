@@ -78,6 +78,7 @@ export function AccountPanel({ user }: { user: MeResponse }) {
           options={[
             { value: 'en', label: 'English' },
             { value: 'ar', label: 'العربية' },
+            { value: 'fr', label: 'Français' },
           ]}
           onChange={(v) =>
             run('locale', async () => {

@@ -21,6 +21,7 @@ import { Badge, type Tone } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { useI18n } from '@/i18n/client';
+import { isLocale } from '@/i18n/config';
 import { api } from '@/lib/api';
 import { downloadViaApi } from '@/lib/download';
 import { errorMessage } from '@/lib/errors';
@@ -210,11 +211,12 @@ export function EnrolByEmail({ courseId, paid, onChange, apiBase, canWaivePaymen
                 hint={v('languageHint')}
                 required
                 value={inviteLocale}
-                onChange={(l) => setInviteLocale(l === 'ar' ? 'ar' : 'en')}
+                onChange={(l) => setInviteLocale(isLocale(l) ? l : 'en')}
                 placeholder="—"
                 options={[
                   { value: 'en', label: 'English' },
                   { value: 'ar', label: 'العربية' },
+                  { value: 'fr', label: 'Français' },
                 ]}
               />
             </div>

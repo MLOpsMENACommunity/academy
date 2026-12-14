@@ -1,9 +1,10 @@
 import type { Locale } from '@academy/shared';
 import ar from './messages/ar.json';
 import en from './messages/en.json';
+import fr from './messages/fr.json';
 
 export type Messages = typeof en;
-export const dictionaries: Record<Locale, Messages> = { en, ar };
+export const dictionaries: Record<Locale, Messages> = { en, ar, fr };
 
 export type TranslateVars = Record<string, string | number>;
 export type Translate = (key: string, vars?: TranslateVars) => string;
@@ -18,6 +19,7 @@ function lookup(messages: unknown, key: string): unknown {
 const pluralRules: Record<Locale, Intl.PluralRules> = {
   en: new Intl.PluralRules('en'),
   ar: new Intl.PluralRules('ar'),
+  fr: new Intl.PluralRules('fr'),
 };
 
 /** Index of the `}` closing the `{` at `open`, or -1. */

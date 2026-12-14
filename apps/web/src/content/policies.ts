@@ -32,9 +32,11 @@ interface Policy {
 
 const UPDATED_EN = 'Last updated: 10 October 2026';
 const UPDATED_AR = 'آخر تحديث: 10 أكتوبر 2026';
+const UPDATED_FR = 'Dernière mise à jour : 10 octobre 2026';
 /** The privacy policy changed later (course invitations; waiting lists need an account; Telegram and Discord usernames; assessments, attendance and certificates; where you stopped in each video; study plans; challenges). */
 const PRIVACY_UPDATED_EN = 'Last updated: 29 November 2026';
 const PRIVACY_UPDATED_AR = 'آخر تحديث: 29 نوفمبر 2026';
+const PRIVACY_UPDATED_FR = 'Dernière mise à jour : 29 novembre 2026';
 /** The refund policy changed later (consultations; cancellation; full refunds within 7 days of the start). */
 /** Full refund within this many days after a paid course's first session (self-paced: after enrolment). */
 const REFUND_DAYS = 7;
@@ -42,9 +44,11 @@ const REFUND_DAYS = 7;
 const REFUND_PAYOUT_DAYS = 14;
 const REFUND_UPDATED_EN = 'Last updated: 19 November 2026';
 const REFUND_UPDATED_AR = 'آخر تحديث: 19 نوفمبر 2026';
+const REFUND_UPDATED_FR = 'Dernière mise à jour : 19 novembre 2026';
 /** About us and the delivery policy were added for the payment provider's checklist. */
 const ABOUT_UPDATED_EN = 'Last updated: 19 November 2026';
 const ABOUT_UPDATED_AR = 'آخر تحديث: 19 نوفمبر 2026';
+const ABOUT_UPDATED_FR = 'Dernière mise à jour : 19 novembre 2026';
 
 /**
  * How long it normally takes, after a payment is verified, for access to show in the student's
@@ -53,6 +57,7 @@ const ABOUT_UPDATED_AR = 'آخر تحديث: 19 نوفمبر 2026';
 export const ACCESS_DELIVERY_BUSINESS_DAYS = { min: 1, max: 2 } as const;
 const DAYS_EN = `${ACCESS_DELIVERY_BUSINESS_DAYS.min}–${ACCESS_DELIVERY_BUSINESS_DAYS.max} business days`;
 const DAYS_AR = `${ACCESS_DELIVERY_BUSINESS_DAYS.min} إلى ${ACCESS_DELIVERY_BUSINESS_DAYS.max} يوم عمل`;
+const DAYS_FR = `${ACCESS_DELIVERY_BUSINESS_DAYS.min} à ${ACCESS_DELIVERY_BUSINESS_DAYS.max} jours ouvrés`;
 
 export const policies: Record<PolicySlug, Record<Locale, Policy>> = {
   about: {
@@ -123,6 +128,41 @@ export const policies: Record<PolicySlug, Record<Locale, Policy>> = {
           heading: 'تواصل معنا',
           businessDetails: true,
           body: ['لديك سؤال عن دورة أو عملية دفع أو حسابك؟ راسلنا عبر {contact}، أو استخدم البيانات التالية.'],
+        },
+      ],
+    },
+    fr: {
+      title: 'À propos',
+      description: 'Qui gère MLOps MENA Academy, ce qu’elle propose et comment fonctionnent les cours payants.',
+      updated: ABOUT_UPDATED_FR,
+      sections: [
+        {
+          heading: 'Qui sommes-nous',
+          body: [
+            'MLOps MENA Academy (academy.mlopsmena.com) est la plateforme de cours de MLOps MENA Community, une communauté d’ingénieurs ML, MLOps et IA du Moyen-Orient et d’Afrique du Nord, basée au Caire, en Égypte.',
+            'Nos cours sont donnés en anglais, en arabe ou dans les deux langues, par des praticiens de la région, et portent sur la conception et l’exploitation de systèmes de ML et d’IA en production.',
+          ],
+        },
+        {
+          heading: 'Ce que nous proposons',
+          body: [
+            'Des cours gratuits et payants, avec des sessions en direct sur Google Meet et des enregistrements pour les étudiants inscrits.',
+            'Des devoirs, des quiz et des projets, et un certificat numérique pour les étudiants qui remplissent les conditions du certificat d’un cours. Chaque certificat peut être vérifié sur sa page de vérification publique.',
+            'Des sessions communautaires gratuites en direct, et des consultations individuelles payantes avec des experts.',
+          ],
+        },
+        {
+          heading: 'Comment fonctionnent les cours payants',
+          body: [
+            'Chaque cours payant affiche son prix en livres égyptiennes (EGP) sur sa page. Vous postulez depuis cette page ; certains cours examinent d’abord les candidatures.',
+            `Une fois accepté, vous payez avec l’un des moyens indiqués sur la page de paiement et vous téléversez la preuve de paiement. L’équipe de l’académie vérifie le paiement, normalement sous ${DAYS_FR}, puis vous inscrit : le cours apparaît dans votre compte avec les liens des sessions en direct et les enregistrements.`,
+            'Les remboursements et annulations suivent notre Politique de remboursement et d’annulation, et la façon dont l’accès vous est fourni est décrite dans notre Politique de livraison.',
+          ],
+        },
+        {
+          heading: 'Nous contacter',
+          businessDetails: true,
+          body: ['Une question sur un cours, un paiement ou votre compte ? Écrivez-nous via {contact}, ou utilisez les coordonnées ci-dessous.'],
         },
       ],
     },
@@ -363,6 +403,123 @@ export const policies: Record<PolicySlug, Record<Locale, Policy>> = {
         },
       ],
     },
+    fr: {
+      title: 'Politique de confidentialité',
+      description: 'Comment MLOps MENA Academy collecte, utilise et protège vos données personnelles.',
+      updated: PRIVACY_UPDATED_FR,
+      sections: [
+        {
+          heading: 'Qui sommes-nous',
+          body: [
+            `MLOps MENA Academy (academy.mlopsmena.com) est gérée par MLOps MENA Community, une communauté animée par des bénévoles pour les praticiens du ML, du MLOps et de l’IA au Moyen-Orient et en Afrique du Nord. Nous sommes responsables des données personnelles décrites ici et les traitons conformément à la loi égyptienne sur la protection des données personnelles (loi n° 151 de 2020). Vous pouvez nous joindre via {contact}.`,
+          ],
+        },
+        {
+          heading: 'Ce que nous collectons',
+          body: [
+            'Données de compte : votre adresse e-mail, un mot de passe haché (ou l’identifiant de votre compte Google si vous vous connectez avec Google) et votre langue préférée.',
+            'Les données de profil que vous choisissez de nous donner : nom, téléphone, pays et ville, parcours professionnel, formation, compétences, objectifs d’apprentissage, liens (LinkedIn, GitHub, etc.), vos noms d’utilisateur Telegram et Discord, et un CV facultatif.',
+            'Vos noms d’utilisateur Telegram et Discord sont nécessaires pour postuler à un cours : les groupes de cours et l’entraide de la communauté s’y déroulent. L’équipe de l’académie les utilise pour vous ajouter aux groupes de votre cours et vous reconnaître dans les canaux de la communauté ; ils ne sont visibles que par l’équipe, jamais sur des pages publiques ou des classements.',
+            'Données de cours : vos candidatures et vos réponses aux questions de sélection (avec une copie de votre profil tel qu’il était au moment de la candidature, pour l’équipe qui l’examine), votre inscription, votre progression dans les sessions, l’endroit où vous vous êtes arrêté dans chaque vidéo de cours (pour que la page d’apprentissage reprenne au bon endroit), les avis que vous envoyez via l’académie et, pour les cours en autonomie, le plan d’étude que vous définissez (jours d’étude, temps par jour, date de début et heure de rappel), que nous utilisons pour planifier vos leçons, ajouter les jours d’étude à votre lien d’agenda privé et envoyer les rappels que vous avez demandés.',
+            'Évaluations et présence : vos réponses aux quiz, les liens et fichiers que vous rendez pour les travaux pratiques et les devoirs, vos notes et les retours de l’équipe du cours, ainsi que votre présence aux sessions en direct (minutes et part de chaque session, d’après le rapport de présence Google Meet téléversé par l’équipe). Les fichiers téléversés sont supprimés après la durée de conservation fixée par l’académie (180 jours par défaut) ; les notes restent dans votre dossier de cours.',
+            'Certificats : le nom imprimé sur votre certificat, le cours, la date et la mention. Chaque certificat a une page de vérification publique à son numéro de série, qui affiche ce nom, le cours et la date, pour que les employeurs puissent le vérifier ; elle n’est pas indexée par les moteurs de recherche. Une fois votre compte supprimé et anonymisé, la page indique seulement que le certificat n’est plus disponible.',
+            'Preuve de paiement pour les cours payants : moyen, montant, référence de transaction, nom et téléphone de l’émetteur, date du paiement et une capture d’écran.',
+            'Consultations : l’expert, l’heure, la durée, le prix et le statut de chaque appel que vous réservez, et la note que vous écrivez pour l’expert. Le moyen de paiement, la référence du virement et la capture d’écran que vous téléversez (vus uniquement par l’équipe financière de l’académie, et supprimés après la durée de conservation). L’expert voit votre nom et votre note, jamais votre adresse e-mail ni vos informations de paiement. Si l’expert a connecté Google Agenda, l’appel est ajouté à son agenda avec votre adresse e-mail comme invité, afin que Google vous envoie l’invitation et le lien Meet ; l’académie lit uniquement les créneaux où l’expert est occupé, jamais le contenu de son agenda.',
+            'Listes d’attente : si vous demandez à être prévenu à l’ouverture d’un cours (« Me prévenir »), l’adresse e-mail et la langue de votre compte. L’inscription nécessite un compte ; une inscription faite sans compte avant ce changement est conservée et rattachée à votre compte lorsque vous confirmez la même adresse.',
+            'Invitations à un cours : si l’équipe de l’académie vous ajoute à un cours par votre adresse e-mail, cette adresse, le cours, qui vous a ajouté et quand, et si vous avez rejoint le cours. Si vous n’avez pas encore de compte, nous vous écrivons pour vous inviter, quelques fois au plus ; vous n’êtes inscrit qu’après avoir créé un compte et confirmé cette même adresse.',
+            'Comptes créés par l’équipe : l’équipe de l’académie peut créer un compte étudiant pour votre adresse e-mail (par exemple après vous avoir accepté en dehors du site). Nous vous envoyons un lien pour choisir votre propre mot de passe ; personne d’autre ne le définit ni ne le connaît. Vous pouvez supprimer le compte depuis votre profil à tout moment.',
+            'Données techniques : des journaux de requêtes basiques (page ou route d’API, statut et durée) utilisés pour assurer la sécurité et le bon fonctionnement du service. Nos propres journaux ne contiennent ni votre adresse e-mail, ni votre adresse IP, ni le contenu que vous envoyez. Notre hébergeur (Cloudflare) traite les adresses IP pour diffuser et protéger le site.',
+          ],
+        },
+        {
+          heading: 'Pourquoi nous les utilisons, et sur quelle base',
+          body: [
+            'Pour faire fonctionner les cours auxquels vous postulez (sélection des candidatures, vérification des paiements, envoi des liens de session aux étudiants inscrits, e-mails et rappels de cours). C’est nécessaire pour fournir le service que vous avez demandé.',
+            'Pour planifier les futurs cours de la communauté, à partir de données de profil agrégées et anonymisées. Cela relève de notre intérêt légitime et ne vous identifie pas individuellement.',
+            'Uniquement avec votre consentement : vous écrire au sujet de nouveaux cours et événements. C’est désactivé par défaut et vous pouvez retirer votre consentement à tout moment depuis votre profil.',
+            'Nous ne demandons plus si vous êtes ouvert à des opportunités d’emploi ou si vous souhaitez que votre profil soit partagé avec les partenaires recruteurs de MLOps MENA. Une réponse donnée auparavant reste dans votre dossier ; pour la retirer, écrivez-nous via {contact} et l’équipe l’effacera.',
+          ],
+        },
+        {
+          heading: 'Points, badges et classements',
+          body: [
+            'L’académie garde une trace des points que vous gagnez (notes aux évaluations, sessions suivies, certificats et entraide dans la communauté ajoutée manuellement par l’équipe) et des badges que vous recevez. Vous voyez tout cela sur votre tableau de bord et votre profil ; les administrateurs de l’académie peuvent aussi le voir.',
+            'Chaque cours a un classement. Vous n’y apparaissez que si vous choisissez « M’afficher dans le classement », et vous pouvez vous masquer à nouveau à tout moment. Lorsque vous apparaissez, les autres étudiants du cours ne voient que votre prénom, l’initiale de votre nom, vos points et vos badges, jamais votre e-mail ni votre nom complet. Si vous ne l’activez pas, vous êtes compté dans le nombre de participants sans être nommé, et vous seul voyez votre rang.',
+            'Les badges de classement (comme « Meilleur de la semaine ») sont attribués aux meilleurs étudiants, qu’ils aient choisi d’apparaître ou non. Ils restent privés sauf si vous choisissez d’apparaître dans le classement.',
+            'Vos points, badges et choix de classement sont inclus dans le téléchargement de vos données et sont supprimés lorsque votre compte est anonymisé après sa suppression. Un compte supprimé disparaît immédiatement des classements.',
+            'Défis : lorsque vous participez à un défi, nous conservons le lien et la note que vous envoyez ainsi que l’évaluation de l’équipe. L’équipe de l’académie et l’équipe pédagogique qui évaluent les défis les voient. La page publique des défis indique combien de personnes ont terminé chaque défi, et affiche votre prénom et l’initiale de votre nom uniquement si vous cochez « Afficher mon nom sur la page publique des défis » (désactivé par défaut ; vous pouvez le décocher à tout moment). Vos participations figurent dans le téléchargement de vos données et sont supprimées lorsque votre compte est anonymisé.',
+          ],
+        },
+        {
+          heading: 'Sessions en direct et enregistrements',
+          body: [
+            'Les sessions en direct ont lieu sur Google Meet et sont généralement enregistrées. Les enregistrements des cours gratuits sont publiés sur YouTube ; ceux des cours payants ne sont partagés qu’avec les étudiants inscrits. Si vous parlez, activez votre caméra ou écrivez dans le chat pendant une session enregistrée, cela peut apparaître dans l’enregistrement. Vous pouvez participer caméra et micro coupés et poser vos questions dans le chat sous n’importe quel nom d’affichage.',
+          ],
+        },
+        {
+          heading: 'Intervenants',
+          body: [
+            'Si vous vous inscrivez comme intervenant, nous conservons votre candidature (nom, téléphone ou WhatsApp, LinkedIn, un lien GitHub facultatif, poste et entreprise, pays, courte biographie, un lien de photo facultatif, comment vous nous avez connus et, si un membre de la communauté vous a recommandé, le nom de ce membre, les thèmes, si vous proposez une session, un cours ou un podcast et ses détails facultatifs, le format, la langue et les mois préférés), la décision et la note de l’équipe, ainsi que les créneaux que vous réservez avec le titre, le résumé et les détails que vous fournissez.',
+            'Nous les utilisons pour examiner votre candidature, planifier et annoncer votre session, et vous contacter à son sujet. Lorsque vous réservez ou annulez un créneau, l’équipe des sessions de l’académie reçoit par e-mail votre nom, votre e-mail, l’horaire et les détails de la session. Lorsque nous vous approuvons, nous créons une page publique d’intervenant à partir de votre nom, poste, biographie, photo et LinkedIn ; vous pouvez nous demander de la modifier à tout moment.',
+            'Votre candidature et vos réservations sont incluses lorsque vous téléchargez vos données. Supprimer votre compte libère vos réservations à venir et, après 30 jours, supprime votre candidature. Votre page publique d’intervenant et vos sessions passées restent dans l’historique des sessions de la communauté, sauf si vous nous demandez de les retirer via {contact}.',
+          ],
+        },
+        {
+          heading: 'Captures de paiement et CV',
+          body: [
+            'Les captures d’écran et les CV sont stockés dans un espace de stockage privé. Seuls les administrateurs de l’académie peuvent les ouvrir, via des liens qui expirent en moins de cinq minutes, et chaque consultation est journalisée.',
+            'Les captures de paiement et les CV sont supprimés automatiquement après 180 jours. L’enregistrement du paiement lui-même (montant, référence, moyen, dates et décision) est conservé pour la comptabilité.',
+          ],
+        },
+        {
+          heading: 'Avec qui nous les partageons',
+          body: [
+            'Nous ne vendons pas vos données. Nous faisons appel à des prestataires pour faire fonctionner l’académie : hébergement et stockage de fichiers privé (Cloudflare), base de données (Neon), envoi d’e-mails (Resend), suivi des erreurs sans données personnelles (Sentry, lorsqu’il est activé) et Google (Meet, YouTube et Drive) pour les sessions et les enregistrements. Certains de ces prestataires traitent des données hors d’Égypte ; nous n’utilisons que des prestataires qui les protègent par des garanties de sécurité et contractuelles appropriées.',
+            'L’équipe de l’académie qui examine les candidatures (les administrateurs, qui peuvent inclure les formateurs du cours) peut voir votre candidature et votre profil. Pour les cours payants, l’e-mail de votre compte Google est partagé avec le dossier Drive du cours pour que vous puissiez accéder aux enregistrements.',
+          ],
+        },
+        {
+          heading: 'Durée de conservation',
+          body: [
+            'Votre compte et votre profil sont conservés jusqu’à la suppression de votre compte (un CV téléversé est supprimé après 180 jours). Les candidatures et inscriptions sont conservées pour les dossiers de cours et les certificats. Les comptes supprimés sont bloqués immédiatement et anonymisés après 30 jours ; les enregistrements de paiement sont conservés sous forme anonymisée pour la comptabilité.',
+            'Vous restez sur une liste d’attente jusqu’à ce que vous la quittiez (chaque e-mail de liste d’attente contient un lien pour la quitter) ou que vous supprimiez votre compte. Nous ne vous écrivons qu’au sujet de ce cours.',
+            'Une invitation à un cours jamais utilisée est supprimée après 180 jours, ou lorsque vous supprimez votre compte. Une fois que vous avez rejoint le cours grâce à elle, elle est conservée avec votre inscription et supprimée lorsque votre compte est anonymisé.',
+            'Les sauvegardes chiffrées de la base de données sont conservées jusqu’à 30 jours : les données supprimées en disparaissent donc dans les 30 jours suivant l’anonymisation.',
+          ],
+        },
+        {
+          heading: 'Vos droits',
+          body: [
+            'Vous pouvez consulter et modifier votre profil à tout moment, télécharger toutes vos données dans un fichier JSON et supprimer votre compte depuis votre page de profil. Vous pouvez aussi nous demander de rectifier ou de limiter le traitement de vos données, ou de vous l’expliquer.',
+            'L’équipe de l’académie (les administrateurs) peut aussi corriger ou supprimer des informations de votre profil ou de votre candidature d’intervenant, ou supprimer votre compte, par exemple à votre demande. Elle n’accepte jamais les Conditions ni ne donne un consentement à votre place, et chaque modification est enregistrée dans un journal d’audit interne (qui a modifié quoi, jamais les valeurs).',
+            `Pour exercer un droit ou signaler un problème, écrivez-nous via {contact}. Nous répondons dans les délais fixés par la loi. Vous pouvez aussi déposer une plainte auprès du Centre égyptien de protection des données personnelles.`,
+          ],
+        },
+        {
+          heading: 'Âge',
+          body: ['L’académie est destinée aux adultes. Vous devez avoir au moins 18 ans pour l’utiliser, et vous le confirmez en acceptant les Conditions lorsque vous complétez votre profil.'],
+        },
+        {
+          heading: 'Cookies',
+          body: [
+            'Nous utilisons des cookies essentiels pour votre session de connexion et votre langue préférée. Microsoft Clarity (voir ci-dessous) ne dépose des cookies que si vous l’acceptez dans le bandeau ; si vous refusez, il ne s’exécute pas.',
+          ],
+        },
+        {
+          id: 'analytics',
+          heading: 'Mesure d’audience',
+          body: [
+            'Pour améliorer l’académie, nous mesurons l’utilisation de ses pages publiques. Nous ne mesurons jamais les écrans d’administration et d’enseignement, les pages de connexion et de mot de passe, votre profil et votre tableau de bord, les candidatures et preuves de paiement, les formulaires de contact et de réservation, ni les quiz et examens, et nous n’envoyons jamais votre nom, votre e-mail ou l’identifiant de votre compte à ces outils.',
+            'Umami (umami.is, données stockées dans l’UE) compte les pages vues et quelques actions : quels cours sont ouverts, quels filtres du catalogue sont utilisés, les clics sur « Postuler » ou « S’inscrire », et le démarrage d’une vidéo de leçon. Il n’utilise aucun cookie et ne vous identifie pas. Ses données sont conservées 6 mois.',
+            'Microsoft Clarity (clarity.microsoft.com) montre où les visiteurs cliquent et font défiler (cartes de chaleur) et des enregistrements anonymisés des pages publiques. Tout ce que vous saisissez est masqué. Il ne s’exécute qu’après votre accord dans le bandeau cookies, et ses données sont conservées 30 jours. Vous pouvez modifier votre choix à tout moment avec « Paramètres des cookies » en bas de chaque page.',
+          ],
+        },
+        {
+          heading: 'Modifications',
+          body: ['Si nous modifions cette politique de façon importante, nous vous en informerons par e-mail ou sur le site avant son entrée en vigueur.'],
+        },
+      ],
+    },
   },
 
   terms: {
@@ -490,6 +647,68 @@ export const policies: Record<PolicySlug, Record<Locale, Policy>> = {
         },
       ],
     },
+    fr: {
+      title: 'Conditions d’utilisation',
+      description: 'Les règles d’utilisation de MLOps MENA Academy.',
+      updated: UPDATED_FR,
+      sections: [
+        {
+          heading: 'À propos de ces conditions',
+          body: [
+            'En créant un compte ou en postulant à un cours sur academy.mlopsmena.com, vous acceptez ces conditions, la Politique de confidentialité et le Code de conduite. L’académie est gérée par MLOps MENA Community.',
+          ],
+        },
+        {
+          heading: 'Votre compte',
+          body: [
+            'Vous devez avoir au moins 18 ans. Donnez des informations de profil exactes, gardez vos identifiants confidentiels et utilisez un seul compte par personne. Vous êtes responsable de l’activité de votre compte ; prévenez-nous immédiatement si vous pensez que quelqu’un d’autre l’a utilisé.',
+          ],
+        },
+        {
+          heading: 'Candidatures et admission',
+          body: [
+            'Postuler ne garantit pas une place. Les formateurs examinent les candidatures pour constituer chaque promotion et peuvent accepter une candidature, la placer en liste d’attente ou la refuser. Les places peuvent être limitées, et la décision est définitive pour cette promotion.',
+          ],
+        },
+        {
+          heading: 'Cours, plannings et certificats',
+          body: [
+            'Nous pouvons modifier le planning d’un cours, les liens des sessions, les formateurs ou le contenu si nécessaire, et nous en informerons les étudiants inscrits le plus tôt possible. Chaque page de cours indique les conditions pour obtenir son certificat ; les certificats ne sont délivrés que lorsque ces conditions sont remplies.',
+          ],
+        },
+        {
+          heading: 'Contenu des cours et vos travaux',
+          body: [
+            'Les supports de cours, diapositives et enregistrements appartiennent à leurs formateurs et à MLOps MENA Community. Les liens des sessions et les enregistrements des cours payants sont réservés à votre usage personnel en tant qu’étudiant inscrit : ne les partagez pas, ne les republiez pas, ne les vendez pas et ne donnez pas accès à d’autres personnes. Le partage de contenu payant peut entraîner l’exclusion du cours sans remboursement.',
+            'Les travaux que vous réalisez pendant un cours (devoirs, schémas, votre projet final) restent les vôtres. En les rendant, vous autorisez les formateurs à les examiner et à les noter et, avec votre accord, à les présenter comme exemple.',
+          ],
+        },
+        {
+          heading: 'Paiements',
+          body: [
+            'Les cours payants se règlent par InstaPay ou Vodafone Cash avec les informations indiquées dans votre candidature. Votre place n’est confirmée qu’après vérification du paiement par un administrateur. Les remboursements et annulations suivent la Politique de remboursement et d’annulation (remboursement intégral avant le début d’un cours et dans les 7 jours suivant son début).',
+          ],
+        },
+        {
+          heading: 'Utilisation acceptable',
+          body: [
+            'N’utilisez pas l’académie de manière abusive : aucune tentative d’accès à d’autres comptes ou données, aucune extraction automatisée, aucun téléversement de contenu malveillant ou illicite, et aucune preuve de paiement non authentique. Nous pouvons suspendre ou fermer les comptes qui enfreignent ces conditions ou le Code de conduite.',
+          ],
+        },
+        {
+          heading: 'Responsabilité',
+          body: [
+            'L’académie et ses cours sont fournis en l’état, en grande partie par des bénévoles. Nous veillons à leur exactitude et à leur disponibilité, mais ne pouvons garantir un service ininterrompu ni des résultats de carrière précis. Dans la mesure permise par la loi, notre responsabilité est limitée au montant que vous avez payé pour le cours concerné.',
+          ],
+        },
+        {
+          heading: 'Droit applicable et modifications',
+          body: [
+            `Ces conditions sont régies par les lois de la République arabe d’Égypte. Nous pouvons les mettre à jour ; si un changement est important, nous vous en informerons avant son entrée en vigueur. Questions : {contact}.`,
+          ],
+        },
+      ],
+    },
   },
 
   'refund-policy': {
@@ -599,6 +818,59 @@ export const policies: Record<PolicySlug, Record<Locale, Policy>> = {
         },
       ],
     },
+    fr: {
+      title: 'Politique de remboursement et d’annulation',
+      description: 'Remboursement intégral avant le début d’un cours et dans les 7 jours suivant son début, comment annuler et comment les remboursements sont versés.',
+      updated: REFUND_UPDATED_FR,
+      sections: [
+        {
+          heading: 'Notre engagement : un remboursement intégral',
+          body: [
+            `Vous pouvez obtenir le remboursement intégral de ce que vous avez payé pour un cours : à tout moment avant le début du cours, et dans les ${REFUND_DAYS} jours suivant sa première session (pour un cours en autonomie, dans les ${REFUND_DAYS} jours suivant votre inscription), tant qu’aucun certificat ne vous a été délivré pour ce cours. Sans justification et sans frais retenus.`,
+          ],
+        },
+        {
+          heading: 'Cours gratuits',
+          body: ['Les cours gratuits n’impliquent aucun paiement, il n’y a donc rien à rembourser. Si vous ne pouvez plus y assister, retirez votre candidature pour que votre place revienne à une personne sur liste d’attente.'],
+        },
+        {
+          heading: 'Avant le début d’un cours payant',
+          body: ['Annulez à tout moment avant la première session et vous êtes intégralement remboursé.'],
+        },
+        {
+          heading: 'Après le début d’un cours payant',
+          body: [
+            `Annulez dans les ${REFUND_DAYS} jours suivant la première session (cours en autonomie : dans les ${REFUND_DAYS} jours suivant l’inscription) et vous êtes intégralement remboursé, sauf si un certificat vous a déjà été délivré pour ce cours. Passé ce délai, les paiements ne sont pas remboursés.`,
+          ],
+        },
+        {
+          heading: 'Comment annuler',
+          body: [
+            'Ouvrez la candidature depuis votre tableau de bord et retirez-la, ou écrivez-nous via {contact} en indiquant votre nom, le cours et l’e-mail de votre compte. Retirer votre candidature libère votre place pour une personne sur liste d’attente.',
+            'Si vous annulez avant de payer, rien ne vous est facturé.',
+            'Nous confirmons votre annulation et votre remboursement par e-mail.',
+          ],
+        },
+        {
+          heading: 'Si nous annulons ou modifions un cours',
+          body: ['Si l’académie annule un cours, ou décale son début de plus de 14 jours et que la nouvelle date ne vous convient pas, vous êtes intégralement remboursé.'],
+        },
+        {
+          heading: 'Consultations',
+          body: [
+            'Vous payez d’abord la consultation, puis vous réservez son horaire une fois que l’académie a confirmé votre paiement. Si nous ne pouvons pas confirmer un paiement, nous vous expliquons pourquoi.',
+            'Annulez un appel réservé au moins 24 heures avant son début et vous êtes intégralement remboursé, ou vous pouvez le déplacer une fois vers un autre créneau libre du même expert. Les appels annulés plus tard ou manqués ne sont pas remboursés.',
+            'Si l’expert ou l’académie annule un appel payé, vous êtes intégralement remboursé.',
+          ],
+        },
+        {
+          heading: 'Comment les remboursements sont versés',
+          body: [
+            `Les remboursements sont versés sur le moyen de paiement utilisé : sur la même carte pour les paiements par carte, ou sur le même compte InstaPay ou portefeuille mobile (comme Vodafone Cash). Nous envoyons le remboursement dans les ${REFUND_PAYOUT_DAYS} jours suivant votre demande ; les remboursements par carte peuvent prendre quelques jours ouvrés de plus selon votre banque. Pour demander un remboursement, contactez-nous via {contact}.`,
+          ],
+        },
+      ],
+    },
   },
 
   'delivery-policy': {
@@ -672,6 +944,45 @@ export const policies: Record<PolicySlug, Record<Locale, Policy>> = {
           heading: 'إذا لم تصلك الخدمة',
           body: [
             `إذا مرّ أكثر من ${DAYS_AR} على الدفع ولم تظهر الدورة في حسابك، تواصل معنا عبر {contact} مع اسم الدورة والرقم المرجعي للعملية. سنحل المشكلة أو نرد المبلغ وفق سياسة الاسترداد والإلغاء.`,
+          ],
+        },
+      ],
+    },
+    fr: {
+      title: 'Politique de livraison',
+      description: 'Comment l’accès aux cours, enregistrements, certificats et consultations est fourni. Tout est numérique ; rien n’est expédié.',
+      updated: ABOUT_UPDATED_FR,
+      sections: [
+        {
+          heading: 'Uniquement des services numériques',
+          body: [
+            'Tout ce qui est vendu sur MLOps MENA Academy est un service numérique : des cours (sessions en ligne en direct et leurs enregistrements), des certificats et des consultations. Rien n’est expédié à une adresse physique, et il n’y a aucun frais de livraison.',
+          ],
+        },
+        {
+          heading: 'Comment vous recevez l’accès',
+          body: [
+            `L’accès est fourni en ligne, dans votre compte. Après votre paiement, l’équipe de l’académie le vérifie, normalement sous ${DAYS_FR}, et vous inscrit au cours.`,
+            'Le cours apparaît alors dans votre tableau de bord. Les liens des sessions en direct (Google Meet) et les enregistrements y sont disponibles pour les étudiants inscrits, et les e-mails du cours sont envoyés à l’adresse de votre compte.',
+            'Les cours gratuits n’impliquent aucun paiement : vous y avez accès dès que vous êtes inscrit ou accepté.',
+          ],
+        },
+        {
+          heading: 'Consultations',
+          body: [
+            'Une fois le paiement de votre consultation confirmé, vous réservez l’horaire de l’appel dans votre compte. L’appel a lieu en ligne ; ses détails sont affichés dans votre compte et envoyés par e-mail.',
+          ],
+        },
+        {
+          heading: 'Certificats',
+          body: [
+            'Les certificats sont des fichiers PDF numériques. Vous téléchargez le vôtre depuis votre compte, et chacun a une page de vérification publique. Aucune copie papier n’est expédiée.',
+          ],
+        },
+        {
+          heading: 'Si vous ne recevez pas l’accès',
+          body: [
+            `Si plus de ${DAYS_FR} se sont écoulés depuis votre paiement et que le cours n’apparaît pas dans votre compte, contactez-nous via {contact} en indiquant le nom du cours et la référence de votre transaction. Nous corrigerons le problème ou vous rembourserons selon notre Politique de remboursement et d’annulation.`,
           ],
         },
       ],
@@ -765,6 +1076,49 @@ export const policies: Record<PolicySlug, Record<Locale, Policy>> = {
         },
       ],
     },
+    fr: {
+      title: 'Code de conduite',
+      description: 'Le comportement que nous attendons de chacun dans les sessions de l’académie et les espaces de la communauté.',
+      updated: UPDATED_FR,
+      sections: [
+        {
+          heading: 'Où il s’applique',
+          body: [
+            'Dans les sessions en direct, les discussions de cours et les groupes d’étude (y compris Telegram), les avis et les rendus, et tout autre espace de l’académie ou de la communauté. Il s’applique aussi bien aux étudiants qu’aux formateurs, bénévoles et invités.',
+          ],
+        },
+        {
+          heading: 'Soyez respectueux',
+          body: [
+            'Traitez les formateurs et les autres étudiants avec respect, en arabe comme en anglais. Débattez des idées, pas des personnes. Le harcèlement, la discrimination, les discours haineux, les contenus à caractère sexuel, les menaces et les attaques personnelles ne sont pas tolérés.',
+          ],
+        },
+        {
+          heading: 'Gardez les sessions utiles',
+          body: [
+            'Restez dans le sujet, gardez votre micro coupé sauf quand vous parlez, et utilisez le chat ou les questions-réponses pour vos questions. Pas de publicité, de recrutement ni d’autopromotion dans les sessions ou les groupes d’étude sans l’autorisation des organisateurs.',
+          ],
+        },
+        {
+          heading: 'Faites votre propre travail',
+          body: [
+            'Apprendre des autres est encouragé, mais les quiz et les travaux rendus pour un certificat doivent être les vôtres. Copier le travail de quelqu’un d’autre, ou rendre un travail généré par IA comme si vous l’aviez écrit sans le signaler, peut entraîner la perte du certificat.',
+          ],
+        },
+        {
+          heading: 'Protégez la vie privée des autres',
+          body: [
+            'N’enregistrez pas, ne faites pas de capture et ne partagez pas les informations personnelles ou les messages des autres participants sans leur accord. Ne partagez pas les liens des sessions ni le contenu des cours payants en dehors du cours.',
+          ],
+        },
+        {
+          heading: 'Signalements et conséquences',
+          body: [
+            `Signalez tout problème via {contact}, ou en privé à un organisateur du groupe d’étude. Les signalements sont traités de façon confidentielle. Selon la situation, nous pouvons donner un avertissement, exclure une personne d’une session ou d’un groupe d’étude, ou l’exclure du cours ou de la communauté.`,
+          ],
+        },
+      ],
+    },
   },
 
   contact: {
@@ -837,6 +1191,44 @@ export const policies: Record<PolicySlug, Record<Locale, Policy>> = {
           heading: 'المجتمع',
           communityLinks: true,
           body: ['للأسئلة العامة، اسأل في قنوات مجتمع MLOps MENA. ويحصل الطلاب المسجلون أيضًا على مجموعة دراسة خاصة بالدورة.'],
+        },
+      ],
+    },
+    fr: {
+      title: 'Contact et assistance',
+      description: 'Comment joindre l’équipe de MLOps MENA Academy.',
+      updated: '',
+      sections: [
+        {
+          heading: 'Coordonnées de l’entreprise',
+          businessDetails: true,
+          body: ['MLOps MENA Academy est gérée par MLOps MENA Community. Vous pouvez nous joindre par e-mail ou par téléphone :'],
+        },
+        {
+          heading: 'E-mail',
+          needsEmail: true,
+          body: [`{contact}. Nous répondons généralement sous 2 jours ouvrés.`],
+        },
+        {
+          heading: 'Candidatures et cours',
+          body: [
+            'Une question sur un cours ou votre candidature ? Indiquez le nom du cours et l’adresse e-mail utilisée lors de l’inscription. Le statut de votre candidature est toujours visible sur votre tableau de bord.',
+          ],
+        },
+        {
+          heading: 'Paiements',
+          body: [
+            'Une question sur un paiement ? Indiquez le nom du cours et la référence de la transaction. N’envoyez jamais votre mot de passe ni les données complètes de votre carte.',
+          ],
+        },
+        {
+          heading: 'Vos données',
+          body: [`Pour télécharger ou supprimer vos données, utilisez votre page de profil. Pour toute autre question sur vos données personnelles, écrivez-nous via {contact}.`],
+        },
+        {
+          heading: 'Communauté',
+          communityLinks: true,
+          body: ['Pour les questions générales, posez-les dans les canaux de la communauté MLOps MENA. Les étudiants inscrits ont aussi un groupe d’étude pour leur cours.'],
         },
       ],
     },

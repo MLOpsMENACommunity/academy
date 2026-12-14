@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { LOCALES } from './enums';
+import { LOCALES, type Locale } from './enums';
 
 /**
  * Joining a course's waiting list. Only signed-in accounts with a confirmed email can join
@@ -34,7 +34,7 @@ export interface WaitlistEntryDto {
    * needed an account ("No account"); they are linked when someone confirms that email.
    */
   student: boolean;
-  locale: 'en' | 'ar';
+  locale: Locale;
   joinedAt: string;
   notifiedAt: string | null;
   delivery: 'PENDING' | 'SENT' | 'FAILED' | 'SKIPPED' | null;

@@ -667,7 +667,7 @@ export class AdminAssessmentsService {
   }
 
   private tellStudent(
-    s: { user: { id: string; email: string; locale: 'en' | 'ar' }; maxScore: number; assessmentId: string; assessment: { titleEn: string; titleAr: string; course: { slug: string; titleEn: string; titleAr: string } } },
+    s: { user: { id: string; email: string; locale: Locale }; maxScore: number; assessmentId: string; assessment: { titleEn: string; titleAr: string; course: { slug: string; titleEn: string; titleAr: string } } },
     score: number,
   ): void {
     const a = s.assessment;

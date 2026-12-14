@@ -32,6 +32,7 @@ import { serverGet, serverGetOr, staticSlugs } from '@/lib/server-api';
 import { absoluteUrl, community } from '@/lib/site';
 import { durationLabel, isoDuration, speakerPath, youtubeThumbnail } from '@/lib/archive';
 import { formatDate, formatDateTime } from '@/lib/format';
+import { contentLocale } from '@/lib/sessions';
 
 type Props = { params: Promise<{ locale: string; slug: string }> };
 
@@ -111,8 +112,8 @@ export default async function CoursePage({ params }: Props) {
   const title = pick(locale, c.titleEn, c.titleAr);
   const price = priceLabel(c, locale);
   const full = c.seatsRemaining === 0;
-  const outcomes = c.learningOutcomes[locale] ?? [];
-  const prereqs = c.prerequisites[locale] ?? [];
+  const outcomes = c.learningOutcomes[contentLocale(locale)] ?? [];
+  const prereqs = c.prerequisites[contentLocale(locale)] ?? [];
   const audience = pick(locale, c.targetAudience.en, c.targetAudience.ar).trim();
   const notFor = pick(locale, c.notFor.en, c.notFor.ar).trim();
   const preparation = pick(locale, c.preparation?.en ?? '', c.preparation?.ar).trim();

@@ -4,13 +4,14 @@ import { isLocale } from '@/i18n/config';
 import { createTranslator } from '@/i18n/translator';
 import { absoluteUrl } from './site';
 
-/** Canonical + hreflang alternates for a path that exists in both locales (path without locale). */
+/** Canonical + hreflang alternates for a path that exists in every locale (path without locale). */
 export function alternates(locale: Locale, path: string): Metadata['alternates'] {
   return {
     canonical: absoluteUrl(`/${locale}${path}`),
     languages: {
       en: absoluteUrl(`/en${path}`),
       ar: absoluteUrl(`/ar${path}`),
+      fr: absoluteUrl(`/fr${path}`),
       'x-default': absoluteUrl(`/en${path}`),
     },
   };
@@ -40,6 +41,11 @@ export function notFoundMetadata(locale: string): Metadata {
  */
 export const DEFAULT_OG_IMAGE = { url: '/og-default.png', width: 1200, height: 630, alt: 'MLOps MENA Academy' } as const;
 
+/** Open Graph locale tag (og:locale). */
+export function ogLocale(locale: Locale): string {
+  return locale === 'ar' ? 'ar_EG' : locale === 'fr' ? 'fr_FR' : 'en_US';
+}
+
 /**
  * A page's openGraph block. Setting `openGraph` on a page replaces the layout's whole object, so
  * this puts back what every page shares (site name, locale, type, and the default image unless
@@ -48,7 +54,7 @@ export const DEFAULT_OG_IMAGE = { url: '/og-default.png', width: 1200, height: 6
 export function openGraph(locale: Locale, og: NonNullable<Metadata['openGraph']>): Metadata['openGraph'] {
   return {
     siteName: createTranslator(locale)('meta.siteName'),
-    locale: locale === 'ar' ? 'ar_EG' : 'en_US',
+    locale: ogLocale(locale),
     type: 'website',
     images: [DEFAULT_OG_IMAGE],
     ...og,

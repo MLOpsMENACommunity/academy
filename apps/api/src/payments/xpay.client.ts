@@ -38,7 +38,7 @@ export interface CreateSessionInput {
   productName: string;
   returnUrl: string;
   cancelUrl: string;
-  locale: 'en' | 'ar';
+  locale: Locale;
   externalCustomerId: string;
   paymentMethodTypes: CardPaymentType[];
   expiresAfterMinutes: number;

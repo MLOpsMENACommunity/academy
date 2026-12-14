@@ -273,7 +273,7 @@ export const TOPIC_MAX = 60;
 /** Questions one attempt may draw from the bank. */
 export const MAX_DRAW_COUNT = 500;
 /** What students and staff see for questions without a topic. */
-export const GENERAL_TOPIC = { en: 'General', ar: 'عام' } as const;
+export const GENERAL_TOPIC = { en: 'General', ar: 'عام', fr: 'Général' } as const;
 
 /** A topic as stored: trimmed, inner spaces collapsed, empty → null. */
 export function normalizeTopic(value: string | null | undefined): string | null {

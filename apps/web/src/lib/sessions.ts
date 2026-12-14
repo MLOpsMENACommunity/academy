@@ -28,7 +28,15 @@ export function msUntilLink(e: Pick<PublicEventDto, 'me'>, now = new Date(), max
   return ms > 0 && ms <= maxWaitMs ? ms : null;
 }
 
-/** Arabic text when there is one, English otherwise. */
+/**
+ * The language of author-written content (course pages, speakers, sessions): it is written in
+ * English and Arabic, so French readers see the English.
+ */
+export function contentLocale(locale: Locale): 'en' | 'ar' {
+  return locale === 'ar' ? 'ar' : 'en';
+}
+
+/** Arabic text when there is one, English otherwise (also for French). */
 export function pick(locale: Locale, en: string, ar: string | null | undefined): string {
   return locale === 'ar' && ar ? ar : en;
 }

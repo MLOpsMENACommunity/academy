@@ -15,6 +15,7 @@ datasource db {
 enum Locale {
   en
   ar
+  fr
 }
 
 enum Role {

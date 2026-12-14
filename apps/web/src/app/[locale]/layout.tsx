@@ -17,7 +17,7 @@ import { Header } from '@/components/layout/Header';
 import { I18nProvider } from '@/i18n/client';
 import { dirOf, isLocale, locales } from '@/i18n/config';
 import { createTranslator } from '@/i18n/translator';
-import { DEFAULT_OG_IMAGE } from '@/lib/seo';
+import { DEFAULT_OG_IMAGE, ogLocale } from '@/lib/seo';
 import { community, indexable, siteUrl } from '@/lib/site';
 
 export function generateStaticParams() {
@@ -49,7 +49,7 @@ export async function generateMetadata({
     icons: { icon: [{ url: '/favicon-32.png', sizes: '32x32', type: 'image/png' }], apple: '/apple-touch-icon.png' },
     openGraph: {
       siteName: t('meta.siteName'),
-      locale: locale === 'ar' ? 'ar_EG' : 'en_US',
+      locale: ogLocale(locale),
       type: 'website',
       images: [DEFAULT_OG_IMAGE],
     },

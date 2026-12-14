@@ -40,7 +40,7 @@ import { z } from 'zod';
 const oauthStateSchema = z.object({
   nonce: z.string(),
   returnTo: z.string(),
-  locale: z.enum(['en', 'ar']),
+  locale: z.enum(['en', 'ar', 'fr']),
   /** "I'm a student / I'm a speaker": used only if Google sign-in creates the account. Never ADMIN. */
   role: z.enum(SIGNUP_ROLES).default('STUDENT'),
 });

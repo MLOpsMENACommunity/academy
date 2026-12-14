@@ -50,7 +50,7 @@ export const TALENT_ROLES = [
 export type TalentRoleKey = (typeof TALENT_ROLES)[number]['key'];
 
 export const talentRoleLabels: Record<TalentRoleKey, Localized> = {
-  AI_ENGINEER: { en: 'AI engineer (high skill)', ar: 'مهندس ذكاء اصطناعي (مهارة عالية)' },
+  AI_ENGINEER: { en: 'AI engineer (high skill)', ar: 'مهندس ذكاء اصطناعي (مهارة عالية)', fr: 'Ingénieur IA (niveau avancé)' },
 };
 
 /** The role's minimums as a skill filter value: "PYTHON:3,DOCKER:3". */

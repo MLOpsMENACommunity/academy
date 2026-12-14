@@ -91,7 +91,7 @@ const nextConfig: NextConfig = {
       { source: '/((?!api/).*)', headers: securityHeaders },
       // The certificate verifier scans QR codes: the camera is allowed on that page only, and
       // only for the academy itself (a later rule with the same header wins in Next.js).
-      { source: '/:locale(en|ar)/verify-certificate', headers: [{ key: 'Permissions-Policy', value: CAMERA_SELF_POLICY }] },
+      { source: '/:locale(en|ar|fr)/verify-certificate', headers: [{ key: 'Permissions-Policy', value: CAMERA_SELF_POLICY }] },
     ];
   },
   output: 'standalone',

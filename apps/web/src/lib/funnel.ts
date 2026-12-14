@@ -32,5 +32,5 @@ export function trackFunnel(courseSlug: string, event: ClientFunnelEvent['event'
 }
 
 export function courseSlugFromPath(path: string | null | undefined): string | null {
-  return path?.match(/^\/(?:en|ar)\/courses\/([a-z0-9-]+)/)?.[1] ?? null;
+  return path?.match(/^\/(?:en|ar|fr)\/courses\/([a-z0-9-]+)/)?.[1] ?? null;
 }

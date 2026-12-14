@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { formatDate, formatDateTime, formatMoney } from './format';
 
 describe('format helpers', () => {
-  it.each(['en', 'ar'] as const)('formats dates, times and money in %s without throwing', (locale) => {
+  it.each(['en', 'ar', 'fr'] as const)('formats dates, times and money in %s without throwing', (locale) => {
     const iso = '2026-10-22T17:00:00.000Z';
     expect(formatDate(iso, locale)).toBeTruthy();
     expect(formatDateTime(iso, locale)).toMatch(/\d/);

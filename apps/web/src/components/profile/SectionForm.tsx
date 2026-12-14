@@ -39,6 +39,7 @@ import {
   type Localized,
   type ProfileDto,
   type ProfileSection,
+  type Locale,
 } from '@academy/shared';
 import Link from 'next/link';
 import { useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
@@ -64,7 +65,7 @@ import { SavedCv } from './SavedCv';
 
 type Values = Record<string, unknown>;
 
-function options(values: readonly string[], labels: Record<string, Localized>, locale: 'en' | 'ar'): Option[] {
+function options(values: readonly string[], labels: Record<string, Localized>, locale: Locale): Option[] {
   return values.map((v) => ({ value: v, label: labels[v]?.[locale] ?? v }));
 }
 
@@ -79,7 +80,7 @@ const TOOL_SUGGESTIONS = [
  * `language` preselects the preferred language when none is saved yet
  * (the account's language, else the UI's).
  */
-function initialValues(section: ProfileSection, p: ProfileDto, language: 'en' | 'ar', admin = false): Values {
+function initialValues(section: ProfileSection, p: ProfileDto, language: Locale, admin = false): Values {
   switch (section) {
     case 'core': {
       const detectedTz =
@@ -297,6 +298,7 @@ export function SectionForm({
             options={[
               { value: 'en', label: 'English' },
               { value: 'ar', label: 'العربية' },
+              { value: 'fr', label: 'Français' },
             ]}
             error={errors.preferredLanguage}
           />

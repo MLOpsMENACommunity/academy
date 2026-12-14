@@ -11,7 +11,7 @@ export const BUSINESS_DETAILS = {
   phoneIsPlaceholder: false,
   location: {
     en: 'Nasr City, Administrative Office F, 7th Floor, 1 Mostafa El Nahas St., intersection with Main Abbas El Akkad St., Cairo, Egypt',
-    ar: 'مدينة نصر، مكتب إداري F، الدور السابع، 1 شارع مصطفى النحاس، تقاطع شارع عباس العقاد الرئيسي، القاهرة، مصر',
+    ar: 'مدينة نصر، مكتب إداري F، الدور السابع، 1 شارع مصطفى النحاس، تقاطع شارع عباس العقاد الرئيسي، القاهرة، مصر', fr: 'Nasr City, bureau administratif F, 7e étage, 1 rue Mostafa El Nahas, à l\'angle de la rue principale Abbas El Akkad, Le Caire, Égypte',
   } satisfies Record<Locale, string>,
   legalName: 'MLOps MENA Community',
   /** The company on the tax card, and its tax registration number. */

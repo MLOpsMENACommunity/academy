@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { ALL_COUNTRIES } from './countries';
 import { withCrossChecks } from './cross-checks';
 import { COURSE_LANGUAGES, REFERRAL_SOURCES, type CourseLanguage, type CourseStatus, type EventStatus, type Role } from './enums';
-import { referralSourceLabels } from './labels';
+import { referralSourceLabels, type Localized } from './labels';
 import { linkedinProfileUrlSchema } from './links';
 import { phoneSchema } from './profile';
 import { cleanSpeakerDetails, SPEAKER_KINDS, speakerDetailsSchema, type SpeakerDetailsDto, type SpeakerKind } from './speaker-details';
@@ -33,23 +33,23 @@ export type SpeakerApplicationStatus = (typeof SPEAKER_APPLICATION_STATUSES)[num
 export const SLOT_STATUSES = ['OPEN', 'BOOKED', 'CANCELLED'] as const;
 export type SlotStatus = (typeof SLOT_STATUSES)[number];
 
-export const speakerAreaLabels: Record<SpeakerArea, { en: string; ar: string }> = {
-  MLOPS: { en: 'MLOps', ar: 'MLOps' },
-  LLMOPS: { en: 'LLMOps', ar: 'LLMOps' },
-  KUBERNETES: { en: 'Kubernetes', ar: 'Kubernetes' },
-  CLOUD_DEVOPS: { en: 'Cloud / DevOps', ar: 'السحابة / DevOps' },
-  DATA_ENGINEERING: { en: 'Data engineering', ar: 'هندسة البيانات' },
-  AI_ARCHITECTURE: { en: 'AI architecture', ar: 'معمارية أنظمة الذكاء الاصطناعي' },
-  OTHER: { en: 'Other', ar: 'أخرى' },
+export const speakerAreaLabels: Record<SpeakerArea, Localized> = {
+  MLOPS: { en: 'MLOps', ar: 'MLOps', fr: 'MLOps' },
+  LLMOPS: { en: 'LLMOps', ar: 'LLMOps', fr: 'LLMOps' },
+  KUBERNETES: { en: 'Kubernetes', ar: 'Kubernetes', fr: 'Kubernetes' },
+  CLOUD_DEVOPS: { en: 'Cloud / DevOps', ar: 'السحابة / DevOps', fr: 'Cloud / DevOps' },
+  DATA_ENGINEERING: { en: 'Data engineering', ar: 'هندسة البيانات', fr: 'Ingénierie des données' },
+  AI_ARCHITECTURE: { en: 'AI architecture', ar: 'معمارية أنظمة الذكاء الاصطناعي', fr: 'Architecture IA' },
+  OTHER: { en: 'Other', ar: 'أخرى', fr: 'Autre' },
 };
 
-export const speakerFormatLabels: Record<SpeakerFormat, { en: string; ar: string }> = {
-  TALK: { en: 'Talk', ar: 'محاضرة' },
-  HANDS_ON: { en: 'Hands-on', ar: 'تطبيق عملي' },
-  WORKSHOP: { en: 'Workshop', ar: 'ورشة عمل' },
-  QA: { en: 'Q&A', ar: 'أسئلة وأجوبة' },
-  COURSE: { en: 'Course', ar: 'دورة' },
-  PODCAST: { en: 'Podcast', ar: 'بودكاست' },
+export const speakerFormatLabels: Record<SpeakerFormat, Localized> = {
+  TALK: { en: 'Talk', ar: 'محاضرة', fr: 'Conférence' },
+  HANDS_ON: { en: 'Hands-on', ar: 'تطبيق عملي', fr: 'Pratique' },
+  WORKSHOP: { en: 'Workshop', ar: 'ورشة عمل', fr: 'Atelier' },
+  QA: { en: 'Q&A', ar: 'أسئلة وأجوبة', fr: 'Questions-réponses' },
+  COURSE: { en: 'Course', ar: 'دورة', fr: 'Cours' },
+  PODCAST: { en: 'Podcast', ar: 'بودكاست', fr: 'Podcast' },
 };
 
 /**
@@ -73,9 +73,9 @@ export const SPEAKER_REFERRAL_SOURCES = [
 ] as const;
 export type SpeakerReferralSource = (typeof SPEAKER_REFERRAL_SOURCES)[number];
 
-export const speakerReferralSourceLabels: Record<SpeakerReferralSource, { en: string; ar: string }> = {
+export const speakerReferralSourceLabels: Record<SpeakerReferralSource, Localized> = {
   ...referralSourceLabels,
-  MLOPS_MENA_MEMBER: { en: 'An MLOps MENA member', ar: 'عضو في مجتمع MLOps MENA' },
+  MLOPS_MENA_MEMBER: { en: 'An MLOps MENA member', ar: 'عضو في مجتمع MLOps MENA', fr: 'Un membre de MLOps MENA' },
 };
 
 // The student list must stay a subset (one label map, one meaning per value).

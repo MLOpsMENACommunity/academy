@@ -1,6 +1,6 @@
 'use client';
 
-import { eventSharePath, linkedInShareUrl, type EventShareInfoDto } from '@academy/shared';
+import { eventSharePath, linkedInShareUrl, type EventShareInfoDto, type Locale } from '@academy/shared';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAuth } from '@/components/auth/AuthProvider';
 import { Alert } from '@/components/ui/Alert';
@@ -48,7 +48,7 @@ async function loadAssets(info: Attending): Promise<CardAssets> {
  * landscape), and shares it on LinkedIn: the landscape PNG is saved behind a public page whose
  * link preview is the image, and LinkedIn's share dialog opens on the attendee's own account.
  */
-export default function EventSharePanel(props: { slug: string; locale: 'en' | 'ar' }) {
+export default function EventSharePanel(props: { slug: string; locale: Locale }) {
   const { slug, locale } = props;
   const c = SHARE_COPY[locale];
   const { user, loading } = useAuth();

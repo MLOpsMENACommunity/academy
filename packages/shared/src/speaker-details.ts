@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { Localized } from './labels';
 import { COURSE_LANGUAGES } from './enums';
 import { normalizeLinkedinUrl, LINKEDIN_PROFILE_MESSAGE } from './links';
 
@@ -14,25 +15,25 @@ import { normalizeLinkedinUrl, LINKEDIN_PROFILE_MESSAGE } from './links';
 export const SPEAKER_KINDS = ['SESSION', 'COURSE', 'PODCAST'] as const;
 export type SpeakerKind = (typeof SPEAKER_KINDS)[number];
 
-export const speakerKindLabels: Record<SpeakerKind, { en: string; ar: string }> = {
-  SESSION: { en: 'Session', ar: 'جلسة' },
-  COURSE: { en: 'Course', ar: 'دورة' },
-  PODCAST: { en: 'Podcast', ar: 'بودكاست' },
+export const speakerKindLabels: Record<SpeakerKind, Localized> = {
+  SESSION: { en: 'Session', ar: 'جلسة', fr: 'Session' },
+  COURSE: { en: 'Course', ar: 'دورة', fr: 'Cours' },
+  PODCAST: { en: 'Podcast', ar: 'بودكاست', fr: 'Podcast' },
 };
 
 export const DETAIL_LEVELS = ['BEGINNER', 'INTERMEDIATE', 'ADVANCED'] as const;
 export type DetailLevel = (typeof DETAIL_LEVELS)[number];
-export const detailLevelLabels: Record<DetailLevel, { en: string; ar: string }> = {
-  BEGINNER: { en: 'Beginner', ar: 'مبتدئ' },
-  INTERMEDIATE: { en: 'Intermediate', ar: 'متوسط' },
-  ADVANCED: { en: 'Advanced', ar: 'متقدم' },
+export const detailLevelLabels: Record<DetailLevel, Localized> = {
+  BEGINNER: { en: 'Beginner', ar: 'مبتدئ', fr: 'Débutant' },
+  INTERMEDIATE: { en: 'Intermediate', ar: 'متوسط', fr: 'Intermédiaire' },
+  ADVANCED: { en: 'Advanced', ar: 'متقدم', fr: 'Avancé' },
 };
 
 export const EPISODE_FORMATS = ['INTERVIEW', 'PANEL'] as const;
 export type EpisodeFormat = (typeof EPISODE_FORMATS)[number];
-export const episodeFormatLabels: Record<EpisodeFormat, { en: string; ar: string }> = {
-  INTERVIEW: { en: 'Interview', ar: 'مقابلة' },
-  PANEL: { en: 'Panel', ar: 'حلقة نقاش' },
+export const episodeFormatLabels: Record<EpisodeFormat, Localized> = {
+  INTERVIEW: { en: 'Interview', ar: 'مقابلة', fr: 'Entretien' },
+  PANEL: { en: 'Panel', ar: 'حلقة نقاش', fr: 'Table ronde' },
 };
 
 /** Limits the forms show and the API enforces. */

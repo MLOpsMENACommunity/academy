@@ -179,7 +179,7 @@ export function MobileMenu({ data }: { data: MenuData }) {
                 </Link>
               </>
             )}
-            <LanguageSwitcher className="w-full justify-center" />
+            <LanguageSwitcher variant="inline" className="w-full justify-center" />
           </div>
         </div>
       )}
