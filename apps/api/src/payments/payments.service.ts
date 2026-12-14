@@ -29,6 +29,8 @@ import { PrismaService } from '../prisma/prisma.service';
 import { SettingsService } from '../settings/settings.service';
 import { detectFileType, MAX_UPLOAD_BYTES } from '../storage/file-type';
 import { SIGNED_URL_TTL_SECONDS, StorageService } from '../storage/storage.service';
+import { CouponsService } from './coupons.service';
+import { XpayClient } from './xpay.client';
 
 const PAYABLE = ['AWAITING_PAYMENT', 'PAYMENT_REJECTED'] as const;
 
@@ -64,6 +66,8 @@ export class PaymentsService {
     private readonly storage: StorageService,
     private readonly settings: SettingsService,
     private readonly audit: AuditService,
+    private readonly xpay: XpayClient,
+    private readonly coupons: CouponsService,
   ) {}
 
   private async ownApplication(userId: string, applicationId: string) {
@@ -79,8 +83,12 @@ export class PaymentsService {
   async instructions(userId: string, applicationId: string): Promise<PaymentInstructionsDto> {
     const app = await this.ownApplication(userId, applicationId);
     const s = await this.settings.get();
+    const due = await this.coupons.amountDue(app.id, app.course.price);
     return {
-      amount: app.course.price,
+      amount: due.amount,
+      listPrice: app.course.price,
+      coupon: due.coupon,
+      couponsAvailable: due.coupon !== null || (await this.coupons.anyAvailable(app.courseId)),
       currency: app.course.currency,
       instapayHandle: realValue(s.instapayHandle),
       instapayName: realValue(s.instapayName),
@@ -89,6 +97,7 @@ export class PaymentsService {
       ...publicContact(s),
       methods: configuredPaymentMethods(s),
       configured: paymentsConfigured(s),
+      cardEnabled: this.xpay.enabled,
     };
   }
 
@@ -181,6 +190,7 @@ export class PaymentsService {
       include: {
         course: { select: { id: true, slug: true, titleEn: true, titleAr: true, price: true, currency: true } },
         user: { include: { profile: true } },
+        couponRedemption: { select: { discount: true, coupon: { select: { code: true } } } },
       },
     },
   } as const;
@@ -214,9 +224,13 @@ export class PaymentsService {
         ((p.transactionRefKey && o.transactionRefKey === p.transactionRefKey) ||
           (p.screenshotSha256 && o.screenshotSha256 === p.screenshotSha256)),
     );
+    // What the student owed: the course price less their coupon, if they applied one.
+    const redemption = p.application.couponRedemption as { discount: number; coupon: { code: string } } | null;
+    const coursePrice: number = p.application.course.price;
+    const amountDue = redemption ? Math.max(coursePrice - redemption.discount, 1) : coursePrice;
     const flags = computePaymentFlags(
       { id: p.id, transactionRef: p.transactionRef, screenshotSha256: p.screenshotSha256, amount: p.amount },
-      p.application.course.price,
+      amountDue,
       others,
     );
     const u = p.application.user;
@@ -240,6 +254,7 @@ export class PaymentsService {
       })),
       application: { id: p.application.id, status: p.application.status, createdAt: p.application.createdAt.toISOString() },
       course: p.application.course,
+      coupon: redemption ? { code: redemption.coupon.code, discount: redemption.discount, amountDue } : null,
       student: {
         id: u.id,
         email: u.email,

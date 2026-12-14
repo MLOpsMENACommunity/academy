@@ -4,7 +4,7 @@ import {
   ANSWER_DETAIL_MAX,
   answerDetailKey,
   buildAnswersSchema,
-  missingCommunityHandles,
+  missingForApplication,
   pickSourceParams,
   type CourseDetailDto,
   type MeResponse,
@@ -21,7 +21,7 @@ import { RequireAuth } from '@/components/auth/RequireAuth';
 import { invalidateCourseStatus } from '@/components/course/ApplyCta';
 import { ChipGroup, focusFirstInvalid, RadioGroup, TextAreaField, TextField } from '@/components/forms/fields';
 import { Alert } from '@/components/ui/Alert';
-import { Button, buttonClass } from '@/components/ui/Button';
+import { Button } from '@/components/ui/Button';
 import { Container } from '@/components/ui/Container';
 import { PageSpinner } from '@/components/ui/Spinner';
 import { useI18n } from '@/i18n/client';
@@ -109,13 +109,32 @@ function Inner({ user }: { user: MeResponse }) {
   }
   if (course.availability !== 'OPEN') return shell(<Alert tone="warning">{t('apply.closed')}</Alert>);
   if (!user.emailVerified) return shell(<Alert tone="warning">{t('apply.verifyFirst', { email: user.email })}</Alert>);
-  // The Telegram and Discord usernames are needed too (students from before they were asked).
-  if (!profile.coreComplete || missingCommunityHandles(profile)) {
+  // What this course needs from the profile (the API checks the same): a free course the full
+  // profile, a paid one only the basics. Each missing item links to its step, and back here.
+  const missing = missingForApplication(profile, course);
+  if (missing.length) {
+    const fieldLabel = (f: string) => (f === 'acceptedTermsAt' || f === 'communityAnsweredAt' ? t(`apply.missingField.${f}`) : t(`profile.fields.${f}`));
+    const sections = Array.from(new Set(missing.map((m) => m.section)));
     return shell(
-      <Alert tone="warning" title={t('apply.profileFirst')}>
-        <Link href={`/${locale}/onboarding?returnTo=${encodeURIComponent(here)}`} className={buttonClass('accent', 'md', 'mt-3')}>
-          {t('apply.completeProfile')}
-        </Link>
+      <Alert tone="warning" title={t('apply.missingTitle')}>
+        <p>{course.type === 'PAID' ? t('apply.missingPaidNote') : t('apply.missingFreeNote')}</p>
+        <ul className="mt-3 space-y-3">
+          {sections.map((section) => (
+            <li key={section}>
+              <p className="font-semibold">{t(`profile.sections.${section}`)}</p>
+              <ul className="ms-5 list-disc">
+                {missing
+                  .filter((m) => m.section === section)
+                  .map((m) => (
+                    <li key={m.field}>{fieldLabel(m.field)}</li>
+                  ))}
+              </ul>
+              <Link href={`/${locale}/profile?tab=${section}&returnTo=${encodeURIComponent(here)}`} className="font-semibold underline">
+                {t('apply.fillMissing', { section: t(`profile.sections.${section}`) })}
+              </Link>
+            </li>
+          ))}
+        </ul>
       </Alert>,
     );
   }

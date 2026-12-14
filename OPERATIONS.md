@@ -6,31 +6,21 @@ Deployment itself is in [DEPLOY.md](DEPLOY.md).
 
 ## Backups and restore
 
-Two layers:
+Production backups run on the VPS: a daily encrypted `pg_dump` to Google Drive (plus the last 3
+on the server) and Hostinger's weekly whole-server backup. Setup, restore and the monthly restore
+drill are in [deploy/vps/README.md](deploy/vps/README.md#backups-free-no-cloudflare).
 
-| Layer | What it covers | Where |
-|---|---|---|
-| **Neon point-in-time restore** | Any moment inside the plan's history window (short on the free plan, days on paid plans; check Neon console → Settings) | Neon console → Branches → Restore |
-| **Daily encrypted dumps** | Daily snapshots for `BACKUP_RETENTION_DAYS` (default 30), and survives losing the Neon project | R2, prefix `backups/` (bucket `BACKUP_BUCKET`, default `academy-private`) |
+The old GitHub workflow `backup.yml` (encrypted dumps to R2, `production-backup` environment) was
+removed in December 2026: since 8 October 2026 its `DIRECT_DATABASE_URL` pointed at an old Neon
+project, so it never backed up the real production database. Its archives stay in R2 under
+`academy-private/backups/` and need `BACKUP_PASSPHRASE` (kept in the `production-backup`
+environment) to decrypt; the steps below still work for them.
 
-The dumps come from `.github/workflows/backup.yml`, which runs daily at 01:30 UTC (it can also be run by hand from the Actions tab). It backs up **production** only, from the `production-backup` GitHub environment, and:
-1. runs `pg_dump --format=custom` over `DIRECT_DATABASE_URL`;
-2. checks that `pg_restore --list` can read the dump, so a broken backup fails the run instead of failing on restore day;
-3. encrypts it with AES-256 (`gpg --symmetric`) using `BACKUP_PASSPHRASE`;
-4. uploads it to R2 and deletes dumps older than the retention window.
-
-**One-time setup** (GitHub → Settings → Environments → `production-backup`; `deploy/cloudflare/setup-secrets.sh` fills it from `deploy.env`):
-- Secret `BACKUP_PASSPHRASE`: generate it with `openssl rand -base64 32`, and keep a copy in your password manager. **Without it the dumps can't be decrypted.**
-- Secret `DIRECT_DATABASE_URL`: Neon's **unpooled** connection string (Connect → connection pooling off; the host has no `-pooler`). The deploy uses it too, for migrations.
-- Recommended: a separate R2 bucket (for example `academy-backups`) with its own R2 API token scoped to it. Add the variable `BACKUP_BUCKET` and the secrets `BACKUP_S3_ACCESS_KEY_ID` / `BACKUP_S3_SECRET_ACCESS_KEY`. Then a leaked app credential can't read or delete backups. Without these, the app's bucket and token are used.
-- `production-backup` is a separate environment so the schedule never waits for a release approval: it holds only the secrets above, is limited to the `main` branch, and has no required reviewers. Keep it that way.
-- Staging's database isn't backed up: it holds test data only.
-
-**Privacy:** dumps contain whatever was in the database that day, so data from a deleted account can survive in them for up to `BACKUP_RETENTION_DAYS` after anonymisation. The privacy policy says so ("How long we keep it").
+**Privacy:** dumps contain whatever was in the database that day, so data from a deleted account can survive in them for up to the retention window after anonymisation. The privacy policy says so ("How long we keep it").
 
 Payment screenshots and CVs in R2 are **not** backed up on purpose. The retention job deletes them after the configured period, and backing them up would keep personal data longer than the privacy policy allows.
 
-### Restore from a dump
+### Restore an old R2 dump (before December 2026)
 
 Use a new Neon branch or database first, never the live one, and check the data before switching over.
 
@@ -59,9 +49,62 @@ Then point the app at the restored database: update `DATABASE_URL` and `DIRECT_D
 
 Neon console → your project → **Branches** → **Restore** → choose a timestamp, either restoring `main` in place or creating a new branch. This is the fastest fix for "an admin deleted something an hour ago".
 
+## Email providers: Resend, Brevo and Mailjet (free tiers)
+
+The academy stays inside three free tiers instead of paying for one provider
+(`apps/api/src/email/email-router.ts`, `EMAIL_PROVIDER=router`):
+
+| Mail | Tried in this order | Free tier |
+|---|---|---|
+| **Critical**: verifyEmail, resetPassword, securityNotice, accountCreated, accountDeleted, speakerInvited | Resend → Brevo → Mailjet | Resend 100/day, 3,000/month |
+| **Normal**: everything else (reminders, announcements, certificates…) | Brevo → Mailjet | Brevo 300/day; Mailjet 200/day, 6,000/month |
+
+Which template is critical lives in `packages/shared/src/email-routing.ts`. Resend is kept for
+critical mail; set `EMAIL_RESEND_FOR_NORMAL=true` only if you want it to carry normal mail too.
+
+- **Quotas:** the router stops using a provider at 95% of its daily or monthly limit (counted per
+  UTC day in the `EmailProviderUsage` table) and logs a warning once a provider passes 80% of its
+  month. Override the limits with `EMAIL_QUOTAS` (e.g. `resend=100/3000,brevo=300/-`) if a plan changes.
+- **Failures:** a provider that is down, rate-limited or rejects our key is skipped for 15 minutes
+  and the next one is tried; one that says its quota is spent is skipped until midnight UTC. An
+  email a provider rejects itself (invalid address) fails, as before.
+- **All providers full:** normal mail waits in the outbox until after midnight UTC; critical mail
+  is tried again every 10 minutes without using up an attempt, so it is never dropped.
+- **Who sent what:** `OutboundEmail.provider` per outbox row; `GET /api/admin/email-usage` (SUPER
+  admins) lists today's and this month's sends per provider against each quota.
+- **Turning it on:** on the VPS the router is set in the API's `.env` (`EMAIL_PROVIDER=router`
+  and the chains, `deploy/vps/env.example`), with `BREVO_API_KEY` and/or `MAILJET_API_KEY` and
+  `MAILJET_API_SECRET`. (The Worker used to choose the provider for the Cloudflare Containers,
+  `deploy/cloudflare/src/email.ts`; that file went with the containers in December 2026.)
+- **Cloudflare Email Service** (`CLOUDFLARE_EMAIL_*`) still works as a provider but is not in the
+  default chains: sending to arbitrary recipients needs the paid Workers plan.
+
+### One-time setup (Aya does this; nothing here creates accounts)
+
+1. **Brevo:** sign up (free plan) → Senders, Domains & Dedicated IPs → **Domains** → add
+   `mlopsmena.com` → add the DKIM and Brevo code TXT records it shows in Cloudflare DNS → verify.
+   Add the sender `academy@mlopsmena.com`. Then SMTP & API → **API keys** → create a key.
+2. **Mailjet:** sign up (free plan) → Account settings → **Sender domains & addresses** → add
+   `mlopsmena.com` → add its verification TXT and DKIM (`mailjet._domainkey`) records in Cloudflare
+   DNS → verify, and add `academy@mlopsmena.com` as a sender. Then **API key management** → copy
+   the API key and secret key.
+3. **SPF:** one SPF record per name, and at most **10 DNS lookups** in total. Resend's SPF is on
+   `send.mlopsmena.com` (below). For Brevo and Mailjet, add their includes to the root SPF, e.g.
+   `v=spf1 include:spf.brevo.com include:spf.mailjet.com ~all` (merge with any existing includes such
+   as Google Workspace's; check the total with an SPF checker before saving).
+4. **GitHub** → Settings → Environments → `production` → secrets: `BREVO_API_KEY`,
+   `MAILJET_API_KEY`, `MAILJET_API_SECRET` (keep `RESEND_API_KEY`). The next production deploy
+   switches to the router.
+5. Send a test from each provider (sign-up email = Resend, an announcement = Brevo) and check
+   "Show original" in Gmail: SPF, DKIM and DMARC should all `PASS`.
+
 ## Email deliverability (SPF, DKIM, DMARC)
 
-Mail is sent through Resend from `academy@mlopsmena.com`. Adding the domain in Resend (with the Cloudflare auto-configure option) creates:
+Mail is sent from `academy@mlopsmena.com`, through Resend, Brevo or Mailjet (above), or Cloudflare Email Service.
+Brevo and Mailjet need their own DKIM records and SPF includes (setup steps above).
+With Cloudflare, onboarding adds `MX`, SPF (`v=spf1 include:_spf.mx.cloudflare.net ~all`) and DKIM
+records on `cf-bounce.mlopsmena.com`, so it doesn't touch the Resend records below or the root SPF.
+With Resend: Adding the domain in Resend (with the Cloudflare auto-configure option) creates:
 
 | Record | Name | Purpose |
 |---|---|---|
@@ -131,7 +174,7 @@ If you ever add a tool that sets non-essential cookies (marketing pixels, chat w
 
 | Where | Headers |
 |---|---|
-| Web pages (`next.config.ts`) | CSP (`default-src 'self'`, YouTube nocookie frames only, `frame-ancestors 'none'`, `form-action 'self'`), HSTS (2 years), `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` (camera, mic, location, payment off), `COOP: same-origin` |
+| Web pages (`next.config.ts`) | CSP (`default-src 'self'`, YouTube nocookie frames only, `agentspace.pro` scripts and connections for the chat assistant, `frame-ancestors 'none'`, `form-action 'self'`), HSTS (2 years), `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` (camera, mic, location, payment off; the camera is allowed for the site itself on `/{en,ar}/verify-certificate` only, to scan certificate QR codes), `COOP: same-origin` |
 | API (`apps/api/src/setup.ts`, Helmet) | `default-src 'none'`, `frame-ancestors 'none'`, `CORP: same-origin`, HSTS, `nosniff` |
 
 - **CORS:** only `WEB_URL` and any origins listed in `CORS_ORIGINS`. The browser reaches the API same-origin through the web app's `/api` proxy, so in normal use no other origin is ever needed.
@@ -142,6 +185,40 @@ If you ever add a tool that sets non-essential cookies (marketing pixels, chat w
 ## Calendar feeds (cost)
 
 Students can subscribe to a private feed of their course sessions and the live sessions they registered for. The feed asks clients to poll every 6 hours (`REFRESH-INTERVAL`/`X-PUBLISHED-TTL` `PT6H`). Apple and Outlook follow that; Google polls on its own schedule (often every 12–24 hours). Each poll wakes the API container and the database, so many subscribers mean the containers sleep less often. A shorter interval would keep them awake around the clock. Last-minute session changes reach students through the reminder emails, not the feed.
+
+## Card payments (XPay)
+
+Students of paid courses can pay online through XPay (card, Fawry, Apple Pay) next to InstaPay and
+Vodafone Cash (FEATURES.md 4.5). It is off until the API has `XPAY_SECRET_KEY`.
+
+**Settings** (API environment; on the VPS through **Copy secrets to the VPS** or
+`sudo /opt/academy/bin/sync-env XPAY_SECRET_KEY XPAY_WEBHOOK_SECRET`):
+
+| Name | Value |
+|---|---|
+| `XPAY_SECRET_KEY` | XPay dashboard → Developers (منصة المطورين) → API keys → **Secret key** (`sk_test_…` in test mode, `sk_live_…` once the account is activated). |
+| `XPAY_WEBHOOK_SECRET` | The signing secret (`whsec_…`) shown once when the webhook endpoint is created. Required in production when the key is set. |
+| `XPAY_PAYMENT_METHODS` | Optional, default `card,fawry`. Apple Pay is for registered companies only (Opsedia qualifies). Set `card,fawry,apple_pay` only after XPay confirms Apple Pay is enabled on the account: XPay refuses the whole checkout (card and Fawry too) when a listed method is not enabled (checked 2026-12-13: "Payment method types [apple_pay] are not enabled for this merchant"). |
+
+**Webhook endpoint**: XPay dashboard → Developers → Webhooks → create an endpoint with the URL
+`https://academy.mlopsmena.com/api/webhooks/xpay` and at least the events `checkout.session.completed`,
+`checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed` and
+`checkout.session.expired`. Test and live mode each have their own endpoint and secret. XPay can't call
+localhost: locally, payments are confirmed when you come back to the application page (the API reads the
+checkout from XPay), so a tunnel is only needed to test the webhook itself.
+
+**Testing** (test mode, `sk_test_` key): XPay's test cards, for example Visa `4508 7500 1574 1019`,
+CVV `100`; the expiry chooses the result (`01/39` approved, `05/39` declined). Test Fawry and ValU need at
+least 50 EGP.
+
+**Fees**: XPay's standard fees (VAT included): Egyptian cards 2.5% + 2.50 EGP, foreign cards 2.75% +
+2.50 EGP, Fawry 1.5% + 2.50 EGP, Apple Pay 2.75% + 2.50 EGP. For the student to pay them, XPay must approve
+**fee pass-through**, then it is switched on in the XPay dashboard's fee settings; the academy sends no
+fee setting, so nothing changes in the code.
+
+**Refunds and "Needs refund"**: a payment that arrived when the application could no longer take it is
+never applied; FINANCE gets "An online payment needs a refund" with the XPay session id. Refund it in the
+XPay dashboard (Transactions), then tell the student. Card refunds take 7 to 14 days to reach the card.
 
 ## Rate limits
 
@@ -162,8 +239,10 @@ Repeated failed logins also trigger a 15-minute lockout. The limits are held in 
 |---|---|---|
 | `JWT_ACCESS_SECRET` | Access tokens become invalid; sessions renew silently via the refresh cookie. **Every private calendar link is revoked at once** (feed tokens are derived from this secret and checked on each request): subscriptions return 404 and stop updating. Students see their new link the next time they open the calendar menu or Profile → Account, and must add it to their calendar again. Tell enrolled students when you rotate | New value in GitHub env → redeploy |
 | `RESEND_API_KEY` | None, if the new key is set before the old one is revoked | Create a new key in Resend → GitHub env → redeploy → revoke the old one |
+| `CLOUDFLARE_EMAIL_API_TOKEN` | None, if the new token is set before the old one is revoked | New account API token (Email Sending: Edit) → GitHub env → redeploy → delete the old token |
 | R2 keys (`S3_*`) | None, as above | New R2 API token → GitHub env → redeploy → delete the old token |
 | `JOBS_TOKEN` | None. Unless `REVALIDATE_TOKEN` is set, the revalidation token derived from it changes too, and the containers restart with the new one | GitHub env → redeploy (the Worker and the API read the same value) |
+| `BOT_API_TOKEN` (optional) | The community bot's sync fails until it has the new value; its reports keep the last synced data | New value (32+ characters) on the Worker, then the same value as `ACADEMY_BOT_TOKEN` on the bot, then restart the bot |
 | `REVALIDATE_TOKEN` (optional) | None: the Worker hands the new value to both containers, which restart | GitHub env → redeploy |
 | `EDGE_PURGE_API_TOKEN` (optional) | None, if the new token is set before the old one is revoked. Without a working token, admin edits take up to 30 s at the edge instead of seconds | New Cloudflare API token (Zone → Cache Purge on the academy's zone) → GitHub env → redeploy → delete the old token |
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET` (optional) | None: the API registers its webhook again with the new values when it starts. Updates Telegram sends in between are retried by Telegram. A revoked bot token's join links keep working. Unconfirmed Telegram connect links (15 minutes) made before a `JWT_ACCESS_SECRET` rotation stop working | BotFather `/revoke` for the token, `openssl rand -hex 32` for the secret → GitHub env → redeploy (see DEPLOY.md, "Telegram course groups") |
@@ -172,7 +251,7 @@ Repeated failed logins also trigger a 15-minute lockout. The limits are held in 
 
 "Redeploy" means: change the secret in the `production` environment (Settings → Environments), then run **Release to production** again with the current tag. Staging has its own `JWT_ACCESS_SECRET`, `JOBS_TOKEN`, database and R2 keys; rotate those in the `staging` environment and re-run **Release to staging**.
 
-**After the move to Workers Builds** ([deploy/cloudflare/WORKERS-BUILDS.md](deploy/cloudflare/WORKERS-BUILDS.md)), runtime secrets live on each Worker, not in GitHub, and a deploy no longer sets them. "GitHub env → redeploy" becomes `deploy/cloudflare/set-worker-secret.sh production NAME` (or `staging NAME`); no redeploy is needed: setting a secret deploys a new Worker version, and the Worker restarts a container whose configuration changed on its next request (`restartIfConfigChanged` in `deploy/cloudflare/src/index.ts`). The script asks for the value without echoing it, and refuses a staging database URL that isn't the staging role on a staging database. The backup secrets (`production-backup`) stay in GitHub: `backup.yml` keeps running there.
+**After the move to Workers Builds** ([deploy/cloudflare/WORKERS-BUILDS.md](deploy/cloudflare/WORKERS-BUILDS.md)), runtime secrets live on each Worker, not in GitHub, and a deploy no longer sets them. "GitHub env → redeploy" becomes `deploy/cloudflare/set-worker-secret.sh production NAME` (or `staging NAME`); no redeploy is needed: setting a secret deploys a new Worker version, and the Worker restarts a container whose configuration changed on its next request (`restartIfConfigChanged` in `deploy/cloudflare/src/index.ts`). The script asks for the value without echoing it, and refuses a staging database URL that isn't the staging role on a staging database. 
 
 To sign a compromised account out everywhere, have that user change their password: it revokes all of their sessions.
 

@@ -18,11 +18,11 @@ use both sets of pages. `SUPER` can do everything.
 | Preset | In the app | Can use | Can't use |
 |---|---|---|---|
 | `SUPER` | Super admin | Everything, including **Team**, **Settings**, the **Audit log** and **Talents** | — |
-| `ACADEMIC` | Sessions and academics | Courses (create, edit, sessions, screening questions, status, duplicate, archive, delete), live sessions and their registrations, assessments and grading, gradebooks, certificates, points and badges, leaderboards, course announcements, feedback, course automation rules, course Telegram groups, enrolled students and Drive access, learn-page preview of any course, image upload | Applications, the student directory, payments, speakers' applications and availability, Team, Settings, Audit |
+| `ACADEMIC` | Sessions and academics | Courses (create, edit, sessions, screening questions, status, duplicate, archive, delete), live sessions and their registrations, community events (check-in QR, attendees), assessments and grading, gradebooks, certificates (courses and community events), event final projects, points and badges, leaderboards, course announcements, feedback, students' ratings and reviews (approve, reject), course automation rules, course Telegram groups, enrolled students and Drive access, learn-page preview of any course, image upload | Applications, the student directory, payments, speakers' applications and availability, Team, Settings, Audit |
 | `CONTENT` | Social media and content | **Admin → Media only**: course and session covers, live session covers, speaker photos, recording and playlist links, image upload | Any student or applicant data, payments, the full course/session/speaker editors, learn previews |
 | `ADMISSIONS` | Admissions | Applications (review, shortlist, accept, reject, waitlist, notes, CSV), students (directory, profile, CV, notes, edit, add, delete, switch to speaker), saved views, enrol by email, waiting lists, enrolled students and Drive access, read-only course list and details | Editing courses, assessments, certificates, payments, speakers |
-| `SPEAKERS` | Speakers | Speaker profiles (create, edit, delete), who is listed for consultations (prices, link, hours), speaker applications (review, approve, reject), availability slots and bookings (generate, edit, release, cancel, create a course draft), assigning speakers to courses, switching accounts between student and speaker, image upload | Students, applications, payments, courses' content |
-| `FINANCE` | Finance | Payments (review proofs, open screenshots, approve, reject), consultation payments (view screenshots, approve, reject) and bookings (cancel), the admin dashboard | Everything else |
+| `SPEAKERS` | Speakers | Speaker profiles (create, edit, delete), who is listed for consultations (prices, link, hours), speaker applications (review, approve, reject), availability slots and bookings (generate, edit, release, cancel, create a course draft), assigning speakers to courses, switching accounts between student and speaker, inviting or linking a speaker profile's sign-in account, image upload | Students, applications, payments, courses' content |
+| `FINANCE` | Finance | Payments (review proofs, open screenshots, approve, reject), course coupons (read-only course list and details), consultation payments (view screenshots, approve, reject), bookings (cancel) and requests (view, mark contacted or closed), the admin dashboard | Everything else |
 
 ### Pages by preset
 
@@ -34,21 +34,26 @@ use both sets of pages. `SUPER` can do everything.
 | Students | ✓ | | | ✓ | | |
 | Talents | ✓ | | | | | |
 | Points & badges | ✓ | ✓ | | | | |
-| Courses | ✓ | ✓ | | ✓ (read) | | |
+| Challenges | ✓ | ✓ | | | | |
+| Certificates (earlier certificates import) | ✓ | ✓ | | | | |
+| Courses | ✓ | ✓ | | ✓ (read) | | ✓ (read, Coupons tab) |
+| Reviews (ratings and testimonials) | ✓ | ✓ | | | | |
 | Sessions (live) | ✓ | ✓ | | | | |
 | Speakers | ✓ | | | | ✓ | |
 | Media | ✓ | | ✓ | | | |
 | Team | ✓ | | | | | |
 | Settings | ✓ | | | | | |
 | Audit | ✓ | | | | | |
+| Email usage per provider (`GET /api/admin/email-usage`, API only) | ✓ | | | | | |
 
 ### Course tabs by preset
 
 | Tab | Presets |
 |---|---|
-| Details, Staff, Questions, Sessions, Assessments, Leaderboard, Certificates, Announcements, Feedback, Automation | ACADEMIC |
+| Details, Staff, Questions, Sessions, Assessments, Leaderboard, Certificates, Announcements, Feedback, Testimonials, Automation | ACADEMIC |
 | Applications, Enrol by email, Waiting list | ADMISSIONS |
 | Enrolled students | ADMISSIONS, ACADEMIC |
+| Coupons | FINANCE |
 
 The admin opens on their first allowed section; any other section shows "No access". The API is the
 real gate: every admin route is tagged with the presets that may use it, read from the database on
@@ -186,7 +191,9 @@ Generated from the controllers (`@Roles('ADMIN')` + `@AdminCan(...)`), the same 
 route test uses. SUPER may use every route. Speaker-portal routes (`/api/speaker/*`) are for SPEAKER
 accounts, and the Teaching routes (`/api/teach/courses/:courseId/*`, also `/api/speaker/courses/*`)
 are for course staff by course permission (`@CourseCan`, checked by `teaching-routes.spec.ts`); neither
-is listed.
+is listed. (Course challenges there: `GET|POST /api/teach/courses/:courseId/challenges`, `PUT …/challenges/:id`
+and `GET …/challenges/:id/entries` need Manage assessments (the reads also Grade); `POST
+…/challenges/:id/entries/:entryId/review` needs Grade.)
 
 | Area | Method | Route | Presets allowed (SUPER always) |
 |---|---|---|---|
@@ -204,9 +211,15 @@ is listed.
 | Payments | GET | `/api/admin/payments/:id/screenshot` | FINANCE |
 | Payments | POST | `/api/admin/payments/:id/approve` | FINANCE |
 | Payments | POST | `/api/admin/payments/:id/reject` | FINANCE |
+| Coupons | GET | `/api/admin/courses/:id/coupons` | FINANCE |
+| Coupons | POST | `/api/admin/courses/:id/coupons` | FINANCE |
+| Coupons | PUT | `/api/admin/courses/:id/coupons/:couponId` | FINANCE |
+| Coupons | DELETE | `/api/admin/courses/:id/coupons/:couponId` | FINANCE |
 | Consultations | GET | `/api/admin/consultations/experts` | SPEAKERS |
 | Consultations | PUT | `/api/admin/consultations/experts/:instructorId` | SPEAKERS |
 | Consultations | GET | `/api/admin/consultations/bookings` | FINANCE |
+| Consultations | GET | `/api/admin/consultations/requests` | FINANCE |
+| Consultations | POST | `/api/admin/consultations/requests/:id/status` | FINANCE |
 | Consultations | GET | `/api/admin/consultations/bookings/:id/screenshot` | FINANCE |
 | Consultations | POST | `/api/admin/consultations/bookings/:id/approve` | FINANCE |
 | Consultations | POST | `/api/admin/consultations/bookings/:id/reject` | FINANCE |
@@ -231,9 +244,9 @@ is listed.
 | Students and accounts | POST | `/api/admin/students` | ADMISSIONS |
 | Students and accounts | PUT | `/api/admin/students/:id/profile/:section` | ADMISSIONS |
 | Students and accounts | POST | `/api/admin/students/:id/delete` | ADMISSIONS |
-| Courses, sessions, questions, enrolments, announcements, feedback | GET | `/api/admin/courses` | ACADEMIC, ADMISSIONS |
+| Courses, sessions, questions, enrolments, announcements, feedback | GET | `/api/admin/courses` | ACADEMIC, ADMISSIONS, FINANCE |
 | Courses, sessions, questions, enrolments, announcements, feedback | POST | `/api/admin/courses` | ACADEMIC |
-| Courses, sessions, questions, enrolments, announcements, feedback | GET | `/api/admin/courses/:id` | ACADEMIC, ADMISSIONS |
+| Courses, sessions, questions, enrolments, announcements, feedback | GET | `/api/admin/courses/:id` | ACADEMIC, ADMISSIONS, FINANCE |
 | Courses, sessions, questions, enrolments, announcements, feedback | PUT | `/api/admin/courses/:id` | ACADEMIC |
 | Courses, sessions, questions, enrolments, announcements, feedback | DELETE | `/api/admin/courses/:id` | ACADEMIC |
 | Courses, sessions, questions, enrolments, announcements, feedback | POST | `/api/admin/courses/:id/archive` | ACADEMIC |
@@ -282,6 +295,18 @@ is listed.
 | Certificates | GET | `/api/admin/courses/:id/certificates.csv` | ACADEMIC |
 | Certificates | POST | `/api/admin/certificates/:id/revoke` | ACADEMIC |
 | Certificates | POST | `/api/admin/certificates/:id/reissue` | ACADEMIC |
+| Certificates | POST | `/api/admin/certificates/earlier/import` | ACADEMIC |
+| Certificates | GET | `/api/admin/events/:id/certificates` | ACADEMIC |
+| Certificates | POST | `/api/admin/events/:id/certificates` | ACADEMIC |
+| Certificates | GET | `/api/admin/events/:id/certificates.csv` | ACADEMIC |
+| Certificates | POST | `/api/admin/event-certificates/:id/revoke` | ACADEMIC |
+| Certificates | POST | `/api/admin/event-certificates/:id/reissue` | ACADEMIC |
+| Event final projects | GET | `/api/admin/events/:id/projects` | ACADEMIC |
+| Event final projects | GET | `/api/admin/events/:id/projects.csv` | ACADEMIC |
+| Event final projects | POST | `/api/admin/event-projects/:id/grade` | ACADEMIC |
+| Testimonials | GET | `/api/admin/courses/:id/testimonials` | ACADEMIC |
+| Reviews (all courses) | GET | `/api/admin/reviews` | ACADEMIC |
+| Testimonials | PUT | `/api/admin/courses/:id/testimonials/:testimonialId/review` | ACADEMIC |
 | Points, badges, leaderboards | GET | `/api/admin/students/:id/points` | ACADEMIC |
 | Points, badges, leaderboards | POST | `/api/admin/students/:id/points` | ACADEMIC |
 | Points, badges, leaderboards | POST | `/api/admin/students/:id/badges` | ACADEMIC |
@@ -292,6 +317,12 @@ is listed.
 | Points, badges, leaderboards | PATCH | `/api/admin/badges/:id` | ACADEMIC |
 | Points, badges, leaderboards | GET | `/api/admin/courses/:id/leaderboard` | ACADEMIC |
 | Points, badges, leaderboards | GET | `/api/admin/courses/:id/leaderboard.csv` | ACADEMIC |
+| Challenges | GET | `/api/admin/challenges` | ACADEMIC |
+| Challenges | POST | `/api/admin/challenges` | ACADEMIC |
+| Challenges | GET | `/api/admin/challenges/:id` | ACADEMIC |
+| Challenges | PUT | `/api/admin/challenges/:id` | ACADEMIC |
+| Challenges | GET | `/api/admin/challenges/:id/entries` | ACADEMIC |
+| Challenges | POST | `/api/admin/challenges/:id/entries/:entryId/review` | ACADEMIC |
 | Enrol by email | GET | `/api/admin/courses/:id/invites` | ADMISSIONS |
 | Enrol by email | GET | `/api/admin/courses/:id/invites/export.csv` | ADMISSIONS |
 | Enrol by email | POST | `/api/admin/courses/:id/invites/preview` | ADMISSIONS |
@@ -316,11 +347,27 @@ is listed.
 | Live sessions | DELETE | `/api/admin/events/:id` | ACADEMIC |
 | Live sessions | GET | `/api/admin/events/:id/registrations` | ACADEMIC |
 | Live sessions | GET | `/api/admin/events/:id/registrations.csv` | ACADEMIC |
+| Community events | POST | `/api/admin/community-events/:id/check-in-code` | ACADEMIC |
+| Community events | DELETE | `/api/admin/community-events/:id/check-in-code` | ACADEMIC |
+| Community events | GET | `/api/admin/community-events/:id/check-in` | ACADEMIC |
+| Community events | GET | `/api/admin/community-events/:id/check-in-qr.svg` | ACADEMIC |
+| Community events | GET | `/api/admin/community-events/:id/attendees` | ACADEMIC |
+| Community events | GET | `/api/admin/community-events/:id/attendees.csv` | ACADEMIC |
+| Community events | POST | `/api/admin/community-events/:id/attendees` | ACADEMIC |
+| Community events | PUT | `/api/admin/community-events/:id/attendees/:attendanceId` | ACADEMIC |
+| Community events | DELETE | `/api/admin/community-events/:id/attendees/:attendanceId` | ACADEMIC |
+| Community events | GET | `/api/admin/community-events/:id/attendees/:attendanceId/photo` | ACADEMIC |
+| Community events | POST | `/api/admin/community-events/:id/project-file` | ACADEMIC |
+| Community events | DELETE | `/api/admin/community-events/:id/project-file` | ACADEMIC |
+| Community events | POST | `/api/admin/community-events/:id/share-background` | ACADEMIC |
+| Community events | DELETE | `/api/admin/community-events/:id/share-background` | ACADEMIC |
 | Speakers | GET | `/api/admin/instructors` | ACADEMIC, SPEAKERS |
 | Speakers | GET | `/api/admin/instructors/:id` | ACADEMIC, SPEAKERS |
 | Speakers | POST | `/api/admin/instructors` | SPEAKERS |
 | Speakers | PUT | `/api/admin/instructors/:id` | SPEAKERS |
 | Speakers | POST | `/api/admin/instructors/:id/delete` | SPEAKERS |
+| Speakers | POST | `/api/admin/instructors/:id/account` | SPEAKERS |
+| Speakers | DELETE | `/api/admin/instructors/:id/account` | SPEAKERS |
 | Speakers | GET | `/api/admin/instructors/:id/courses` | SPEAKERS |
 | Speakers | PUT | `/api/admin/instructors/:id/courses/:courseId` | SPEAKERS |
 | Speakers | DELETE | `/api/admin/instructors/:id/courses/:courseId` | SPEAKERS |

@@ -168,11 +168,12 @@ Major upgrades (Next 16, Nest 12, Prisma 7, TypeScript 7) are deliberate, separa
 - **Admissions:** `Application` (status, answers, profile snapshot, `ref`), `ApplicationStatusHistory`,
   `Payment`, `Enrollment`, `CourseInvite`, `CourseInterest` (waiting list), `AdminNote`, `SavedFilter`,
   `FunnelEventLog`.
-- **Learning:** `SessionProgress`, `SessionFeedback`, `ReminderPreference` (reminder and feedback-email
+- **Learning:** `SessionProgress`, `LessonWatch` (where a student stopped in each video), `SessionFeedback`, `ReminderPreference` (reminder and feedback-email
   opt-outs per course), `ReminderLog`, `Announcement`, `AnnouncementRecipient`, `Notification`.
 - **Assessments:** `Assessment`, `QuizQuestion`, `QuizOption`, `Submission`, `AssessmentReminderLog`.
 - **Certificates:** `Certificate` (one per enrolment; snapshots; `ON DELETE RESTRICT`).
-- **Points:** `PointsEntry` (append-only ledger), `Badge`, `UserBadge`, `LeaderboardOptIn`.
+- **Points:** `PointsEntry` (append-only ledger), `Badge`, `UserBadge`, `LeaderboardOptIn`;
+  `Challenge` (with its own automatic `Badge`) and `ChallengeEntry` (statuses as text + CHECK).
 - **Live sessions and speakers:** `LiveEvent`, `LiveEventSpeaker`, `EventRegistration`,
   `EventReminderLog`, `EventConfirmation`, `SpeakerApplication`, `SpeakingSlot`.
 - **Platform:** `Setting` (key → JSON), `AuditLog`, `OutboundEmail` (the email outbox, section 9).
@@ -236,6 +237,8 @@ certificates); every status change goes through a service (the application state
 
 ## 8. Jobs and cron
 
+**Community bot feed.** `GET /api/bot/v1/activity?from&to` (`apps/api/src/bot`) gives the Telegram community bot quiz, practical-task and attendance facts (user id, Telegram username, course slug, timestamps). It is outside `/api/internal/*` because the bot runs off Cloudflare; `BotTokenGuard` checks `x-bot-token` against `BOT_API_TOKEN` in constant time (404 when unset), the default rate limit applies, and responses are `no-store`.
+
 Containers sleep, so in-process cron is off in production (`JOBS_ENABLED=false`); the Worker's Cron
 Trigger (`0 * * * *`) calls `POST /api/internal/jobs/tick` with the `x-jobs-token` header (constant-time
 check; 404 when no token is set). Staging has no cron: run `POST /_jobs/tick` with staging's token by
@@ -255,6 +258,7 @@ hand. Each job is idempotent and isolated (one failing doesn't stop the others):
 | `consultationRemindersQueued` / `consultationScreenshotsDeleted` | Registered. Queue the 24 h (22–24 h) and 1 h (10–75 min) reminders for booked consultations (outbox dedupe keys, with the call's time, make each send once), and delete consultation payment screenshots older than `screenshotRetentionDays` (never one waiting for review) |
 | `automationActions` | Registered. Course automation rules (`src/automation/`): each rule that is on in an active, unpaused course is evaluated (`engine.ts`), what it already did is dropped (`AutomationFiring`, unique per rule and occasion, is the log and the marker), then it enqueues student messages (outbox category `automation`, opt-out `reminders`; quiet hours; 3 a day), writes notifications, alerts the course team, syncs bonus points (source `AUTOMATION`) and issues certificates when set to. Never changes an application (a unit test checks the code) |
 | `telegramJoinRequestsApproved` | Registered. Telegram course groups (`src/telegram/`): approves join requests that waited for their Telegram account to be connected or its owner to enrol (only waiting rows are read), and forgets requests older than 30 days. Never declines a request or removes anyone from a group. Off without `TELEGRAM_BOT_TOKEN` |
+| `studyPlanRemindersQueued` | Registered. Study-day reminders for self-paced study plans (`src/study-plan/`): for plans whose study day is today in the student's time zone and whose reminder hour passed less than 3 h ago, an outbox row (category `study-plan`, opt-out `reminders`, `notBefore` the reminder time, dedupe key `study-plan:<plan>:<local date>`) and a notification, in one transaction |
 | `outboxPending` / `outboxPurged` | Registered. Start sending the email outbox (after the response); delete old finished rows |
 
 **Jobs registry.** New jobs don't touch `jobs.controller.ts`: a provider decorated with
@@ -277,6 +281,13 @@ The nightly database backup is a GitHub Actions workflow, not a tick (`backup.ym
   confirmations) always goes before bulk (announcements, reminders, grades, badges, certificates). The
   queue spaces sends 550 ms apart for Resend's ~2 requests/second limit and retries retryable errors
   twice (1 s, 3 s). It lives in memory in the single API instance.
+- **Providers (router):** in production `EMAIL_PROVIDER=router` (`src/email/email-router.ts`) picks the
+  provider per email. Each template is `critical` or `normal` (`packages/shared/src/email-routing.ts`;
+  the API typecheck fails if a template has no priority). Critical mail goes Resend → Brevo → Mailjet,
+  normal mail Brevo → Mailjet, each inside its free daily/monthly quota (counted per UTC day in
+  `EmailProviderUsage`, stop at 95%). A provider that fails is skipped for 15 minutes; when all are
+  full, normal mail waits for the next UTC day and critical mail is retried every 10 minutes
+  (`deferred`, no attempt used). The outbox records the provider on each row (`OutboundEmail.provider`).
 - **Durable fan-out:** announcements and waiting-list notices write one `AnnouncementRecipient` (or
   `CourseInterest`) row per person with a delivery status, so a restart resumes them (the tick).
 - **Email outbox** (`src/outbox/`): the general durable queue, used by feedback prompts and assessment
@@ -442,7 +453,8 @@ live in the `Setting` table, edited in Admin → Settings (`packages/shared/src/
   cross-site. CORS limited to `WEB_URL` and `CORS_ORIGINS`.
 - Body size: JSON bodies up to 256 KB; only the quiz import (`POST …/assessments/import`, up to 1,000
   questions) accepts up to 4 MB (`QUIZ_IMPORT_PATH` in `setup.ts`).
-- Headers: CSP (`default-src 'self'`, YouTube nocookie frames only, `frame-ancestors 'none'`), HSTS,
+- Headers: CSP (`default-src 'self'`, YouTube nocookie frames only, `agentspace.pro` for the chat
+  assistant's script and connections, `frame-ancestors 'none'`), HSTS,
   `X-Frame-Options: DENY`, `nosniff`, strict referrer and permissions policies; Helmet on the API.
 - Private files only through short-lived signed URLs; uploads checked by magic bytes; random keys.
 - Rate limits per account or IP, login lockout, per-token limits on calendar feeds, limits on

@@ -7,10 +7,13 @@ import { AdminModule } from './admin/admin.module';
 import { AdminTeamModule } from './admin-team/admin-team.module';
 import { ArchiveModule } from './archive/archive.module';
 import { AssessmentsModule } from './assessments/assessments.module';
+import { TestimonialsModule } from './testimonials/testimonials.module';
+import { StudyPlanModule } from './study-plan/study-plan.module';
 import { ApplicationsModule } from './applications/applications.module';
 import { AttendanceModule } from './attendance/attendance.module';
 import { AuditModule } from './audit/audit.module';
 import { AuthModule } from './auth/auth.module';
+import { BotModule } from './bot/bot.module';
 import { AuthGuard } from './common/auth.guard';
 import { ApiExceptionFilter } from './common/exception.filter';
 import { PublicCacheInterceptor } from './common/public-cache';
@@ -29,6 +32,9 @@ import { HealthController } from './health/health.controller';
 import { InvitesModule } from './invites/invites.module';
 import { JobsModule } from './jobs/jobs.module';
 import { EventsModule } from './events/events.module';
+import { EventShareModule } from './event-share/event-share.module';
+import { EventCertificatesModule } from './event-certificates/event-certificates.module';
+import { CommunityEventsModule } from './community-events/community-events.module';
 import { LearnModule } from './learn/learn.module';
 import { ConsultationsModule } from './consultations/consultations.module';
 import { MediaModule } from './media/media.module';
@@ -38,9 +44,12 @@ import { PaymentsModule } from './payments/payments.module';
 import { AutomationModule } from './automation/automation.module';
 import { DriveModule } from './drive/drive.module';
 import { PointsModule } from './points/points.module';
+import { ChallengesModule } from './challenges/challenges.module';
 import { PrismaModule } from './prisma/prisma.module';
+import { QaModule } from './qa/qa.module';
 import { SettingsModule } from './settings/settings.module';
 import { SpeakerAnnouncementsModule } from './speaker-announcements/speaker-announcements.module';
+import { SpeakerAccountsModule } from './speaker-accounts/speaker-accounts.module';
 import { SpeakerPortalModule } from './speaker-portal/speaker-portal.module';
 import { StorageModule } from './storage/storage.module';
 import { TeachingModule } from './teaching/teaching.module';
@@ -78,11 +87,20 @@ import { WaitlistModule } from './waitlist/waitlist.module';
     DriveModule,
     LearnModule,
     AssessmentsModule,
+    TestimonialsModule,
+    QaModule,
+    StudyPlanModule,
     PointsModule,
+    ChallengesModule,
+    BotModule,
     AttendanceModule,
     CertificatesModule,
     EventsModule,
+    EventShareModule,
+    EventCertificatesModule,
+    CommunityEventsModule,
     SpeakerPortalModule,
+    SpeakerAccountsModule,
     SpeakerAnnouncementsModule,
     TeachingModule,
     AdminModule,

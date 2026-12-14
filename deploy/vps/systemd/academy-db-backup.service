@@ -1,0 +1,10 @@
+[Unit]
+Description=Academy database backup (Google Drive, encrypted)
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/academy/backup/db-backup.sh
+Nice=10
+IOSchedulingClass=idle

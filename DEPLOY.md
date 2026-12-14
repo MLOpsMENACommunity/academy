@@ -1,51 +1,52 @@
 # Deploying to Cloudflare
 
-The academy runs on Cloudflare in two separate environments. Each one is a Worker
-that sits in front of two **Cloudflare Containers**:
+> **Since 2 December 2026 production runs on the Hostinger VPS** ([`deploy/vps/`](deploy/vps/README.md)).
+> The Cloudflare Worker `mlops-academy` stays in front of it and forwards every request to
+> `https://academy-origin.mlopsmena.com` (`deploy/cloudflare/src/origin.ts`). The Cloudflare
+> Containers were removed afterwards, so the Worker needs no Container, Durable Object, email
+> binding or cron and runs on the free Workers plan. Sections below that talk about containers,
+> `SLEEP_AFTER`, `WEB_INSTANCES`, the Cron Trigger or Neon describe the old setup and are kept
+> for reference until they are rewritten.
 
 ```
-academy.mlopsmena.com (production)      academy-staging.mlopsmena.com (staging)
-        │                                        │
-   Worker mlops-academy                    Worker mlops-academy-staging
-     ├── /api/*   → ApiContainer   (apps/api/Dockerfile, NestJS)
-     ├── /*       → WebContainer   (apps/web/Dockerfile, Next.js)
-     └── cron     → POST /api/internal/jobs/tick (hourly)
+academy.mlopsmena.com
+        │
+   Worker mlops-academy  (redirects, early answers, edge cache, robots, revalidation)
+        │  X-Origin-Auth + X-Academy-Client-IP
+        ▼
+   academy-origin.mlopsmena.com  →  nginx on the VPS
+        ├── /api/*   → API (apps/api/Dockerfile, NestJS; runs its own jobs, JOBS_ENABLED=true)
+        └── /*       → web (apps/web/Dockerfile, Next.js)
                        │
-          Neon Postgres · private R2 bucket · Resend
+          Postgres on the VPS · private R2 bucket · email: Resend + Brevo + Mailjet free tiers
 ```
-
-Production runs one API container and up to three web containers (`standard-1`), and
-staging one `basic` container of each; see [Capacity and caching](#capacity-and-caching).
-Containers sleep after 15 idle minutes in production (10 on staging; `SLEEP_AFTER` in `wrangler.jsonc`). The first
-request after a sleep takes a few seconds while the container starts. Database migrations run when the API container starts. The seed is
-idempotent and also runs on start: it creates the admin, the settings and the
-placeholder courses.
 
 ## Environments
 
-Both environments are built from `deploy/cloudflare/wrangler.jsonc`: production is the
-top level, staging is `env.staging`. Staging has its own Worker, containers, Durable
-Objects, database (and database role), bucket (and R2 token), JWT secret and jobs token,
-and it never emails real people. It shares two credentials with production: the
-Cloudflare API token (Cloudflare can't limit a token to one Worker) and the Resend key.
+There is one environment, **production**, built from `deploy/cloudflare/wrangler.jsonc`.
+Staging (`academy-staging.mlopsmena.com`, Worker `mlops-academy-staging`) was removed on
+28 November 2026: its two containers were awake all month and made up a large share of
+the container bill. Test changes locally (`pnpm dev`, `pnpm e2e`) and in CI instead. The
+staging database `academy_staging` and bucket `academy-staging-private` were kept (they cost
+nothing while idle) in case staging is ever rebuilt.
 
-| | Production | Staging |
-|---|---|---|
-| URL | https://academy.mlopsmena.com | https://academy-staging.mlopsmena.com |
-| GitHub environment | `production` (only `v*` tags may deploy) | `staging` (`v*` tags and `main`) |
-| Worker | `mlops-academy` | `mlops-academy-staging` |
-| Containers | `mlops-academy-apicontainer`, `mlops-academy-webcontainer` | `mlops-academy-staging-apicontainer`, `mlops-academy-staging-webcontainer` |
-| Database (Neon, same project) | `neondb` | `academy_staging`, owned by the role `academy_staging`, which can't read production |
-| R2 bucket | `academy-private` | `academy-staging-private` |
-| Secrets file on your laptop | `~/.config/mlops-academy/deploy.env` | `~/.config/mlops-academy/staging.env` |
-| Email | Real recipients | Everyone not on `EMAIL_ALLOWLIST` is redirected to `EMAIL_REDIRECT_TO` (`admin@mlopsmena.com`), with the original recipient in the subject |
-| Sentry environment | `production` | `staging` |
+| | Production |
+|---|---|
+| URL | https://academy.mlopsmena.com |
+| GitHub environment | `production` (only `v*` tags may deploy) |
+| Worker | `mlops-academy` |
+| Origin | `https://academy-origin.mlopsmena.com` (the VPS; `ORIGIN_URL`) |
+| Database (Neon) | `neondb` |
+| R2 bucket | `academy-private` |
+| Secrets file on your laptop | `~/.config/mlops-academy/deploy.env` |
+| Sentry environment | `production` |
 
-A third GitHub environment, `production-backup`, holds only what the nightly database
-backup needs (see [OPERATIONS.md](OPERATIONS.md#backups-and-restore)).
+A third GitHub environment, `production-backup`, only keeps the passphrase for the old R2
+database dumps; backups now run on the VPS (see [OPERATIONS.md](OPERATIONS.md#backups-and-restore)).
 
-The production Worker's name and container classes must never change: renaming them
-would create new Durable Objects and containers instead of updating the live ones.
+The production Worker's name must never change. Its container classes (`ApiContainer`,
+`WebContainer`) are deleted by the `v2` migration in `wrangler.jsonc`; never edit or drop a
+deployed migration.
 
 ## Releasing
 
@@ -56,14 +57,13 @@ would create new Durable Objects and containers instead of updating the live one
 > have done that and switched the GitHub workflows off (its step 7), the tag flow below is
 > still the way to release. After the switch, use [Releasing with Workers Builds](#releasing-with-workers-builds).
 
-Every change reaches production the same way: **tag → staging → test → promote that tag.**
-Nothing deploys from a branch, and production only accepts a tag that has already
-been released to staging.
+Every change reaches production the same way: **merge to `main` → tag → release that tag.**
+Nothing deploys from a branch.
 
 **Tags** are dated: `vYYYY.MM.DD-N`, where `N` counts the releases of that day
 (`v2026.10.08-1`, `v2026.10.08-2`, …). Tag a commit on `main`.
 
-1. **Release to staging.** Tag the commit and push the tag:
+1. **Tag the commit** and push the tag:
 
    ```bash
    git checkout main && git pull
@@ -71,20 +71,7 @@ been released to staging.
    git push origin v2026.10.08-1
    ```
 
-   The **Release to staging** workflow starts on its own. It reuses the CI run of that
-   commit on `main` (waiting for it if it's still running), or runs CI on the tag if
-   there is none. Then it deploys the tag to staging, smoke-tests it, and records it as
-   a successful staging release. The run summary has the link.
-
-   To re-deploy an existing tag to staging: **Actions → Release to staging → Run
-   workflow**, and enter the tag.
-
-2. **Test it** on https://academy-staging.mlopsmena.com. Sign in as `SEED_ADMIN_EMAIL`
-   with the `SEED_ADMIN_PASSWORD` from `staging.env`. Emails arrive at
-   `EMAIL_REDIRECT_TO`.
-
-3. **Promote the same tag to production.** **Actions → Release to production → Run
-   workflow**:
+2. **Release it.** **Actions → Release to production → Run workflow**:
    - **Use workflow from:** switch to **Tags** and pick the tag (the production
      environment only accepts `v*` tags, so a run from `main` is refused);
    - **tag:** the same tag.
@@ -96,17 +83,16 @@ been released to staging.
      --ref v2026.10.08-1 -f tag=v2026.10.08-1
    ```
 
-   The workflow refuses a tag whose commit has no successful staging release. It
-   deploys that exact commit to production, smoke-tests https://academy.mlopsmena.com,
-   and creates a GitHub Release for the tag with generated notes.
-
-New features always reach staging first. A fix for production is a new tag too: tag
-it, let it reach staging, check it, promote it.
+   The workflow reuses the passing CI run of that commit (the pull request's CI when the
+   tag is its merge commit), or runs CI on the tag if there is none, and refuses to deploy
+   if CI fails. It then deploys that exact commit to production, smoke-tests
+   https://academy.mlopsmena.com, and creates a GitHub Release for the tag with generated
+   notes.
 
 **Approvals.** Required reviewers on the `production` environment need a paid GitHub
 plan (or a public repo), which the organisation doesn't have yet. Until then the gates
 are: only people with write access can run the workflow, only `v*` tags can deploy to
-production, and only tags already released to staging are accepted. Once the plan
+production, and only commits whose CI passed are deployed. Once the plan
 allows it, add a reviewer and every production run waits for approval:
 
 ```bash
@@ -117,8 +103,8 @@ JSON
 
 ### Roll back
 
-Run **Release to production** again with the previous tag (it was released to staging
-before, so it's accepted). The GitHub Release of that tag already exists and is left as
+Run **Release to production** again with the previous tag (its CI already passed, so it's
+accepted). The GitHub Release of that tag already exists and is left as
 it is.
 
 For the fastest possible rollback, Cloudflare dashboard → Workers & Pages →
@@ -166,21 +152,54 @@ ready). The browser (Playwright) tests no longer gate a release: run them locall
 
 ## Costs
 
-- Workers Paid: $5/month, required for Containers. It includes 25 GiB-hours
-  of memory and 375 vCPU-minutes per month, shared by both environments. Staging has no
-  cron, so its containers only wake when someone uses staging (see
-  [Jobs on staging](#jobs-on-staging)).
-- Neon: free tier (both databases in one project).
+- Workers: the free plan. The Worker only forwards to the VPS (no Container, Durable Object,
+  email binding or cron). Its limits are 100,000 requests a day (every request counts, assets
+  and cache hits included) and 10 ms CPU per request. Workers Paid ($5/month) was needed only
+  for the Containers, removed in December 2026.
+- The VPS: Hostinger KVM 4, shared by every app (see [`deploy/vps/`](deploy/vps/README.md)).
+- Neon: no longer used (the database is Postgres on the VPS); the project is kept 2 weeks as
+  a fallback, then deleted.
 - R2: free tier, up to 10 GB.
-- Resend: free tier at first.
+- Email: the free tiers of Resend (critical mail), Brevo and Mailjet (everything else), $0
+  (OPERATIONS.md, "Email providers"). Cloudflare Email Service still works but needs Workers Paid.
 
 See `docs/COST_ANALYSIS.md`, which is local only and not in git.
 
-Containers are billed while awake: memory and disk for the instance size, CPU only when
+The rest of this section is the cost history of the Containers (until December 2026).
+
+Containers were billed while awake: memory and disk for the instance size, CPU only when
 busy. A `standard-1` (½ vCPU, 4 GiB, 8 GB) awake all month costs about $27 in memory and
 disk plus up to $26 in CPU at full load; a `basic` (¼ vCPU, 1 GiB) about $7 plus up to $13.
 Production at launch size (four `standard-1`) is roughly $110–140/month if nothing sleeps;
 staging stays at two `basic`, under $20 and usually much less because it sleeps.
+
+Each awake container also keeps its Durable Object running, billed as **Durable Objects
+Compute Duration** (128 MB per object, 400,000 GB-s a month included). The first full month
+(invoice of 28 October 2026, $32.44 before VAT) was: container memory $12.15, Durable Objects
+duration $12.50, Workers Paid $5, container CPU $1.46, container disk $1.33; everything else
+(R2, KV, D1, logs, requests) stayed in the free allowances. The memory line (1,375 GiB-hours)
+means the two production containers were awake about 95% of the time: something reached them
+more often than every `SLEEP_AFTER`. What keeps them awake, from most to least:
+
+- signed-in tabs left open (the notifications bell polled every 2 minutes; it now stops after
+  10 minutes without input),
+- calendar apps polling students' private feeds (`/api/calendar/<token>.ics`). With the edge
+  purge configured the Worker now keeps each feed for 30 minutes (`FEED_TTL` in
+  `deploy/cloudflare/src/edge-cache.ts`), so most polls stop at the edge,
+- anonymous visitors and crawlers on pages missing the edge cache (30 s copies),
+- bots and scanners asking for `/`, `/robots.txt`, `/sitemap.xml`, `/wp-login.php`, `/.env`
+  and the like. The Worker now answers these itself, without starting a container
+  (`deploy/cloudflare/src/early-answers.ts`): scanner probes get a 404, paths without `/en` or
+  `/ar` get the same 307 the web middleware sends, refused calls to the bot feed get the API's
+  own 404 or 401, and the edge keeps `robots.txt` and `sitemap.xml` an hour (purged with the
+  pages after an edit), and
+- the jobs tick, which used to wake the API every hour (now only when something is due: see
+  "Jobs schedule").
+
+The same wake-ups keep the Neon compute from suspending, which is what uses up its free
+compute hours. `SLEEP_AFTER` is the main lever: every wake-up costs at least that long. At
+5 minutes, an hourly tick alone cost the API about 2 hours a day instead of 6, at the price
+of more cold starts (see "Cold starts" below); the jobs schedule below removes most of that too.
 
 ## Capacity and caching
 
@@ -216,7 +235,9 @@ with 50 visitors and 30 s with 300, while the API's `/health` stayed at 0.4 s. S
   cached: requests with a session cookie (`access_token`, `has_session`), `/api/*`, non-GET,
   Next's client-navigation (RSC) requests, signed-in areas, and any response that sets a
   cookie, isn't a 200, is `private`/`no-store`, or is a stale ISR copy. Build assets
-  (`/_next/static`, immutable) are cached for everyone. Responses carry `x-edge-cache:
+  (`/_next/static`, immutable) are cached for everyone, and so are the site's fixed files from
+  `apps/web/public` (logo, favicons, speaker photos) for a day (`PUBLIC_FILE_TTL`): a replaced
+  one can take that long to show unless purged by URL in the dashboard. Responses carry `x-edge-cache:
   HIT|MISS|BYPASS`. Each data centre has its own cache.
 - **An admin edit shows publicly within seconds, and within 30 s at most** (details in
   [How fast an admin edit shows](#how-fast-an-admin-edit-shows)). Admins themselves are
@@ -252,7 +273,8 @@ with 50 visitors and 30 s with 300, while the API's `/health` stayed at 0.4 s. S
     5 s for it gets a 503 too.
   - **Fast restarts:** the API checks for pending migrations itself and starts the Prisma CLI
     only when one is pending; the seed and the archive import run in the background after it
-    listens (one container at a time, by advisory lock); the image ships a V8 compile cache.
+    listens (one container at a time, by advisory lock), and only on the first start of a
+    release (recorded in the `__startupTasksDone` setting once both succeed); the image ships a V8 compile cache.
     A start takes ~6–10 s instead of ~20 s (the container library gives up after 20 s, which
     is where "container is not listening" came from).
   - **Memory:** Node's heap is capped at 512 MB (`API_MAX_OLD_SPACE_MB`), leaving the rest of
@@ -269,7 +291,7 @@ with 50 visitors and 30 s with 300, while the API's `/health` stayed at 0.4 s. S
 - **Signed-in reads:** the API remembers each account's sign-in check (role, admin presets,
   token version) and courses by address for 15 s (`SIGNED_IN_CACHE_TTL_S`, 0 turns it off),
   for GET requests only. Every write request (and every jobs run) empties it once it has
-  committed, so revoking a session, deleting an account or removing an admin applies on the
+  committed (except the video player's position save, which writes only `LessonWatch`), so revoking a session, deleting an account or removing an admin applies on the
   next request; writes always read the database
   (`apps/api/src/common/signed-in-cache.ts`). A change made outside the API (psql, a script)
   shows within 15 s. This is one more reason to keep a single API instance.
@@ -320,7 +342,7 @@ stale copy. What that means for how long an edit takes to show:
 | | Before | Now |
 |---|---|---|
 | Web app (measured locally, production build) | course page and catalog 62 s, home 86–117 s; up to 2 × 300 s for the home page on a quiet site | **0.6–0.8 s** on every page, also with two web instances |
-| Edge, with the purge configured | up to 60 s more for the page, plus 60 s for the API copy the page was rendered from | **a few seconds** in every data centre |
+| Edge, with the purge configured | up to 60 s more for the page, plus 60 s for the API copy the page was rendered from | **a few seconds** in every data centre (copies otherwise kept an hour) |
 | Edge, without the purge | as above | **at most 30 s** (`PAGE_TTL`), then fresh |
 | If the revalidation call fails (logged as `revalidate_failed` by the API, `revalidate:` by the Worker) | | the 60 s windows (measured 50–89 s locally, against up to ~10 minutes before for the home page), plus the 30 s edge copy: under ~2½ minutes for a page people are visiting |
 
@@ -330,7 +352,17 @@ production (API edge copy 60 s → Next data cache 60–300 s → page 60–300 
 re-rendered.
 
 **The guarantee:** an admin edit is on every public page within 30 s, and within a few
-seconds where the edge purge is configured. Nothing to set for the first part: the
+seconds where the edge purge is configured.
+
+**Configure the purge: it is also the biggest cost saving.** Without it the edge keeps pages
+and public API reads 30 s, so on a quiet site almost every visit (and every crawler request)
+reaches the web container, which calls the API, which wakes the database. With it, the edge
+keeps them an hour (`PURGED_TTL` in `edge-cache.ts`) and an edit purges them at once. What an
+hour means for what changes *without* an edit: seat counts and "upcoming / past" on public
+pages can lag up to an hour for anonymous visitors (signed-in visitors never get edge copies,
+and registration itself always checks the real seat count). If a purge call fails (logged as
+`revalidate:` by the Worker), that edit can take up to an hour to show; any later edit purges
+again. Nothing to set for the first part: the
 revalidation token defaults to an HMAC of `JOBS_TOKEN`, which the Worker hands to both
 containers (set the Worker secret `REVALIDATE_TOKEN` to use your own). For the purge, set
 the variable `EDGE_PURGE_ZONE_ID` (the zone id of `mlopsmena.com`, from the dashboard's
@@ -345,17 +377,38 @@ container; calls are at least 5 s apart, so a bulk edit costs two re-renders per
 call and its follow-up), not hundreds. Measured locally with the `load` profile (100
 anonymous visitors, one web instance) and a revalidation every 5 s throughout, far more than
 admins ever edit: no errors, p50 unchanged (7 ms), p95 38 → 110 ms, p99 95 → 610 ms.
-Seat counts (registrations) and the hourly job tick only clear the API's cache and follow
+Seat counts (registrations) and the jobs tick only clear the API's cache and follow
 the 60 s windows: they are frequent and not worth re-rendering every page for. The home,
 speakers and learning-path pages went from 300 s to 60 s windows (one render a minute per
 container while someone visits them), and the edge keeps copies 30 s instead of 60 s (one
 request every 30 s per page and data centre reaches the container, which answers from
 Next's cache).
 
+### Jobs schedule
+
+Production's Cron Trigger fires every 15 minutes, but the trigger itself wakes nothing: the
+Worker calls the API's jobs tick (anonymisation, retention, reminders, feedback prompts,
+automation rules, Drive sharing, points, email retries) only when one of these holds
+(`shouldTick` in `deploy/cloudflare/src/jobs.ts`):
+
+- **something is due:** each tick answers `nextDueAt`, the next moment a reminder window opens
+  (course and live sessions and calls, 24 h and 1 h before; assessments 24 h before a deadline),
+  a feedback prompt falls due (30 minutes after a session ends) or an email waits to be retried
+  (`apps/api/src/jobs/next-due.ts`). The tick runs within 15 minutes of it, inside the windows.
+  An email overdue by more than 2 hours (`OUTBOX_STUCK_MS`) is stuck rather than due, and no
+  longer brings the tick back every 15 minutes; the 4-hourly ticks keep retrying it;
+- **the API is awake anyway** (someone is using the site) and the last tick is an hour old;
+- **4 hours have passed** since the last tick, for the jobs that can wait.
+
+The Worker keeps the last tick time and `nextDueAt` in the API's Durable Object, which knows
+whether the container is running without starting it. A failed tick records nothing and is
+retried 15 minutes later; an API without `nextDueAt` (an older release) gets hourly ticks. On
+a quiet night the API and the database stay asleep except for the reminders that are due,
+instead of waking 24 times a day. Workers logs show each run as `jobs tick: <status> <counts>`.
+
 ### Jobs on staging
 
-Production's Cron Trigger runs the scheduled jobs (anonymisation, retention, reminders,
-profile reviews) hourly. Staging has none, so it costs nothing while nobody uses it. To run
+Staging has no Cron Trigger, so it costs nothing while nobody uses it. To run
 the jobs on staging by hand (e.g. to test reminders), with staging's `JOBS_TOKEN`:
 
 ```sh
@@ -552,6 +605,29 @@ Then release a tag. Cloudflare creates the DNS record and certificate for each h
 
 If Google sign-in is enabled, add the new callback URL to the OAuth client first.
 
+## Hosting on the VPS
+
+The academy is moving from Cloudflare Containers to our Hostinger VPS (KVM 4, Paris), with
+Cloudflare kept in front (DNS, WAF, edge cache, the Worker) on its free plan, the database
+moved from Neon to Postgres on the VPS, and email sent through free tiers (Resend for
+critical mail, Brevo for the rest, Mailjet as a fallback). Production switched on 2 December
+2026, and the Containers were removed from the Worker afterwards.
+
+Everything for the server is in [`deploy/vps/`](deploy/vps/README.md): the Compose stack (app
+ports on 127.0.0.1 only), nginx on the host with one file per domain, Cloudflare Origin CA
+certificates and Authenticated Origin Pulls, a firewall that opens 80/443 to Cloudflare's IP
+ranges only (SSH stays on 22, keys only), the deploy script for CI's restricted key, daily encrypted
+database backups to Google Drive (no R2), the server health alerts, the limits we stay inside,
+and the cutover checklist.
+
+**Releasing to the VPS:** the same **Release to production** workflow, from the tag, with
+**target `vps`** (`gh workflow run release-production.yml --ref vYYYY.MM.DD-N -f tag=vYYYY.MM.DD-N -f target=vps`).
+It reuses or runs CI, builds both images and pushes them to GHCR, waits for a `production`
+approver, then deploys over SSH with the restricted `deploy` key (`deploy-vps.yml`; setup and
+secrets in [`deploy/vps/README.md`](deploy/vps/README.md#deploy-user-ci)). Target `cloudflare`
+deploys only the Worker in front of it (no images); it needs the `production` secrets
+`ORIGIN_SHARED_SECRET` and `JOBS_TOKEN` (plus optional `REVALIDATE_TOKEN`, `EDGE_PURGE_API_TOKEN`).
+
 ## Operating
 
 Add `--env staging` to any of these to act on staging instead of production.
@@ -559,9 +635,8 @@ Add `--env staging` to any of these to act on staging instead of production.
 | Task | How |
 |---|---|
 | Live logs | `pnpm --filter @academy/deploy-cloudflare exec wrangler tail --env=""` |
-| Container status | `pnpm --filter @academy/deploy-cloudflare exec wrangler containers list` |
 | Roll back | Release to production with the previous tag (see [Roll back](#roll-back)) |
-| Database backups | Neon point-in-time restore, plus a daily encrypted dump of production to R2 (`backup.yml`, `production-backup` environment); restore steps in [OPERATIONS.md](OPERATIONS.md) |
+| Database backups | Daily encrypted dump on the VPS to Google Drive; see [OPERATIONS.md](OPERATIONS.md#backups-and-restore) |
 | Email DNS, logs, Sentry, analytics | [OPERATIONS.md](OPERATIONS.md) |
 
 ## Limits to know
@@ -584,9 +659,9 @@ Add `--env staging` to any of these to act on staging instead of production.
 - **Single API instance.** Rate limits and the login lockout are in memory, so
   keep the API at `max_instances: 1` until they move to a shared store. The web app
   has no such state and runs several instances.
-- **Cold starts.** After 15 idle minutes (staging: 10) the next request waits a
-  few seconds for a container to start. The edge cache doesn't help here: its entries
-  (30 s) are long gone by then.
+- **Cold starts.** After 5 idle minutes the next request waits a
+  few seconds for a container to start. The edge cache helps only with the purge configured
+  (copies kept an hour); its 30 s entries without it are long gone by then.
 - **Deploys and mixed builds.** Containers roll out after the Worker, so for a while old
   and new web builds serve side by side (`rollout_step_percentage: 100` keeps that short),
   and a data centre can serve the previous HTML for up to 30 s. Build assets

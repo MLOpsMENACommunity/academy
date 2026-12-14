@@ -20,6 +20,8 @@ function analyticsOrigin(): string | null {
 const analytics = analyticsOrigin();
 // Cloudflare Web Analytics (cookieless) is injected by Cloudflare when enabled on the zone.
 const cfInsights = { script: 'https://static.cloudflareinsights.com', connect: 'https://cloudflareinsights.com' };
+// The AgentSpace chat assistant (src/components/layout/ChatWidget.tsx): its script and the API it talks to.
+const chatAgent = { script: 'https://agentspace.pro', connect: 'https://agentspace.pro' };
 
 /**
  * Content Security Policy. Next.js inlines its hydration scripts, so scripts need
@@ -31,12 +33,12 @@ const cfInsights = { script: 'https://static.cloudflareinsights.com', connect: '
  */
 const csp = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline' ${cfInsights.script}${isDev ? " 'unsafe-eval'" : ''}${analytics ? ` ${analytics}` : ''}`,
+  `script-src 'self' 'unsafe-inline' ${cfInsights.script} ${chatAgent.script}${isDev ? " 'unsafe-eval'" : ''}${analytics ? ` ${analytics}` : ''}`,
   "style-src 'self' 'unsafe-inline'",
   // Signed storage URLs: R2 over https in production, MinIO on localhost in the local stacks only.
   `img-src 'self' data: blob: https:${localImages ? ' http://localhost:* http://127.0.0.1:*' : ''}`,
   "font-src 'self' data:",
-  `connect-src 'self' ${cfInsights.connect}${analytics ? ` ${analytics}` : ''}${isDev ? ' ws:' : ''}`,
+  `connect-src 'self' ${cfInsights.connect} ${chatAgent.connect}${analytics ? ` ${analytics}` : ''}${isDev ? ' ws:' : ''}`,
   'frame-src https://www.youtube-nocookie.com',
   "object-src 'none'",
   "base-uri 'self'",
@@ -44,13 +46,16 @@ const csp = [
   "frame-ancestors 'none'",
 ].join('; ');
 
+const PERMISSIONS_POLICY = 'camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()';
+const CAMERA_SELF_POLICY = PERMISSIONS_POLICY.replace('camera=()', 'camera=(self)');
+
 const securityHeaders = [
   { key: 'Content-Security-Policy', value: csp },
   { key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains' },
   { key: 'X-Content-Type-Options', value: 'nosniff' },
   { key: 'X-Frame-Options', value: 'DENY' },
   { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
-  { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()' },
+  { key: 'Permissions-Policy', value: PERMISSIONS_POLICY },
   { key: 'Cross-Origin-Opener-Policy', value: 'same-origin' },
   // Staging and local builds: keep every page out of search engines.
   ...(indexable ? [] : [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }]),
@@ -59,7 +64,12 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   async headers() {
     // /api/* is proxied to the API, which sets its own (stricter) headers.
-    return [{ source: '/((?!api/).*)', headers: securityHeaders }];
+    return [
+      { source: '/((?!api/).*)', headers: securityHeaders },
+      // The certificate verifier scans QR codes: the camera is allowed on that page only, and
+      // only for the academy itself (a later rule with the same header wins in Next.js).
+      { source: '/:locale(en|ar)/verify-certificate', headers: [{ key: 'Permissions-Policy', value: CAMERA_SELF_POLICY }] },
+    ];
   },
   output: 'standalone',
   // Set per deploy (the git SHA, by deploy/cloudflare/configure-host.mjs through the image

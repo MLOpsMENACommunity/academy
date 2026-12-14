@@ -153,10 +153,9 @@ are all listed. Every GitHub deploy set them, so they should be:
 `DATABASE_URL`, `DIRECT_DATABASE_URL`, `JWT_ACCESS_SECRET`, `JOBS_TOKEN`,
 `RESEND_API_KEY`, `S3_ENDPOINT`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`,
 `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD`, plus the optional `SEED_PLACEHOLDER_STATUS`,
-`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_DRIVE_SERVICE_ACCOUNT`, `SENTRY_DSN`, `REVALIDATE_TOKEN` (otherwise
-derived from `JOBS_TOKEN`), `EDGE_PURGE_API_TOKEN` (see DEPLOY.md, "How fast an admin
-edit shows") and `TELEGRAM_BOT_TOKEN` with `TELEGRAM_WEBHOOK_SECRET` (DEPLOY.md, "Telegram
-course groups"). The deploy stops if a required
+`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_DRIVE_SERVICE_ACCOUNT`, `SENTRY_DSN`, `BOT_API_TOKEN` (the community bot's feed), `REVALIDATE_TOKEN` (otherwise
+derived from `JOBS_TOKEN`) and `EDGE_PURGE_API_TOKEN` (see DEPLOY.md, "How fast an admin
+edit shows"). The deploy stops if a required
 one is missing. Set or rotate any of them with
 `deploy/cloudflare/set-worker-secret.sh staging NAME`.
 
@@ -259,8 +258,7 @@ deleted, so you can switch back):
 ```
 
 `release-production.yml` and `deploy-cloudflare.yml` already run only by hand or when
-called, so leave them. Keep `backup.yml`: it's the nightly database backup and costs about
-31 minutes a month (well inside the free 2,000). From then on, stop pushing `v*` tags.
+called, so leave them. From then on, stop pushing `v*` tags.
 
 Then GitHub → **Settings → General → Danger Zone → Change repository visibility →
 Private**. After that, check that a merge to `main` still starts a staging build (the

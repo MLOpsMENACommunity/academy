@@ -275,8 +275,18 @@ export type ApplicationStatus = (typeof APPLICATION_STATUSES)[number];
 export const PAYMENT_METHODS = ['INSTAPAY', 'VODAFONE_CASH', 'CARD'] as const;
 export const PaymentMethod = defineEnum(PAYMENT_METHODS);
 export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
-/** Card is modelled for later (Paymob) but not offered in v1. */
+/** Paid by hand and proven with a screenshot. CARD is paid online through XPay (card, Fawry, Apple Pay). */
 export const MANUAL_PAYMENT_METHODS = ['INSTAPAY', 'VODAFONE_CASH'] as const;
+
+/**
+ * An XPay checkout for a course application (see apps/api/src/payments/card-payments.service.ts).
+ * OPEN: the hosted page was created. PENDING: Fawry reference issued, not paid yet. PAID: paid and
+ * the student enrolled. FAILED / EXPIRED: no money taken. NEEDS_REFUND: paid, but the application
+ * could no longer take it (enrolled, rejected or withdrawn meanwhile): the finance team refunds it.
+ */
+export const CARD_CHECKOUT_STATUSES = ['OPEN', 'PENDING', 'PAID', 'FAILED', 'EXPIRED', 'NEEDS_REFUND'] as const;
+export const CardCheckoutStatus = defineEnum(CARD_CHECKOUT_STATUSES);
+export type CardCheckoutStatus = (typeof CARD_CHECKOUT_STATUSES)[number];
 
 export const PAYMENT_STATUSES = ['PENDING_REVIEW', 'APPROVED', 'REJECTED'] as const;
 export const PaymentStatus = defineEnum(PAYMENT_STATUSES);
@@ -340,6 +350,27 @@ export const EVENT_CATEGORIES = ['HANDS_ON', 'INDUSTRY', 'COURSE_RECORDING', 'TA
 export const EventCategory = defineEnum(EVENT_CATEGORIES);
 export type EventCategory = (typeof EVENT_CATEGORIES)[number];
 
+// ---------------------------------------------------------------- Community events (/events)
+
+/** Where a community event happens. */
+export const EVENT_MODES = ['ONLINE', 'OFFLINE', 'HYBRID'] as const;
+export const EventMode = defineEnum(EVENT_MODES);
+export type EventMode = (typeof EVENT_MODES)[number];
+
+/** The kind of a community event. */
+export const EVENT_KINDS = ['WORKSHOP', 'BOOTCAMP', 'CONFERENCE', 'MEETUP', 'TALK'] as const;
+export const EventKind = defineEnum(EVENT_KINDS);
+export type EventKind = (typeof EVENT_KINDS)[number];
+
+/** How an attendance was recorded: the venue QR check-in form, or added by the team. */
+export const EVENT_ATTENDANCE_SOURCES = ['CHECK_IN', 'ADMIN'] as const;
+export const EventAttendanceSource = defineEnum(EVENT_ATTENDANCE_SOURCES);
+export type EventAttendanceSource = (typeof EVENT_ATTENDANCE_SOURCES)[number];
+
+export const EVENT_PROJECT_STATUSES = ['SUBMITTED', 'CHANGES_REQUESTED', 'GRADED'] as const;
+export const EventProjectStatus = defineEnum(EVENT_PROJECT_STATUSES);
+export type EventProjectStatus = (typeof EVENT_PROJECT_STATUSES)[number];
+
 // ---------------------------------------------------------------- Assessments
 
 export const ASSESSMENT_TYPES = ['QUIZ', 'LAB', 'ASSIGNMENT'] as const;
@@ -372,7 +403,7 @@ export type RepoCheck = (typeof REPO_CHECKS)[number];
 
 // ---------------------------------------------------------------- Points and badges
 
-export const POINTS_REASONS = ['ASSESSMENT', 'SESSION_COMPLETED', 'CERTIFICATE', 'MANUAL_COMMUNITY', 'MANUAL_OTHER', 'ADJUSTMENT', 'ATTENDANCE', 'AUTOMATION'] as const;
+export const POINTS_REASONS = ['ASSESSMENT', 'SESSION_COMPLETED', 'CERTIFICATE', 'MANUAL_COMMUNITY', 'MANUAL_OTHER', 'ADJUSTMENT', 'ATTENDANCE', 'AUTOMATION', 'QA_ANSWER', 'CHALLENGE'] as const;
 export const PointsReason = defineEnum(POINTS_REASONS);
 export type PointsReason = (typeof POINTS_REASONS)[number];
 
@@ -412,6 +443,7 @@ export const COURSE_PERMISSIONS = [
   'ENROL',
   'ISSUE_CERTIFICATES',
   'MANAGE_RULES',
+  'ANSWER_QUESTIONS',
 ] as const;
 export const CoursePermission = defineEnum(COURSE_PERMISSIONS);
 export type CoursePermission = (typeof COURSE_PERMISSIONS)[number];
@@ -425,3 +457,20 @@ export type StaffVisibility = (typeof STAFF_VISIBILITIES)[number];
 export const BUILTIN_COURSE_ROLES = ['MAIN', 'CO', 'MODERATOR'] as const;
 export const BuiltinCourseRole = defineEnum(BUILTIN_COURSE_ROLES);
 export type BuiltinCourseRole = (typeof BUILTIN_COURSE_ROLES)[number];
+
+/** How a self-paced lesson was completed. */
+export const LESSON_COMPLETION_SOURCES = ['WATCHED', 'MANUAL'] as const;
+export type LessonCompletionSource = (typeof LESSON_COMPLETION_SOURCES)[number];
+
+/** A testimonial is public only while APPROVED. */
+export const TESTIMONIAL_STATUSES = ['PENDING', 'APPROVED', 'REJECTED'] as const;
+export type TestimonialStatus = (typeof TESTIMONIAL_STATUSES)[number];
+
+/** What a certificate states. */
+export const CERTIFICATE_KINDS = ['COMPLETION', 'ATTENDANCE'] as const;
+export type CertificateKind = (typeof CERTIFICATE_KINDS)[number];
+
+/** How a course coupon lowers the price (Prisma `CouponDiscountType`). */
+export const COUPON_DISCOUNT_TYPES = ['PERCENT', 'AMOUNT'] as const;
+export const CouponDiscountType = defineEnum(COUPON_DISCOUNT_TYPES);
+export type CouponDiscountType = (typeof COUPON_DISCOUNT_TYPES)[number];

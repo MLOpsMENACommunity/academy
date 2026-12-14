@@ -1,0 +1,8 @@
+[Unit]
+Description=Refresh Cloudflare IP ranges in ufw (80/443) and nginx real-IP list
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/opt/academy/firewall/ufw-cloudflare.sh

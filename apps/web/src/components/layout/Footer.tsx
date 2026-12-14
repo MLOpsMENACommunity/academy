@@ -29,6 +29,7 @@ export function Footer({ locale }: { locale: Locale }) {
       heading: t('menu.live'),
       links: [
         { href: l('/sessions'), label: t('menu.upcoming') },
+        { href: l('/events'), label: t('menu.events') },
         { href: l('/speakers'), label: t('menu.speakers') },
         { href: l('/whats-new'), label: t('whatsNew.title') },
       ],
@@ -49,19 +50,22 @@ export function Footer({ locale }: { locale: Locale }) {
       id: 'academy',
       heading: t('footer.academy'),
       links: [
+        { href: l('/about'), label: t('footer.aboutUs') },
+        { href: l('/contact'), label: t('footer.contact') },
         { href: l('/privacy'), label: t('footer.privacy') },
         { href: l('/terms'), label: t('footer.terms') },
         { href: l('/refund-policy'), label: t('footer.refund') },
+        { href: l('/delivery-policy'), label: t('footer.delivery') },
         { href: l('/code-of-conduct'), label: t('footer.conduct') },
-        { href: l('/contact'), label: t('footer.contact') },
+        { href: l('/verify-certificate'), label: t('footer.verify') },
       ],
     },
   ];
 
   return (
     <footer className="border-t border-line bg-card text-[0.9375rem]">
-      <div className="mx-auto grid w-full max-w-[75rem] gap-10 px-5 pt-14 pb-10 sm:grid-cols-2 sm:px-6 lg:grid-cols-[2fr_repeat(4,minmax(0,1fr))] lg:gap-8 lg:px-10 lg:pt-18">
-        <div className="flex flex-col gap-3 sm:col-span-2 lg:col-span-1">
+      <div className="mx-auto grid w-full max-w-[75rem] grid-cols-2 gap-x-6 gap-y-10 px-5 pt-14 pb-10 sm:gap-10 sm:px-6 lg:grid-cols-[2fr_repeat(4,minmax(0,1fr))] lg:gap-8 lg:px-10 lg:pt-18">
+        <div className="col-span-2 flex flex-col gap-3 lg:col-span-1">
           <Link href={`/${locale}`} className="inline-flex min-h-11 items-center gap-2.5 self-start font-semibold text-fg">
             <Image src="/logo.svg" alt="" width={40} height={23} className="h-[23px] w-10" />
             {t('meta.siteName')}
@@ -73,7 +77,7 @@ export function Footer({ locale }: { locale: Locale }) {
             <h2 id={`footer-${col.id}`} className="text-[0.9375rem] font-medium text-fg">
               {col.heading}
             </h2>
-            <ul className={`mt-2 ${col.id === 'community' ? 'grid grid-cols-2 gap-x-4 sm:block' : ''}`}>
+            <ul className="mt-2">
               {col.links.map((link) => (
                 <li key={link.href}>
                   {link.external ? (
@@ -92,7 +96,10 @@ export function Footer({ locale }: { locale: Locale }) {
         ))}
       </div>
       <div className="mx-auto flex w-full max-w-[75rem] flex-wrap items-center justify-between gap-3 px-5 pb-8 sm:px-6 lg:px-10">
-        <p className="w-full border-t border-line-soft pt-6 text-sm text-muted sm:w-auto sm:border-0 sm:pt-0">{t('footer.rights', { year: new Date().getFullYear() })}</p>
+        <div className="w-full border-t border-line-soft pt-6 text-sm text-muted sm:w-auto sm:border-0 sm:pt-0">
+          <p>{t('footer.rights', { year: new Date().getFullYear() })}</p>
+          <p className="mt-1">{t('footer.poweredBy')}</p>
+        </div>
         <LanguageSwitcher className="-ms-3 sm:ms-0" />
       </div>
     </footer>

@@ -8,6 +8,22 @@ commitment: "Pick 2–3 specializations"
 published: "2026-07-08"
 sourceUrl: "https://www.linkedin.com/pulse/mlops-roadmap-seniors-mlops-mena-hvbie/"
 audience: "Junior and mid-level MLOps engineers levelling up to Senior."
+order: 8
+ar:
+  title: "خريطة MLOps للخبراء"
+  tagline: "العمق وتفكير الأنظمة ومقياس الإنتاج"
+  level: "متوسط ← خبير"
+  duration: "مستمرة"
+  commitment: "اختر 2–3 تخصّصات"
+  audience: "لمهندسي MLOps في المستويين المبتدئ والمتوسط الراغبين في الوصول إلى مستوى الخبير."
+  phases:
+    "Specialization 1": "LLMOps"
+    "Specialization 2": "تحسين النماذج"
+    "Specialization 3": "Kubernetes في الإنتاج والأنظمة الموزّعة"
+    "Specialization 4": "المراقبة المتقدّمة"
+    "Specialization 5": "اختبار الأداء والحِمل"
+    "Specialization 6": "تصميم أنظمة التعلّم الآلي"
+    "Specialization 7": "المهارات الشخصية"
 ---
 
 I published the Basic MLOps Roadmap last week and honestly, the response overwhelmed me. So many messages from people asking: "What's next? How do I level up from Junior/Mid to Senior?"

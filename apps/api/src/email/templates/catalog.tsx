@@ -1,6 +1,7 @@
 import { applicationStatusLabels, applicationStatusMessages, type ApplicationStatus, type Locale } from '@academy/shared';
 import { Link } from '@react-email/components';
 import type { ReactElement } from 'react';
+import { CertificateEmail } from './CertificateEmail';
 import { Layout } from './Layout';
 
 /** Every email the academy sends, with the data each one needs. */
@@ -44,6 +45,8 @@ export type EmailTemplate =
   | { name: 'accountDeleted'; byTeam?: boolean }
   /** "Add student": the team created an account for this address; the link chooses a password. */
   | { name: 'accountCreated'; url: string; days: number }
+  /** Admin → Speakers: the team created a speaker account linked to this person's speaker profile. */
+  | { name: 'speakerInvited'; url: string; days: number }
   /** Sent to the account's (old) address after a sensitive change. */
   | { name: 'securityNotice'; kind: 'emailChanged' | 'passwordChanged'; url: string }
   | { name: 'adminAlert'; message: string; url: string }
@@ -104,6 +107,11 @@ export type EmailTemplate =
   /** A quiz, lab or assignment was published (sent once per assessment), to enrolled students who get course reminders. */
   | { name: 'assessmentPublished'; courseTitle: string; title: string; kind: 'QUIZ' | 'LAB' | 'ASSIGNMENT'; dueAt: string | null; url: string; unsubscribeUrl: string }
   /**
+   * Course Q&A: a new answer to a question the student asked or follows (through the outbox, under the
+   * course's reminders opt-out). `excerpt` is plain text, already cut short; the answer stays on the site.
+   */
+  | { name: 'qaAnswer'; courseTitle: string; questionTitle: string; excerpt: string; byTeam: boolean; url: string; unsubscribeUrl: string }
+  /**
    * After every course session (30 minutes to 72 hours after it ends), one per student and session.
    * `courseUrl` is set at the last session: the same email then also asks for the course rating.
    * `unsubscribeUrl`: the tokened "stop feedback emails for this course" page (no login).
@@ -117,6 +125,12 @@ export type EmailTemplate =
       courseUrl?: string | null;
       unsubscribeUrl: string;
     }
+  /**
+   * Self-paced study plan: the reminder on a study day, at the hour the student chose (their time
+   * zone). `items` are today's lessons and quizzes, already in their language.
+   * `unsubscribeUrl`: the tokened "stop reminder emails for this course" page (no login).
+   */
+  | { name: 'studyPlanReminder'; courseTitle: string; minutes: number; items: string[]; url: string; unsubscribeUrl: string }
   /** A course automation rule's message to a student (apps/api/src/automation/texts.ts), already in their language. */
   | {
       name: 'automationMessage';
@@ -154,7 +168,44 @@ export type EmailTemplate =
       courseUrl: string;
     }
   /** Certificates: issued (or re-issued) by the course team. Links to the public page, the PDF and LinkedIn. */
-  | { name: 'certificateIssued'; courseTitle: string; serial: string; verifyUrl: string; downloadUrl: string; linkedInUrl: string }
+  | {
+      name: 'certificateIssued';
+      attendance?: boolean;
+      /** The name printed on the certificate. */
+      holderName: string;
+      courseTitle: string;
+      serial: string;
+      /** Already formatted in the student's language. */
+      issuedOn: string;
+      verifyUrl: string;
+      downloadUrl: string;
+      linkedInUrl: string;
+      /** Self-paced courses: where the student can write a testimonial. */
+      testimonialUrl?: string;
+    }
+  /** Community events: a Certificate of Attendance or Completion was issued (or re-issued). English only, like the certificate. */
+  | {
+      name: 'eventCertificateIssued';
+      attendance: boolean;
+      holderName: string;
+      eventTitle: string;
+      serial: string;
+      issuedOn: string;
+      verifyUrl: string;
+      downloadUrl: string;
+      linkedInUrl: string;
+    }
+  /** Community events: the team graded the final project, or asked for changes (in the student's language). */
+  | {
+      name: 'eventProjectGraded';
+      eventTitle: string;
+      status: 'GRADED' | 'CHANGES_REQUESTED';
+      score: number | null;
+      maxScore: number;
+      /** GRADED with a pass score: whether it passed (the Certificate of Completion follows from the team). */
+      passed: boolean | null;
+      url: string;
+    }
   /** Consultations: the student's payment proof was received, approved (book a time) or rejected (why). */
   | {
       name: 'consultationPayment';
@@ -823,6 +874,34 @@ export function buildEmail(t: EmailTemplate, locale: Locale): Built {
         ),
       };
     }
+    case 'speakerInvited': {
+      const subject = ar ? 'دعوة للتدريس في أكاديمية MLOps MENA' : "You're invited to teach on MLOps MENA Academy";
+      return {
+        subject,
+        element: (
+          <Layout
+            {...base}
+            preview={subject}
+            heading={subject}
+            paragraphs={[
+              ar
+                ? 'أنشأ فريق أكاديمية MLOps MENA حساب متحدث لك بعنوان بريدك هذا، وربطه بصفحتك كمتحدث. اختر كلمة المرور الخاصة بك للدخول. لا أحد غيرك يعرف كلمة المرور أو يضعها.'
+                : 'The MLOps MENA Academy team created a speaker account for you with this email address and linked it to your speaker page. Choose your own password to sign in. Nobody else sets or knows your password.',
+              ar
+                ? 'بعد الدخول، تجد دوراتك في قسم "التدريس": الاختبارات والتكليفات وتسليمات الطلاب وكل ما يتيحه لك دورك في الدورة.'
+                : 'Once signed in, your courses are under Teaching: assessments, assignments, student submissions and whatever else your role in the course opens.',
+              ar ? 'يمكنك أيضًا الدخول بحساب Google بالعنوان نفسه.' : 'You can also sign in with Google using this same address.',
+            ]}
+            cta={{ label: ar ? 'اختر كلمة المرور' : 'Choose your password', url: t.url }}
+            note={
+              ar
+                ? `ينتهي هذا الرابط خلال ${t.days} أيام؛ بعدها استخدم "نسيت كلمة المرور". إذا لم تكن تتوقع هذه الرسالة، تجاهلها.`
+                : `This link expires in ${t.days} days; after that, use "Forgot password". If you didn't expect this, ignore it.`
+            }
+          />
+        ),
+      };
+    }
     case 'securityNotice': {
       const copy = {
         emailChanged: {
@@ -961,30 +1040,79 @@ export function buildEmail(t: EmailTemplate, locale: Locale): Built {
       };
     }
     case 'certificateIssued': {
-      const subject = ar ? `شهادتك في ${t.courseTitle} جاهزة` : `Your ${t.courseTitle} certificate is ready`;
+      const subject = t.attendance
+        ? ar
+          ? `أتممت ${t.courseTitle}: شهادتك جاهزة`
+          : `You've completed ${t.courseTitle}: your certificate is ready`
+        : ar
+          ? `شهادتك في ${t.courseTitle} جاهزة`
+          : `Your certificate for ${t.courseTitle} is ready`;
+      return {
+        subject,
+        element: (
+          <CertificateEmail
+            {...base}
+            preview={subject}
+            attendance={Boolean(t.attendance)}
+            holderName={t.holderName}
+            courseTitle={t.courseTitle}
+            serial={t.serial}
+            issuedOn={t.issuedOn}
+            verifyUrl={t.verifyUrl}
+            downloadUrl={t.downloadUrl}
+            linkedInUrl={t.linkedInUrl}
+            testimonialUrl={t.testimonialUrl}
+          />
+        ),
+      };
+    }
+    case 'eventCertificateIssued': {
+      const subject = t.attendance ? `Your Certificate of Attendance for ${t.eventTitle}` : `Your Certificate of Completion for ${t.eventTitle}`;
+      return {
+        subject,
+        element: (
+          <CertificateEmail
+            {...base}
+            preview={subject}
+            attendance={t.attendance}
+            holderName={t.holderName}
+            courseTitle={t.eventTitle}
+            serial={t.serial}
+            issuedOn={t.issuedOn}
+            verifyUrl={t.verifyUrl}
+            downloadUrl={t.downloadUrl}
+            linkedInUrl={t.linkedInUrl}
+            heading={t.attendance ? `Thank you for joining ${t.eventTitle}` : `You've completed the ${t.eventTitle} final project`}
+            intro={
+              t.attendance
+                ? `Congratulations, ${t.holderName}! Here is your Certificate of Attendance for ${t.eventTitle}.`
+                : `Congratulations, ${t.holderName}! Your final project passed, and here is your Certificate of Completion for ${t.eventTitle}.`
+            }
+          />
+        ),
+      };
+    }
+    case 'eventProjectGraded': {
+      const graded = t.status === 'GRADED';
+      const subject = graded ? (ar ? `تم تقييم مشروعك في ${t.eventTitle}` : `Your ${t.eventTitle} project is graded`) : ar ? `مطلوب تعديلات على مشروعك في ${t.eventTitle}` : `Changes requested on your ${t.eventTitle} project`;
+      const lines = graded
+        ? [
+            ar ? `قيّم الفريق مشروعك النهائي في ${t.eventTitle}. افتح صفحة الفعالية لقراءة الملاحظات والدرجة لكل معيار.` : `The team has graded your ${t.eventTitle} final project. Open the event page to read the feedback and the points for each criterion.`,
+            ...(t.passed === true ? [ar ? 'نجح مشروعك، وسيرسل الفريق شهادة الإتمام قريبًا.' : 'Your project passed: the team will send your Certificate of Completion soon.'] : []),
+          ]
+        : [
+            ar ? `راجع الفريق مشروعك في ${t.eventTitle} وطلب بعض التعديلات. اقرأ الملاحظات في صفحة الفعالية، ثم حدّث روابطك وأرسلها مرة أخرى.` : `The team reviewed your ${t.eventTitle} project and asked for some changes. Read the feedback on the event page, then update your links and send them again.`,
+          ];
       return {
         subject,
         element: (
           <Layout
             {...base}
             preview={subject}
-            banner={{ text: ar ? 'مبروك!' : 'Congratulations!', tone: 'success' }}
-            heading={subject}
-            paragraphs={[
-              ar
-                ? `أصدر فريق الدورة شهادة إتمامك لدورة ${t.courseTitle}. رقمها التسلسلي ${t.serial}، ويمكن لأي شخص التحقق منها عبر الرابط العام.`
-                : `The course team has issued your certificate of completion for ${t.courseTitle}. Its serial number is ${t.serial}, and anyone can verify it at its public link.`,
-              <>
-                <Link href={t.downloadUrl} style={{ textDecoration: 'underline' }}>
-                  {ar ? 'نزّل الشهادة (PDF)' : 'Download the PDF'}
-                </Link>
-                {' · '}
-                <Link href={t.linkedInUrl} style={{ textDecoration: 'underline' }}>
-                  {ar ? 'أضفها إلى LinkedIn' : 'Add it to LinkedIn'}
-                </Link>
-              </>,
-            ]}
-            cta={{ label: ar ? 'اعرض الشهادة' : 'View your certificate', url: t.verifyUrl }}
+            {...(graded && t.score !== null ? { banner: { text: ar ? `درجتك: ${t.score} من ${t.maxScore}` : `Your score: ${t.score}/${t.maxScore}`, tone: 'info' as const } } : {})}
+            heading={t.eventTitle}
+            paragraphs={lines}
+            cta={{ label: ar ? 'اقرأ الملاحظات' : 'Read the feedback', url: t.url }}
           />
         ),
       };
@@ -1157,6 +1285,26 @@ export function buildEmail(t: EmailTemplate, locale: Locale): Built {
         ),
       };
     }
+    case 'qaAnswer': {
+      const subject = ar ? `إجابة جديدة: ${t.questionTitle}` : `New answer: ${t.questionTitle}`;
+      return {
+        subject,
+        element: (
+          <Layout
+            {...base}
+            preview={subject}
+            heading={ar ? 'إجابة جديدة على سؤال تتابعه' : 'A new answer to a question you follow'}
+            paragraphs={[
+              ar ? `في ${t.courseTitle}، على السؤال «${t.questionTitle}»:` : `In ${t.courseTitle}, on "${t.questionTitle}":`,
+              t.excerpt,
+              t.byTeam ? (ar ? 'الإجابة من فريق الدورة.' : 'The answer is from the course team.') : ar ? 'الإجابة من زميل في الدورة.' : 'The answer is from a classmate.',
+            ]}
+            cta={{ label: ar ? 'شاهد الإجابة' : 'See the answer', url: t.url }}
+            noteLink={{ label: ar ? 'أوقف رسائل التذكير لهذه الدورة' : 'Stop reminder emails for this course', url: t.unsubscribeUrl }}
+          />
+        ),
+      };
+    }
     case 'feedbackPrompt': {
       // No "today" or "tonight": sessions run in the Cairo evening and this can arrive the next
       // morning, in another time zone, or two days later after a late deploy.
@@ -1190,6 +1338,29 @@ export function buildEmail(t: EmailTemplate, locale: Locale): Built {
             cta={{ label: ar ? 'قيّم الجلسة' : 'Rate the session', url: t.url }}
             secondaryCta={t.courseUrl ? { label: ar ? 'قيّم الدورة' : 'Rate the course', url: t.courseUrl } : undefined}
             noteLink={{ label: ar ? 'أوقف رسائل التقييم لهذه الدورة' : 'Stop feedback emails for this course', url: t.unsubscribeUrl }}
+          />
+        ),
+      };
+    }
+    case 'studyPlanReminder': {
+      // Sent within a few hours of the student's own reminder time on the study day, so "today" holds.
+      const subject = ar ? `يوم دراسة: ${t.courseTitle}` : `Study day: ${t.courseTitle}`;
+      return {
+        subject,
+        element: (
+          <Layout
+            {...base}
+            preview={ar ? `خطة اليوم: ${t.items[0] ?? ''}` : `Today's plan: ${t.items[0] ?? ''}`}
+            heading={ar ? 'اليوم يوم دراسة' : 'Today is a study day'}
+            paragraphs={[
+              ar
+                ? `حسب خطة الدراسة التي وضعتها لـ ${t.courseTitle}، هذا ما عليك اليوم (نحو ${t.minutes} دقيقة).`
+                : `Your study plan for ${t.courseTitle} has this for today (about ${t.minutes} minutes).`,
+            ]}
+            list={{ title: ar ? 'خطة اليوم' : "Today's plan", items: t.items }}
+            after={[ar ? 'يمكنك تعديل أيام الدراسة أو وقت التذكير أو إيقافه من صفحة الدورة.' : 'You can change your study days or reminder time, or turn the reminder off, on the course page.']}
+            cta={{ label: ar ? 'ابدأ الدراسة' : 'Start studying', url: t.url }}
+            noteLink={{ label: ar ? 'أوقف رسائل التذكير لهذه الدورة' : 'Stop reminder emails for this course', url: t.unsubscribeUrl }}
           />
         ),
       };

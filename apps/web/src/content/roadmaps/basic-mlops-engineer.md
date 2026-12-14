@@ -8,6 +8,20 @@ commitment: "10–15 hrs/week"
 published: "2026-06-27"
 sourceUrl: "https://www.linkedin.com/pulse/basic-mlops-engineer-roadmap-mlops-mena-8lj0e/"
 audience: "Students, ML Engineers, Software Engineers, and Data Scientists breaking into MLOps."
+order: 2
+ar:
+  title: "خريطة مهندس MLOps المبتدئ"
+  tagline: "من الصفر إلى الجاهزية للعمل"
+  level: "مبتدئ ← جاهز للعمل"
+  duration: "6–9 أشهر"
+  commitment: "10–15 ساعة أسبوعيًا"
+  audience: "للطلاب ومهندسي التعلّم الآلي ومهندسي البرمجيات وعلماء البيانات الداخلين إلى مجال MLOps."
+  phases:
+    "Phase 0": "الأساسيات"
+    "Phase 1": "هندسة البرمجيات للتعلّم الآلي"
+    "Phase 2": "جوهر MLOps"
+    "Phase 3": "أساسيات السحابة"
+    "Phase 4": "المراقبة الأساسية"
 ---
 
 This is the roadmap I'd give my younger self — focused on free, open-source resources because the real knowledge in this field lives on GitHub and YouTube, not behind expensive paywalls.

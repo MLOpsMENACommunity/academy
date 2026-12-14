@@ -12,6 +12,7 @@ import {
   type EventSpeakerRole,
   type EventStatus,
 } from './enums';
+import { checkInOverridesInvalid, communityEventFieldsSchema } from './community-events';
 import { optionalImageUrlSchema } from './media';
 import { eventDetailsInputSchema, type SpeakerDetailsDto, type SpeakerKind } from './speaker-details';
 
@@ -25,8 +26,8 @@ const optionalUrl = z
   .nullish()
   .or(z.literal('').transform(() => null));
 
-/** Paths under /sessions that are pages of their own, so no session can use them as a slug. */
-export const RESERVED_EVENT_SLUGS = ['recordings'] as const;
+/** Paths under /sessions and /events that are pages of their own, so no session can use them as a slug. */
+export const RESERVED_EVENT_SLUGS = ['recordings', 'share', 'check-in'] as const;
 
 /** Admin input for a free live session (talk, workshop, AMA). */
 export const eventInputSchema = z
@@ -97,7 +98,12 @@ export const eventInputSchema = z
      */
     details: eventDetailsInputSchema.optional(),
   })
+  // Community events (the Events section): venue, check-in, project and share settings.
+  .merge(communityEventFieldsSchema)
   .superRefine((e, ctx) => {
+    if (checkInOverridesInvalid(e)) {
+      ctx.addIssue({ code: 'custom', path: ['checkInClosesAt'], message: 'Check-in must close after it opens' });
+    }
     if (e.status !== 'PUBLISHED') return;
     for (const field of eventPublishMissing(e)) {
       ctx.addIssue({ code: 'custom', path: [field], message: EVENT_PUBLISH_MESSAGES[field] });
@@ -121,14 +127,15 @@ export const EVENT_PUBLISH_MESSAGES: Record<EventPublishField, string> = {
  *     A session that already took place (e.g. one added to the archive afterwards) doesn't need one.
  */
 export function eventPublishMissing(
-  e: { titleAr?: string | null; liveUrl?: string | null; startsAt?: Date | string | null; durationMin?: number | null },
+  e: { titleAr?: string | null; liveUrl?: string | null; startsAt?: Date | string | null; durationMin?: number | null; mode?: string | null },
   now = new Date(),
 ): EventPublishField[] {
   const missing: EventPublishField[] = [];
   if ((e.titleAr ?? '').trim().length < 2) missing.push('titleAr');
   const startsAt = e.startsAt ? new Date(e.startsAt) : null;
   const ended = startsAt !== null && !Number.isNaN(startsAt.getTime()) && eventEnded(startsAt, e.durationMin ?? 0, now);
-  if (!(e.liveUrl ?? '').trim() && !ended) missing.push('liveUrl');
+  // An in-person event (the Events section) has a venue instead of a live link.
+  if (!(e.liveUrl ?? '').trim() && !ended && e.mode !== 'OFFLINE') missing.push('liveUrl');
   return missing;
 }
 

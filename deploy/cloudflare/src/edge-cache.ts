@@ -7,6 +7,9 @@
  *     cacheable (ISR/static: `s-maxage`, no `private`/`no-store`/`no-cache`), 200, HTML,
  *     no Set-Cookie, and not a stale ISR copy. Kept for at most PAGE_TTL seconds.
  *   - Build assets: /_next/static/* (content-hashed, `immutable`), for everyone.
+ *   - The site's own fixed files from apps/web/public (logo, favicons, speaker photos): for
+ *     everyone, kept PUBLIC_FILE_TTL. Next serves them with `max-age=0`, so without this every
+ *     first view of a page in a data centre woke the web container just for its logo.
  *   - Uploaded images: /api/media/<uuid>.<jpg|png|webp> (course and session covers, speaker
  *     photos). Public, never reused under the same name, served by the API as `immutable`:
  *     cached like build assets, for everyone (the image is the same whoever asks).
@@ -18,10 +21,24 @@
  *     personal field (apps/api/src/common/public-cache.ts). Kept for at most API_TTL seconds.
  *     Requests with an Origin header (cross-origin callers) are not cached (CORS headers vary).
  *
+ *   - /robots.txt and /sitemap.xml: the same for everyone, signed in or not, and asked for by
+ *     every crawler. Every request used to reach the web container (the sitemap is built on
+ *     request from four API reads), so crawlers alone kept it awake. A 200 text or XML answer
+ *     is kept META_TTL, and an admin edit purges the sitemap with the pages (EDGE_TAG).
+ *
+ *   - Calendar feeds: GET /api/calendar/<token>.ics, the private subscription feed that Google,
+ *     Apple and Outlook poll without cookies (the token in the URL is the credential, and the
+ *     body depends only on it). Every poll used to reach the API and the database, and with
+ *     many subscribers some calendar was always polling, so neither could sleep. A 200
+ *     text/calendar answer is kept FEED_TTL, under its own URL (one entry per link), and only
+ *     when the purge is configured: resetting a link or deleting an account asks the API to
+ *     revalidate, which purges these copies with the pages (EDGE_TAG), so a revoked link stops
+ *     at once. Without the purge, feeds are never stored. Errors (404 for a reset link) never are.
+ *
  * How fast an admin edit shows: the API asks the Worker to revalidate (revalidate.ts), which
  * re-renders the pages in every running web container and purges every copy stored here
- * (they carry Cache-Tag EDGE_TAG) when the purge is configured; otherwise a copy lives at most
- * PAGE_TTL / API_TTL. The web app's own server-side reads skip this cache (x-skip-edge-cache),
+ * (they carry Cache-Tag EDGE_TAG) when the purge is configured, and then copies are kept
+ * PURGED_TTL; otherwise a copy lives at most PAGE_TTL / API_TTL. The web app's own server-side reads skip this cache (x-skip-edge-cache),
  * so a page re-rendered after an edit never picks up an older copy of the API's answer.
  *
  * Never cached, always sent to the container:
@@ -44,8 +61,31 @@
  * configured (or fails). Next revalidates on demand and every 60 s behind this.
  */
 export const PAGE_TTL = 30;
+/**
+ * Edge lifetime of the site's fixed files (PUBLIC_FILE). They change only with a deploy, so a
+ * replaced logo or speaker photo can take up to this long to show everywhere (or purge it by URL
+ * in the Cloudflare dashboard, Caching → Configuration → Custom Purge).
+ */
+export const PUBLIC_FILE_TTL = 86_400;
+/** Edge lifetime of /robots.txt and /sitemap.xml (purged with the pages after an edit). */
+export const META_TTL = 3600;
 /** Edge lifetime of a cached public API read (the API asks for s-maxage=60; the edge keeps less). */
 export const API_TTL = 30;
+/**
+ * Edge lifetime of pages and public API reads when the purge is configured (revalidate.ts): an
+ * admin edit purges every copy at once, so the short TTLs above only bound what changes without
+ * an edit (seat counts, a session moving from upcoming to past). Every copy answered here is a
+ * request that doesn't wake a container (or the database behind it), and on a quiet site most
+ * visits would otherwise find a 30 s copy expired: this is what lets the containers sleep.
+ */
+export const PURGED_TTL = 3600;
+/**
+ * Edge lifetime of a calendar feed copy. Calendar apps refresh every few hours anyway, and a
+ * schedule edit or a link reset purges it sooner, so this only bounds what changes without one.
+ */
+export const FEED_TTL = 1800;
+/** What a calendar app gets for a feed, from the edge or not: the API's own header. */
+export const FEED_BROWSER_CACHE_CONTROL = 'private, max-age=900';
 /** Cache-Tag on every stored page and API answer: one purge clears them all (revalidate.ts). */
 export const EDGE_TAG = 'academy-public';
 /** Sent by the web app's server-side reads (apps/web/src/lib/server-api.ts): never from the edge cache. */
@@ -63,6 +103,8 @@ const MEDIA = /^\/api\/media\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0
 
 const PUBLIC_API =
   /^\/api\/(courses|courses\/[a-z0-9-]{1,100}|events|events\/[a-z0-9-]{1,100}|speakers|speakers\/[a-z0-9-]{1,100}|recordings|recordings\/search|settings\/public)$/;
+/** A private calendar feed (apps/api/src/calendar): a 43-character base64url token. */
+const FEED = /^\/api\/calendar\/[A-Za-z0-9_-]{43}\.ics$/;
 export const LOCALE_COOKIE = 'NEXT_LOCALE';
 const LOCALES = ['en', 'ar'] as const;
 
@@ -73,7 +115,13 @@ const NEXT_CLIENT_HEADERS = ['rsc', 'next-router-state-tree', 'next-router-prefe
 const PRIVATE_PAGE =
   /^\/(en|ar)\/(dashboard|profile|onboarding|admin|learn|verify-email|reset-password|waitlist)(\/|$)|^\/(en|ar)\/courses\/[^/]+\/apply(\/|$)/;
 
-export type CacheKind = 'page' | 'asset' | 'api';
+export type CacheKind = 'page' | 'asset' | 'api' | 'feed' | 'file' | 'meta';
+
+/** Files the web app generates the same for every visitor (robots.ts, sitemap.ts). */
+const META_FILE = /^\/(robots\.txt|sitemap\.xml)$/;
+
+/** The site's own files in apps/web/public that pages load (never anything a visitor uploaded). */
+const PUBLIC_FILE = /^\/(favicon\.ico|favicon-32\.png|apple-touch-icon\.png|logo\.svg|logo-mark\.png|speakers\/[a-z0-9-]{1,100}\.webp)$/;
 
 export function cookieValue(request: Request, name: string): string | undefined {
   const header = request.headers.get('cookie');
@@ -107,11 +155,17 @@ export function cacheKind(request: Request): CacheKind | null {
     // Public, immutable images: the same bytes for everyone, so a session doesn't matter. No query
     // string (it would only multiply cache entries) and no cross-origin callers (CORS headers vary).
     if (MEDIA.test(path)) return url.search || request.headers.has('origin') || request.headers.has('authorization') ? null : 'asset';
+    // The feed depends only on the token in the path, never on cookies; no query string (the token
+    // is the whole key) and no cross-origin or authorised callers.
+    if (FEED.test(path)) return url.search || request.headers.has('origin') || request.headers.has('authorization') ? null : 'feed';
     if (hasSession(request) || request.headers.has('origin') || request.headers.has('authorization')) return null;
     return PUBLIC_API.test(path) ? 'api' : null;
   }
   if (NEXT_CLIENT_HEADERS.some((h) => request.headers.has(h)) || url.searchParams.has('_rsc')) return null;
   if (path.startsWith('/_next/static/')) return 'asset';
+  // The same bytes for everyone, signed in or not; no query string (it would only multiply entries).
+  if (PUBLIC_FILE.test(path)) return url.search ? null : 'file';
+  if (META_FILE.test(path)) return url.search ? null : 'meta';
   if (hasSession(request)) return null;
   if (!pathLocale(path) || PRIVATE_PAGE.test(path) || path.includes('//')) return null;
   return 'page';
@@ -140,15 +194,34 @@ export function parseCacheControl(value: string | null): CacheControl {
 
 /**
  * The Cache-Control to store a response under, or null when it must not be cached.
- * Pages are capped at PAGE_TTL so an edit shows within that even without the purge; assets
- * keep their own (immutable, a year).
+ * Pages are capped at PAGE_TTL (API reads at API_TTL) so an edit shows within that even without
+ * the purge; with the purge configured (`purge`), both are kept PURGED_TTL instead, whatever
+ * shorter lifetime the container asked for. Assets keep their own (immutable, a year).
  */
-export function storableCacheControl(kind: CacheKind, response: Response): string | null {
+export function storableCacheControl(kind: CacheKind, response: Response, purge = false): string | null {
   if (response.status !== 200) return null;
   // First-time visitors get the middleware's NEXT_LOCALE cookie on every page: that one alone
   // doesn't stop caching (storedCopy drops it), or a launch spike of new visitors would never hit.
   if (response.headers.has('set-cookie') && !(kind === 'page' && onlySetsLocaleCookie(response))) return null;
+  if (kind === 'file') {
+    // Only what the web container served from public/: an image, never an HTML error page.
+    const type = response.headers.get('content-type') ?? '';
+    return type.startsWith('image/') ? `public, max-age=0, s-maxage=${PUBLIC_FILE_TTL}` : null;
+  }
+  if (kind === 'meta') {
+    // Next sends these `max-age=0, must-revalidate`; the edge keeps them anyway (see META_TTL).
+    const type = response.headers.get('content-type') ?? '';
+    return type.startsWith('text/plain') || type.startsWith('application/xml') ? `public, max-age=0, s-maxage=${META_TTL}` : null;
+  }
   const cc = parseCacheControl(response.headers.get('cache-control'));
+  if (kind === 'feed') {
+    // Before the `private` check below: the API marks the feed private for calendar apps and any
+    // shared cache between them; this edge keys it by the secret URL alone.
+    // Only with the purge: it is what makes a reset link stop at once (see the top of this file).
+    if (!purge || cc.directives.has('no-store') || cc.directives.has('no-cache')) return null;
+    if (!(response.headers.get('content-type') ?? '').startsWith('text/calendar')) return null;
+    return `public, max-age=0, s-maxage=${FEED_TTL}`;
+  }
   if (['private', 'no-store', 'no-cache'].some((d) => cc.directives.has(d))) return null;
   if (kind === 'asset') {
     return cc.directives.has('immutable') && (cc.maxAge ?? 0) > 0 ? response.headers.get('cache-control') : null;
@@ -158,14 +231,14 @@ export function storableCacheControl(kind: CacheKind, response: Response): strin
     if (response.headers.has('set-cookie')) return null;
     if (!(response.headers.get('content-type') ?? '').startsWith('application/json')) return null;
     if (!cc.directives.has('public') || !cc.sMaxAge || cc.sMaxAge <= 0) return null;
-    return `public, max-age=0, s-maxage=${Math.min(cc.sMaxAge, API_TTL)}`;
+    return `public, max-age=0, s-maxage=${purge ? PURGED_TTL : Math.min(cc.sMaxAge, API_TTL)}`;
   }
   if (!(response.headers.get('content-type') ?? '').startsWith('text/html')) return null;
   // A stale ISR copy is being regenerated right now: don't pin it at the edge for another TTL.
   if ((response.headers.get('x-nextjs-cache') ?? '').toUpperCase() === 'STALE') return null;
   const ttl = cc.sMaxAge ?? (cc.directives.has('public') ? cc.maxAge : null);
   if (!ttl || ttl <= 0) return null;
-  return `public, max-age=0, s-maxage=${Math.min(ttl, PAGE_TTL)}`;
+  return `public, max-age=0, s-maxage=${purge ? PURGED_TTL : Math.min(ttl, PAGE_TTL)}`;
 }
 
 /**
@@ -177,6 +250,9 @@ export function storableCacheControl(kind: CacheKind, response: Response): strin
  */
 export function browserCacheControl(kind: CacheKind, current: string | null): string | null {
   if (kind === 'asset') return current;
+  if (kind === 'feed') return FEED_BROWSER_CACHE_CONTROL;
+  // A browser may keep the logo for an hour: it changes only with a deploy.
+  if (kind === 'file' || kind === 'meta') return 'public, max-age=3600';
   return 'public, max-age=0, must-revalidate';
 }
 
@@ -209,14 +285,14 @@ export function onlySetsLocaleCookie(response: Response): boolean {
  * The copy to put in the edge cache: with the storable Cache-Control and never a Set-Cookie
  * (the only one storableCacheControl lets through is NEXT_LOCALE, which the Worker sets per
  * visitor itself: the miss passes the middleware's on, and hits add it with localeCookie).
- * Pages and API answers are tagged EDGE_TAG so an admin edit can purge them all; build
+ * Pages, API answers and calendar feeds are tagged EDGE_TAG so an admin edit can purge them all; build
  * assets and images never change, so they aren't.
  */
 export function storedCopy(response: Response, cacheControl: string, kind: CacheKind = 'page'): Response {
   const out = new Response(response.body, response);
   out.headers.delete('set-cookie');
   out.headers.set('cache-control', cacheControl);
-  if (kind === 'asset') out.headers.delete('cache-tag');
+  if (kind === 'asset' || kind === 'file') out.headers.delete('cache-tag');
   else out.headers.set('cache-tag', EDGE_TAG);
   return out;
 }

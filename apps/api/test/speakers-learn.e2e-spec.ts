@@ -117,7 +117,8 @@ describe('speakers can learn (e2e)', () => {
       shareWithPartners: false,
       marketingEmails: false,
     };
-    await me.put('/api/me/profile/community', community).expect(400);
+    // Saving without them is fine (every field is optional to save); applying needs them (below).
+    await me.put('/api/me/profile/community', community).expect(200);
     const done = await me
       .put('/api/me/profile/community', {
         ...community,

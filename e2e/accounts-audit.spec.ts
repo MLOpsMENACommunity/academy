@@ -68,8 +68,10 @@ test('deleting the account lands on the homepage with a confirmation (ACC-09)', 
   await expect(page.getByText('Your account has been deleted')).toBeVisible();
   // Signing up again with the address explains why it can't be used yet (ACC-10).
   await page.goto('/en/register');
+  await page.getByLabel('Full name (English)').fill('Audit Student');
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill('Audit-Passw0rd-1');
+  await page.getByRole('checkbox').check();
   await page.getByRole('button', { name: 'Create account' }).click();
   await expect(page.getByText(/belongs to an account that was deleted/)).toBeVisible();
 });

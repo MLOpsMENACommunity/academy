@@ -15,6 +15,7 @@ import {
   LOCALES,
   QUESTION_TYPES,
   RECORDINGS_PLATFORMS,
+  type Role,
   SAVED_FILTER_SCOPES,
   SENIORITIES,
   SKILLS,
@@ -163,6 +164,23 @@ const optionalImage = z
   .nullish()
   .or(z.literal('').transform(() => null));
 
+/** A private course is shown only to these accounts: at most this many addresses. */
+export const MAX_COURSE_VISIBLE_EMAILS = 50;
+
+/**
+ * "Visible only to these accounts" (Course.visibleToEmails): email addresses, trimmed,
+ * lower-cased and de-duplicated. Empty means a normal public course. The form sends one
+ * address per line; the list may come as an array or as that text.
+ */
+export const courseVisibleEmailsSchema = z
+  .union([z.array(z.string().max(320)).max(500), z.string().max(50_000)])
+  .transform((v) => [...new Set((typeof v === 'string' ? v.split(/[\s,;]+/) : v).map((e) => e.trim().toLowerCase()).filter(Boolean))])
+  .pipe(
+    z
+      .array(z.string().email('Not an email address').max(254))
+      .max(MAX_COURSE_VISIBLE_EMAILS, `At most ${MAX_COURSE_VISIBLE_EMAILS} addresses`),
+  );
+
 export const courseInputSchema = z
   .object({
     slug,
@@ -215,8 +233,12 @@ export const courseInputSchema = z
     externalPlatform: z.string().trim().max(80).nullish().or(z.literal('').transform(() => null)),
     externalUrl: optionalUrl,
     publicRecordings: z.boolean().default(false),
+    /** Video lessons at the student's own pace, with an automatic attendance certificate. */
+    selfPaced: z.boolean().default(false),
     /** Course page and cards show "N students enrolled" (the number only). */
     showEnrolledCount: z.boolean().default(true),
+    /** Private course: only these accounts see it (admin-only data, never in public DTOs). Empty: public. */
+    visibleToEmails: courseVisibleEmailsSchema.default([]),
   })
   .superRefine((c, ctx) => {
     if (c.status !== 'DRAFT' && c.status !== 'ARCHIVED') {
@@ -229,6 +251,9 @@ export const courseInputSchema = z
     if (c.type === 'PAID' && c.price <= 0 && c.status === 'OPEN') ctx.addIssue({ code: 'custom', path: ['price'], message: 'Paid courses need a price' });
     if (c.type === 'FREE' && c.price !== 0) ctx.addIssue({ code: 'custom', path: ['price'], message: 'Free courses have price 0' });
     // Recordings are enrolled-only; only a free course with YouTube recordings may show them to everyone.
+    if (c.selfPaced && (c.type !== 'FREE' || c.requiresApproval)) {
+      ctx.addIssue({ code: 'custom', path: ['selfPaced'], message: 'Self-paced courses must be free with no approval step' });
+    }
     if (c.publicRecordings && (c.type !== 'FREE' || c.recordingsPlatform !== 'YOUTUBE')) {
       ctx.addIssue({ code: 'custom', path: ['publicRecordings'], message: 'Only free courses with YouTube recordings can make them public' });
     }
@@ -275,6 +300,8 @@ export const sessionInputSchema = z.object({
   liveUrl: optionalUrl,
   recordingUrl: optionalUrl,
   assignmentUrl: optionalUrl,
+  /** Self-paced courses: this video doesn't count toward the certificate. */
+  optional: z.boolean().default(false),
   materials: z.array(materialSchema).max(20).default([]),
   topics: topicsSchema.default([]),
 });
@@ -340,6 +367,33 @@ export const addStudentSchema = z.object({
   fullNameEn: z.string().trim().max(120).nullish().transform((v) => (v ? v : null)),
 });
 export type AddStudentInput = z.infer<typeof addStudentSchema>;
+
+/**
+ * Admin → Speakers → {speaker} → Account: who signs in as this speaker. A new address gets a
+ * speaker account and a "choose your password" email; an existing account (email confirmed) is
+ * linked, and a student account becomes a speaker. Either way it teaches the profile's courses.
+ */
+export const speakerAccountSchema = z.object({
+  email: emailSchema,
+  /** Language of the invitation email (and a new account's default). */
+  locale: z.enum(LOCALES).default('en'),
+});
+export type SpeakerAccountInput = z.infer<typeof speakerAccountSchema>;
+
+/** The account behind a speaker profile. */
+export interface SpeakerAccountDto {
+  id: string;
+  email: string;
+  role: Role;
+  /** Never signed in yet (an invitation still waiting). */
+  pending: boolean;
+}
+
+export interface SpeakerAccountResultDto {
+  /** 'invited': a new account was created and emailed; 'linked': an existing account was linked. */
+  outcome: 'invited' | 'linked';
+  account: SpeakerAccountDto;
+}
 
 /** Typed confirmation for destructive admin actions: the account's email address, or the speaker's name. */
 export const typedConfirmSchema = z.object({ confirm: z.string().trim().min(1, 'Type it to confirm').max(320) });

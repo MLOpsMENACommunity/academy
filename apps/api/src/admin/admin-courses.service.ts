@@ -18,6 +18,7 @@ import { NO_SEATS, toInstructorDto, type SeatCount } from '../courses/course.map
 import { CoursesService } from '../courses/courses.service';
 import { completedSessionsBy } from '../attendance/completed-sessions';
 import { PrismaService } from '../prisma/prisma.service';
+import { SPEAKER_ACCOUNT_SELECT, toSpeakerAccount } from '../speaker-accounts/speaker-account';
 
 type Json = Prisma.InputJsonValue;
 
@@ -40,6 +41,12 @@ export async function freeInstructorSlug(prisma: Prisma.TransactionClient, name:
  */
 export function enrolledTotals(capacity: number | null, seats: SeatCount): { enrolledCount: number; seatsLeft: number | null } {
   return { enrolledCount: seats.enrolled, seatsLeft: capacity === null ? null : Math.max(0, capacity - seats.taken) };
+}
+
+/** Course staff never see who a private course is shared with: only that it is private. */
+function withoutAudience<T extends { visibleToEmails: string[] }>(c: T): Omit<T, 'visibleToEmails'> & { private: boolean } {
+  const { visibleToEmails, ...rest } = c;
+  return { ...rest, private: visibleToEmails.length > 0 };
 }
 
 @Injectable()
@@ -73,6 +80,8 @@ export class AdminCoursesService {
       capacity: c.capacity,
       enrolledCount: (seats.get(c.id) ?? NO_SEATS).enrolled,
       sessions: c._count.sessions,
+      /** Visible only to listed accounts (the "Private" badge); the list itself is on the course. */
+      private: c.visibleToEmails.length > 0,
       applications: Object.fromEntries(
         APPLICATION_STATUSES.map((s) => [s, counts.find((x) => x.courseId === c.id && x.status === s)?._count._all ?? 0]),
       ),
@@ -195,7 +204,8 @@ export class AdminCoursesService {
    * result is validated again as a whole (e.g. Arabic texts on a published course).
    */
   async updateAsStaff(id: string, input: CourseInput, actor: Actor) {
-    const cur = await this.prisma.course.findUnique({ where: { id }, select: { status: true, slug: true, type: true, price: true, currency: true } });
+    // Who may see a private course (visibleToEmails) stays with the admins too.
+    const cur = await this.prisma.course.findUnique({ where: { id }, select: { status: true, slug: true, type: true, price: true, currency: true, visibleToEmails: true } });
     if (!cur) throw new NotFoundException('Course not found');
     const merged = courseInputSchema.safeParse({ ...input, ...cur, instructorIds: await this.instructorIds(id) });
     if (!merged.success) {
@@ -205,7 +215,12 @@ export class AdminCoursesService {
         errors: merged.error.issues.map((i) => ({ path: i.path.join('.'), message: i.message })),
       });
     }
-    return this.update(id, merged.data, actor);
+    return withoutAudience(await this.update(id, merged.data, actor));
+  }
+
+  /** Teaching → {course} → Details: the editor's data without the private-course email list (admin-only). */
+  async getForStaff(id: string) {
+    return withoutAudience(await this.get(id));
   }
 
   /**
@@ -300,6 +315,7 @@ export class AdminCoursesService {
       liveUrl: s.liveUrl ?? null,
       recordingUrl: s.recordingUrl ?? null,
       assignmentUrl: s.assignmentUrl ?? null,
+      optional: s.optional,
       materials: s.materials as Json,
       topics: s.topics,
     };
@@ -457,7 +473,7 @@ export class AdminCoursesService {
       include: {
         _count: { select: { courses: true, events: true } },
         // The speaker account behind the profile, and its application (editable by the team).
-        user: { select: { id: true, deletedAt: true, speakerApplication: { select: { id: true } } } },
+        user: { select: { ...SPEAKER_ACCOUNT_SELECT, deletedAt: true, speakerApplication: { select: { id: true } } } },
       },
     });
     if (!i) throw new NotFoundException('Instructor not found');
@@ -469,6 +485,7 @@ export class AdminCoursesService {
       events: i._count.events,
       previousSlugs: i.previousSlugs,
       userId: account?.id ?? null,
+      account: account ? toSpeakerAccount(account) : null,
       applicationId: account?.speakerApplication?.id ?? null,
     };
   }
@@ -535,8 +552,12 @@ export class AdminCoursesService {
     if (!confirmMatches(confirm, i.name)) {
       throw new BadRequestException({ code: 'CONFIRM_MISMATCH', message: "Type the speaker's name exactly to delete the profile" });
     }
-    // Consultation bookings are kept for accounting, so a profile that has any can't go (unlist it instead).
-    if (await this.prisma.consultationBooking.count({ where: { consultant: { instructorId: id } } })) {
+    // Consultation bookings and requests are kept for accounting, so a profile that has any can't go (unlist it instead).
+    const consultations = await Promise.all([
+      this.prisma.consultationBooking.count({ where: { consultant: { instructorId: id } } }),
+      this.prisma.consultationRequest.count({ where: { consultant: { instructorId: id } } }),
+    ]);
+    if (consultations.some(Boolean)) {
       throw new ConflictException({ code: 'HAS_CONSULTATIONS', message: 'This speaker has consultation bookings: unlist them in Admin → Consultations instead of deleting the profile' });
     }
     const reopened = await this.prisma.$transaction(async (tx) => {

@@ -1,22 +1,23 @@
 'use client';
 
-import { PROFILE_REVIEW_DAYS, type MeResponse, type NextSessionDto } from '@academy/shared';
+import { PROFILE_REVIEW_DAYS, type CourseSummaryDto, type MeResponse, type NextSessionDto } from '@academy/shared';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { MyCourses, type CourseMeta } from '@/components/applications/MyCourses';
 import { StatusBadge } from '@/components/applications/StatusBadge';
 import { RequireAuth } from '@/components/auth/RequireAuth';
 import { TeachingCard } from '@/components/teach/TeachCourses';
+import { priceLabel } from '@/components/course/CourseCard';
 import { MyCertificates } from '@/components/certificates/MyCertificates';
 import { CalendarMenu } from '@/components/learn/CalendarMenu';
 import { RateLastSession } from '@/components/learn/RateLastSession';
 import { PathProgressFrom } from '@/components/paths/PathProgress';
 import { PointsCard } from '@/components/points/PointsCard';
+import { ProfileNudge } from '@/components/profile/ProfileNudge';
 import { Stepper } from '@/components/paths/Stepper';
 import { DateTile, DayTime } from '@/components/sessions/SessionDate';
 import { MySessionsList, useMySessions } from '@/components/sessions/MySessions';
 import { Alert } from '@/components/ui/Alert';
-import { buttonClass } from '@/components/ui/Button';
 import { Container } from '@/components/ui/Container';
 import { Arrow } from '@/components/ui/Icons';
 import { Progress } from '@/components/ui/Progress';
@@ -39,6 +40,34 @@ const card = 'rounded-card border border-line bg-card';
 export function Dashboard({ courses, paths }: { courses: Record<string, CourseMeta>; paths: DashboardPath[] }) {
   // Speakers study too: this is their student side ("My learning"); their home stays the speaker portal.
   return <RequireAuth>{(user) => <Home user={user} courses={courses} paths={paths} />}</RequireAuth>;
+}
+
+/** Private courses shared with this account (they never appear in the catalog). Hidden when there are none. */
+function CoursesForYou() {
+  const { locale, t } = useI18n();
+  const [list, setList] = useState<CourseSummaryDto[] | null>(null);
+  useEffect(() => {
+    api<CourseSummaryDto[]>('/me/private-courses', { cache: 'no-store' }).then(setList).catch(() => setList([]));
+  }, []);
+  if (!list?.length) return null;
+  return (
+    <section aria-labelledby="dash-for-you" className={`${card} flex flex-col gap-2 p-5`}>
+      <h2 id="dash-for-you" className="text-[0.8125rem] font-medium text-muted">
+        {t('dashboard.coursesForYou')}
+      </h2>
+      <p className="text-sm text-muted">{t('dashboard.coursesForYouHint')}</p>
+      <ul className="flex flex-col">
+        {list.map((c) => (
+          <li key={c.id}>
+            <Link href={`/${locale}/courses/${c.slug}`} className="flex min-h-11 items-center justify-between gap-3 py-1.5 text-fg hover:text-primary">
+              <span className="min-w-0">{pick(locale, c.titleEn, c.titleAr)}</span>
+              <span className="shrink-0 text-sm font-medium">{priceLabel(c, locale)}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
 }
 
 /** The soonest of my course sessions and my registered live sessions. */
@@ -147,6 +176,8 @@ function Home({ user, courses, paths }: { user: MeResponse; courses: Record<stri
 
           <NextUp />
 
+          <CoursesForYou />
+
           {/* Near the top on phones too, where the sidebar comes first. */}
           <RateLastSession className={card} />
 
@@ -154,24 +185,14 @@ function Home({ user, courses, paths }: { user: MeResponse; courses: Record<stri
 
           <TeachingCard className={card} />
 
-          {!user.profile.coreComplete ? (
+          {/* An incomplete profile gets the dismissible nudge at the top instead. */}
+          {user.profile.coreComplete && user.profile.completeness < 100 && (
             <div className={`${card} flex flex-col gap-3 p-5`}>
-              <h2 className="text-base">{t('dashboard.completeProfile')}</h2>
-              <p className="text-sm text-muted">{t('dashboard.completeProfileBody')}</p>
               <Progress value={user.profile.completeness} label={t('profile.completeness', { percent: user.profile.completeness })} />
-              <Link href={`/${locale}/onboarding`} className={buttonClass('primary', 'md')}>
-                {t('dashboard.completeProfile')}
+              <Link href={`/${locale}/profile`} className="inline-flex min-h-11 items-center gap-1.5 self-start font-medium text-primary hover:underline">
+                {t('nav.profile')} <Arrow />
               </Link>
             </div>
-          ) : (
-            user.profile.completeness < 100 && (
-              <div className={`${card} flex flex-col gap-3 p-5`}>
-                <Progress value={user.profile.completeness} label={t('profile.completeness', { percent: user.profile.completeness })} />
-                <Link href={`/${locale}/profile`} className="inline-flex min-h-11 items-center gap-1.5 self-start font-medium text-primary hover:underline">
-                  {t('nav.profile')} <Arrow />
-                </Link>
-              </div>
-            )
           )}
 
           {items && items.length > 0 && (
@@ -213,6 +234,9 @@ function Home({ user, courses, paths }: { user: MeResponse; courses: Record<stri
         </aside>
 
         <div className="flex min-w-0 flex-1 flex-col gap-7">
+          {/* The light sign-up never forces onboarding: a friendly nudge, dismissible for the session. */}
+          {!user.profile.coreComplete && <ProfileNudge completeness={user.profile.completeness} continueHref={`/${locale}/onboarding`} />}
+
           {user.profile.coreComplete && user.profile.needsCommunityHandles && (
             <Alert tone="warning" title={t('profile.handlesBanner.title')}>
               {t('profile.handlesBanner.body')}{' '}

@@ -1,0 +1,8 @@
+[Unit]
+Description=Academy server health check (alerts by email)
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/academy/monitor/health.sh
+Nice=10

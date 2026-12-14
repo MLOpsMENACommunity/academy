@@ -13,6 +13,7 @@ import { randomToken, sha256 } from '../common/crypto';
 import { ApplicationWorkflow } from '../applications/workflow.service';
 import { AuditService } from '../audit/audit.service';
 import { ConsultationsService } from '../consultations/consultations.service';
+import { PublicRevalidator } from '../common/revalidate';
 import { AuthService } from '../auth/auth.service';
 import type { AuthUser } from '../common/decorators';
 import { TokensService } from '../auth/tokens.service';
@@ -23,6 +24,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { SpeakerPortalService } from '../speaker-portal/speaker-portal.service';
 import { ProfileService, toProfileDto } from './profile.service';
 import { assertNotLastSuper } from '../admin-team/last-super';
+import { removeShareCardsForUser } from '../event-share/event-share.service';
 
 export const ANONYMIZE_AFTER_DAYS = 30;
 /** "Add student": how long the choose-your-password link works (then "Forgot password" does). */
@@ -44,6 +46,7 @@ export class AccountService {
     private readonly invites: InvitesService,
     private readonly workflow: ApplicationWorkflow,
     private readonly consultations: ConsultationsService,
+    private readonly revalidator: PublicRevalidator,
   ) {}
 
   /**
@@ -120,12 +123,27 @@ export class AccountService {
           },
         },
         sessionProgress: true,
+        // Where they stopped in each video (the learn page's "Continue at 42:10").
+        lessonWatches: {
+          select: { positionSec: true, durationSec: true, watchedRanges: true, watchedSec: true, updatedAt: true, session: { select: { order: true, titleEn: true, course: { select: { slug: true } } } } },
+          orderBy: { updatedAt: 'asc' },
+        },
         sessionFeedback: true,
+        testimonials: { select: { courseId: true, body: true, rating: true, status: true, consentAt: true, createdAt: true } },
+        challengeEntries: {
+          select: { url: true, note: true, showName: true, status: true, feedback: true, reviewedAt: true, createdAt: true, updatedAt: true, challenge: { select: { slug: true, titleEn: true } } },
+        },
+        earlierCertificates: { select: { code: true, holderName: true, courseTitle: true, issuedOn: true, revokedAt: true, revokeReason: true } },
         reminderPreferences: true,
+        studyPlans: { select: { weekdays: true, minutesPerDay: true, startDate: true, reminderHour: true, createdAt: true, updatedAt: true, course: { select: { slug: true, titleEn: true } } } },
         // The link itself is a credential: only whether it exists and when it was used.
         calendarFeed: { select: { createdAt: true, rotatedAt: true, lastFetchedAt: true } },
         notifications: { select: { titleEn: true, bodyEn: true, createdAt: true, readAt: true } },
         eventRegistrations: { select: { createdAt: true, event: { select: { slug: true, titleEn: true, startsAt: true } } } },
+        // Community events they checked in to (the photo is a private file: only whether there is one).
+        eventAttendances: {
+          select: { fullName: true, headline: true, linkedinUrl: true, tracks: true, source: true, photoKey: true, checkedInAt: true, updatedAt: true, event: { select: { slug: true, titleEn: true, startsAt: true } } },
+        },
         speakerApplication: {
           omit: { id: true, userId: true, reviewedById: true },
         },
@@ -133,6 +151,10 @@ export class AccountService {
         speakingSlots: {
           select: { startsAt: true, durationMin: true, status: true, title: true, abstract: true, bookedAt: true, event: { select: { slug: true, status: true } } },
           orderBy: { startsAt: 'asc' },
+        },
+        consultationRequests: {
+          select: { offeringNameEn: true, price: true, currency: true, company: true, phone: true, message: true, status: true, createdAt: true, consultant: { select: { instructor: { select: { name: true } } } } },
+          orderBy: { createdAt: 'asc' },
         },
         consultationsBooked: {
           select: {
@@ -142,6 +164,7 @@ export class AccountService {
             startsAt: true,
             durationMin: true,
             priceEgp: true,
+            offeringNameEn: true,
             note: true,
             status: true,
             createdAt: true,
@@ -152,6 +175,17 @@ export class AccountService {
           },
           orderBy: { startsAt: 'asc' },
         },
+        // Course Q&A: what they asked and answered (votes and follows are only markers).
+        questionsAsked: {
+          select: { title: true, body: true, status: true, createdAt: true, editedAt: true, hiddenAt: true, course: { select: { slug: true } } },
+          orderBy: { createdAt: 'asc' },
+        },
+        answersWritten: {
+          select: { body: true, createdAt: true, editedAt: true, hiddenAt: true, acceptedFor: { select: { id: true } }, question: { select: { title: true, course: { select: { slug: true } } } } },
+          orderBy: { createdAt: 'asc' },
+        },
+        questionVotes: { select: { createdAt: true, question: { select: { title: true } } } },
+        questionFollows: { select: { createdAt: true, question: { select: { title: true } } } },
         submissions: {
           select: {
             attempt: true,
@@ -184,6 +218,25 @@ export class AccountService {
       select: { email: true, status: true, locale: true, createdAt: true, enrolledAt: true, lastEmailedAt: true, course: { select: { slug: true, titleEn: true } } },
       orderBy: { createdAt: 'asc' },
     });
+    // "I attended …" share images of community events: the public page of each (the PNG is on it).
+    const eventShareCards = await this.prisma.eventShareCard.findMany({
+      where: { attendance: { userId } },
+      select: { id: true, createdAt: true, updatedAt: true, attendance: { select: { event: { select: { slug: true, titleEn: true } } } } },
+      orderBy: { createdAt: 'asc' },
+    });
+    // Community events: certificates and final-project submissions.
+    const [eventCertificates, eventProjects] = await Promise.all([
+      this.prisma.eventCertificate.findMany({
+        where: { attendance: { userId } },
+        orderBy: { issuedAt: 'asc' },
+        select: { kind: true, serial: true, issuedAt: true, revokedAt: true, revokeReason: true, nameOnCertificate: true, eventTitleEn: true, trackNames: true, attendance: { select: { event: { select: { slug: true } } } } },
+      }),
+      this.prisma.eventProjectSubmission.findMany({
+        where: { attendance: { userId } },
+        orderBy: { submittedAt: 'asc' },
+        select: { repoUrl: true, demoUrl: true, extraUrl: true, notes: true, status: true, rubricScores: true, score: true, feedback: true, submittedAt: true, gradedAt: true, attendance: { select: { event: { select: { slug: true, titleEn: true } } } } },
+      }),
+    ]);
     const [points, badges, leaderboards, attendance] = await Promise.all([
       this.prisma.pointsEntry.findMany({
         where: { userId },
@@ -251,16 +304,63 @@ export class AccountService {
           revokeReason: c!.revokeReason,
           verify: this.email.url(user.locale, `/certificates/${c!.serial}`),
         })),
+      // Certificates issued before the academy, linked to this account by its email.
+      earlierCertificates: user.earlierCertificates.map((c) => ({
+        code: c.code,
+        name: c.holderName,
+        courseTitle: c.courseTitle,
+        issuedOn: c.issuedOn,
+        status: c.revokedAt ? 'revoked' : 'valid',
+        revokedAt: c.revokedAt,
+        revokeReason: c.revokeReason,
+        verify: this.email.url(user.locale, `/certificates/${c.code}`),
+      })),
+      eventCertificates: eventCertificates.map(({ attendance: a, revokedAt, ...c }) => ({
+        event: a.event.slug,
+        ...c,
+        status: revokedAt ? 'revoked' : 'valid',
+        revokedAt,
+        verify: this.email.url(user.locale, `/certificates/${c.serial}`),
+      })),
+      // Final projects of community events: links, notes, grade and feedback (the grader stays the team).
+      eventProjects: eventProjects.map(({ attendance: a, ...p }) => ({ event: a.event, ...p })),
       sessionProgress: user.sessionProgress,
+      videoPositions: user.lessonWatches.map((w) => ({
+        course: w.session.course.slug,
+        session: w.session.order,
+        sessionTitle: w.session.titleEn,
+        positionSec: w.positionSec,
+        durationSec: w.durationSec,
+        // Self-paced lessons: the parts of the video they played, and the total.
+        watchedRanges: w.watchedRanges,
+        watchedSec: w.watchedSec,
+        savedAt: w.updatedAt,
+      })),
       feedback: user.sessionFeedback,
+      testimonials: user.testimonials,
+      // Links, notes, the review's outcome and feedback (the reviewer stays the team).
+      challengeEntries: user.challengeEntries.map(({ challenge, ...e }) => ({ challenge, ...e })),
       reminderPreferences: user.reminderPreferences,
+      studyPlans: user.studyPlans.map(({ startDate, ...p }) => ({ ...p, startDate: startDate.toISOString().slice(0, 10) })),
       calendarFeed: user.calendarFeed,
       notifications: user.notifications,
       liveSessionRegistrations: user.eventRegistrations.map((r) => ({ session: r.event, registeredAt: r.createdAt })),
+      communityEventAttendance: user.eventAttendances.map(({ photoKey, ...a }) => ({ ...a, photo: photoKey ? 'uploaded' : null })),
       speakerApplication: user.speakerApplication,
       speakerProfile: user.speakerProfile,
       speakerBookings: user.speakingSlots,
+      courseQuestions: user.questionsAsked.map(({ course, hiddenAt, ...q }) => ({ course: course.slug, ...q, hiddenByTeam: Boolean(hiddenAt) })),
+      courseAnswers: user.answersWritten.map(({ question, acceptedFor, hiddenAt, ...a }) => ({
+        course: question.course.slug,
+        question: question.title,
+        ...a,
+        accepted: Boolean(acceptedFor),
+        hiddenByTeam: Boolean(hiddenAt),
+      })),
+      questionVotes: user.questionVotes.map((x) => ({ question: x.question.title, at: x.createdAt })),
+      questionsFollowed: user.questionFollows.map((x) => ({ question: x.question.title, at: x.createdAt })),
       consultations: user.consultationsBooked.map(({ consultant, ...c }) => ({ expert: consultant.instructor, ...c })),
+      consultationRequests: user.consultationRequests.map(({ consultant, ...r }) => ({ expert: consultant.instructor.name, ...r })),
       // Quizzes, labs and assignments: answers, links, grades and feedback (uploaded PDFs by name only).
       assessmentSubmissions: user.submissions.map(({ assessment, ...s }) => ({ assessment: assessment.titleEn, type: assessment.type, course: assessment.course.slug, ...s })),
       waitingLists: waitingLists.map((w) => ({ course: w.course, email: w.email, language: w.locale, joinedAt: w.createdAt, notifiedAt: w.notifiedAt })),
@@ -284,6 +384,12 @@ export class AccountService {
       attendance: attendance.map((a) => ({ course: a.session.course, session: `${a.session.order}. ${a.session.titleEn}`, status: a.status, minutes: a.minutes, percent: a.percent, updatedAt: a.updatedAt })),
       badges: badges.map((b) => ({ badge: b.badge, course: b.course, week: b.period, reason: b.reason, awardedAt: b.awardedAt })),
       leaderboards: leaderboards.map((l) => ({ course: l.course, shownOnLeaderboard: l.optedIn, changedAt: l.updatedAt })),
+      eventShareImages: eventShareCards.map((c) => ({
+        event: c.attendance.event,
+        page: this.email.url(user.locale, `/events/share/${c.id}`),
+        createdAt: c.createdAt,
+        updatedAt: c.updatedAt,
+      })),
     };
   }
 
@@ -325,8 +431,11 @@ export class AccountService {
   async createByAdmin(
     input: AddStudentInput,
     adminId: string,
-    /** Admin → Team → Add admin: the new account is an admin with these presets. */
-    asAdmin?: { adminPermissions: AdminPermission[] },
+    /**
+     * Admin → Team → Add admin: an admin with these presets. Admin → Speakers → invite: a speaker,
+     * who gets the speaker invitation instead of the student welcome.
+     */
+    as?: { role: 'ADMIN'; adminPermissions: AdminPermission[] } | { role: 'SPEAKER' },
   ): Promise<{ id: string; email: string }> {
     const existing = await this.prisma.user.findFirst({ where: { email: { equals: input.email, mode: 'insensitive' } }, select: { id: true, deletedAt: true } });
     if (existing) {
@@ -341,21 +450,22 @@ export class AccountService {
       data: {
         email: input.email,
         locale: input.locale,
-        role: asAdmin ? 'ADMIN' : 'STUDENT',
-        adminPermissions: asAdmin?.adminPermissions ?? [],
+        role: as?.role ?? 'STUDENT',
+        adminPermissions: as?.role === 'ADMIN' ? as.adminPermissions : [],
         profile: { create: { preferredLanguage: input.locale, fullNameEn: input.fullNameEn } },
         passwordResetTokens: { create: { tokenHash: sha256(token), expiresAt: new Date(Date.now() + WELCOME_LINK_DAYS * 86_400_000) } },
       },
     });
     await this.audit.log({
       actorId: adminId,
-      action: asAdmin ? 'admin.invited' : 'user.created_by_admin',
+      action: as?.role === 'ADMIN' ? 'admin.invited' : as?.role === 'SPEAKER' ? 'speaker.invited' : 'user.created_by_admin',
       entityType: 'User',
       entityId: user.id,
-      ...(asAdmin ? { metadata: { permissions: asAdmin.adminPermissions } } : {}),
+      ...(as?.role === 'ADMIN' ? { metadata: { permissions: as.adminPermissions } } : {}),
     });
+    const url = this.email.url(user.locale, `/reset-password?token=${token}&welcome=1`);
     void this.email
-      .send(user.email, user.locale, { name: 'accountCreated', url: this.email.url(user.locale, `/reset-password?token=${token}&welcome=1`), days: WELCOME_LINK_DAYS })
+      .send(user.email, user.locale, { name: as?.role === 'SPEAKER' ? 'speakerInvited' : 'accountCreated', url, days: WELCOME_LINK_DAYS })
       .catch(() => undefined);
     return { id: user.id, email: user.email };
   }
@@ -375,8 +485,12 @@ export class AccountService {
     await this.tokens.revokeAllForUser(userId);
     // Free their seats in live sessions that haven't started (past ones stay until anonymisation).
     await this.prisma.eventRegistration.deleteMany({ where: { userId, event: { startsAt: { gt: new Date() } } } });
-    // The private calendar link stops working at once (calendar apps poll without signing in).
-    await this.prisma.calendarFeed.deleteMany({ where: { userId } });
+    // The private calendar link stops working at once (calendar apps poll without signing in),
+    // and the edge's copy of the feed is purged with the site's (deploy/cloudflare/src/edge-cache.ts).
+    const feeds = await this.prisma.calendarFeed.deleteMany({ where: { userId } });
+    if (feeds.count) this.revalidator.changed();
+    // Their public "I attended …" share images go now (an image that can't be deleted yet is retried at anonymisation).
+    await removeShareCardsForUser(this.prisma, (key) => this.profiles.safeDelete(key), userId);
     // The Telegram account is disconnected at once: the bot stops letting it into course groups
     // and forgets its waiting join requests (groups it already joined keep it: removal is manual).
     const telegram = await this.prisma.profile.findUnique({ where: { userId }, select: { telegramUserId: true } });
@@ -415,6 +529,7 @@ export class AccountService {
         submissions: { select: { fileKey: true } },
         enrollments: { select: { certificate: { select: { pdfKey: true } } } },
         consultationsBooked: { select: { screenshotKey: true } },
+        eventAttendances: { select: { photoKey: true } },
       },
     });
     const keys = [
@@ -422,10 +537,15 @@ export class AccountService {
       ...user.applications.flatMap((a) => a.payments.map((p) => p.screenshotKey)),
       ...user.submissions.map((s) => s.fileKey),
       ...user.consultationsBooked.map((c) => c.screenshotKey),
+      // Community event check-in photos.
+      ...user.eventAttendances.map((a) => a.photoKey),
       // Certificate PDFs print the name.
       ...user.enrollments.map((e) => e.certificate?.pdfKey),
     ].filter((k): k is string => Boolean(k));
     // If any file can't be deleted, stop: keys stay referenced and tomorrow's run retries.
+    if (!(await removeShareCardsForUser(this.prisma, (key) => this.profiles.safeDelete(key), userId))) {
+      throw new Error('Storage delete failed; anonymisation will be retried');
+    }
     for (const key of keys) {
       if (!(await this.profiles.safeDelete(key))) {
         throw new Error('Storage delete failed; anonymisation will be retried');
@@ -433,7 +553,11 @@ export class AccountService {
     }
 
     const applicationIds = user.applications.map((a) => a.id);
+    // Course Q&A: their questions and answers stay (shown as "Former student"); votes and follows go.
+    const voted = await this.prisma.questionVote.findMany({ where: { userId }, select: { questionId: true } });
     await this.prisma.$transaction([
+      this.prisma.questionVote.deleteMany({ where: { userId } }),
+      this.prisma.questionFollow.deleteMany({ where: { userId } }),
       this.prisma.payment.updateMany({
         where: { applicationId: { in: applicationIds } },
         data: {
@@ -464,6 +588,9 @@ export class AccountService {
       this.prisma.eventRegistration.deleteMany({ where: { userId } }),
       this.prisma.eventReminderLog.deleteMany({ where: { userId } }),
       this.prisma.eventConfirmation.deleteMany({ where: { userId } }),
+      // Community event attendance: gone, except where a certificate keeps the record (then the form is emptied).
+      this.prisma.eventAttendance.deleteMany({ where: { userId, certificates: { none: {} } } }),
+      this.prisma.eventAttendance.updateMany({ where: { userId }, data: { fullName: '', headline: '', linkedinUrl: null, photoKey: null, tracks: [] } }),
       this.prisma.refreshToken.deleteMany({ where: { userId } }),
       this.prisma.emailVerificationToken.deleteMany({ where: { userId } }),
       this.prisma.passwordResetToken.deleteMany({ where: { userId } }),
@@ -472,6 +599,8 @@ export class AccountService {
       // Every invite for the address goes, including the one they enrolled through (the audit log keeps ids only).
       this.prisma.courseInvite.deleteMany({ where: { OR: [{ enrolledUserId: userId }, { email: user.email.toLowerCase() }] } }),
       this.prisma.sessionFeedback.updateMany({ where: { userId }, data: { comment: null } }),
+      this.prisma.testimonial.deleteMany({ where: { userId } }),
+      this.prisma.studyPlan.deleteMany({ where: { userId } }),
       // The speaker application (phone, bio, …) goes; the public speaker profile is the team's
       // page about past sessions and stays, but no longer points at this account.
       this.prisma.speakerApplication.deleteMany({ where: { userId } }),
@@ -489,15 +618,27 @@ export class AccountService {
         where: { studentId: userId },
         data: { note: '', cancelReason: null, transactionRef: '', screenshotKey: null, screenshotSha256: null, screenshotDeletedAt: new Date() },
       }),
+      // Requests for consultations invoiced by hand (company, phone, message): personal, no accounting value on the site.
+      this.prisma.consultationRequest.deleteMany({ where: { userId } }),
       // Points, badges and leaderboard choices are personal: removed (boards never showed deleted accounts).
       this.prisma.pointsEntry.deleteMany({ where: { userId } }),
       // Attendance (minutes per session) is personal too; course counts never included deleted accounts.
       this.prisma.sessionAttendance.deleteMany({ where: { userId } }),
+      // Where they stopped in each video: personal, and of no use to anyone else.
+      this.prisma.lessonWatch.deleteMany({ where: { userId } }),
       this.prisma.userBadge.deleteMany({ where: { userId } }),
       this.prisma.leaderboardOptIn.deleteMany({ where: { userId } }),
+      // Challenge entries (links, notes, feedback) go with the points and badges they earned; finisher counts never included deleted accounts.
+      this.prisma.challengeEntry.deleteMany({ where: { userId } }),
       // Certificates stay on record (serial, course, dates: the public page says "no longer
       // available"); the printed name and the PDF go.
       this.prisma.certificate.updateMany({ where: { enrollment: { userId } }, data: { nameOnCertificate: '', nameOnCertificateAr: null, pdfKey: null, revokeReason: null } }),
+      // Community event certificates: the same (the record stays, the name and PDF go).
+      this.prisma.eventCertificate.updateMany({ where: { attendance: { userId } }, data: { nameOnCertificate: '', pdfKey: null, revokeReason: null } }),
+      // Event final projects: the score stays, links, notes and feedback go.
+      this.prisma.eventProjectSubmission.updateMany({ where: { attendance: { userId } }, data: { repoUrl: '', demoUrl: null, extraUrl: null, notes: '', feedback: '' } }),
+      // The same for certificates issued before the academy and linked to this account; the email that linked them goes too.
+      this.prisma.externalCertificate.updateMany({ where: { userId }, data: { holderName: '', email: null, revokeReason: null } }),
       this.prisma.user.update({
         where: { id: userId },
         data: {
@@ -509,6 +650,11 @@ export class AccountService {
         },
       }),
     ]);
+    // The questions they had voted for count one vote fewer.
+    for (const { questionId } of voted) {
+      const voteCount = await this.prisma.questionVote.count({ where: { questionId } });
+      await this.prisma.courseQuestion.update({ where: { id: questionId }, data: { voteCount } });
+    }
     await this.audit.log({ actorId: null, action: 'account.anonymised', entityType: 'User', entityId: userId });
   }
 

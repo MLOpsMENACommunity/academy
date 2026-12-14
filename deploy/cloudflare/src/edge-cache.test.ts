@@ -1,6 +1,19 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { API_TTL, browserCacheControl, cacheKind, localeCookie, PAGE_TTL, storableCacheControl, storedCopy } from './edge-cache.ts';
+import {
+  API_TTL,
+  browserCacheControl,
+  cacheKind,
+  EDGE_TAG,
+  FEED_TTL,
+  localeCookie,
+  META_TTL,
+  PAGE_TTL,
+  PUBLIC_FILE_TTL,
+  PURGED_TTL,
+  storableCacheControl,
+  storedCopy,
+} from './edge-cache.ts';
 
 const req = (path: string, init: { method?: string; headers?: Record<string, string> } = {}) =>
   new Request(`https://academy.mlopsmena.com${path}`, init);
@@ -154,6 +167,9 @@ test('the API is never cached for a session, a cross-origin caller, or anything 
     '/api/me/events',
     '/api/me/applications',
     '/api/courses/llmops/my-status',
+    // Private courses: the existence check and my list are never kept at the edge.
+    '/api/courses/llmops/private',
+    '/api/me/private-courses',
     '/api/events/x/calendar.ics',
     '/api/learn/llmops',
     '/api/admin/courses',
@@ -185,8 +201,112 @@ test('only what the API marked public is stored, capped at API_TTL', () => {
   assert.equal(storableCacheControl('api', new Response('x', { headers: { ...apiPublic, 'content-type': 'text/calendar' } })), null);
 });
 
+test('with the purge configured, pages and API reads are kept PURGED_TTL; nothing else changes', () => {
+  assert.equal(storableCacheControl('page', html(isr), true), `public, max-age=0, s-maxage=${PURGED_TTL}`);
+  assert.equal(storableCacheControl('page', html({ 'cache-control': 's-maxage=30' }), true), `public, max-age=0, s-maxage=${PURGED_TTL}`);
+  assert.equal(storableCacheControl('api', json(apiPublic), true), `public, max-age=0, s-maxage=${PURGED_TTL}`);
+  // Still never stored: private, cookies, errors, stale ISR copies, non-public API answers.
+  assert.equal(storableCacheControl('page', html({ 'cache-control': 'private, no-cache, no-store, max-age=0, must-revalidate' }), true), null);
+  assert.equal(storableCacheControl('page', html({ ...isr, 'set-cookie': 'session=abc; Path=/' }), true), null);
+  assert.equal(storableCacheControl('page', html(isr, 500), true), null);
+  assert.equal(storableCacheControl('page', html({ ...isr, 'x-nextjs-cache': 'STALE' }), true), null);
+  assert.equal(storableCacheControl('page', html({}), true), null);
+  assert.equal(storableCacheControl('api', json({ 'cache-control': 'private, no-store' }), true), null);
+  assert.equal(storableCacheControl('api', json({ 'cache-control': 'public, max-age=60' }), true), null);
+  // Assets keep their own header either way.
+  const asset = new Response('x', { headers: { 'cache-control': 'public, max-age=31536000, immutable' } });
+  assert.equal(storableCacheControl('asset', asset, true), 'public, max-age=31536000, immutable');
+});
+
 test('browsers always revalidate cached pages and API answers; assets keep their header', () => {
   assert.equal(browserCacheControl('page', 'public, max-age=14400, s-maxage=60'), 'public, max-age=0, must-revalidate');
   assert.equal(browserCacheControl('api', 'public, max-age=14400, s-maxage=60'), 'public, max-age=0, must-revalidate');
   assert.equal(browserCacheControl('asset', 'public, max-age=31536000, immutable'), 'public, max-age=31536000, immutable');
+});
+
+const FEED_TOKEN = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJ012-_45';
+const feedPath = `/api/calendar/${FEED_TOKEN}.ics`;
+const ics = (headers: Record<string, string> = {}, status = 200) =>
+  new Response('BEGIN:VCALENDAR', { status, headers: { 'content-type': 'text/calendar; charset=utf-8', 'cache-control': 'private, max-age=900', ...headers } });
+
+test('calendar feed polls are cacheable by their own URL, whatever cookies come along', () => {
+  assert.equal(FEED_TOKEN.length, 43);
+  assert.equal(cacheKind(req(feedPath)), 'feed');
+  // The body depends only on the token: a browser opening the link while signed in gets the same.
+  assert.equal(cacheKind(req(feedPath, { headers: { cookie: 'has_session=1; access_token=x' } })), 'feed');
+  for (const p of [
+    `${feedPath}?x=1`,
+    `/api/calendar/${FEED_TOKEN.slice(1)}.ics`,
+    `/api/calendar/${FEED_TOKEN}`,
+    `/api/calendar/${FEED_TOKEN}.ics/x`,
+    '/api/calendar/feed/secret-token.ics',
+    '/api/me/calendar-feed',
+  ]) {
+    assert.equal(cacheKind(req(p)), null, p);
+  }
+  assert.equal(cacheKind(req(feedPath, { headers: { origin: 'https://example.com' } })), null);
+  assert.equal(cacheKind(req(feedPath, { headers: { authorization: 'Bearer x' } })), null);
+  for (const method of ['POST', 'HEAD']) assert.equal(cacheKind(req(feedPath, { method })), null, method);
+});
+
+test('a calendar feed is stored FEED_TTL only when the purge can revoke it', () => {
+  assert.equal(storableCacheControl('feed', ics(), true), `public, max-age=0, s-maxage=${FEED_TTL}`);
+  // Without the purge a reset link could keep answering from the edge: never stored.
+  assert.equal(storableCacheControl('feed', ics(), false), null);
+  // Reset or unknown links (404), throttling (429), errors, cookies, no-store, other bodies.
+  for (const status of [404, 429, 500]) assert.equal(storableCacheControl('feed', ics({}, status), true), null, String(status));
+  assert.equal(storableCacheControl('feed', ics({ 'set-cookie': 'a=b' }), true), null);
+  assert.equal(storableCacheControl('feed', ics({ 'cache-control': 'no-store' }), true), null);
+  assert.equal(storableCacheControl('feed', ics({ 'content-type': 'application/json' }), true), null);
+  // Calendar apps keep getting the API's own header; the stored copy is purgeable.
+  assert.equal(browserCacheControl('feed', `public, max-age=0, s-maxage=${FEED_TTL}`), 'private, max-age=900');
+  assert.equal(storedCopy(ics(), 'public, max-age=0, s-maxage=1800', 'feed').headers.get('cache-tag'), EDGE_TAG);
+});
+
+test("the site's own public files are cached for everyone, a day at the edge", () => {
+  for (const p of ['/logo.svg', '/logo-mark.png', '/favicon.ico', '/favicon-32.png', '/apple-touch-icon.png', '/speakers/sameh-amin.webp']) {
+    assert.equal(cacheKind(req(p)), 'file', p);
+    assert.equal(cacheKind(req(p, { headers: { cookie: 'has_session=1; access_token=x' } })), 'file', p);
+  }
+  for (const p of ['/logo.svg?v=2', '/speakers/x.png', '/other.svg', '/logo.png', '/speakers/']) {
+    assert.equal(cacheKind(req(p)), null, p);
+  }
+  assert.equal(cacheKind(req('/logo.svg', { method: 'POST' })), null);
+  const img = (type: string, status = 200, headers: Record<string, string> = {}) =>
+    new Response('x', { status, headers: { 'content-type': type, 'cache-control': 'public, max-age=0', ...headers } });
+  assert.equal(storableCacheControl('file', img('image/svg+xml')), `public, max-age=0, s-maxage=${PUBLIC_FILE_TTL}`);
+  assert.equal(storableCacheControl('file', img('image/webp')), `public, max-age=0, s-maxage=${PUBLIC_FILE_TTL}`);
+  // A 404 page, an error or anything that sets a cookie is never stored.
+  assert.equal(storableCacheControl('file', img('text/html', 404)), null);
+  assert.equal(storableCacheControl('file', img('text/html')), null);
+  assert.equal(storableCacheControl('file', img('image/png', 500)), null);
+  assert.equal(storableCacheControl('file', img('image/png', 200, { 'set-cookie': 'a=1' })), null);
+  assert.equal(browserCacheControl('file', 'public, max-age=0'), 'public, max-age=3600');
+  // Not tagged: an admin edit doesn't change them.
+  assert.equal(storedCopy(img('image/png'), 'x', 'file').headers.get('cache-tag'), null);
+});
+
+test('robots.txt and sitemap.xml are kept an hour for everyone, and purged with the pages', () => {
+  for (const p of ['/robots.txt', '/sitemap.xml']) {
+    assert.equal(cacheKind(req(p)), 'meta', p);
+    assert.equal(cacheKind(req(p, { headers: { cookie: 'has_session=1' } })), 'meta', p);
+    assert.equal(cacheKind(req(`${p}?x=1`)), null, p);
+    assert.equal(cacheKind(req(p, { method: 'POST' })), null, p);
+  }
+  const file = (type: string, status = 200, headers: Record<string, string> = {}) =>
+    new Response('x', { status, headers: { 'content-type': type, 'cache-control': 'public, max-age=0, must-revalidate', ...headers } });
+  assert.equal(storableCacheControl('meta', file('text/plain')), `public, max-age=0, s-maxage=${META_TTL}`);
+  assert.equal(storableCacheControl('meta', file('application/xml')), `public, max-age=0, s-maxage=${META_TTL}`);
+  assert.equal(storableCacheControl('meta', file('text/html')), null);
+  assert.equal(storableCacheControl('meta', file('application/xml', 500)), null);
+  assert.equal(storableCacheControl('meta', file('application/xml', 200, { 'set-cookie': 'a=1' })), null);
+  assert.equal(browserCacheControl('meta', 'public, max-age=0, must-revalidate'), 'public, max-age=3600');
+  assert.equal(storedCopy(file('application/xml'), 'x', 'meta').headers.get('cache-tag'), EDGE_TAG);
+});
+
+test('event share images are never stored at the edge, so a deleted card answers 404 at once', () => {
+  assert.equal(cacheKind(req('/api/event-share/cards/AbCdEfGhIjKlMnOpQrSt_-/image.png')), null);
+  assert.equal(cacheKind(req('/api/event-share/cards/AbCdEfGhIjKlMnOpQrSt_-')), null);
+  // The page is a page, but it is rendered per request (private, no-store), which is never stored.
+  assert.equal(storableCacheControl('page', html({ 'cache-control': 'private, no-cache, no-store, max-age=0, must-revalidate' })), null);
 });

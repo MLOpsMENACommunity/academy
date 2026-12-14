@@ -50,15 +50,17 @@ test('a student from before the usernames were asked gets a banner, adds them, a
   expect(profile).toMatchObject({ telegramUsername: 'nour_handles', discordUsername: 'nour.handles' });
 });
 
-test('the community step in Arabic shows both fields left to right, and they are required', async ({ page }) => {
+test('the community step in Arabic shows both fields left to right, and checks what is typed', async ({ page }) => {
   const email = `handles-ar-${Date.now()}@example.test`;
   expect((await page.request.post('/api/auth/register', { headers: JSON_HEADERS, data: { email, password: PASSWORD, locale: 'ar' } })).ok()).toBe(true);
   await page.goto('/ar/profile?tab=community');
   const telegram = page.getByLabel('اسم المستخدم على Telegram');
   await expect(telegram).toHaveAttribute('dir', 'ltr');
   await expect(page.getByLabel('اسم المستخدم على Discord')).toHaveAttribute('dir', 'ltr');
+  // Optional to save (free courses need them when applying), but a malformed username is refused.
+  await telegram.fill('ab');
   await page.getByRole('button', { name: 'حفظ' }).click();
-  await expect(page.getByText('هذا الحقل مطلوب.').first()).toBeVisible();
+  await expect(telegram).toHaveAttribute('aria-invalid', 'true');
 });
 
 test('the privacy policy mentions the Telegram and Discord usernames in both languages', async ({ page }) => {

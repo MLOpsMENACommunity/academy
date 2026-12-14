@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { MANUAL_PAYMENT_METHODS, type PaymentMethod, type PaymentStatus } from './enums';
+import { MANUAL_PAYMENT_METHODS, type CardCheckoutStatus, type PaymentMethod, type PaymentStatus } from './enums';
 import { realValue } from './settings';
 
 /** Proof-of-payment fields (the screenshot is a separate multipart file). */
@@ -60,6 +60,7 @@ export interface PaymentFlags {
 
 export function computePaymentFlags(
   p: { id: string; transactionRef: string; screenshotSha256: string | null; amount: number },
+  /** What the student owes: the course price less any coupon. */
   coursePrice: number,
   others: { id: string; transactionRef: string; screenshotSha256: string | null }[],
 ): PaymentFlags {
@@ -79,7 +80,14 @@ export const approvePaymentSchema = z.object({
 });
 
 export interface PaymentInstructionsDto {
+  /** Amount due: the course price less the applied coupon's discount. */
   amount: number;
+  /** The course price before any coupon. */
+  listPrice: number;
+  /** The coupon applied to this application, if any. */
+  coupon: { code: string; discount: number } | null;
+  /** The course has at least one coupon that can be used now: show the coupon field. */
+  couponsAvailable: boolean;
   currency: string;
   instapayHandle: string;
   instapayName: string;
@@ -92,6 +100,31 @@ export interface PaymentInstructionsDto {
   methods: ('INSTAPAY' | 'VODAFONE_CASH')[];
   /** False until an admin sets real payment details in Settings. */
   configured: boolean;
+  /** Online payment through XPay (card, Fawry, Apple Pay): on when the API has its XPay keys. */
+  cardEnabled: boolean;
+}
+
+/** XPay payment method types the academy offers (XPay's `paymentMethodTypes`). */
+export const CARD_PAYMENT_TYPES = ['card', 'fawry', 'apple_pay'] as const;
+export type CardPaymentType = (typeof CARD_PAYMENT_TYPES)[number];
+
+/** Answer to "pay online": the XPay hosted checkout page to send the student to. */
+export interface CardCheckoutStartDto {
+  url: string;
+}
+
+/** The student's latest online checkout for an application. */
+export interface CardCheckoutDto {
+  id: string;
+  status: CardCheckoutStatus;
+  /** Course price in whole units (EGP), as for manual payments. */
+  amount: number;
+  currency: string;
+  /** What the student was charged, fees included, in minor units (piasters); null until paid. */
+  amountChargedMinor: number | null;
+  /** The hosted page, while it can still be used (OPEN). */
+  url: string | null;
+  createdAt: string;
 }
 
 /** The manual payment methods whose details are set in Settings (only those are offered). */
@@ -133,6 +166,8 @@ export interface AdminPaymentDto extends MyPaymentDto {
   duplicates: { id: string; studentName: string | null; courseTitle: string; status: PaymentStatus; createdAt: string }[];
   application: { id: string; status: string; createdAt: string };
   course: { id: string; slug: string; titleEn: string; titleAr: string; price: number; currency: string };
+  /** The coupon the student applied, and what they owed with it (the amount check uses this). */
+  coupon: { code: string; discount: number; amountDue: number } | null;
   student: {
     id: string;
     email: string;

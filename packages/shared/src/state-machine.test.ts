@@ -81,9 +81,19 @@ describe('transition', () => {
   });
 
   it('never lets an enrolled application change', () => {
-    for (const e of ['SHORTLIST', 'ACCEPT', 'REJECT', 'WAITLIST', 'SUBMIT_PAYMENT', 'APPROVE_PAYMENT', 'REJECT_PAYMENT', 'ADMIN_ENROL'] as const) {
+    for (const e of ['SHORTLIST', 'ACCEPT', 'REJECT', 'WAITLIST', 'SUBMIT_PAYMENT', 'APPROVE_PAYMENT', 'REJECT_PAYMENT', 'ADMIN_ENROL', 'CONFIRM_CARD_PAYMENT'] as const) {
       expect(transition(S.ENROLLED, e, paid).ok).toBe(false);
     }
+  });
+
+  it('enrols on a confirmed card payment while payment is due or under review, even when full (the seat is held)', () => {
+    for (const s of [S.AWAITING_PAYMENT, S.PAYMENT_REJECTED, S.PAYMENT_SUBMITTED]) {
+      expect(transition(s, 'CONFIRM_CARD_PAYMENT', full(paid))).toEqual(ok(S.ENROLLED));
+    }
+    for (const s of [S.SUBMITTED, S.SHORTLISTED, S.WAITLISTED, S.REJECTED, S.WITHDRAWN]) {
+      expect(transition(s, 'CONFIRM_CARD_PAYMENT', paid).ok).toBe(false);
+    }
+    expect(transition(S.AWAITING_PAYMENT, 'CONFIRM_CARD_PAYMENT', free).ok).toBe(false);
   });
 
   it('enrols directly from any other status with ADMIN_ENROL, without payment and even when full', () => {

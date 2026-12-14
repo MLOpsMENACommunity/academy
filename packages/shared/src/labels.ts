@@ -13,6 +13,9 @@ import type {
   EducationLevel,
   EmploymentStatus,
   EventCategory,
+  EventKind,
+  EventMode,
+  EventProjectStatus,
   EventSpeakerRole,
   EventStatus,
   ExperienceRange,
@@ -242,6 +245,14 @@ export const courseAvailabilityLabels: LabelMap<CourseAvailability> = {
   CLOSED: { en: 'Applications closed', ar: 'التسجيل مغلق' },
 };
 
+/** An open self-paced course has no application window or start date: anyone can begin now. */
+export const selfPacedOpenLabel = { en: 'Start any time', ar: 'ابدأ في أي وقت' } as const;
+
+/** The status line for a course: "Start any time" for an open self-paced course, otherwise its availability. */
+export function courseAvailabilityText(c: { availability: CourseAvailability; selfPaced?: boolean }, locale: 'en' | 'ar'): string {
+  return c.availability === 'OPEN' && c.selfPaced ? selfPacedOpenLabel[locale] : courseAvailabilityLabels[c.availability][locale];
+}
+
 export const courseLevelLabels: LabelMap<CourseLevel> = {
   BEGINNER: { en: 'Beginner', ar: 'مبتدئ' },
   INTERMEDIATE: { en: 'Intermediate', ar: 'متوسط' },
@@ -261,6 +272,26 @@ export const eventCategoryLabels: LabelMap<EventCategory> = {
   INDUSTRY: { en: 'From industry', ar: 'من واقع الصناعة' },
   COURSE_RECORDING: { en: 'Course recordings', ar: 'تسجيلات الدورات' },
   TALK: { en: 'Talks & Q&A', ar: 'محاضرات وأسئلة وأجوبة' },
+};
+
+export const eventModeLabels: LabelMap<EventMode> = {
+  ONLINE: { en: 'Online', ar: 'أونلاين' },
+  OFFLINE: { en: 'Offline', ar: 'حضوري' },
+  HYBRID: { en: 'Hybrid', ar: 'حضوري وأونلاين' },
+};
+
+export const eventKindLabels: LabelMap<EventKind> = {
+  WORKSHOP: { en: 'Workshop', ar: 'ورشة عمل' },
+  BOOTCAMP: { en: 'Bootcamp', ar: 'معسكر تدريبي' },
+  CONFERENCE: { en: 'Conference', ar: 'مؤتمر' },
+  MEETUP: { en: 'Meetup', ar: 'لقاء مجتمعي' },
+  TALK: { en: 'Talk', ar: 'محاضرة' },
+};
+
+export const eventProjectStatusLabels: LabelMap<EventProjectStatus> = {
+  SUBMITTED: { en: 'Submitted', ar: 'تم التسليم' },
+  CHANGES_REQUESTED: { en: 'Changes requested', ar: 'مطلوب تعديلات' },
+  GRADED: { en: 'Graded', ar: 'تم التقييم' },
 };
 
 export const courseLanguageLabels: LabelMap<CourseLanguage> = {
