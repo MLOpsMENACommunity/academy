@@ -59,6 +59,13 @@ const envSchema = z.object({
   /** Service account key (JSON, or base64 of it) that shares paid courses' Drive folders. Unset: shared by hand. */
   GOOGLE_DRIVE_SERVICE_ACCOUNT: z.string().optional(),
 
+  /**
+   * Telegram course groups (telegram/): the bot's token from BotFather, and the secret Telegram
+   * sends with every webhook call (its `secret_token`). Both are needed; without them the feature is off.
+   */
+  TELEGRAM_BOT_TOKEN: z.string().regex(/^\d+:[\w-]{20,}$/, 'expected a BotFather token (123456:ABC…)').optional(),
+  TELEGRAM_WEBHOOK_SECRET: z.string().regex(/^[\w-]{32,256}$/, '32–256 letters, digits, _ or -').optional(),
+
   /** "router" spreads mail over the free tiers of Resend, Brevo and Mailjet (email/email-router.ts). */
   EMAIL_PROVIDER: z.enum(['smtp', 'resend', 'cloudflare', 'router', 'log']).default('smtp'),
   EMAIL_FROM: z.string().default('MLOps MENA Academy <academy@mlopsmena.com>'),

@@ -4531,6 +4531,39 @@
       "rejectAfterApprove": "Demander des modifications maintenant retire le badge et les points."
     }
   },
+  "telegram": {
+    "title": "Telegram",
+    "connectHint": "Connectez votre compte Telegram au bot de l’académie : il vous fait alors entrer dans les groupes Telegram des cours auxquels vous êtes inscrit, sans attendre l’équipe.",
+    "connect": "Connecter Telegram",
+    "openTelegram": "Ouvrir Telegram",
+    "pressStart": "Dans Telegram, appuyez sur Démarrer. Puis revenez ici : cette page se met à jour toute seule. Le lien est valable 15 minutes.",
+    "connected": "Votre compte Telegram est connecté.",
+    "connectedOn": "Votre compte Telegram est connecté (depuis le {date}).",
+    "connectedHint": "Rejoignez le groupe de chaque cours depuis sa page. La déconnexion ne vous retire pas des groupes déjà rejoints.",
+    "disconnect": "Déconnecter",
+    "disconnectConfirm": "Déconnecter votre compte Telegram ? Le bot ne vous fera plus entrer dans les groupes des cours tant que vous ne le reconnectez pas.",
+    "groupTitle": "Groupe Telegram du cours",
+    "groupHint": "Demandez à rejoindre : le bot fait entrer immédiatement les étudiants inscrits.",
+    "groupConnectFirst": "Connectez d’abord votre compte Telegram, pour que le bot sache que vous êtes inscrit et vous fasse entrer.",
+    "joinGroup": "Rejoindre le groupe Telegram du cours",
+    "admin": {
+      "title": "Groupe Telegram",
+      "step1": "Dans Telegram, ajoutez {bot} au groupe du cours comme administrateur avec le droit « Inviter des utilisateurs ».",
+      "step2": "Choisissez le groupe ci-dessous et enregistrez : l’académie crée un lien d’adhésion pour ce cours, et le bot fait entrer les étudiants inscrits qui ont connecté leur compte Telegram. Les autres patientent ; personne n’est refusé.",
+      "step3": "Les étudiants trouvent le lien sur la page d’apprentissage du cours.",
+      "theBot": "le bot de l’académie",
+      "noRemoval": "Le bot ne retire jamais personne d’un groupe : retirer quelqu’un reste une décision manuelle dans Telegram.",
+      "group": "Groupe",
+      "none": "Aucun groupe",
+      "noGroups": "Pas encore de groupe : ajoutez le bot à un groupe comme administrateur avec « Inviter des utilisateurs », puis rechargez cette page.",
+      "link": "Lien d’adhésion :",
+      "save": "Enregistrer le groupe",
+      "clear": "Retirer le groupe",
+      "saved": "Enregistré. Le lien d’adhésion est prêt.",
+      "cleared": "Retiré. L’ancien lien d’adhésion ne fonctionne plus ; personne n’a été retiré du groupe.",
+      "notReady": "Le bot ne peut pas créer de lien d’invitation dans ce groupe. Faites-en un administrateur avec « Inviter des utilisateurs », puis réessayez."
+    }
+  },
   "consent": {
     "title": "Aidez-nous à améliorer l'académie",
     "body": "Nous aimerions utiliser Microsoft Clarity pour voir où les visiteurs cliquent et font défiler sur les pages publiques (cartes de chaleur et enregistrements anonymisés). Il dépose des cookies, il ne s'exécute donc que si vous acceptez. Le texte saisi est toujours masqué.",
