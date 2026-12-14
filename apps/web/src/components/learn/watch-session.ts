@@ -38,6 +38,8 @@ export interface WatchHandlers {
   trackWatched?: boolean;
   guard?: WatchGuard | null;
   checkpoints?: CheckpointWatch | null;
+  /** Once, the first time the video plays (analytics: lesson video started). */
+  onFirstPlay?: () => void;
 }
 
 /** How a session drives one kind of player (YouTube embed through postMessage, or a <video>). */
@@ -90,9 +92,14 @@ export function createWatchSession(driver: PlayerDriver, handlers: () => WatchHa
     guard.onAway();
   };
 
+  let playReported = false;
   const onInfo = (info: PlayerInfo) => {
     tracker.update(info);
     if (info.playerState !== undefined) playing = info.playerState === PLAYER_STATE.PLAYING;
+    if (playing && !playReported) {
+      playReported = true;
+      handlers().onFirstPlay?.();
+    }
     const { guard, checkpoints: cps } = handlers();
     if (guard) {
       const frontier = lock ?? Math.max(guard.maxReachedSec, tracker.furthest());
