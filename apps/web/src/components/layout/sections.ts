@@ -205,6 +205,13 @@ export function menuSections(t: Translate, locale: Locale, data: MenuData): Menu
               icon: 'flag',
               tint: 'orange',
             },
+            {
+              href: l('/placement'),
+              label: t('menu.placement'),
+              desc: t('menu.placementDesc'),
+              icon: 'path',
+              tint: 'cyan',
+            },
           ],
         },
         {

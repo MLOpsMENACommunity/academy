@@ -532,8 +532,8 @@ export type PlacementConfidence = (typeof PLACEMENT_CONFIDENCES)[number];
 
 export const placementConfidenceLabels: Record<PlacementConfidence, LocalizedText> = {
   SURE: { en: 'I’m sure', ar: 'متأكد' },
-  THINK: { en: 'I think so', ar: 'تقريبًا' },
-  GUESS: { en: 'I’m guessing', ar: 'بخمّن' },
+  THINK: { en: 'I think so', ar: 'أظن ذلك' },
+  GUESS: { en: 'I’m guessing', ar: 'أخمّن' },
 };
 
 /** One answered question, as the rules need it. */
@@ -709,3 +709,140 @@ export function placementScore(answers: readonly Pick<PlacementAnswer, 'correct'
 
 /** Subtopic labels are kept as written (the topic rule: trimmed, inner spaces collapsed, ≤ 60). */
 export const PLACEMENT_SUBTOPIC_MAX = TOPIC_MAX;
+
+// ------------------------------------------------------------------ taking the test
+
+/** A finished domain can be taken again this many days later. */
+export const PLACEMENT_RETAKE_DAYS = 30;
+/** An attempt not finished this many minutes after it started is closed with the answers given. */
+export const PLACEMENT_TIME_LIMIT_MIN = 45;
+
+/**
+ * Integrity signals of the placement test (the same kinds as proctored lessons, integrity.ts):
+ * leaving the page while a question is on screen, trying to copy a question. Recorded on the
+ * attempt and shown to the student and the academy team; they never change the result.
+ */
+export const PLACEMENT_INTEGRITY_KINDS = ['PAGE_LEFT_QUESTION', 'COPY_QUESTION'] as const;
+export type PlacementIntegrityKind = (typeof PLACEMENT_INTEGRITY_KINDS)[number];
+export type PlacementIntegrityCounts = Partial<Record<PlacementIntegrityKind, number>>;
+
+/**
+ * POST /placement/attempts/:id/answer. `index` is the question number being answered (from 0), so
+ * a repeated click can't answer the next question; `chosen` are option ids ("0", "1"…).
+ */
+export const placementAnswerInputSchema = z
+  .object({
+    index: z.number().int().min(0).max(PLACEMENT_TEST_LENGTH - 1),
+    chosen: z
+      .array(z.string().regex(/^[0-9]$/))
+      .min(1)
+      .max(QUIZ_SHEET_MAX_OPTIONS)
+      .refine((c) => new Set(c).size === c.length, 'Each option once'),
+    confidence: z.enum(PLACEMENT_CONFIDENCES),
+  })
+  .strict();
+export type PlacementAnswerInput = z.infer<typeof placementAnswerInputSchema>;
+
+/** POST /placement/attempts/:id/integrity */
+export const placementIntegrityInputSchema = z.object({ kind: z.enum(PLACEMENT_INTEGRITY_KINDS) }).strict();
+export type PlacementIntegrityInput = z.infer<typeof placementIntegrityInputSchema>;
+
+/** When a domain finished at `finishedAt` can be taken again. */
+export function placementRetakeAt(finishedAt: Date): Date {
+  return new Date(finishedAt.getTime() + PLACEMENT_RETAKE_DAYS * 86_400_000);
+}
+
+/** When an attempt started at `startedAt` closes by itself. */
+export function placementDeadline(startedAt: Date): Date {
+  return new Date(startedAt.getTime() + PLACEMENT_TIME_LIMIT_MIN * 60_000);
+}
+
+/**
+ * The level to draw the next question from: `target` when it still has unused questions, else the
+ * nearest level that has some (the lower one on a tie, so a short bank never over-rates anyone).
+ * Null when no level has any left (the test ends early).
+ */
+export function placementPickLevel(
+  target: PlacementQuestionLevel,
+  unused: Readonly<Record<PlacementQuestionLevel, number>>,
+): PlacementQuestionLevel | null {
+  for (let d = 0; d < PLACEMENT_LEVELS.length; d++) {
+    for (const l of [target - d, target + d]) {
+      if (l >= 1 && l <= 4 && unused[l as PlacementQuestionLevel] > 0) return l as PlacementQuestionLevel;
+    }
+  }
+  return null;
+}
+
+/** One question as the student sees it: no answer key, options by id. */
+export interface PlacementQuestionDto {
+  kind: 'SINGLE' | 'MULTIPLE' | 'TRUE_FALSE';
+  promptEn: string;
+  options: { id: string; labelEn: string }[];
+}
+
+/** The attempt while it is running: the question to answer now. */
+export interface PlacementStepDto {
+  attemptId: string;
+  domain: PlacementDomain;
+  /** The question number, from 0. */
+  index: number;
+  total: number;
+  deadline: string;
+  serverNow: string;
+  question: PlacementQuestionDto;
+}
+
+/** One answered question in the result's review. */
+export interface PlacementReviewItemDto {
+  level: PlacementQuestionLevel;
+  subtopic: string | null;
+  kind: 'SINGLE' | 'MULTIPLE' | 'TRUE_FALSE';
+  promptEn: string;
+  explanationEn: string | null;
+  options: { id: string; labelEn: string; correct: boolean }[];
+  chosen: string[];
+  correct: boolean;
+  confidence: PlacementConfidence;
+}
+
+export interface PlacementResultDto {
+  attemptId: string;
+  domain: PlacementDomain;
+  level: PlacementResultLevel;
+  /** Whole percent right. */
+  score: number;
+  answered: number;
+  /** The profile's self-rating (1–5) for this domain's skill when the test started. */
+  selfRating: number | null;
+  calibration: PlacementCalibration | null;
+  subtopics: PlacementSubtopicScore[];
+  matrix: PlacementConfidenceMatrix;
+  review: PlacementReviewItemDto[];
+  integrity: PlacementIntegrityCounts;
+  /** Closed by the time limit rather than by the last answer. */
+  timedOut: boolean;
+  startedAt: string;
+  finishedAt: string;
+  retakeAt: string;
+}
+
+export type PlacementAttemptDto =
+  | { status: 'IN_PROGRESS'; step: PlacementStepDto }
+  | { status: 'DONE'; result: PlacementResultDto };
+
+/** GET /placement: every domain, whether it can be taken, and my latest result. */
+export interface PlacementDomainStatusDto {
+  domain: PlacementDomain;
+  /** The bank has enough questions for students. */
+  ready: boolean;
+  /** An attempt I started and haven't finished (resume it). */
+  inProgressId: string | null;
+  last: { attemptId: string; level: PlacementResultLevel; score: number; finishedAt: string } | null;
+  /** Set while I have to wait before taking it again. */
+  retakeAt: string | null;
+}
+
+export interface PlacementHomeDto {
+  domains: PlacementDomainStatusDto[];
+}
