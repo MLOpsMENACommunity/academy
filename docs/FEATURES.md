@@ -1140,17 +1140,17 @@ results: 1 Beginner, 2 Junior, 3 Mid-level, 4 Senior (a result can also be "New 
    questions**.
 2. **Upload** an .xlsx or .csv (read in the browser, up to 1,000 rows): the quiz upload's columns
    (type, question, option1–6, correct, explanation) plus `domain`, `level` (1–4 or beginner, junior,
-   mid, senior) and an optional `subtopic` (up to 60 characters; scores and the roadmap use it). Every
+   mid, senior), an optional `subtopic` (up to 60 characters; scores and the roadmap use it) and an optional `active` (no keeps the question in the bank without drawing it). Every
    row is checked first and errors list their row; nothing is saved until the file is clean. Then
    **Add these questions** or **Replace the bank of these domains** (deletes every current question of
    the domains in the file; other domains stay). English only, like assessments.
-3. **Export the bank (.xlsx)**: the whole bank in the same columns. To edit questions, export, change
+3. **Export the bank (.xlsx)**: the whole bank in the same columns, switched-off questions included (active = no). To edit questions, export, change
    them in Excel and upload back with Replace.
 4. **Questions**: per domain, each question with its level, subtopic, options (correct ones ticked) and
    explanation; **Turn off** keeps it in the bank without drawing it; **Delete** removes it.
 
-**Rules the test will use** (pure, unit-tested): 12 questions per domain; it starts at the student's
-self-rating (junior without one); two right answers in a row at a level move up a level, a wrong
+**Rules the test will use** (pure, unit-tested): 12 questions per domain; it starts at the level the student's
+self-rating claims (a rating of r matches level r − 1: 3 junior, 5 senior; junior without one); two right answers in a row at a level move up a level, a wrong
 answer moves down one. The level is the highest one with at least 60% right (of two questions or more)
 without failing a lower one. Each answer carries a confidence (sure, think so, guessing): a subtopic
 with a confidently wrong answer is a **misconception** and comes first in the feedback and the roadmap.

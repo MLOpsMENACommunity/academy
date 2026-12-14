@@ -5,6 +5,7 @@ import {
   normalizeSheetWord as norm,
   parseQuizSheet,
   QUIZ_SHEET_COLUMNS,
+  QUIZ_SHEET_MAX_OPTIONS,
   type QuizSheetError,
   type QuizSheetErrorCode,
 } from './quiz-sheet';
@@ -143,10 +144,10 @@ export type PlacementLevelKey = (typeof PLACEMENT_LEVEL_KEYS)[number];
 
 export const placementLevelLabels: Record<PlacementLevelKey, LocalizedText> = {
   NEW: { en: 'New to this', ar: 'جديد في المجال' },
-  BEGINNER: { en: 'Beginner', ar: 'مبتدئ' },
-  JUNIOR: { en: 'Junior', ar: 'Junior' },
-  MID: { en: 'Mid-level', ar: 'Mid-level' },
-  SENIOR: { en: 'Senior', ar: 'Senior' },
+  BEGINNER: { en: 'Beginner', ar: 'أساسي' },
+  JUNIOR: { en: 'Junior', ar: 'مبتدئ (Junior)' },
+  MID: { en: 'Mid-level', ar: 'متوسط الخبرة (Mid)' },
+  SENIOR: { en: 'Senior', ar: 'خبير (Senior)' },
 };
 
 export function placementLevelKey(level: number): PlacementLevelKey {
@@ -159,19 +160,24 @@ const LEVEL_WORDS: Record<string, PlacementQuestionLevel> = {
   beginner: 1,
   basic: 1,
   easy: 1,
-  مبتدئ: 1,
+  'مبتدئ': 1,
+  'أساسي': 1,
   '2': 2,
   junior: 2,
   intermediate: 2,
+  'جونيور': 2,
   '3': 3,
   mid: 3,
   midlevel: 3,
   middle: 3,
   advanced: 3,
+  'متوسط': 3,
   '4': 4,
   senior: 4,
   expert: 4,
   hard: 4,
+  'خبير': 4,
+  'سينيور': 4,
 };
 
 export function parsePlacementLevel(value: string): PlacementQuestionLevel | null {
@@ -216,11 +222,23 @@ export const placementOptionSchema = z.object({
 export type PlacementOption = z.infer<typeof placementOptionSchema>;
 
 /** One question of an upload: the quiz question rules, plus where it sits in the bank. */
-export const placementQuestionInputSchema = z.object({
-  domain: z.enum(PLACEMENT_DOMAINS),
-  level: z.number().int().min(1).max(4),
-  question: quizQuestionInputSchema,
-});
+export const placementQuestionInputSchema = z
+  .object({
+    domain: z.enum(PLACEMENT_DOMAINS),
+    level: z.number().int().min(1).max(4),
+    /** Off questions stay in the bank but are never drawn (the export keeps this). */
+    active: z.boolean().default(true),
+    question: quizQuestionInputSchema,
+  })
+  .superRefine((q, ctx) => {
+    // What the spreadsheet can hold, so every question exports and uploads back unchanged.
+    if (q.question.options.length > QUIZ_SHEET_MAX_OPTIONS) {
+      ctx.addIssue({ code: 'custom', path: ['question', 'options'], message: `At most ${QUIZ_SHEET_MAX_OPTIONS} options` });
+    }
+    if (q.question.kind === 'TRUE_FALSE' && q.question.options.map((o) => o.labelEn).join('|') !== 'True|False') {
+      ctx.addIssue({ code: 'custom', path: ['question', 'options'], message: 'A true/false question has the options True and False' });
+    }
+  });
 export type PlacementQuestionInput = z.infer<typeof placementQuestionInputSchema>;
 
 /**
@@ -280,14 +298,14 @@ export function placementDomainReady(byLevel: readonly number[]): boolean {
  *   domain    PYTHON, ML_FUNDAMENTALS, DEEP_LEARNING, NLP_LLMS, MLOPS, KUBERNETES (or its name)
  *   level     1–4 or beginner / junior / mid / senior
  *   subtopic  optional, up to 60 characters: the part of the domain (scores and the roadmap use it)
+ *   active    optional: no (or off, false, 0) keeps the question in the bank without drawing it
  * `weight` is ignored (every placement question counts the same).
  */
 export const PLACEMENT_SHEET_COLUMNS = [
   'domain',
   'level',
   'subtopic',
-  ...QUIZ_SHEET_COLUMNS.filter((c) => c !== 'weight' && c !== 'topic'),
-] as const;
+  ...QUIZ_SHEET_COLUMNS.filter((c) => c !== 'weight' && c !== 'topic'), 'active'] as const;
 
 export const PLACEMENT_SHEET_EXAMPLE: string[][] = [
   [...PLACEMENT_SHEET_COLUMNS],
@@ -304,7 +322,7 @@ export const PLACEMENT_SHEET_EXAMPLE: string[][] = [
     '',
     '',
     '1',
-    'Tokenizers split text into units and map them to ids the model reads.',
+    'Tokenizers split text into units and map them to ids the model reads.', 'yes',
   ],
   [
     'MLOPS',
@@ -319,7 +337,7 @@ export const PLACEMENT_SHEET_EXAMPLE: string[][] = [
     '',
     '',
     '2',
-    'Same inputs, different right answers: that is concept drift.',
+    'Same inputs, different right answers: that is concept drift.', 'yes',
   ],
   [
     'MLOPS',
@@ -334,7 +352,7 @@ export const PLACEMENT_SHEET_EXAMPLE: string[][] = [
     '',
     '',
     'false',
-    'An image is the template; a container is a running instance of it.',
+    'An image is the template; a container is a running instance of it.', 'yes',
   ],
 ];
 
@@ -344,13 +362,20 @@ export interface PlacementSheetResult {
   rowCount: number;
 }
 
-export type PlacementSheetErrorCode = QuizSheetErrorCode | 'BAD_DOMAIN' | 'BAD_LEVEL';
+export type PlacementSheetErrorCode = QuizSheetErrorCode | 'BAD_DOMAIN' | 'BAD_LEVEL' | 'BAD_ACTIVE';
 export interface PlacementSheetError extends Omit<QuizSheetError, 'code'> {
   code: PlacementSheetErrorCode;
 }
 
-function placementColumn(header: string): 'domain' | 'level' | 'subtopic' | null {
+type PlacementColumn = 'domain' | 'level' | 'subtopic' | 'active';
+/** Headers the quiz parser reads as the weight column (ignored here). */
+const WEIGHT_HEADERS = new Set(['weight', 'points', 'marks', 'score']);
+const ON_WORDS = new Set(['', 'yes', 'y', 'true', 'on', '1', 'active', 'نعم']);
+const OFF_WORDS = new Set(['no', 'n', 'false', 'off', '0', 'inactive', 'لا']);
+
+function placementColumn(header: string): PlacementColumn | null {
   const h = norm(header);
+  if (h === 'active' || h === 'on' || h === 'enabled') return 'active';
   if (h === 'domain' || h === 'track' || h === 'field') return 'domain';
   if (h === 'level' || h === 'difficulty') return 'level';
   if (h === 'subtopic' || h === 'subtopics' || h === 'topic' || h === 'skill') return 'subtopic';
@@ -374,7 +399,7 @@ export function parsePlacementSheet(rows: string[][]): PlacementSheetResult {
     };
 
   const header = rows[headerIndex]!;
-  const col: Partial<Record<'domain' | 'level' | 'subtopic', number>> = {};
+  const col: Partial<Record<PlacementColumn, number>> = {};
   header.forEach((h, i) => {
     const key = placementColumn(h ?? '');
     if (key && col[key] === undefined) col[key] = i;
@@ -392,11 +417,7 @@ export function parsePlacementSheet(rows: string[][]): PlacementSheetResult {
   // The quiz parser sees our subtopic as its topic, and never our domain or level columns (its
   // header aliases include "domain" for the topic).
   const quizHeader = header.map((h, i) =>
-    i === col.subtopic
-      ? 'topic'
-      : i === col.domain || i === col.level || placementColumn(h ?? '')
-        ? ''
-        : (h ?? ''),
+    i === col.subtopic ? 'topic' : placementColumn(h ?? '') || WEIGHT_HEADERS.has(norm(h ?? '')) ? '' : (h ?? ''),
   );
   if (!errors.length) {
     const check = parseQuizSheet([quizHeader]);
@@ -442,11 +463,13 @@ export function parsePlacementSheet(rows: string[][]): PlacementSheetResult {
       });
       continue;
     }
-    // Weight is ignored: blank it so a stray value never fails the row.
-    const quizRow = row.map((c, i) =>
-      quizHeader[i] && norm(quizHeader[i]!) === 'weight' ? '' : c,
-    );
-    const parsed = parseQuizSheet([quizHeader, quizRow]);
+    const activeRaw = col.active === undefined ? '' : norm(row[col.active] ?? '');
+    if (!ON_WORDS.has(activeRaw) && !OFF_WORDS.has(activeRaw)) {
+      const value = row[col.active!] ?? '';
+      errors.push({ row: line, code: 'BAD_ACTIVE', message: `The active value "${value}" must be yes or no`, params: { value } });
+      continue;
+    }
+    const parsed = parseQuizSheet([quizHeader, row]);
     if (parsed.errors.length) {
       for (const e of parsed.errors) errors.push({ ...e, row: line });
       continue;
@@ -455,6 +478,7 @@ export function parsePlacementSheet(rows: string[][]): PlacementSheetResult {
     questions.push({
       domain,
       level,
+      active: !OFF_WORDS.has(activeRaw),
       question: { ...q, topic: col.subtopic === undefined ? null : (q.topic ?? null) },
     });
   }
@@ -471,7 +495,7 @@ export function parsePlacementSheet(rows: string[][]): PlacementSheetResult {
 export function placementSheetRows(
   questions: readonly Pick<
     AdminPlacementQuestionDto,
-    'domain' | 'level' | 'subtopic' | 'kind' | 'promptEn' | 'explanationEn' | 'options'
+    'domain' | 'level' | 'subtopic' | 'kind' | 'promptEn' | 'explanationEn' | 'options' | 'active'
   >[],
 ): string[][] {
   const rows: string[][] = [[...PLACEMENT_SHEET_COLUMNS]];
@@ -495,6 +519,7 @@ export function placementSheetRows(
       ...Array.from({ length: optionCount }, (_, i) => options[i] ?? ''),
       correct,
       q.explanationEn ?? '',
+      q.active ? 'yes' : 'no',
     ]);
   }
   return rows;
@@ -525,10 +550,13 @@ export const PLACEMENT_STEP_UP_AFTER = 2;
 export const PLACEMENT_PASS_RATE = 0.6;
 export const PLACEMENT_LEVEL_MIN_ASKED = 2;
 
-/** Where the test starts: the student's self-rating (1–5) as a level (5 → 4), else junior. */
+/**
+ * Where the test starts: the level the self-rating (1–5) claims, read as in placementCalibration
+ * (rating r matches result level r − 1: 3 → junior, 5 → senior; 1 and 2 → beginner), else junior.
+ */
 export function placementStartLevel(selfRating: number | null | undefined): PlacementQuestionLevel {
   if (!selfRating) return 2;
-  return Math.max(1, Math.min(4, Math.round(selfRating))) as PlacementQuestionLevel;
+  return Math.max(1, Math.min(4, Math.round(selfRating) - 1)) as PlacementQuestionLevel;
 }
 
 /**
@@ -595,11 +623,13 @@ export const PLACEMENT_GENERAL_SUBTOPIC = 'General';
  * STRONG at 80% or more, OK at 50% or more, else GAP. Sorted: misconceptions, gaps, ok, strong.
  */
 export function placementSubtopics(answers: readonly PlacementAnswer[]): PlacementSubtopicScore[] {
+  // Grouped regardless of case (like assessment topics); the first spelling seen is the label.
   const map = new Map<string, PlacementSubtopicScore>();
   for (const a of answers) {
-    const key = normalizeTopic(a.subtopic) ?? PLACEMENT_GENERAL_SUBTOPIC;
+    const label = normalizeTopic(a.subtopic) ?? PLACEMENT_GENERAL_SUBTOPIC;
+    const key = label.toLowerCase();
     const s = map.get(key) ?? {
-      subtopic: key,
+      subtopic: label,
       asked: 0,
       right: 0,
       sureWrong: 0,

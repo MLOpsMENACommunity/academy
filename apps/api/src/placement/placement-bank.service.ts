@@ -87,9 +87,10 @@ export class PlacementBankService {
           ? (await tx.placementQuestion.deleteMany({ where: { domain: { in: domains } } })).count
           : 0;
       const data: Prisma.PlacementQuestionCreateManyInput[] = input.questions.map(
-        ({ domain, level, question: q }) => ({
+        ({ domain, level, active, question: q }) => ({
           domain,
           level,
+          active,
           subtopic: q.topic ?? null,
           kind: q.kind,
           promptEn: q.promptEn,
@@ -116,12 +117,9 @@ export class PlacementBankService {
     active: boolean,
     actorId: string,
   ): Promise<AdminPlacementQuestionDto> {
-    const found = await this.prisma.placementQuestion.findUnique({
-      where: { id },
-      select: { id: true },
-    });
-    if (!found) throw new NotFoundException('Question not found');
-    const q = await this.prisma.placementQuestion.update({ where: { id }, data: { active } });
+    const { count } = await this.prisma.placementQuestion.updateMany({ where: { id }, data: { active } });
+    const q = count ? await this.prisma.placementQuestion.findUnique({ where: { id } }) : null;
+    if (!q) throw new NotFoundException('Question not found');
     await this.audit.log({
       actorId,
       action: active ? 'placement.question_activated' : 'placement.question_deactivated',

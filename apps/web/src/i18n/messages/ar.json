@@ -2681,7 +2681,7 @@
       "notReady": "يحتاج أسئلة أكثر",
       "uploadTitle": "رفع الأسئلة من Excel أو CSV",
       "uploadIntro": "سؤال واحد في كل صف، وحتى {max} سؤال في المرة. لتعديل البنك: صدّره، وعدّله في Excel، ثم ارفعه مرة أخرى باختيار «استبدال».",
-      "columns": "الأعمدة: domain ({domains})، وlevel (1 مبتدئ، 2 Junior، 3 Mid، 4 Senior)، وsubtopic (اختياري، حتى 60 حرفًا: تستخدمه الدرجات وخريطة التعلّم)، ثم أعمدة الكويز: type وquestion وoption1 إلى option6 وcorrect وexplanation.",
+      "columns": "الأعمدة: domain ({domains})، وlevel (1 مبتدئ، 2 Junior، 3 Mid، 4 Senior)، وsubtopic (اختياري، حتى 60 حرفًا: تستخدمه الدرجات وخريطة التعلّم)، ثم أعمدة الكويز: type وquestion وoption1 إلى option6 وcorrect وexplanation، وactive (اختياري: no يُبقي السؤال في البنك دون أن يُسحب).",
       "export": "تصدير البنك (.xlsx)",
       "modeLegend": "ماذا نفعل بالأسئلة الحالية؟",
       "modeAdd": "إضافة هذه الأسئلة إلى البنك",
@@ -2699,7 +2699,8 @@
       "deleteConfirm": "حذف هذا السؤال من البنك؟",
       "errors": {
         "BAD_DOMAIN": "مجال غير معروف «{value}»: استخدم أحد مفاتيح المجالات الموجودة في القالب.",
-        "BAD_LEVEL": "المستوى «{value}» يجب أن يكون من 1 إلى 4 (beginner أو junior أو mid أو senior)."
+        "BAD_LEVEL": "المستوى «{value}» يجب أن يكون من 1 إلى 4 (beginner أو junior أو mid أو senior).",
+        "BAD_ACTIVE": "قيمة active «{value}» يجب أن تكون yes أو no."
       }
     }
   },

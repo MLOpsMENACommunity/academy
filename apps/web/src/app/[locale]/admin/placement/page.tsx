@@ -17,7 +17,7 @@ import {
   type PlacementSheetError,
   type PlacementSheetResult,
 } from '@academy/shared';
-import { useCallback, useEffect, useMemo, useState, type ChangeEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
 import { RadioGroup, SelectField } from '@/components/forms/fields';
 import { Alert } from '@/components/ui/Alert';
 import { Badge } from '@/components/ui/Badge';
@@ -56,20 +56,27 @@ export default function AdminPlacement() {
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
 
+  // Loads for `domain`; a reply for a domain no longer selected is dropped (switching quickly).
+  const current = useRef(domain);
+  current.current = domain;
   const load = useCallback(async () => {
+    const asked = domain;
     try {
       const [o, q] = await Promise.all([
         api<AdminPlacementOverviewDto>('/admin/placement'),
-        api<AdminPlacementQuestionDto[]>(`/admin/placement/questions?domain=${domain}`),
+        api<AdminPlacementQuestionDto[]>(`/admin/placement/questions?domain=${asked}`),
       ]);
+      if (current.current !== asked) return;
       setOverview(o);
       setQuestions(q);
+      setError(null);
     } catch (err) {
-      setError(errorMessage(err, t));
+      if (current.current === asked) setError(errorMessage(err, t));
     }
   }, [domain, t]);
 
   useEffect(() => {
+    setQuestions(null);
     void load();
   }, [load]);
 
@@ -169,7 +176,7 @@ export default function AdminPlacement() {
   }
 
   const rowError = (e: PlacementSheetError) =>
-    e.code === 'BAD_DOMAIN' || e.code === 'BAD_LEVEL'
+    e.code === 'BAD_DOMAIN' || e.code === 'BAD_LEVEL' || e.code === 'BAD_ACTIVE'
       ? p(`errors.${e.code}`, e.params)
       : t(`admin.assessments.upload.errors.${e.code}`, e.params);
 

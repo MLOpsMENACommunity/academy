@@ -9,6 +9,7 @@ import {
   placementDomainReady,
   placementLevel,
   placementNextLevel,
+  placementQuestionInputSchema,
   placementScore,
   placementSheetRows,
   placementStartLevel,
@@ -98,6 +99,7 @@ describe('placement sheet', () => {
       {
         domain: q.domain,
         level: 1,
+        active: false,
         subtopic: q.question.topic ?? null,
         kind: q.question.kind,
         promptEn: q.question.promptEn,
@@ -107,6 +109,7 @@ describe('placement sheet', () => {
       {
         domain: 'MLOPS',
         level: 2,
+        active: true,
         subtopic: null,
         kind: 'TRUE_FALSE',
         promptEn: 'Images are containers.',
@@ -128,7 +131,25 @@ describe('placement sheet', () => {
         explanationEn: 'Lists and dicts change in place.',
       },
     });
+    expect(again.questions[0]!.active).toBe(false);
+    expect(again.questions[1]).toMatchObject({ active: true });
     expect(again.questions[1]!.question.options.map((o) => o.correct)).toEqual([false, true]);
+  });
+
+  it('reads the active column, ignores any weight column and rejects what cannot export', () => {
+    const r = parsePlacementSheet([
+      ['domain', 'level', 'question', 'option1', 'option2', 'correct', 'points', 'active'],
+      ['MLOPS', '1', 'Q1', 'a', 'b', '1', 'n/a', 'no'],
+      ['MLOPS', '1', 'Q2', 'a', 'b', '1', '', ''],
+      ['MLOPS', '1', 'Q3', 'a', 'b', '1', '', 'maybe'],
+    ]);
+    expect(r.questions.map((q) => q.active)).toEqual([false, true]);
+    expect(r.errors.map((e) => [e.row, e.code])).toEqual([[4, 'BAD_ACTIVE']]);
+    const base = { kind: 'SINGLE', promptEn: 'Q', weight: 1 } as const;
+    const many = Array.from({ length: 7 }, (_, i) => ({ labelEn: `o${i}`, correct: i === 0 }));
+    expect(placementQuestionInputSchema.safeParse({ domain: 'MLOPS', level: 1, question: { ...base, options: many } }).success).toBe(false);
+    const tf = { kind: 'TRUE_FALSE', promptEn: 'Q', weight: 1, options: [{ labelEn: 'Yes', correct: true }, { labelEn: 'No', correct: false }] };
+    expect(placementQuestionInputSchema.safeParse({ domain: 'MLOPS', level: 1, question: tf }).success).toBe(false);
   });
 
   it('reads domain and level words', () => {
@@ -138,6 +159,7 @@ describe('placement sheet', () => {
     expect(parsePlacementLevel('Mid')).toBe(3);
     expect(parsePlacementLevel('3.0')).toBe(3);
     expect(parsePlacementLevel('مبتدئ')).toBe(1);
+    expect(parsePlacementLevel('خبير')).toBe(4);
     expect(parsePlacementLevel('5')).toBeNull();
   });
 });
@@ -146,6 +168,8 @@ describe('placement rules', () => {
   it('starts at the self-rating, junior without one', () => {
     expect(placementStartLevel(null)).toBe(2);
     expect(placementStartLevel(1)).toBe(1);
+    expect(placementStartLevel(2)).toBe(1);
+    expect(placementStartLevel(3)).toBe(2);
     expect(placementStartLevel(5)).toBe(4);
   });
 
@@ -192,7 +216,7 @@ describe('placement rules', () => {
     ): PlacementAnswer => ({ level: 2, correct, confidence, subtopic });
     const s = placementSubtopics([
       a('RAG', true),
-      a('RAG', true),
+      a('rag', true),
       a('Embeddings', false, 'SURE'),
       a('Embeddings', true),
       a(null, false),
