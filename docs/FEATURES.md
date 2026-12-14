@@ -1440,12 +1440,26 @@ checked by hand until Paymob arrives. **Pay first, then book.**
    told; refunds in Admin → Consultations) and unlists an expert; anonymisation deletes the
    screenshot and clears the reference and note (time, price and status stay for accounting). A
    speaker profile with bookings can't be deleted, only unlisted.
+10. **Session types (optional, per expert):** besides the plain 30/60-minute prices, an expert can
+    have up to 6 named session types, each with an English and Arabic name and description, a
+    length (30 or 60 minutes) and a price. Two kinds:
+    - **Book and pay on the site** (EGP only): works like any call (pick a time, pay, review, book);
+      the booking keeps the type's name and price even if the type changes or is removed later.
+    - **Request, then invoice** (EGP or USD), e.g. company consultations: no payment and no time on
+      the site. A signed-in visitor with a confirmed email sends the company name, an optional phone
+      and what they need (20 to 2,000 characters); FINANCE admins get a notification.
+      **Admin → Consultations → Requests** (FINANCE) lists them (new first) with the requester's
+      name and email; the team contacts them, sends the invoice by hand, and marks the request
+      **Contacted** or **Closed**. At most 3 new requests per account; 5 a minute.
+    An expert with session types and no plain price is still listed. Requests are in the data export
+    and deleted on anonymisation. A speaker profile with requests can't be deleted, only unlisted. A
+    settings save without session types (an older page) keeps the saved ones.
 
 **Pages:** **Consultations** in the top menu (`/consultations`); `/consultations/<expert>` (open times,
 then the payment form); **My consultations** in the account menu (`/consultations/bookings` and each
 booking: review status, rejection reason, book a time, the link and calendar buttons, change time);
 `/consultations/expert` (the expert's paid and booked calls, Google Calendar, hours, link and prices;
-a card on `/speaker` and `/consultations` for experts); **Admin → Consultations** (Bookings for FINANCE;
+a card on `/speaker` and `/consultations` for experts); **Admin → Consultations** (Bookings and Requests for FINANCE;
 Experts for SPEAKERS, with each expert's Google status). Admin → Settings has the Orange Cash and e&
 money fields.
 
@@ -1759,6 +1773,7 @@ One entry per pull request in the academy repository. Newest first.
 | PR | Change | Status |
 |---|---|---|
 | #159 | **Video questions in self-paced lessons** ([Self-paced free courses](#self-paced-free-courses)): questions at set times pause the video and appear under it; a right answer continues, a wrong one sends the student back to rewatch (the server checks both: an answer needs the video really played up to the question, and a retry the time to rewatch at 2x); a lesson completes only when watched and every question is answered. Admins upload them from Excel/CSV in the Sessions tab. Migration `20261215110000_lesson_checkpoints` (two new tables). Also **integrity signals** (left the page during the video or a question, tried to copy a question), counted per student in the Enrolled tab; migration `20261215120000_integrity_events` | Pending |
+| #161 | **Consultation session types and company requests** ([9.5](#95-consultations-paid-11-calls)): experts can have named session types (EN/AR name and description, 30 or 60 minutes, price). "Book and pay" types (EGP) are paid and booked like any call and the booking keeps the type's name; "Request, then invoice" types (EGP or USD, e.g. company consultations) let a signed-in visitor send a request (company, phone, need) with no payment, listed for FINANCE in the new **Admin → Consultations → Requests** tab to contact and invoice by hand. An expert with only session types is listed. New `POST /api/consultations/experts/:slug/requests`, `GET /api/admin/consultations/requests`, `POST /api/admin/consultations/requests/:id/status`; requests are in the data export and anonymisation. Migration `20261215100000_consultation_offerings` (tables `ConsultationOffering`, `ConsultationRequest`; three nullable columns on `ConsultationBooking`) | Pending |
 | #160 | **Course coupons** ([4.5](#45-payments-paid-courses), items 11 to 14): per-course discount codes (percent or fixed amount, maximum uses, start and end dates, on/off) managed by FINANCE in a new course tab; students enter a code at the payment step and the amount due drops for transfers and XPay alike; FINANCE can now open Courses (read-only) to reach the tab. New routes `POST/DELETE /api/me/applications/:id/coupon`, `GET/POST/PUT/DELETE /api/admin/courses/:id/coupons`. Migration `20261215090000_course_coupons` (new tables `Coupon`, `CouponRedemption`) | Pending |
 | #157 | **Course pages and catalog: UI fixes** ([2.1](#21-course-catalog-and-course-pages), [2.10](#210-chat-assistant)): no "No students enrolled yet" on a course with no enrolments; course cards name the instructors; catalog filters apply on change; paid courses without screening say "Enrolled as soon as your payment is confirmed" instead of "Instant enrolment", and the payment note no longer says "after you're accepted"; the chat launcher no longer covers the Apply bar on phones; the footer uses two columns on phones; two Google Slides links in the MLOps Engineer learning path that returned 404 are removed until replaced. No migration | Pending |
 | #158 | **Self-paced lessons count only what was really watched** ([Self-paced free courses](#self-paced-free-courses)): a lesson completes by itself at 95% of its video really played (seeks don't count, at most 2x); **Mark as complete** is gone; seeking past the furthest point watched is sent back and the video pauses when the student leaves the page, until the lesson is completed; under the video, the percent watched. Earlier completions stay. Migration `20261214150000_lesson_watched_ranges` (three columns on `LessonWatch`) | Pending |

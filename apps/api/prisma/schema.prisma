@@ -414,6 +414,7 @@ model User {
   outboundEmails              OutboundEmail[]
   consultationsBooked         ConsultationBooking[]      @relation("ConsultationStudent")
   consultationsReviewed       ConsultationBooking[]      @relation("ConsultationReviewer")
+  consultationRequests        ConsultationRequest[]
   questionsAsked              CourseQuestion[]           @relation("QuestionAuthor")
   questionsHidden             CourseQuestion[]           @relation("QuestionHider")
   answersWritten              CourseAnswer[]             @relation("AnswerAuthor")
@@ -2383,38 +2384,103 @@ model ConsultantProfile {
   createdAt          DateTime   @default(now())
   updatedAt          DateTime   @updatedAt
 
+  bookings  ConsultationBooking[]
+  offerings ConsultationOffering[]
+  requests  ConsultationRequest[]
+}
+
+/// A named kind of call an expert offers (e.g. "Career coaching", "Company consultation"), besides
+/// the plain 30/60-minute calls. BOOK: paid first in EGP through the wallets, then booked like any
+/// call. REQUEST: the price is shown (EGP or USD), the client sends a request and the team follows
+/// up and invoices by hand (ConsultationRequest).
+model ConsultationOffering {
+  id            String            @id @default(cuid())
+  consultantId  String
+  consultant    ConsultantProfile @relation(fields: [consultantId], references: [id], onDelete: Cascade)
+  nameEn        String
+  nameAr        String
+  descriptionEn String            @default("")
+  descriptionAr String            @default("")
+  /// "BOOK" | "REQUEST" (CHECK constraint). BOOK is EGP only.
+  mode          String            @default("BOOK")
+  /// 30 or 60 (CHECK constraint).
+  durationMin   Int               @default(60)
+  /// Whole units of `currency`.
+  price         Int
+  /// "EGP" | "USD" (CHECK constraint).
+  currency      String            @default("EGP")
+  position      Int               @default(0)
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+
   bookings ConsultationBooking[]
+  requests ConsultationRequest[]
+
+  @@index([consultantId, position])
+}
+
+/// A request for a REQUEST offering (e.g. a company consultation): no payment on the site; the team
+/// contacts the client and invoices by hand. NEW → CONTACTED → CLOSED.
+model ConsultationRequest {
+  id             String                @id @default(cuid())
+  consultantId   String
+  consultant     ConsultantProfile     @relation(fields: [consultantId], references: [id], onDelete: Restrict)
+  offeringId     String?
+  offering       ConsultationOffering? @relation(fields: [offeringId], references: [id], onDelete: SetNull)
+  /// The offering's name and price when sent (the offering may change or go).
+  offeringNameEn String
+  offeringNameAr String
+  price          Int
+  currency       String
+  userId         String
+  user           User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  company        String
+  phone          String                @default("")
+  message        String
+  /// "NEW" | "CONTACTED" | "CLOSED" (CHECK constraint)
+  status         String                @default("NEW")
+  createdAt      DateTime              @default(now())
+  updatedAt      DateTime              @updatedAt
+
+  @@index([status, createdAt])
+  @@index([userId])
 }
 
 /// One paid call, pay first then book: PAYMENT_REVIEW → PAID (approved) → CONFIRMED (a time booked);
 /// or REJECTED, or CANCELLED by the expert or the academy (refunded). Only CONFIRMED holds a slot.
 model ConsultationBooking {
-  id                  String            @id @default(cuid())
+  id                  String                @id @default(cuid())
   /// Short code the student quotes, e.g. C-7KQ2MX.
-  reference           String            @unique
+  reference           String                @unique
   consultantId        String
   /// Restrict: bookings are kept for accounting.
-  consultant          ConsultantProfile @relation(fields: [consultantId], references: [id], onDelete: Restrict)
+  consultant          ConsultantProfile     @relation(fields: [consultantId], references: [id], onDelete: Restrict)
+  /// The named offering paid for, if any (null = a plain 30/60-minute call).
+  offeringId          String?
+  offering            ConsultationOffering? @relation(fields: [offeringId], references: [id], onDelete: SetNull)
+  /// The offering's name when paid (the offering may change or go).
+  offeringNameEn      String?
+  offeringNameAr      String?
   studentId           String
-  student             User              @relation("ConsultationStudent", fields: [studentId], references: [id], onDelete: Cascade)
+  student             User                  @relation("ConsultationStudent", fields: [studentId], references: [id], onDelete: Cascade)
   durationMin         Int
   /// The price when paid (EGP).
   priceEgp            Int
   /// What the student wants to talk about. Cleared when the account is anonymised.
-  note                String            @default("")
+  note                String                @default("")
   /// "PAYMENT_REVIEW" | "REJECTED" | "PAID" | "CONFIRMED" | "CANCELLED" (CHECK constraint)
-  status              String            @default("PAYMENT_REVIEW")
+  status              String                @default("PAYMENT_REVIEW")
   /// The wallet used: "INSTAPAY" | "VODAFONE_CASH" | "ORANGE_CASH" | "ETISALAT_CASH".
   method              String
   /// The transfer's reference number, when given. Cleared on anonymisation.
-  transactionRef      String            @default("")
+  transactionRef      String                @default("")
   /// Random key in the private bucket. Cleared by the retention job and on anonymisation.
   screenshotKey       String?
   screenshotSha256    String?
   screenshotMime      String?
   screenshotDeletedAt DateTime?
   reviewedById        String?
-  reviewedBy          User?             @relation("ConsultationReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+  reviewedBy          User?                 @relation("ConsultationReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
   reviewedAt          DateTime?
   /// When the payment was approved.
   paidAt              DateTime?
@@ -2423,7 +2489,7 @@ model ConsultationBooking {
   startsAt            DateTime?
   endsAt              DateTime?
   /// Times the student moved this call (no refunds: they may move it once instead).
-  rescheduleCount     Int               @default(0)
+  rescheduleCount     Int                   @default(0)
   /// The call's link, set when it is booked: a Meet link made in the expert's Google Calendar, or their fixed link.
   meetingUrl          String?
   /// The event in the expert's Google Calendar, when one was made.
@@ -2432,8 +2498,8 @@ model ConsultationBooking {
   /// "student" | "expert" | "admin"
   cancelledBy         String?
   cancelReason        String?
-  createdAt           DateTime          @default(now())
-  updatedAt           DateTime          @updatedAt
+  createdAt           DateTime              @default(now())
+  updatedAt           DateTime              @updatedAt
 
   @@index([consultantId, startsAt])
   @@index([studentId, createdAt])

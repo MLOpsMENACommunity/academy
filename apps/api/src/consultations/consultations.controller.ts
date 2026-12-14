@@ -8,6 +8,8 @@ import {
   consultantSettingsSchema,
   consultationCancelSchema,
   consultationRejectSchema,
+  consultationRequestStatusSchema,
+  type ConsultationRequestStatusInput,
   consultationSlotsQuerySchema,
   consultationTimeSchema,
   type AdminConsultantInput,
@@ -62,6 +64,13 @@ export class ConsultationsController {
   @UseInterceptors(FileInterceptor('screenshot', { limits: { fileSize: MAX_UPLOAD_BYTES, files: 1, fields: 10 } }))
   purchase(@CurrentUser() user: AuthUser, @Param('slug') slug: string, @Body() body: Record<string, unknown>, @UploadedFile() file?: Express.Multer.File) {
     return this.consultations.purchase(user, slug, body, file);
+  }
+
+  /** Asks for a consultation that is invoiced by hand (e.g. for a company): no payment on the site. */
+  @Post('experts/:slug/requests')
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  request(@CurrentUser() user: AuthUser, @Param('slug') slug: string, @Body() body: unknown) {
+    return this.consultations.request(user, slug, body);
   }
 
   @Get('bookings')
@@ -179,6 +188,20 @@ export class AdminConsultationsController {
   @AdminCan('FINANCE')
   bookings(@Query(new ZodPipe(adminConsultationsQuerySchema)) q: z.infer<typeof adminConsultationsQuerySchema>) {
     return this.consultations.adminBookings(q.status);
+  }
+
+  @Get('requests')
+  @AdminCan('FINANCE')
+  requests() {
+    return this.consultations.adminRequests();
+  }
+
+  @Post('requests/:id/status')
+  @AdminCan('FINANCE')
+  @HttpCode(200)
+  @Throttle({ default: { limit: 30, ttl: 60_000 } })
+  requestStatus(@CurrentUser() user: AuthUser, @Param('id') id: string, @Body(new ZodPipe(consultationRequestStatusSchema)) body: ConsultationRequestStatusInput) {
+    return this.consultations.setRequestStatus(user, id, body.status);
   }
 
   @Get('bookings/:id/screenshot')

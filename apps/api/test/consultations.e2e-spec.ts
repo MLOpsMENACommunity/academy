@@ -311,6 +311,87 @@ describe('consultations (e2e)', () => {
     await http().get(`/api/admin/consultations/bookings/${id}/screenshot`).set('Cookie', finance.cookie).expect(404);
   });
 
+  it('sells named session types: booked ones are paid like any call, request ones go to the team to invoice', async () => {
+    const coaching = { nameEn: 'Career coaching', nameAr: 'توجيه مهني', mode: 'BOOK', durationMin: 60, price: 3000, currency: 'EGP' };
+    const company = { nameEn: 'Company consultation', nameAr: 'استشارة للشركات', mode: 'REQUEST', durationMin: 60, price: 200, currency: 'USD' };
+    const put = (body: Record<string, unknown>) => http().put(`/api/admin/consultations/experts/${expert.instructorId}`).set('Cookie', speakersTeam.cookie).send(body);
+    // A booked type is paid on the site, so it must be in EGP.
+    await put(settings({ offerings: [{ ...coaching, currency: 'USD' }] })).expect(400);
+    // Session types alone are enough to be listed.
+    const saved = (await put(settings({ price30Egp: null, price60Egp: null, offerings: [coaching, company] })).expect(200)).body as { offerings: { id: string; mode: string }[] };
+    const book = saved.offerings.find((o) => o.mode === 'BOOK')!;
+    const req = saved.offerings.find((o) => o.mode === 'REQUEST')!;
+    const card = (await http().get(`/api/consultations/experts/${expert.slug}`).expect(200)).body;
+    expect(card.offerings.map((o: { nameEn: string; price: number; currency: string }) => [o.nameEn, o.price, o.currency])).toEqual([
+      ['Career coaching', 3000, 'EGP'],
+      ['Company consultation', 200, 'USD'],
+    ]);
+    expect((await slots(expert.slug, 60)).length).toBeGreaterThan(0);
+    expect(await slots(expert.slug, 30)).toEqual([]);
+
+    const student = await createUser(app, prisma, { prefix: 'cons-offer' });
+    const buy = (offeringId: string) =>
+      http()
+        .post(`/api/consultations/experts/${expert.slug}/purchases`)
+        .set('Cookie', student.cookie)
+        .field('offeringId', offeringId)
+        .field('method', 'INSTAPAY')
+        .attach('screenshot', png('offer'), 'proof.png');
+    // A request type can't be bought, and a plain 30-minute call is no longer offered.
+    expect((await buy(req.id).expect(400)).body.code).toBe('OFFERING_NOT_FOUND');
+    await pay(student.cookie).expect(400);
+    const paid = (await buy(book.id).expect(201)).body;
+    expect(paid).toMatchObject({ priceEgp: 3000, durationMin: 60, offering: { nameEn: 'Career coaching', nameAr: 'توجيه مهني' } });
+
+    // A company asks for a consultation: no payment; the team sees it and follows up.
+    const ask = (cookie: string, over: Record<string, unknown> = {}) =>
+      http()
+        .post(`/api/consultations/experts/${expert.slug}/requests`)
+        .set('Cookie', cookie)
+        .send({ offeringId: req.id, company: 'Acme Logistics', phone: '+20 100 000 0000', message: 'We want an assistant on top of our CRM and ERP data.', ...over });
+    await http().post(`/api/consultations/experts/${expert.slug}/requests`).send({}).expect(401);
+    const unverified = await createUser(app, prisma, { verified: false, prefix: 'cons-req-unv' });
+    await ask(unverified.cookie).expect(403);
+    await ask(expert.cookie).expect(400);
+    // (Requests are limited to 5 a minute per account, so the refusals use another one.)
+    const careless = await createUser(app, prisma, { prefix: 'cons-req-bad' });
+    expect((await ask(careless.cookie, { offeringId: book.id }).expect(400)).body.code).toBe('OFFERING_NOT_FOUND');
+    await ask(careless.cookie, { message: 'help' }).expect(400);
+    const { id } = (await ask(student.cookie).expect(201)).body;
+    expect(await prisma.notification.count({ where: { userId: finance.id, type: 'consultation.request' } })).toBeGreaterThan(0);
+    await ask(student.cookie).expect(201);
+    await ask(student.cookie).expect(201);
+    expect((await ask(student.cookie).expect(409)).body.code).toBe('TOO_MANY_REQUESTS');
+
+    await http().get('/api/admin/consultations/requests').set('Cookie', content.cookie).expect(403);
+    const list = (await http().get('/api/admin/consultations/requests').set('Cookie', finance.cookie).expect(200)).body as { id: string }[];
+    expect(list.find((r) => r.id === id)).toMatchObject({
+      status: 'NEW',
+      company: 'Acme Logistics',
+      price: 200,
+      currency: 'USD',
+      offeringNameEn: 'Company consultation',
+      consultant: { slug: expert.slug },
+      requester: { email: student.email },
+    });
+    await http().post(`/api/admin/consultations/requests/${id}/status`).set('Cookie', finance.cookie).send({ status: 'DONE' }).expect(400);
+    await http().post(`/api/admin/consultations/requests/${id}/status`).set('Cookie', finance.cookie).send({ status: 'CONTACTED' }).expect(200);
+    expect((await prisma.consultationRequest.findUniqueOrThrow({ where: { id } })).status).toBe('CONTACTED');
+    // Answering a request frees a place for the next one.
+    await ask(student.cookie).expect(201);
+
+    // A save from an older form (no session types in it) keeps them; the profile can't be deleted
+    // while it has requests (kept for invoicing).
+    await put(settings({ price30Egp: null, price60Egp: null })).expect(200);
+    // …but listing with neither a price nor a saved type is still refused.
+    await put(settings({ price30Egp: null, price60Egp: null, offerings: [] })).expect(400);
+    expect(await prisma.consultationOffering.count({ where: { id: { in: [book.id, req.id] } } })).toBe(2);
+    // Removing the types keeps what was already paid or asked for (by name).
+    await put(settings({ offerings: [] })).expect(200);
+    expect(await prisma.consultationOffering.count({ where: { id: { in: [book.id, req.id] } } })).toBe(0);
+    expect((await http().get(`/api/consultations/bookings/${paid.id}`).set('Cookie', student.cookie).expect(200)).body.offering).toEqual({ nameEn: 'Career coaching', nameAr: 'توجيه مهني' });
+  });
+
   it('closing an account cancels its calls (the other side told), exports them, and anonymisation drops the proof', async () => {
     const { student, id } = await paidCall('cons-closed');
     await bookTime(student.cookie, id, (await slots())[50]!).expect(200);

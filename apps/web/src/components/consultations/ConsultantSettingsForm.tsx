@@ -1,8 +1,8 @@
 'use client';
 
-import { DEFAULT_TIMEZONE, minutesOf, type AvailabilityWindow, type ConsultantSettingsDto } from '@academy/shared';
+import { CONSULTATION_MAX_OFFERINGS, DEFAULT_TIMEZONE, minutesOf, type AvailabilityWindow, type ConsultantSettingsBody, type ConsultantSettingsDto, type ConsultationOfferingDto } from '@academy/shared';
 import { useState } from 'react';
-import { CheckboxField, SelectField, TextField } from '@/components/forms/fields';
+import { CheckboxField, SelectField, TextAreaField, TextField } from '@/components/forms/fields';
 import { Alert } from '@/components/ui/Alert';
 import { Button } from '@/components/ui/Button';
 import { useI18n } from '@/i18n/client';
@@ -41,7 +41,11 @@ export const EMPTY_SETTINGS: ConsultantSettingsDto = {
   minNoticeHours: 24,
   horizonDays: 30,
   availability: [],
+  offerings: [],
 };
+
+/** A new offering ('' id: created on save). */
+const NEW_OFFERING: ConsultationOfferingDto = { id: '', nameEn: '', nameAr: '', descriptionEn: '', descriptionAr: '', mode: 'BOOK', durationMin: 60, price: 0, currency: 'EGP' };
 
 const priceText = (n: number | null) => (n === null ? '' : String(n));
 const priceValue = (s: string): number | null => (s.trim() === '' ? null : Number(s));
@@ -57,7 +61,7 @@ export function ConsultantSettingsForm({
 }: {
   initial: ConsultantSettingsDto;
   withEnabled: boolean;
-  onSave: (body: Omit<ConsultantSettingsDto, 'enabled'> & { enabled?: boolean }) => Promise<ConsultantSettingsDto>;
+  onSave: (body: ConsultantSettingsBody) => Promise<ConsultantSettingsDto>;
 }) {
   const { t } = useI18n();
   const [s, setS] = useState(initial);
@@ -91,7 +95,8 @@ export function ConsultantSettingsForm({
     setError(null);
     setFieldErrors({});
     const { enabled, ...rest } = s;
-    const body = { ...rest, price30Egp: priceValue(p30), price60Egp: priceValue(p60), ...(withEnabled ? { enabled } : {}) };
+    const offerings = rest.offerings.map(({ id, ...o }) => (id ? { id, ...o } : o));
+    const body = { ...rest, offerings, price30Egp: priceValue(p30), price60Egp: priceValue(p60), ...(withEnabled ? { enabled } : {}) };
     try {
       const next = await onSave(body);
       setS(next);
@@ -107,6 +112,17 @@ export function ConsultantSettingsForm({
   }
 
   const zones = ZONES.includes(s.timezone) ? ZONES : [s.timezone, ...ZONES];
+  const setOffering = (i: number, patch: Partial<ConsultationOfferingDto>) =>
+    set(
+      'offerings',
+      s.offerings.map((o, j) => {
+        if (j !== i) return o;
+        const next = { ...o, ...patch };
+        // Calls paid on the site are in EGP; only a request can be priced in USD.
+        return next.mode === 'BOOK' ? { ...next, currency: 'EGP' } : next;
+      }),
+    );
+  const offeringError = (i: number, field: string) => fieldErrors[`offerings.${i}.${field}`];
 
   return (
     <form
@@ -151,6 +167,74 @@ export function ConsultantSettingsForm({
         onChange={(v) => set('meetingUrl', v.trim())}
         error={fieldErrors.meetingUrl}
       />
+      <fieldset className="flex flex-col gap-3">
+        <legend className="font-medium text-fg">{t('consultations.settings.offerings')}</legend>
+        <p className="text-[0.875rem] text-muted">{t('consultations.settings.offeringsHint')}</p>
+        {s.offerings.map((o, i) => (
+          <div key={o.id || `new-${i}`} className="flex flex-col gap-3 rounded-xl border border-line p-4">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <TextField label={t('consultations.settings.offeringNameEn')} required value={o.nameEn} onChange={(v) => setOffering(i, { nameEn: v })} maxLength={80} error={offeringError(i, 'nameEn')} />
+              <TextField label={t('consultations.settings.offeringNameAr')} required dir="rtl" value={o.nameAr} onChange={(v) => setOffering(i, { nameAr: v })} maxLength={80} error={offeringError(i, 'nameAr')} />
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <TextAreaField label={t('consultations.settings.offeringDescriptionEn')} value={o.descriptionEn} onChange={(v) => setOffering(i, { descriptionEn: v })} maxLength={1000} rows={3} />
+              <TextAreaField label={t('consultations.settings.offeringDescriptionAr')} dir="rtl" value={o.descriptionAr} onChange={(v) => setOffering(i, { descriptionAr: v })} maxLength={1000} rows={3} />
+            </div>
+            <div className="grid gap-3 sm:grid-cols-4">
+              <SelectField
+                label={t('consultations.settings.offeringMode')}
+                value={o.mode}
+                onChange={(v) => v && setOffering(i, { mode: v as ConsultationOfferingDto['mode'] })}
+                options={[
+                  { value: 'BOOK', label: t('consultations.settings.modeBOOK') },
+                  { value: 'REQUEST', label: t('consultations.settings.modeREQUEST') },
+                ]}
+              />
+              <SelectField
+                label={t('consultations.settings.offeringLength')}
+                value={String(o.durationMin)}
+                onChange={(v) => v && setOffering(i, { durationMin: Number(v) as 30 | 60 })}
+                options={[30, 60].map((m) => ({ value: String(m), label: t('consultations.minutes', { min: m }) }))}
+              />
+              <TextField
+                label={t('consultations.settings.offeringPrice')}
+                required
+                inputMode="numeric"
+                value={o.price ? String(o.price) : ''}
+                onChange={(v) => setOffering(i, { price: Number(v.replace(/\D/g, '') || 0) })}
+                error={offeringError(i, 'price')}
+              />
+              <SelectField
+                label={t('consultations.settings.offeringCurrency')}
+                value={o.currency}
+                onChange={(v) => v && setOffering(i, { currency: v as ConsultationOfferingDto['currency'] })}
+                options={(o.mode === 'BOOK' ? ['EGP'] : ['EGP', 'USD']).map((c) => ({ value: c, label: c }))}
+                error={offeringError(i, 'currency')}
+              />
+            </div>
+            <p className="text-[0.8125rem] text-muted">{t(`consultations.settings.modeHint${o.mode}`)}</p>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="self-start"
+              onClick={() =>
+                set(
+                  'offerings',
+                  s.offerings.filter((_, j) => j !== i),
+                )
+              }
+            >
+              {t('consultations.settings.removeOffering')}
+            </Button>
+          </div>
+        ))}
+        {s.offerings.length < CONSULTATION_MAX_OFFERINGS && (
+          <Button type="button" variant="ghost" size="sm" className="self-start" onClick={() => set('offerings', [...s.offerings, NEW_OFFERING])}>
+            {t('consultations.settings.addOffering')}
+          </Button>
+        )}
+      </fieldset>
       <div className="grid gap-4 sm:grid-cols-3">
         <SelectField label={t('consultations.settings.timezone')} value={s.timezone} onChange={(v) => v && set('timezone', v)} options={zones.map((z) => ({ value: z, label: z.replace('_', ' ') }))} />
         <TextField

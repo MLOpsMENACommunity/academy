@@ -1,4 +1,4 @@
-import type { ConsultantCardDto, ConsultationStatus, Locale } from '@academy/shared';
+import type { ConsultantCardDto, ConsultationOfferingDto, ConsultationStatus, Locale } from '@academy/shared';
 import Image from 'next/image';
 import { Badge, type Tone } from '@/components/ui/Badge';
 import { intlLocale } from '@/i18n/config';
@@ -65,9 +65,12 @@ export function ExpertAvatar({ name, photoUrl, index = 0, size = 'md' }: { name:
   );
 }
 
-/** "30 min · EGP 400" lines for the call lengths an expert offers. */
-export function priceLines(e: Pick<ConsultantCardDto, 'price30Egp' | 'price60Egp'>, locale: Locale, t: Translate): string[] {
-  return (
+/** "EGP 3,000" or "US$200": an offering's price in its own currency. */
+export const offeringPrice = (o: Pick<ConsultationOfferingDto, 'price' | 'currency'>, locale: Locale) => formatMoney(o.price, o.currency, locale);
+
+/** "30 min · EGP 400" lines for the call lengths an expert offers, then "Career coaching · 60 min · EGP 3,000" per offering. */
+export function priceLines(e: Pick<ConsultantCardDto, 'price30Egp' | 'price60Egp' | 'offerings'>, locale: Locale, t: Translate): string[] {
+  const lengths = (
     [
       [30, e.price30Egp],
       [60, e.price60Egp],
@@ -75,6 +78,8 @@ export function priceLines(e: Pick<ConsultantCardDto, 'price30Egp' | 'price60Egp
   )
     .filter(([, p]) => p !== null)
     .map(([min, p]) => t('consultations.priceLine', { min, price: egp(p!, locale) }));
+  const offerings = e.offerings.map((o) => t('consultations.offeringLine', { name: pick(locale, o.nameEn, o.nameAr), min: o.durationMin, price: offeringPrice(o, locale) }));
+  return [...lengths, ...offerings];
 }
 
 export const expertName = (e: { name: string; nameAr: string | null }, locale: Locale) => pick(locale, e.name, e.nameAr);
