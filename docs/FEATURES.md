@@ -43,6 +43,7 @@ When a release reaches staging, change its "Merged" entries to "Staging"; when i
    - [Ratings and reviews](#52-ratings-and-reviews)
    - [Study plan](#53-study-plan-self-paced-courses)
 6. [Assessments](#6-assessments-quizzes-labs-assignments)
+   - [Placement test](#61-placement-test)
 7. [Certificates](#7-certificates)
 8. [Points, badges and leaderboards](#8-points-badges-and-leaderboards)
    - [Cohort challenges](#81-cohort-challenges)
@@ -1138,6 +1139,45 @@ Assessments):
 
 ---
 
+### 6.1 Placement test
+
+**Status:** Pending (question bank only; the student test, results and the personal roadmap come in
+the next pull requests). **Who:** ACADEMIC admins manage the bank; students will take the test.
+**Use:** a student picks a domain (NLP and LLMs, MLOps…), answers a short adaptive test and learns
+their level, which subtopics are strong or weak, and how well their confidence matches their answers;
+the result then builds a personal roadmap from academy courses and free resources. No AI at run time:
+the bank is written once and reviewed, and levels come from fixed rules (`packages/shared/src/placement.ts`).
+
+**Domains:** Python, Machine learning fundamentals, Deep learning, NLP and LLMs, MLOps, Kubernetes. Each
+maps to a profile skill (its 1–5 self-rating is compared with the result). **Levels** for questions and
+results: 1 Beginner, 2 Junior, 3 Mid-level, 4 Senior (a result can also be "New to this").
+
+**The bank** (Admin → **Placement test**, ACADEMIC):
+
+1. **Questions per domain and level**: active questions at each level, switched-off ones, and whether
+   the domain is **Open to students** (at least 5 active questions at every level) or **Needs more
+   questions**.
+2. **Upload** an .xlsx or .csv (read in the browser, up to 1,000 rows): the quiz upload's columns
+   (type, question, option1–6, correct, explanation) plus `domain`, `level` (1–4 or beginner, junior,
+   mid, senior), an optional `subtopic` (up to 60 characters; scores and the roadmap use it) and an optional `active` (no keeps the question in the bank without drawing it). Every
+   row is checked first and errors list their row; nothing is saved until the file is clean. Then
+   **Add these questions** or **Replace the bank of these domains** (deletes every current question of
+   the domains in the file; other domains stay). English only, like assessments.
+3. **Export the bank (.xlsx)**: the whole bank in the same columns, switched-off questions included (active = no). To edit questions, export, change
+   them in Excel and upload back with Replace.
+4. **Questions**: per domain, each question with its level, subtopic, options (correct ones ticked) and
+   explanation; **Turn off** keeps it in the bank without drawing it; **Delete** removes it.
+
+**Rules the test will use** (pure, unit-tested): 12 questions per domain; it starts at the level the student's
+self-rating claims (a rating of r matches level r − 1: 3 junior, 5 senior; junior without one); two right answers in a row at a level move up a level, a wrong
+answer moves down one. The level is the highest one with at least 60% right (of two questions or more)
+without failing a lower one. Each answer carries a confidence (sure, think so, guessing): a subtopic
+with a confidently wrong answer is a **misconception** and comes first in the feedback and the roadmap.
+
+Routes: `GET /api/admin/placement`, `GET /api/admin/placement/questions?domain=`, `POST
+/api/admin/placement/import`, `PATCH|DELETE /api/admin/placement/questions/:id` (ACADEMIC; imports,
+switches and deletes are audited). Migration `20261217090000_placement_questions` (table `PlacementQuestion`).
+
 ## 7. Certificates
 
 **Status:** Live. **Who:** ACADEMIC issues; students download and share; anyone verifies.
@@ -1583,6 +1623,7 @@ on their first section. The sections:
 | Talents | SUPER | What our students can do, for outsourcing (below) |
 | Points & badges | ACADEMIC | Badge catalog and points CSV import (8) |
 | Challenges | ACADEMIC | Cohort challenges (every member or one course) and their review queue (8.1) |
+| Placement test | ACADEMIC | The placement test's question bank: coverage per domain and level, Excel upload and export (6.1) |
 | Courses | ACADEMIC (edit), ADMISSIONS (read) | New course, duplicate, edit, archive/delete; tabs below |
 | Reviews | ACADEMIC | Every course's star ratings and testimonials: approve or reject (5.2) |
 | Sessions | ACADEMIC | Free live sessions (10) |
@@ -1879,7 +1920,8 @@ One entry per pull request in the academy repository. Newest first.
 
 | PR | Change | Status |
 |---|---|---|
-| #168 | **Lesson files** ([Self-paced courses](#self-paced-courses-free-or-paid)): admins upload slides, PDFs, notebooks or starter code to a lesson (100 MB each, 20 per lesson); only enrolled students can download them, with a short-lived link. Migration `20261216120000_lesson_files` (table `LessonFile`). Also: a reading lesson's English text field is marked required in the form | Pending |
+| #168 | **Lesson files** ([Self-paced courses](#self-paced-courses-free-or-paid)): admins upload slides, PDFs, notebooks or starter code to a lesson (100 MB each, 20 per lesson); only enrolled students can download them, with a short-lived link. Migration `20261217100000_lesson_files` (table `LessonFile`). Also: a reading lesson's English text field is marked required in the form | Pending |
+| #165 | **Placement test: the question bank** ([6.1](#61-placement-test)): new **Admin → Placement test** (ACADEMIC) with questions per domain (Python, ML fundamentals, deep learning, NLP and LLMs, MLOps, Kubernetes) and level (beginner to senior), whether each domain has enough to open to students, Excel/CSV upload (the quiz columns plus domain, level and subtopic; add or replace per domain), export to .xlsx, turn off and delete. The adaptive test, level, subtopic and confidence rules are in `packages/shared/src/placement.ts` with tests; the student pages come next. New routes under `/api/admin/placement`. Migration `20261217090000_placement_questions` (new table `PlacementQuestion`) | Pending |
 | #167 | **Reading lessons** ([Self-paced courses](#self-paced-courses-free-or-paid)): a self-paced lesson can be a written text in Markdown instead of a video; students complete it after reading to the end and keeping it open for its reading time, and it counts toward progress and the certificate. Migration `20261216110000_reading_lessons` (nullable `CourseSession.readingEn`/`readingAr`, table `LessonReading`, enum value `LessonCompletionSource.READ`) | Pending |
 | #164 | **Hosted videos only for paid courses** ([Self-paced free courses](#self-paced-free-courses)): uploads and hosted links are for paid self-paced courses only; free courses stay on YouTube. No migration | Pending |
 | #162 | **Recorded lessons under modules** ([Self-paced courses](#self-paced-courses-free-or-paid)): each lesson can sit under one of the outline's modules; self-paced course pages list each module's lessons and lengths with a course total, and the learn page groups lessons by module. Migration `20261216100000_session_module` (nullable column `CourseSession.module`) | Pending |
