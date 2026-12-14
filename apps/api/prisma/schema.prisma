@@ -807,6 +807,8 @@ model CourseSession {
   assignmentUrl String?
   /// Self-paced courses: this video doesn't count toward the certificate.
   optional      Boolean  @default(false)
+  /// The course outline module this lesson belongs to (1-based position in Course.outline); null: none.
+  module        Int?
   /// Short filter tags for the recordings library.
   topics        String[] @default([])
   createdAt     DateTime @default(now())

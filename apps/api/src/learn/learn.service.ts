@@ -30,6 +30,7 @@ import {
   LEARN_ANNOUNCEMENTS_MAX,
   LEARN_PAGE_ANNOUNCEMENTS,
   type Material,
+  type OutlineModule,
   type NextSessionDto,
   hasAdminPermission,
 } from '@academy/shared';
@@ -195,6 +196,7 @@ export class LearnService {
       announcements,
       lastWatched: last ? { sessionId: last.sessionId, positionSec: last.positionSec } : null,
       canModerateQA,
+      modules: (course.outline as OutlineModule[]).map((m) => ({ titleEn: m.titleEn, titleAr: m.titleAr })),
       sessions: sessions.map((x) => {
         const hostedVideoUrl = hostedUrls.get(x.id) ?? null;
         const visible = hasAdminPermission(user, ['ACADEMIC']) || liveLinkVisible(x.startsAt, x.durationMin, reveal, now);
@@ -220,6 +222,7 @@ export class LearnService {
           assignmentUrl: x.assignmentUrl,
           completed: isDone(x.id),
           optional: x.optional,
+          module: x.module,
           lessonCompletion: lessonSource.get(x.id) ?? null,
           attendance: attended.get(x.id) ?? null,
           myFeedback: fb ? { rating: fb.rating, comment: fb.comment } : null,
