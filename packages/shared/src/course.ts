@@ -241,6 +241,8 @@ export interface PublicSessionDto {
   startsAt: string;
   durationMin: number;
   topics: string[];
+  /** The outline module this lesson belongs to (1-based position in `outline`); null: none. */
+  module: number | null;
   /** Only for courses with public recordings (see Course.publicRecordings), once the session has ended. */
   recordingUrl: string | null;
 }
