@@ -695,7 +695,7 @@
     "videoQuestions": {
       "title": "Video questions",
       "intro": "At set times, a lesson's video pauses and a question appears under it. Students carry on once they answer correctly; a wrong answer sends them back to rewatch that part. A lesson completes only when its video was watched and every question is answered. Up to {max} questions per lesson, at least {gap} seconds apart.",
-      "columns": "Columns: lesson (its number in the course), at (when the question appears: 12:30 for minutes:seconds, 1:02:03 with hours, or seconds such as 750), question, option1 to option6 (two at least), correct (the right option's number or letter: 2 or B) and explanation (optional, shown after a right answer). Each lesson in the file gets exactly its rows: its old questions are replaced.",
+      "columns": "Columns: lesson (its number in the course), at (when the question appears: 12:30 for minutes:seconds, 1:02:03 with hours, or seconds such as 750; Excel turns times into clock times, so write a time with hours as text, \"'1:05:00\" with an apostrophe, or in seconds), question, option1 to option6 (two at least), correct (the right option's number or letter: 2 or B) and explanation (optional, shown after a right answer). Each lesson in the file gets exactly its rows: its old questions are replaced.",
       "save": "Save the questions",
       "found": "{count, plural, one {# question} other {# questions}} for {lessons, plural, one {# lesson} other {# lessons}}, ready to save.",
       "saved": "Saved {count, plural, one {# question} other {# questions}} for {lessons, plural, one {# lesson} other {# lessons}}.",

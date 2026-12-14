@@ -4,18 +4,20 @@ import type { Prisma } from '@prisma/client';
 import type { Actor } from '../applications/workflow.service';
 import { AuditService } from '../audit/audit.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { checkpointOptions } from './learn.service';
+import { checkpointOptions, LearnService } from './learn.service';
 
 /**
  * Admin: the video questions of a self-paced course's lessons (checkpoints.ts). They are uploaded
  * from a spreadsheet: each lesson in the file gets exactly its rows (the old questions of that
- * lesson go, with the students' answers to them). Lessons already completed stay completed.
+ * lesson go, with the students' answers to them). Lessons already completed stay completed, and
+ * students who had watched a lesson and were waiting only on its old questions complete it.
  */
 @Injectable()
 export class AdminCheckpointsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    private readonly learn: LearnService,
   ) {}
 
   private async sessions(courseId: string) {
@@ -82,6 +84,7 @@ export class AdminCheckpointsService {
         tx,
       );
     });
+    await this.learn.completeWaitingLessons(courseId, input.lessons.map((l) => byNumber.get(l.lesson)!));
     return this.list(courseId);
   }
 
@@ -92,6 +95,7 @@ export class AdminCheckpointsService {
     if (!session) throw new NotFoundException('Lesson not found');
     const { count } = await this.prisma.lessonCheckpoint.deleteMany({ where: { sessionId } });
     await this.audit.log({ actorId: actor.id, action: 'course.checkpoints.removed', entityType: 'Course', entityId: courseId, metadata: { lesson: session.order, questions: count } });
+    await this.learn.completeWaitingLessons(courseId, [sessionId]);
     return this.list(courseId);
   }
 }

@@ -30,6 +30,11 @@ export const CHECKPOINT_MIN_GAP_SEC = 30;
  * this much (the player saves every ~15 s, so its last save can be a little behind).
  */
 export const CHECKPOINT_REACH_TOLERANCE_SEC = 30;
+/**
+ * After a wrong answer the next try is accepted once the stretch to rewatch could have been played
+ * at the top speed (WATCH_MAX_RATE), less this much for network delays.
+ */
+export const CHECKPOINT_RETRY_SLACK_SEC = 5;
 /** After a wrong answer the student rewatches from here: the previous question, but at most this far back. */
 export const CHECKPOINT_REWATCH_MAX_SEC = 300;
 
@@ -112,15 +117,19 @@ export interface AdminLessonCheckpointsDto {
 
 /**
  * "12:30", "1:02:03", "750", "750.0" → seconds; null when it isn't a time.
- * Excel turns "4:30" typed in a cell into a time of day (4 h 30 min), which reaches us as
- * "1899-12-30T04:30:00…": with no seconds that was minutes:seconds (4:30 → 270 s); with seconds,
- * hours:minutes:seconds ("1:02:03" → 3723 s).
+ * Excel turns a time typed in a cell into hours since 30 Dec 1899, which reaches us as a date:
+ * "4:30" → "1899-12-30T04:30:00…", "30:15" → "1899-12-31T06:15:00…" (30 h 15 min). With no
+ * seconds it was typed as minutes:seconds (4:30 → 270 s, 30:15 → 1815 s); with seconds, as
+ * hours:minutes:seconds ("1:02:03" → 3723 s). An Excel time with hours and 0 seconds (1:05:00)
+ * can't be told from 1:05, so the upload help asks for such times as text or in seconds.
  */
 export function parseVideoTime(value: string): number | null {
   const v = value.trim();
-  const excel = /^(?:1899-12-3[01]|1900-01-0[01])T(\d{2}):(\d{2}):(\d{2})/.exec(v);
+  const excel = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})/.exec(v);
   if (excel) {
-    const [h, m, sec] = [Number(excel[1]), Number(excel[2]), Number(excel[3])];
+    const days = (Date.UTC(Number(excel[1]), Number(excel[2]) - 1, Number(excel[3])) - Date.UTC(1899, 11, 30)) / 86_400_000;
+    if (!Number.isInteger(days) || days < 0 || days > 3) return null;
+    const [h, m, sec] = [days * 24 + Number(excel[4]), Number(excel[5]), Number(excel[6])];
     return sec === 0 ? h * 60 + m : h * 3600 + m * 60 + sec;
   }
   if (/^\d+(?:\.0+)?$/.test(v)) return Number(v.split('.')[0]);

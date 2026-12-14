@@ -24,6 +24,11 @@ describe('parseVideoTime', () => {
     expect(parseVideoTime('1899-12-30T04:30:00.000Z')).toBe(270);
     expect(parseVideoTime('1899-12-30T01:02:03.000Z')).toBe(3723);
   });
+  it('reads an Excel time past 24 hours (30:15 typed as minutes:seconds)', () => {
+    expect(parseVideoTime('1899-12-31T06:15:00.000Z')).toBe(1815);
+    expect(parseVideoTime('1900-01-01T11:00:00.000Z')).toBe(3540);
+    expect(parseVideoTime('2026-12-14T10:00:00.000Z')).toBeNull();
+  });
 });
 
 describe('rewatchFrom', () => {

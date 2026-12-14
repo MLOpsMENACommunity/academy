@@ -89,9 +89,18 @@ describe('video questions in self-paced lessons (e2e)', () => {
     const [first, second] = (await lessonOf(c, c.l1.id)).checkpoints;
 
     await answer(c, first.id, 1).expect(409);
+    // A position the player reports is not watching: only the stretches played count.
+    await http().put(`/api/learn/${c.course.slug}/sessions/${c.l1.id}/position`).set('Cookie', c.student.cookie).send({ positionSec: 600, durationSec: 600 }).expect(204);
+    expect((await answer(c, first.id, 1).expect(409)).body.code).toBe('NOT_REACHED');
     await watched(c, c.l1.id, 100); // within the 30 s a save can lag behind
     expect((await answer(c, first.id, 0).expect(200)).body).toEqual({ correct: false, explanation: null, lessonCompleted: false });
+    // No guessing the next option straight away: the 120 s to rewatch take 60 s at 2x (less 5 s).
+    expect((await answer(c, first.id, 2).expect(409)).body.code).toBe('REWATCH_FIRST');
+    const rewound = async () =>
+      prisma.$executeRaw`UPDATE "LessonCheckpointAnswer" SET "updatedAt" = "updatedAt" - interval '56 seconds' WHERE "checkpointId" = ${first.id}`;
+    await rewound();
     expect((await answer(c, first.id, 2).expect(200)).body.correct).toBe(false);
+    await rewound();
     expect((await answer(c, first.id, 1).expect(200)).body).toEqual({ correct: true, explanation: 'B it is.', lessonCompleted: false });
     await answer(c, first.id, 7).expect(400);
     await answer(c, second.id, 2).expect(409);
@@ -136,6 +145,13 @@ describe('video questions in self-paced lessons (e2e)', () => {
     await watched(c, c.l2.id, 600);
     await http().put(`/api/learn/${c.course.slug}/sessions/${c.l2.id}/position`).set('Cookie', c.student.cookie).send({ positionSec: 600, durationSec: 600 }).expect(204);
     expect((await lessonOf(c, c.l2.id)).lessonCompletion).toBe('WATCHED');
+
+    // Watched in full and waiting only on a question the admin then removes: completed at once.
+    await upload(c, [{ lesson: 1, checkpoints: [q(120)] }]).expect(200);
+    await prisma.sessionProgress.deleteMany({ where: { userId: c.student.id, sessionId: c.l1.id } });
+    expect((await lessonOf(c, c.l1.id)).lessonCompletion).toBeNull();
+    await http().delete(`/api/admin/courses/${c.course.id}/checkpoints/${c.l1.id}`).set('Cookie', c.admin.cookie).expect(200);
+    expect((await lessonOf(c, c.l1.id)).lessonCompletion).toBe('WATCHED');
   });
 
   it('records integrity signals once per 10 s and shows the counts to admins', async () => {
