@@ -2,6 +2,7 @@
 
 import {
   buildMyRoadmap,
+  courseAvailabilityText,
   PLACEMENT_DOMAIN_INFO,
   placementLevelKey,
   placementLevelLabels,
@@ -28,6 +29,8 @@ export interface RoadmapCourseCard extends RoadmapCourse {
   availability: CourseAvailability;
   selfPaced: boolean;
 }
+
+const AVAILABILITY_TONE: Record<CourseAvailability, Tone> = { OPEN: 'success', UPCOMING: 'accent', CLOSED: 'neutral' };
 
 const STATUS_TONE: Record<string, Tone> = { MISCONCEPTION: 'danger', GAP: 'warning', OK: 'info' };
 const key = (r: RoadmapRef) => `${r.roadmap}#${r.phase}`;
@@ -157,14 +160,15 @@ function DomainPlan({ d, perWeek, phases, courses }: { d: MyRoadmapDomain; perWe
       <div>
         <h3 className="text-base">{m('coursesTitle')}</h3>
         {d.courses.length ? (
-          <ul className="mt-2 flex flex-wrap gap-2">
+          <ul className="mt-2 flex flex-col gap-2">
             {d.courses.map((slug) => {
               const c = courses.find((x) => x.slug === slug)!;
               return (
-                <li key={slug}>
-                  <Link href={`/${locale}/courses/${slug}`} className={buttonClass('secondary', 'sm')}>
+                <li key={slug} className="flex flex-wrap items-center gap-2">
+                  <Link href={`/${locale}/courses/${slug}`} className="font-medium text-primary underline-offset-2 hover:underline">
                     {c.title}
                   </Link>
+                  <Badge tone={AVAILABILITY_TONE[c.availability]}>{courseAvailabilityText(c, locale)}</Badge>
                 </li>
               );
             })}

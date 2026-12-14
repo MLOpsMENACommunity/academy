@@ -122,6 +122,7 @@ describe('placement test (e2e)', () => {
   it('gives the latest result per domain for the roadmap', async () => {
     const r = await http().get('/api/placement/roadmap').set('Cookie', student.cookie).expect(200);
     expect(r.body.weeklyHours).toBeNull();
+    expect(r.body.ready).toEqual(['NLP_LLMS']);
     expect(r.body.results).toHaveLength(1);
     expect(r.body.results[0]).toMatchObject({ domain: 'NLP_LLMS' });
     expect(r.body.results[0].subtopics.map((s: { subtopic: string }) => s.subtopic).sort()).toEqual(['Sub 0', 'Sub 1']);

@@ -28,6 +28,7 @@ describe('my roadmap', () => {
     const r = buildMyRoadmap(
       {
         weeklyHours: 'H_5_10',
+        ready: ['MLOPS', 'NLP_LLMS', 'KUBERNETES'],
         results: [
           {
             domain: 'MLOPS',
@@ -46,7 +47,8 @@ describe('my roadmap', () => {
       courses,
     );
     expect(r.hoursPerWeek).toBe(7.5);
-    expect(r.untested).toEqual(['PYTHON', 'ML_FUNDAMENTALS', 'DEEP_LEARNING', 'NLP_LLMS', 'KUBERNETES']);
+    // Only domains that can be taken now.
+    expect(r.untested).toEqual(['NLP_LLMS', 'KUBERNETES']);
     const d = r.domains[0]!;
     expect(d.target).toBe(2);
     // Strong subtopics are left out; an unknown one gets the level's first phase.
@@ -61,7 +63,7 @@ describe('my roadmap', () => {
   });
 
   it('has no target above senior and defaults to 3.5 hours a week', () => {
-    const r = buildMyRoadmap({ weeklyHours: null, results: [{ domain: 'KUBERNETES', attemptId: 'a', level: 4, finishedAt: '', subtopics: [] }] }, []);
+    const r = buildMyRoadmap({ weeklyHours: null, ready: [], results: [{ domain: 'KUBERNETES', attemptId: 'a', level: 4, finishedAt: '', subtopics: [] }] }, []);
     expect(r.hoursPerWeek).toBe(3.5);
     expect(r.domains[0]).toMatchObject({ target: null, focus: [], next: [{ roadmap: 'senior-mlops-engineer', phase: 'Specialization 6' }], weeks: 3 });
   });

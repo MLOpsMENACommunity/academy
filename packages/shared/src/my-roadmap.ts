@@ -169,6 +169,8 @@ export interface PlacementDomainResult {
 export interface MyRoadmapDto {
   results: PlacementDomainResult[];
   weeklyHours: WeeklyHours | null;
+  /** Domains students can take now (enough questions in the bank). */
+  ready: PlacementDomain[];
 }
 
 export interface MyRoadmapFocus {
@@ -194,7 +196,7 @@ export interface MyRoadmapDomain {
 
 export interface MyRoadmap {
   domains: MyRoadmapDomain[];
-  /** Domains without a result yet (take the test). */
+  /** Domains without a result yet that can be taken now (take the test). */
   untested: PlacementDomain[];
   hoursPerWeek: number;
 }
@@ -240,7 +242,8 @@ export function buildMyRoadmap(data: MyRoadmapDto, courses: readonly RoadmapCour
       weeks: Math.max(1, Math.ceil(hours / hoursPerWeek)),
     });
   }
-  return { domains, untested: PLACEMENT_DOMAINS.filter((d) => !data.results.some((r) => r.domain === d)), hoursPerWeek };
+  const untested = PLACEMENT_DOMAINS.filter((d) => data.ready.includes(d) && !data.results.some((r) => r.domain === d));
+  return { domains, untested, hoursPerWeek };
 }
 
 /** Every roadmap phase the maps point at (the web app checks each still exists). */

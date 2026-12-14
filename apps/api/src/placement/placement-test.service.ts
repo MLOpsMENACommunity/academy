@@ -96,9 +96,15 @@ export class PlacementTestService {
   /** My latest finished result per domain and my weekly hours: what /my-roadmap is built from. */
   async roadmap(userId: string, now = new Date()): Promise<MyRoadmapDto> {
     await this.closeExpired(userId, now);
-    const [attempts, profile] = await Promise.all([
-      this.prisma.placementAttempt.findMany({ where: { userId, finishedAt: { not: null } }, orderBy: { finishedAt: 'desc' } }),
+    const [attempts, profile, overview] = await Promise.all([
+      // The newest finished attempt per domain only.
+      this.prisma.placementAttempt.findMany({
+        where: { userId, finishedAt: { not: null } },
+        orderBy: [{ domain: 'asc' }, { finishedAt: 'desc' }],
+        distinct: ['domain'],
+      }),
       this.prisma.profile.findUnique({ where: { userId }, select: { weeklyHours: true } }),
+      this.bank.overview(),
     ]);
     const results: PlacementDomainResult[] = [];
     for (const a of attempts) {
@@ -111,7 +117,7 @@ export class PlacementTestService {
         finishedAt: a.finishedAt!.toISOString(),
       });
     }
-    return { results, weeklyHours: profile?.weeklyHours ?? null };
+    return { results, weeklyHours: profile?.weeklyHours ?? null, ready: overview.domains.filter((d) => d.ready).map((d) => d.domain) };
   }
 
   /** Start a domain, or carry on with my unfinished attempt there. */

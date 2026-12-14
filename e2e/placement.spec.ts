@@ -154,7 +154,7 @@ test('a student takes the adaptive test and sees their level and feedback', asyn
   await expect(plan.getByRole('heading', { name: '1. Fix first' })).toBeVisible();
   await expect(plan.getByText('Misconception', { exact: true })).toBeVisible();
   await expect(plan.getByRole('link', { name: /Specialization/ }).first()).toHaveAttribute('href', /\/en\/roadmaps\/senior-mlops-engineer#/);
-  await expect(page.getByRole('heading', { name: 'Not tested yet' })).toBeVisible();
+  await expect(plan.getByRole('heading', { name: 'Academy courses for your level' })).toBeVisible();
   await page.goBack();
 
   // Back on the list: the level, and no Start until the retake date.

@@ -20,7 +20,8 @@ export default async function MyRoadmapPage({ params }: { params: Promise<{ loca
   if (!isLocale(locale)) notFound();
   const t = createTranslator(locale);
   const courses = await serverGetOr<CourseSummaryDto[]>('/courses', [], 300);
-  const cards: RoadmapCourseCard[] = courses.map((c) => ({
+  // Past cohorts (kept public for their recordings) can't be joined: never recommended.
+  const cards: RoadmapCourseCard[] = courses.filter((c) => !c.completed).map((c) => ({
     slug: c.slug,
     title: locale === 'ar' ? c.titleAr || c.titleEn : c.titleEn,
     levels: c.levels ?? [],
