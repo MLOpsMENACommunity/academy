@@ -58,7 +58,8 @@ export function ReadingLesson({
     api<{ openedAt: string; now: string }>(`/learn/${slug}/sessions/${sessionId}/reading-opened`, { method: 'POST' })
       .then((r) => {
         setOpenedAt(r.openedAt);
-        setSkewMs(new Date(r.now).getTime() - Date.now());
+        const skew = new Date(r.now).getTime() - Date.now();
+        setSkewMs(Number.isFinite(skew) ? skew : 0);
         setOpened(true);
       })
       .catch(() => {
