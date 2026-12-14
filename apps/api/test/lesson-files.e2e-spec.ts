@@ -48,6 +48,7 @@ describe('lesson files (e2e)', () => {
     await http().post(`${base(c)}/upload`).set('Cookie', c.admin.cookie).send({ fileName: 'setup.exe', size: 10 }).expect(400);
     await http().post(`${base(c)}/upload`).set('Cookie', c.admin.cookie).send({ fileName: 'big.zip', size: 101 * 1024 ** 2 }).expect(400);
     await http().post(`${base(c)}/upload`).set('Cookie', c.admin.cookie).send({ fileName: '../x.pdf', size: 10 }).expect(400);
+    await http().post(`${base(c)}/upload`).set('Cookie', c.admin.cookie).send({ fileName: 'notes.constructor', size: 10 }).expect(400);
     // A key that was never uploaded is refused.
     await http().post(base(c)).set('Cookie', c.admin.cookie).send({ key: 'lesson-files/00000000-0000-0000-0000-000000000000.pdf', fileName: 'a.pdf', labelEn: 'A' }).expect(400);
 
@@ -72,6 +73,13 @@ describe('lesson files (e2e)', () => {
     // Not for someone who isn't enrolled, nor the public course page.
     await http().get(file).set('Cookie', c.stranger.cookie).expect(403);
     expect(JSON.stringify((await http().get(`/api/courses/${c.course.slug}`).expect(200)).body)).not.toContain('Week 1 slides');
+
+    // Discarding an attached file keeps it; an upload never attached is deleted.
+    await http().post(`${base(c)}/discard`).set('Cookie', c.admin.cookie).send({ key: key2 }).expect(204);
+    expect(await storage.size(key2)).toBe(13);
+    const stray = await upload(c);
+    await http().post(`${base(c)}/discard`).set('Cookie', c.admin.cookie).send({ key: stray }).expect(204);
+    expect(await storage.size(stray)).toBeNull();
 
     const after = (await http().delete(`${base(c)}/${list[0].id}`).set('Cookie', c.admin.cookie).expect(200)).body;
     expect(after).toEqual([]);

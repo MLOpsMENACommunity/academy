@@ -254,7 +254,8 @@
       "BAD_FILE": "The file doesn't match what was uploaded. Try again.",
       "FILE_IN_USE": "This file is already attached. Upload it again.",
       "FILE_NOT_UPLOADED": "The file didn't reach the storage. Upload it again.",
-      "FILE_TOO_BIG": "The file is larger than 100 MB."
+      "FILE_TOO_BIG": "The file is larger than 100 MB.",
+      "TRY_AGAIN": "Another file was attached at the same moment. Try again."
     },
     "termsNotice": "By creating an account you agree to the {terms} and {privacy}.",
     "googleHint": "If you signed up with Google, use “Continue with Google”.",

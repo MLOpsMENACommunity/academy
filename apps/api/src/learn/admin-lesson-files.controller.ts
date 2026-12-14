@@ -3,8 +3,10 @@ import { ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import {
   lessonFileAttachSchema,
+  lessonFileDiscardSchema,
   lessonFileUploadSchema,
   type LessonFileAttachInput,
+  type LessonFileDiscardInput,
   type LessonFileDto,
   type LessonFileUploadDto,
   type LessonFileUploadInput,
@@ -35,6 +37,16 @@ export class AdminLessonFilesController {
     @Body(new ZodPipe(lessonFileUploadSchema)) body: LessonFileUploadInput,
   ): Promise<LessonFileUploadDto> {
     return this.files.uploadUrl(id, sessionId, body);
+  }
+
+  @Post('discard')
+  @HttpCode(204)
+  async discard(
+    @Param('id') id: string,
+    @Param('sessionId') sessionId: string,
+    @Body(new ZodPipe(lessonFileDiscardSchema)) body: LessonFileDiscardInput,
+  ): Promise<void> {
+    await this.files.discard(id, sessionId, body.key);
   }
 
   @Post()

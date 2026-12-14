@@ -32,7 +32,7 @@ export const LESSON_FILE_UPLOAD_TTL_SEC = 30 * 60;
 /** The file's extension when it is one the academy accepts, else null. */
 export function lessonFileExtension(fileName: string): LessonFileExtension | null {
   const ext = fileName.toLowerCase().match(/\.([a-z0-9]+)$/)?.[1];
-  return ext && ext in LESSON_FILE_TYPES ? (ext as LessonFileExtension) : null;
+  return ext && Object.hasOwn(LESSON_FILE_TYPES, ext) ? (ext as LessonFileExtension) : null;
 }
 
 const fileName = z
@@ -55,6 +55,12 @@ export interface LessonFileUploadDto {
   url: string;
   contentType: string;
 }
+
+/** POST admin/courses/:id/sessions/:sessionId/files/discard: an upload that won't be attached (deleted unless attached). */
+export const lessonFileDiscardSchema = z
+  .object({ key: z.string().regex(/^lesson-files\/[0-9a-f-]{36}\.[a-z0-9]+$/) })
+  .strict();
+export type LessonFileDiscardInput = z.infer<typeof lessonFileDiscardSchema>;
 
 /** POST admin/courses/:id/sessions/:sessionId/files: the upload finished, attach it to the lesson. */
 export const lessonFileAttachSchema = z

@@ -1,4 +1,9 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import {
   LESSON_FILE_MAX_BYTES,
   LESSON_FILE_TYPES,
@@ -87,6 +92,18 @@ export class AdminLessonFilesService {
     return { key, url, contentType };
   }
 
+  /** Deletes an uploaded object that no lesson file uses (a refused or abandoned upload). */
+  private async deleteUnattached(key: string): Promise<void> {
+    if (await this.prisma.lessonFile.findUnique({ where: { key }, select: { id: true } })) return;
+    await this.storage.delete(key).catch(() => undefined);
+  }
+
+  /** The browser uploaded a file but won't attach it (the attach failed or was abandoned). */
+  async discard(courseId: string, sessionId: string, key: string): Promise<void> {
+    await this.session(courseId, sessionId);
+    await this.deleteUnattached(key);
+  }
+
   /** The upload finished: the file joins the lesson. A file that can't be attached is deleted. */
   async attach(
     courseId: string,
@@ -104,46 +121,65 @@ export class AdminLessonFilesService {
       });
     }
     const refuse = async (code: string, message: string): Promise<never> => {
-      await this.storage.delete(input.key).catch(() => undefined);
+      await this.deleteUnattached(input.key);
       throw new BadRequestException({ code, message });
     };
     // The key's extension was chosen from the declared name when the link was signed.
     const ext = input.key.slice(input.key.lastIndexOf('.') + 1);
     if (ext !== lessonFileExtension(input.fileName))
       await refuse('BAD_FILE', 'The file name does not match the upload');
-    if (await this.full(sessionId))
-      await refuse('TOO_MANY_FILES', `A lesson has at most ${LESSON_FILES_PER_LESSON} files`);
     const size = await this.storage.size(input.key);
     if (size === null || size === 0) await refuse('FILE_NOT_UPLOADED', 'The file was not uploaded');
     if (size! > LESSON_FILE_MAX_BYTES)
       await refuse('FILE_TOO_BIG', 'The file is larger than 100 MB');
-    const last = await this.prisma.lessonFile.findFirst({
-      where: { sessionId },
-      orderBy: { order: 'desc' },
-      select: { order: true },
-    });
+    // The limit and the insert in one serializable transaction: two attaches at once can't pass 20.
+    let outcome: 'ok' | 'full' | 'taken';
     try {
-      await this.prisma.lessonFile.create({
-        data: {
-          sessionId,
-          key: input.key,
-          fileName: input.fileName,
-          contentType: LESSON_FILE_TYPES[ext as keyof typeof LESSON_FILE_TYPES],
-          size: size!,
-          labelEn: input.labelEn,
-          labelAr: input.labelAr,
-          order: (last?.order ?? -1) + 1,
+      outcome = await this.prisma.$transaction(
+        async (tx) => {
+          if (await tx.lessonFile.findUnique({ where: { key: input.key }, select: { id: true } }))
+            return 'taken' as const;
+          if ((await tx.lessonFile.count({ where: { sessionId } })) >= LESSON_FILES_PER_LESSON)
+            return 'full' as const;
+          const last = await tx.lessonFile.findFirst({
+            where: { sessionId },
+            orderBy: { order: 'desc' },
+            select: { order: true },
+          });
+          await tx.lessonFile.create({
+            data: {
+              sessionId,
+              key: input.key,
+              fileName: input.fileName,
+              contentType: LESSON_FILE_TYPES[ext as keyof typeof LESSON_FILE_TYPES],
+              size: size!,
+              labelEn: input.labelEn,
+              labelAr: input.labelAr,
+              order: (last?.order ?? -1) + 1,
+            },
+          });
+          return 'ok' as const;
         },
-      });
+        { isolationLevel: 'Serializable' },
+      );
     } catch (e) {
-      // Attached at the same moment by another request (key is unique).
-      if ((e as { code?: string }).code === 'P2002')
-        throw new BadRequestException({
-          code: 'FILE_IN_USE',
-          message: 'This file is already attached',
+      const code = (e as { code?: string }).code;
+      // P2002: the same key attached at the same moment; P2034: another attach to this lesson won the race.
+      if (code === 'P2002') outcome = 'taken';
+      else if (code === 'P2034')
+        throw new ConflictException({
+          code: 'TRY_AGAIN',
+          message: 'Another file was attached at the same moment: try again',
         });
-      throw e;
+      else throw e;
     }
+    if (outcome === 'taken')
+      throw new BadRequestException({
+        code: 'FILE_IN_USE',
+        message: 'This file is already attached',
+      });
+    if (outcome === 'full')
+      await refuse('TOO_MANY_FILES', `A lesson has at most ${LESSON_FILES_PER_LESSON} files`);
     await this.audit.log({
       actorId: actor.id,
       action: 'course.lesson_file.attached',

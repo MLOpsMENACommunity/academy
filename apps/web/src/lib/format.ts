@@ -47,7 +47,7 @@ export function viewerTimezone(): string {
   return Intl.DateTimeFormat().resolvedOptions().timeZone || DEFAULT_TIMEZONE;
 }
 
-/** A file size as people read it: "820 KB", "12.5 MB" (in the page's language). */
+/** A file size as people read it, in the page's language: "820 kB", "2.3 MB", "13 MB" (a decimal under 10). */
 export function formatBytes(bytes: number, locale: Locale): string {
   const mb = bytes / 1024 ** 2;
   const [value, unit] = mb >= 1 ? [mb, 'megabyte'] : [Math.max(1, bytes / 1024), 'kilobyte'];

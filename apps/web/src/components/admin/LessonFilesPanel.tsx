@@ -57,6 +57,8 @@ export function LessonFilesPanel({ courseId, sessionId }: { courseId: string; se
   const [labelEn, setLabelEn] = useState('');
   const [labelAr, setLabelAr] = useState('');
   const [percent, setPercent] = useState<number | null>(null);
+  // The English label was filled from the file's name (so picking another file replaces it).
+  const [autoLabel, setAutoLabel] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
 
@@ -79,7 +81,10 @@ export function LessonFilesPanel({ courseId, sessionId }: { courseId: string; se
     }
     setFile(picked);
     // The file's name, without its extension, is a fair first label.
-    if (!labelEn) setLabelEn(picked.name.replace(/\.[^.]+$/, ''));
+    if (!labelEn || autoLabel) {
+      setLabelEn(picked.name.replace(/\.[^.]+$/, ''));
+      setAutoLabel(true);
+    }
   }
 
   async function upload(e: FormEvent) {
@@ -87,24 +92,31 @@ export function LessonFilesPanel({ courseId, sessionId }: { courseId: string; se
     if (!file || !labelEn.trim()) return;
     setError(null);
     setPercent(0);
+    let uploaded: string | null = null;
     try {
       const link = await api<LessonFileUploadDto>(`${base}/upload`, {
         method: 'POST',
         json: { fileName: file.name, size: file.size },
       });
       await putFile(link.url, file, link.contentType, (r) => setPercent(Math.round(r * 100)));
+      uploaded = link.key;
       setFiles(
         await api<LessonFileDto[]>(base, {
           method: 'POST',
           json: { key: link.key, fileName: file.name, labelEn, labelAr },
         }),
       );
+      uploaded = null;
+      setAutoLabel(false);
       setFile(null);
       setLabelEn('');
       setLabelAr('');
       if (input.current) input.current.value = '';
     } catch (err) {
       setError(err instanceof ApiError ? errorMessage(err, t) : f('uploadFailed'));
+      // Uploaded but not attached: don't leave the file in storage (the server keeps it if attached).
+      if (uploaded)
+        api(`${base}/discard`, { method: 'POST', json: { key: uploaded } }).catch(() => undefined);
     } finally {
       setPercent(null);
     }
@@ -170,7 +182,15 @@ export function LessonFilesPanel({ courseId, sessionId }: { courseId: string; se
           </label>
           {file && (
             <>
-              <TextField label={f('labelEn')} required value={labelEn} onChange={setLabelEn} />
+              <TextField
+                label={f('labelEn')}
+                required
+                value={labelEn}
+                onChange={(v) => {
+                  setLabelEn(v);
+                  setAutoLabel(false);
+                }}
+              />
               <TextField
                 label={f('labelAr')}
                 hint={f('labelArHint')}
