@@ -45,6 +45,7 @@ import { AutomationModule } from './automation/automation.module';
 import { DriveModule } from './drive/drive.module';
 import { PointsModule } from './points/points.module';
 import { ChallengesModule } from './challenges/challenges.module';
+import { PlacementModule } from './placement/placement.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { QaModule } from './qa/qa.module';
 import { SettingsModule } from './settings/settings.module';
@@ -91,6 +92,7 @@ import { WaitlistModule } from './waitlist/waitlist.module';
     StudyPlanModule,
     PointsModule,
     ChallengesModule,
+    PlacementModule,
     BotModule,
     AttendanceModule,
     CertificatesModule,

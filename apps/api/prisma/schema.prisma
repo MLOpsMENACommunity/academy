@@ -2686,3 +2686,26 @@ model CouponRedemption {
 
   @@index([couponId])
 }
+
+/// Placement test question bank (FEATURES.md 6.1): standalone, not tied to a course. Uploaded from a
+/// spreadsheet in Admin → Placement; English only, like assessments.
+model PlacementQuestion {
+  id            String           @id @default(cuid())
+  /// PLACEMENT_DOMAINS in @academy/shared (text, so a new domain needs no migration).
+  domain        String
+  /// 1 beginner, 2 junior, 3 mid, 4 senior.
+  level         Int
+  /// ≤ 60 characters; null = "General".
+  subtopic      String?
+  kind          QuizQuestionKind
+  promptEn      String
+  explanationEn String?
+  /// [{ labelEn, correct }] in order.
+  options       Json
+  /// Inactive questions stay in the bank but are never drawn.
+  active        Boolean          @default(true)
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+
+  @@index([domain, level, active])
+}

@@ -35,6 +35,7 @@ use both sets of pages. `SUPER` can do everything.
 | Talents | ✓ | | | | | |
 | Points & badges | ✓ | ✓ | | | | |
 | Challenges | ✓ | ✓ | | | | |
+| Placement test (question bank) | ✓ | ✓ | | | | |
 | Certificates (earlier certificates import) | ✓ | ✓ | | | | |
 | Courses | ✓ | ✓ | | ✓ (read) | | ✓ (read, Coupons tab) |
 | Reviews (ratings and testimonials) | ✓ | ✓ | | | | |
@@ -321,6 +322,11 @@ and `GET …/challenges/:id/entries` need Manage assessments (the reads also Gra
 | Challenges | PUT | `/api/admin/challenges/:id` | ACADEMIC |
 | Challenges | GET | `/api/admin/challenges/:id/entries` | ACADEMIC |
 | Challenges | POST | `/api/admin/challenges/:id/entries/:entryId/review` | ACADEMIC |
+| Placement | GET | `/api/admin/placement` | ACADEMIC |
+| Placement | GET | `/api/admin/placement/questions` | ACADEMIC |
+| Placement | POST | `/api/admin/placement/import` | ACADEMIC |
+| Placement | PATCH | `/api/admin/placement/questions/:id` | ACADEMIC |
+| Placement | DELETE | `/api/admin/placement/questions/:id` | ACADEMIC |
 | Enrol by email | GET | `/api/admin/courses/:id/invites` | ADMISSIONS |
 | Enrol by email | GET | `/api/admin/courses/:id/invites/export.csv` | ADMISSIONS |
 | Enrol by email | POST | `/api/admin/courses/:id/invites/preview` | ADMISSIONS |
