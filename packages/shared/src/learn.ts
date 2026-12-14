@@ -88,6 +88,8 @@ export interface LearnSessionDto {
   completed: boolean;
   /** Self-paced courses: this video doesn't count toward the certificate. */
   optional: boolean;
+  /** The outline module this lesson belongs to (1-based position in LearnCourseDto.modules); null: none. */
+  module: number | null;
   /** Self-paced courses: how the student completed this lesson; null until they do. */
   lessonCompletion: LessonCompletionSource | null;
   /** Their attendance from the Meet file (or set by the team); null until it is recorded. */
@@ -137,6 +139,8 @@ export interface LearnCourseDto {
   /** The student may rate and review this course (finished it: see canReviewCourse). False for admin previews. */
   canReview: boolean;
   sessions: LearnSessionDto[];
+  /** The course outline's module titles, in order; a session's `module` is its 1-based position here. */
+  modules: { titleEn: string; titleAr: string }[];
   /** The video the student watched most recently and can resume (resumeAt above 0); null when none. */
   lastWatched: { sessionId: string; positionSec: number } | null;
   /** The latest LEARN_PAGE_ANNOUNCEMENTS announcements (all of them: GET /learn/:slug/announcements). */

@@ -158,6 +158,7 @@ export function toCourseDetail(
         startsAt: s.startsAt.toISOString(),
         durationMin: s.durationMin,
         topics: s.topics,
+        module: s.module,
         recordingUrl: publicRecording(c, s, now),
       })),
     screeningQuestions: [...(c.screeningQuestions ?? [])]
