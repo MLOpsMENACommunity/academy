@@ -39,6 +39,7 @@ import {
 } from '@academy/shared';
 import type { Course } from '@prisma/client';
 import { CertificatesService } from '../certificates/certificates.service';
+import { toLessonFile } from './admin-lesson-files.service';
 import { CourseAccessService } from '../course-access/course-access.service';
 import type { AuthUser } from '../common/decorators';
 import { courseKey, SignedInCache } from '../common/signed-in-cache';
@@ -110,7 +111,11 @@ export class LearnService {
   async course(user: AuthUser, slug: string, now = new Date()): Promise<LearnCourseDto> {
     const { course, enrollment } = await this.accessWithEnrolment(user, slug);
     const [sessions, feedback, pref, profile, s, announcements, attendance, watches, canModerateQA, checkpoints, readings] = await Promise.all([
-      this.prisma.courseSession.findMany({ where: { courseId: course.id }, orderBy: { order: 'asc' } }),
+      this.prisma.courseSession.findMany({
+        where: { courseId: course.id },
+        orderBy: { order: 'asc' },
+        include: { files: { orderBy: [{ order: 'asc' }, { createdAt: 'asc' }], select: { id: true, labelEn: true, labelAr: true, fileName: true, size: true } } },
+      }),
       this.prisma.sessionFeedback.findMany({ where: { userId: user.id, courseId: course.id } }),
       this.prisma.reminderPreference.findUnique({ where: { userId_courseId: { userId: user.id, courseId: course.id } } }),
       this.prisma.profile.findUnique({ where: { userId: user.id }, select: { googleEmail: true } }),
@@ -227,6 +232,7 @@ export class LearnService {
             : null,
           hostedVideoUrl,
           materials: (x.materials as Material[] | null) ?? [],
+          files: x.files.map(toLessonFile),
           assignmentUrl: x.assignmentUrl,
           completed: isDone(x.id),
           optional: x.optional,
@@ -446,6 +452,14 @@ export class LearnService {
     const key = { userId_sessionId: { userId: user.id, sessionId: session.id } };
     const row = await this.prisma.lessonReading.upsert({ where: key, update: {}, create: { userId: user.id, sessionId: session.id }, select: { openedAt: true } });
     return { openedAt: row.openedAt.toISOString(), now: new Date().toISOString() };
+  }
+
+  /** A short-lived link that downloads one of a lesson's files (enrolled students; admins previewing). */
+  async lessonFileUrl(user: AuthUser, slug: string, sessionId: string, fileId: string): Promise<{ url: string }> {
+    const { session } = await this.sessionOf(user, slug, sessionId);
+    const file = await this.prisma.lessonFile.findFirst({ where: { id: fileId, sessionId: session.id }, select: { key: true, fileName: true } });
+    if (!file) throw new NotFoundException('File not found');
+    return { url: await this.storage.lessonFileUrl(file.key, file.fileName) };
   }
 
   /** A reading lesson completes (READ) only once it has been open for minReadSeconds of its text. */

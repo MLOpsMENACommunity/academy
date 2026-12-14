@@ -815,6 +815,15 @@ on YouTube (unlisted for a paid course), so views count on our channel.
   15 seconds to 10 minutes, counted by the server from the first opening). A required reading counts toward
   progress and the certificate like a video; ticking **Optional reading** leaves it out. A lesson with a video
   stays a video lesson. The course page says a lesson is a reading, never its text.
+- **Lesson files:** Admin → Courses → course → Sessions → **Edit** a lesson → **Files for students**:
+  choose a file (PDF, PPTX, DOCX, XLSX, CSV, TXT, MD, ZIP, IPYNB, PY, JSON, YAML or SQL, up to 100 MB,
+  20 per lesson), give it an English label (Arabic optional) and **Upload**. The file goes from the
+  admin's browser straight to the academy's private storage; enrolled students see it under the lesson's
+  **Materials** with its name and size, and **Download** fetches a 5-minute link that saves it under
+  its own name. Nobody else can download it, and the course page never lists it. Deleting the file, its
+  lesson or the course deletes it from storage; a duplicated course starts without files. Works for live
+  and recorded courses. Links to files elsewhere stay the lesson's materials. Course staff can't upload
+  files yet (Teaching → Sessions keeps links).
 - **Public pages:** while the course is open, its status reads **Start any time** (ابدأ في أي وقت) instead of
   "Applications open", on the course page, course cards, the Learn menu and speaker pages. The facts row
   shows **Format: 12 video lessons at your own pace** (the number of lessons) instead of the duration in
@@ -1941,6 +1950,7 @@ One entry per pull request in the academy repository. Newest first.
 
 | PR | Change | Status |
 |---|---|---|
+| #168 | **Lesson files** ([Self-paced courses](#self-paced-courses-free-or-paid)): admins upload slides, PDFs, notebooks or starter code to a lesson (100 MB each, 20 per lesson); only enrolled students can download them, with a short-lived link. Migration `20261217110000_lesson_files` (table `LessonFile`). Also: a reading lesson's English text field is marked required in the form | Pending |
 | #169 | **Placement test for students** ([6.1](#61-placement-test)): `/placement` (menu → Take part) lists the domains; a student takes a 12-question adaptive test one question at a time, saying how sure they are of each answer, within 45 minutes. The result shows the level, the score, how it compares with the profile's self-rating, the answers by confidence (sure but wrong = misconceptions), each subtopic's status and a review with explanations. Leaving the page or copying a question is noted on the result. Retake after 30 days. New routes under `/api/placement`. Migration `20261217100000_placement_attempts` (new table `PlacementAttempt`) | Pending |
 | #167 | **Reading lessons** ([Self-paced courses](#self-paced-courses-free-or-paid)): a self-paced lesson can be a written text in Markdown instead of a video; students complete it after reading to the end and keeping it open for its reading time, and it counts toward progress and the certificate. Migration `20261216110000_reading_lessons` (nullable `CourseSession.readingEn`/`readingAr`, table `LessonReading`, enum value `LessonCompletionSource.READ`) | Pending |
 | #165 | **Placement test: the question bank** ([6.1](#61-placement-test)): new **Admin → Placement test** (ACADEMIC) with questions per domain (Python, ML fundamentals, deep learning, NLP and LLMs, MLOps, Kubernetes) and level (beginner to senior), whether each domain has enough to open to students, Excel/CSV upload (the quiz columns plus domain, level and subtopic; add or replace per domain), export to .xlsx, turn off and delete. The adaptive test, level, subtopic and confidence rules are in `packages/shared/src/placement.ts` with tests; the student pages come next. New routes under `/api/admin/placement`. Migration `20261217090000_placement_questions` (new table `PlacementQuestion`) | Pending |

@@ -9,6 +9,7 @@ import { useI18n } from '@/i18n/client';
 import { api, apiKeepalive } from '@/lib/api';
 import { downloadViaApi } from '@/lib/download';
 import { errorMessage } from '@/lib/errors';
+import { formatBytes } from '@/lib/format';
 import { AssessmentList } from './AssessmentList';
 import { DriveNote } from './DriveNote';
 import { FeedbackForm } from './FeedbackForm';
@@ -54,7 +55,7 @@ export function SessionCard({
   const courseTitle = locale === 'ar' ? course.titleAr : course.titleEn;
   const pageUrl = typeof window !== 'undefined' ? `${window.location.origin}${window.location.pathname}` : '';
 
-  const hasMaterials = s.materials.length > 0 || Boolean(s.assignmentUrl);
+  const hasMaterials = s.materials.length > 0 || s.files.length > 0 || Boolean(s.assignmentUrl);
   // A self-paced lesson's video: hosted by the academy (paid courses) or on YouTube.
   const hostedVideoUrl = course.selfPaced ? s.hostedVideoUrl : null;
   const lessonVideoId = course.selfPaced ? (hostedVideoUrl ? `hosted-${s.id}` : (s.recording?.youtubeId ?? null)) : null;
@@ -218,6 +219,28 @@ export function SessionCard({
             {t('learn.materials')}
           </h3>
           <ul className="divide-y divide-line-soft overflow-hidden rounded-xl border border-line">
+            {s.files.map((f) => (
+              <li key={f.id}>
+                <button
+                  type="button"
+                  className={`${rowLink} w-full text-start`}
+                  onClick={() => {
+                    setActionError(null);
+                    api<{ url: string }>(`/learn/${course.slug}/sessions/${s.id}/files/${f.id}`)
+                      .then(({ url }) => window.location.assign(url))
+                      .catch((err: unknown) => setActionError(errorMessage(err, t)));
+                  }}
+                >
+                  <span className="min-w-0">
+                    <span className="block font-medium text-fg">{locale === 'ar' ? f.labelAr : f.labelEn}</span>
+                    <span className="block text-sm text-muted">
+                      <span dir="ltr">{f.fileName}</span> · {formatBytes(f.size, locale)}
+                    </span>
+                  </span>
+                  <span className="shrink-0 text-sm font-medium text-primary">{t('learn.download')}</span>
+                </button>
+              </li>
+            ))}
             {s.materials.map((m) => (
               <li key={m.url}>
                 <a href={m.url} target="_blank" rel="noopener noreferrer" className={rowLink}>

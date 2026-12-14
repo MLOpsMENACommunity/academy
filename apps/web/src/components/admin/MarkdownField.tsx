@@ -14,6 +14,7 @@ export function MarkdownField({
   dir,
   rows = 8,
   gfm = false,
+  required,
 }: {
   label: string;
   hint?: string;
@@ -23,6 +24,7 @@ export function MarkdownField({
   rows?: number;
   /** Tables and task lists too, as the reading lessons show them. */
   gfm?: boolean;
+  required?: boolean;
 }) {
   const { t } = useI18n();
   const [preview, setPreview] = useState(false);
@@ -39,7 +41,7 @@ export function MarkdownField({
           {value.trim() ? <Markdown gfm={gfm}>{value}</Markdown> : <p className="text-sm text-muted">{t('admin.common.none')}</p>}
         </div>
       ) : (
-        <TextAreaField label={label} hint={hint} value={value} onChange={onChange} rows={rows} dir={dir} />
+        <TextAreaField label={label} hint={hint} required={required} value={value} onChange={onChange} rows={rows} dir={dir} />
       )}
     </div>
   );

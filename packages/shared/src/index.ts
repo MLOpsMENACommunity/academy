@@ -25,6 +25,7 @@ export * from './checkpoints';
 export * from './integrity';
 export * from './placement';
 export * from './hosted-video';
+export * from './lesson-files';
 export * from './testimonials';
 export * from './admin';
 export * from './events';

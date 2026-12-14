@@ -260,11 +260,12 @@ export class AdminCoursesService {
         message: 'This course has applicants or students, so it can only be archived (their records are kept).',
       });
     }
-    // Hosted lesson videos go with the course (they are files, not rows).
+    // Hosted lesson videos and lesson files go with the course (they are files, not rows).
     const videos = await this.prisma.courseSession.findMany({ where: { courseId: id, videoKey: { not: null } }, select: { videoKey: true } });
+    const files = await this.prisma.lessonFile.findMany({ where: { session: { courseId: id } }, select: { key: true } });
     try {
       await this.prisma.course.delete({ where: { id } });
-      for (const v of videos) await this.storage.delete(v.videoKey!).catch(() => undefined);
+      for (const k of [...videos.map((v) => v.videoKey!), ...files.map((f) => f.key)]) await this.storage.delete(k).catch(() => undefined);
     } catch (err) {
       // An application arrived since the check (the foreign key blocks the delete), or it's already gone.
       if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2003') {
@@ -476,10 +477,11 @@ export class AdminCoursesService {
   }
 
   async deleteSession(courseId: string, sessionId: string, admin: Actor) {
-    const video = await this.prisma.courseSession.findFirst({ where: { id: sessionId, courseId }, select: { videoKey: true } });
+    const video = await this.prisma.courseSession.findFirst({ where: { id: sessionId, courseId }, select: { videoKey: true, files: { select: { key: true } } } });
     const r = await this.prisma.courseSession.deleteMany({ where: { id: sessionId, courseId } });
     if (!r.count) throw new NotFoundException('Session not found');
     if (video?.videoKey) await this.storage.delete(video.videoKey).catch(() => undefined);
+    for (const f of video?.files ?? []) await this.storage.delete(f.key).catch(() => undefined);
     await this.takeOver(courseId);
     await this.audit.log({ actorId: admin.id, action: 'session.deleted', entityType: 'CourseSession', entityId: sessionId });
   }
