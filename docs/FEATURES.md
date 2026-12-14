@@ -814,6 +814,15 @@ on YouTube (unlisted for a paid course), so views count on our channel.
   15 seconds to 10 minutes, counted by the server from the first opening). A required reading counts toward
   progress and the certificate like a video; ticking **Optional reading** leaves it out. A lesson with a video
   stays a video lesson. The course page says a lesson is a reading, never its text.
+- **Lesson files:** Admin → Courses → course → Sessions → **Edit** a lesson → **Files for students**:
+  choose a file (PDF, PPTX, DOCX, XLSX, CSV, TXT, MD, ZIP, IPYNB, PY, JSON, YAML or SQL, up to 100 MB,
+  20 per lesson), give it an English label (Arabic optional) and **Upload**. The file goes from the
+  admin's browser straight to the academy's private storage; enrolled students see it under the lesson's
+  **Materials** with its name and size, and **Download** fetches a 5-minute link that saves it under
+  its own name. Nobody else can download it, and the course page never lists it. Deleting the file, its
+  lesson or the course deletes it from storage; a duplicated course starts without files. Works for live
+  and recorded courses. Links to files elsewhere stay the lesson's materials. Course staff can't upload
+  files yet (Teaching → Sessions keeps links).
 - **Public pages:** while the course is open, its status reads **Start any time** (ابدأ في أي وقت) instead of
   "Applications open", on the course page, course cards, the Learn menu and speaker pages. The facts row
   shows **Format: 12 video lessons at your own pace** (the number of lessons) instead of the duration in
@@ -1870,6 +1879,7 @@ One entry per pull request in the academy repository. Newest first.
 
 | PR | Change | Status |
 |---|---|---|
+| #168 | **Lesson files** ([Self-paced courses](#self-paced-courses-free-or-paid)): admins upload slides, PDFs, notebooks or starter code to a lesson (100 MB each, 20 per lesson); only enrolled students can download them, with a short-lived link. Migration `20261216120000_lesson_files` (table `LessonFile`) | Pending |
 | #167 | **Reading lessons** ([Self-paced courses](#self-paced-courses-free-or-paid)): a self-paced lesson can be a written text in Markdown instead of a video; students complete it after reading to the end and keeping it open for its reading time, and it counts toward progress and the certificate. Migration `20261216110000_reading_lessons` (nullable `CourseSession.readingEn`/`readingAr`, table `LessonReading`, enum value `LessonCompletionSource.READ`) | Pending |
 | #164 | **Hosted videos only for paid courses** ([Self-paced free courses](#self-paced-free-courses)): uploads and hosted links are for paid self-paced courses only; free courses stay on YouTube. No migration | Pending |
 | #162 | **Recorded lessons under modules** ([Self-paced courses](#self-paced-courses-free-or-paid)): each lesson can sit under one of the outline's modules; self-paced course pages list each module's lessons and lengths with a course total, and the learn page groups lessons by module. Migration `20261216100000_session_module` (nullable column `CourseSession.module`) | Pending |

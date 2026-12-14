@@ -27,6 +27,7 @@ import { errorMessage } from '@/lib/errors';
 import { formatDate, formatDateTime } from '@/lib/format';
 import { issuesToErrors } from '@/lib/zod-errors';
 import { fromLocalInput, ListEditor, toLocalInput } from './CourseForm';
+import { LessonFilesPanel } from './LessonFilesPanel';
 import { MarkdownField } from './MarkdownField';
 import { TopicsField } from './TopicsField';
 
@@ -293,7 +294,7 @@ function SessionForm({
       {reading && (
         <div className="grid gap-3 lg:grid-cols-2">
           <div>
-            <MarkdownField label={c('readingEn')} hint={c('readingHint')} value={s.readingEn ?? ''} onChange={(x) => set('readingEn')(x || null)} dir="ltr" rows={14} gfm />
+            <MarkdownField label={c('readingEn')} required hint={c('readingHint')} value={s.readingEn ?? ''} onChange={(x) => set('readingEn')(x || null)} dir="ltr" rows={14} gfm />
             {errors.readingEn && <p className="mt-1 text-sm text-danger">{errors.readingEn}</p>}
           </div>
           <MarkdownField label={c('readingAr')} hint={c('readingArHint')} value={s.readingAr ?? ''} onChange={(x) => set('readingAr')(x || null)} dir="rtl" rows={14} gfm />
@@ -486,18 +487,22 @@ export function SessionsEditor({
           <li key={s.id}>
             <Card>
               {editing === s.id ? (
-                <SessionForm
-                  initial={toDraft(s)}
-                  modules={modules}
-                  selfPaced={selfPaced}
-                  onCancel={() => setEditing(null)}
-                  onSubmit={async (d) => {
-                    const saved = await api<SessionRow>(`${base}/${s.id}`, { method: 'PUT', json: payload(d) });
-                    setSessions((xs) => xs.map((x) => (x.id === s.id ? saved : x)));
-                    onChange?.();
-                    setEditing(null);
-                  }}
-                />
+                <>
+                  <SessionForm
+                    initial={toDraft(s)}
+                    modules={modules}
+                    selfPaced={selfPaced}
+                    onCancel={() => setEditing(null)}
+                    onSubmit={async (d) => {
+                      const saved = await api<SessionRow>(`${base}/${s.id}`, { method: 'PUT', json: payload(d) });
+                      setSessions((xs) => xs.map((x) => (x.id === s.id ? saved : x)));
+                      onChange?.();
+                      setEditing(null);
+                    }}
+                  />
+                  {/* Files are an admin upload (Teaching → Sessions keeps links only). */}
+                  {!apiBase && <LessonFilesPanel courseId={courseId} sessionId={s.id} />}
+                </>
               ) : (
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>

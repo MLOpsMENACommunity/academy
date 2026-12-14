@@ -823,6 +823,7 @@ model CourseSession {
   progress    SessionProgress[]
   watches     LessonWatch[]
   readings    LessonReading[]
+  files       LessonFile[]
   checkpoints LessonCheckpoint[]
   integrity   IntegrityEvent[]
   feedback    SessionFeedback[]
@@ -1069,6 +1070,25 @@ model SessionProgress {
   source      LessonCompletionSource?
 
   @@id([userId, sessionId])
+}
+
+/// A file attached to a lesson (slides, a PDF, a notebook), kept in the private storage. Enrolled
+/// students download it with a short-lived link; it is deleted with its lesson or course.
+model LessonFile {
+  id          String        @id @default(cuid())
+  sessionId   String
+  session     CourseSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  /// lesson-files/<uuid>.<ext> in the private bucket.
+  key         String        @unique
+  fileName    String
+  contentType String
+  size        Int
+  labelEn     String
+  labelAr     String        @default("")
+  order       Int           @default(0)
+  createdAt   DateTime      @default(now())
+
+  @@index([sessionId, order])
 }
 
 /// When a student first opened a self-paced reading lesson: it can be completed only after

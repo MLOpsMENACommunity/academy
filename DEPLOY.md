@@ -53,6 +53,8 @@ The bucket must allow that from the site's origin, once (Cloudflare dashboard �
 ```
 
 Without it the upload fails with "the storage may not allow uploads from this site yet (CORS)".
+Lesson files (Admin → course → Sessions → a lesson → Files for students) upload the same way, so the
+same CORS rule and `STORAGE_ORIGIN` cover them; students download them with a short-lived link.
 The site's Content Security Policy also has to name the bucket: set the GitHub repository
 variable `STORAGE_ORIGIN` (Settings → Secrets and variables → Actions → Variables) to
 `https://<account id>.r2.cloudflarestorage.com`, the origin of `S3_ENDPOINT`. The web image reads it

@@ -46,3 +46,10 @@ export function viewerTimezone(): string {
   if (typeof Intl === 'undefined' || typeof window === 'undefined') return DEFAULT_TIMEZONE;
   return Intl.DateTimeFormat().resolvedOptions().timeZone || DEFAULT_TIMEZONE;
 }
+
+/** A file size as people read it: "820 KB", "12.5 MB" (in the page's language). */
+export function formatBytes(bytes: number, locale: Locale): string {
+  const mb = bytes / 1024 ** 2;
+  const [value, unit] = mb >= 1 ? [mb, 'megabyte'] : [Math.max(1, bytes / 1024), 'kilobyte'];
+  return new Intl.NumberFormat(intlLocale(locale), { style: 'unit', unit, unitDisplay: 'short', maximumFractionDigits: value < 10 ? 1 : 0 }).format(value);
+}
