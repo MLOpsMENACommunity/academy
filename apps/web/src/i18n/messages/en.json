@@ -240,7 +240,12 @@
       "CHALLENGE_NOT_ELIGIBLE": "This challenge is for the students of its course.",
       "OFFERING_NOT_FOUND": "This session type is no longer offered. Refresh the page and pick again.",
       "DURATION_REQUIRED": "Choose a call length or session type.",
-      "TOO_MANY_REQUESTS": "You already have 3 open requests. Wait for our team to reply before sending another."
+      "TOO_MANY_REQUESTS": "You already have 3 open requests. Wait for our team to reply before sending another.",
+      "NOT_SELF_PACED": "Only self-paced courses play hosted videos.",
+      "NOT_UPLOADED": "The video didn't reach the storage. Upload it again.",
+      "IN_USE": "This file already belongs to another lesson. Upload the video again.",
+      "TOO_BIG": "The video is larger than 5 GB. Export it at a lower bitrate or split it.",
+      "REWATCH_FIRST": "Rewatch that part of the video before answering again."
     },
     "termsNotice": "By creating an account you agree to the {terms} and {privacy}.",
     "googleHint": "If you signed up with Google, use “Continue with Google”.",
@@ -2640,6 +2645,24 @@
         "USED_UP": "Used up",
         "OFF": "Off"
       }
+    },
+    "hostedVideos": {
+      "title": "Hosted videos (paid courses)",
+      "intro": "Upload a lesson's video to the academy's private storage (MP4 or WebM, up to {max} GB). It then plays in the academy's own player with the same rules as YouTube lessons (no skipping ahead, pauses when the student leaves, video questions), instead of the lesson's YouTube link. Only enrolled students get a link, and it expires.",
+      "noLessons": "Add the lessons above first.",
+      "lesson": "Lesson {n}: {title}",
+      "hosted": "Hosted video: plays in the academy's player.",
+      "youtubeOnly": "YouTube link only.",
+      "none": "No video yet.",
+      "upload": "Upload video",
+      "replace": "Replace video",
+      "remove": "Remove",
+      "uploading": "Uploading… {percent}%",
+      "uploaded": "Lesson {n}'s video is uploaded.",
+      "confirmRemove": "Remove lesson {n}'s hosted video? The file is deleted and the lesson goes back to its YouTube link, if any.",
+      "badType": "Choose an MP4 or WebM video.",
+      "tooBig": "The video is larger than 5 GB. Export it at a lower bitrate or split it.",
+      "uploadFailed": "The upload didn't finish. Check your connection and try again; if it keeps failing, the storage may not allow uploads from this site yet (CORS)."
     }
   },
   "learn": {

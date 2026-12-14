@@ -6,6 +6,7 @@ import { useI18n } from '@/i18n/client';
 import { CheckpointCard } from './CheckpointCard';
 import { trackEvent } from '@/lib/analytics';
 import type { SavePosition } from './position-tracker';
+import { useVideoPlayer } from './use-video-player';
 import { useYouTubePlayer } from './use-youtube-player';
 import { youtubeEmbedUrl } from './youtube-messages';
 
@@ -22,11 +23,14 @@ import { youtubeEmbedUrl } from './youtube-messages';
  * the server at 95%). With `guard` (a lesson not completed yet) a seek past what they have watched
  * is sent back, and the video pauses when they leave the page; a note under the video says why.
  * With `checkpoints` (and a guard) the video also pauses at each unanswered question, shown under it.
+ * With `videoUrl` (a video the academy hosts itself) the same rules apply to a plain <video>
+ * element instead of YouTube's player; `id` then only names the video.
  * With `reportIntegrity`, leaving the page (while it plays, or while a question is open) and trying
  * to copy a question are reported for the course team, and the student is told so.
  */
 export function LessonPlayer({
   id,
+  videoUrl,
   title,
   start = 0,
   onEnded,
@@ -37,6 +41,8 @@ export function LessonPlayer({
   reportIntegrity,
 }: {
   id: string;
+  /** A video the academy hosts (played in <video>), instead of the YouTube video `id`. */
+  videoUrl?: string | null;
   title: string;
   /** Seconds to start at (0: the beginning). Read once: a later refresh of the course never reloads the player. */
   start?: number;
@@ -51,7 +57,9 @@ export function LessonPlayer({
 }) {
   const { t } = useI18n();
   const frame = useRef<HTMLIFrameElement>(null);
-  const [src] = useState(() => youtubeEmbedUrl(id, window.location.origin, { start }));
+  const video = useRef<HTMLVideoElement>(null);
+  // Read once, like the embed's start (a media fragment: the browser seeks there itself).
+  const [src] = useState(() => (videoUrl ? `${videoUrl}${start > 0 ? `#t=${Math.floor(start)}` : ''}` : youtubeEmbedUrl(id, window.location.origin, { start })));
   const [note, setNote] = useState<'away' | 'skip' | 'leftQuestion' | 'copy' | null>(null);
   const report = useRef(reportIntegrity);
   useEffect(() => {
@@ -79,7 +87,10 @@ export function LessonPlayer({
   const asking = Boolean(watchGuard && answerCheckpoint && checkpoints.length);
   const pending = useMemo(() => checkpoints.filter((c) => !c.answered && !done.has(c.id)).map((c) => ({ id: c.id, atSec: c.atSec })), [checkpoints, done]);
   const checkpointWatch = useMemo(() => (asking ? { pending, open, onReach: (cid: string) => setOpen(cid) } : null), [asking, pending, open]);
-  const controls = useYouTubePlayer(frame, id, true, { onEnded, onPosition, trackWatched: Boolean(onPosition), guard: watchGuard, checkpoints: checkpointWatch, onFirstPlay: () => trackEvent(ANALYTICS_EVENTS.lessonPlay, { video: id }) });
+  const rules = { onEnded, onPosition, trackWatched: Boolean(onPosition), guard: watchGuard, checkpoints: checkpointWatch, onFirstPlay: () => trackEvent(ANALYTICS_EVENTS.lessonPlay, { video: id }) };
+  const youtube = useYouTubePlayer(frame, id, !videoUrl, rules);
+  const own = useVideoPlayer(video, id, Boolean(videoUrl), rules);
+  const controls = videoUrl ? own : youtube;
   const current = open ? checkpoints.find((c) => c.id === open) : undefined;
   const rewatchAt = current ? rewatchFrom(current.atSec, checkpoints.map((c) => c.atSec)) : 0;
   // While a question is on screen the video is paused, so the player's own check is off: leaving
@@ -105,15 +116,32 @@ export function LessonPlayer({
   return (
     <div className="flex flex-col gap-2">
     <div className="relative aspect-video w-full overflow-hidden rounded-xl bg-ink">
-      <iframe
-        ref={frame}
-        className="absolute inset-0 size-full"
-        src={src}
-        title={title}
-        allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-        allowFullScreen
-        referrerPolicy="strict-origin-when-cross-origin"
-      />
+      {videoUrl ? (
+        // No download button, no picture-in-picture (it would keep playing beside another tab),
+        // no right-click menu ("Save video as…"). The link itself expires (server side).
+        <video
+          ref={video}
+          className="absolute inset-0 size-full"
+          src={src}
+          title={title}
+          controls
+          controlsList="nodownload noremoteplayback"
+          disablePictureInPicture
+          playsInline
+          preload="metadata"
+          onContextMenu={(e) => e.preventDefault()}
+        />
+      ) : (
+        <iframe
+          ref={frame}
+          className="absolute inset-0 size-full"
+          src={src}
+          title={title}
+          allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+          allowFullScreen
+          referrerPolicy="strict-origin-when-cross-origin"
+        />
+      )}
     </div>
       {asking && !current && (
         <p className="text-sm text-muted">

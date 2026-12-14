@@ -119,6 +119,7 @@ jobs:
             NEXT_PUBLIC_ANALYTICS_WEBSITE_ID=4c95505c-b26a-436d-a86f-46419ca1a51e
             NEXT_PUBLIC_CLARITY_ID=zkx5lf8xun
             NEXT_DEPLOYMENT_ID=${{ steps.short.outputs.sha }}
+            STORAGE_ORIGIN=${{ vars.STORAGE_ORIGIN }}
           tags: |
             ${{ env.REGISTRY }}/academy-web:${{ inputs.ref }}
             ${{ env.REGISTRY }}/academy-web:${{ inputs.sha }}
