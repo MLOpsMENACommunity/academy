@@ -4665,7 +4665,8 @@
       "STALE": "This question was already answered. The page has been refreshed.",
       "FINISHED": "This test is already finished.",
       "BAD_OPTION": "Choose one of the options.",
-      "NOT_FOUND": "This test doesn’t exist or isn’t yours."
+      "NOT_FOUND": "This test doesn’t exist or isn’t yours.",
+      "EXPIRED": "This test ran out of time before any answer, so nothing was saved. You can start it again."
     },
     "run": {
       "questionOf": "Question {n} of {total}",
@@ -4717,7 +4718,7 @@
         "OK": "Fair",
         "STRONG": "Strong"
       },
-      "integrity": "Noted during the test: left the page {left} times, tried to copy {copy} times.",
+      "integrity": "Noted during the test: left the page {left, plural, one {# time} other {# times}}, tried to copy {copy, plural, one {# time} other {# times}}.",
       "reviewTitle": "Review your answers",
       "yourAnswer": "Your answer",
       "correctAnswer": "Correct answer",

@@ -144,7 +144,7 @@ test('a student takes the adaptive test and sees their level and feedback', asyn
   await expect(page.getByText('92% right in 12 questions')).toBeVisible();
   await expect(page.getByText('Sure but wrong (misconceptions)')).toBeVisible();
   await expect(page.getByText('Misconception', { exact: true })).toBeVisible();
-  await expect(page.getByText('tried to copy 1 times')).toBeVisible();
+  await expect(page.getByText('tried to copy 1 time')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Review your answers' })).toBeVisible();
 
   // Back on the list: the level, and no Start until the retake date.

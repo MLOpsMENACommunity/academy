@@ -20,7 +20,6 @@ import {
   type PlacementConfidence,
   type PlacementDomain,
   type PlacementHomeDto,
-  type PlacementIntegrityCounts,
   type PlacementIntegrityKind,
   type PlacementOption,
   type PlacementQuestionLevel,
@@ -45,11 +44,6 @@ interface Item {
   chosen?: number[];
   correct?: boolean;
   confidence?: PlacementConfidence;
-}
-
-interface Integrity {
-  counts?: PlacementIntegrityCounts;
-  last?: Partial<Record<PlacementIntegrityKind, string>>;
 }
 
 const items = (a: PlacementAttempt): Item[] => (a.items as unknown as Item[]) ?? [];
@@ -129,7 +123,7 @@ export class PlacementTestService {
     if (!first) throw new ConflictException({ code: 'NOT_READY', message: 'This domain is not open yet' });
     try {
       const created = await this.prisma.placementAttempt.create({
-        data: { userId, domain, startLevel, selfRating, items: [first] as unknown as Prisma.InputJsonValue, startedAt: now },
+        data: { userId, domain, openKey: `${userId}:${domain}`, startLevel, selfRating, items: [first] as unknown as Prisma.InputJsonValue, startedAt: now },
       });
       return this.view(created, now);
     } catch (err) {
@@ -144,7 +138,7 @@ export class PlacementTestService {
 
   async get(userId: string, id: string, now = new Date()): Promise<PlacementAttemptDto> {
     const attempt = await this.own(userId, id);
-    if (!attempt.finishedAt && now > placementDeadline(attempt.startedAt)) return this.view(await this.finish(attempt, true), now);
+    if (!attempt.finishedAt && now > placementDeadline(attempt.startedAt)) return this.view(await this.expire(attempt), now);
     return this.view(attempt, now);
   }
 
@@ -152,7 +146,7 @@ export class PlacementTestService {
   async answer(userId: string, id: string, input: PlacementAnswerInput, now = new Date()): Promise<PlacementAttemptDto> {
     const attempt = await this.own(userId, id);
     if (attempt.finishedAt) throw new ConflictException({ code: 'FINISHED', message: 'This test is already finished' });
-    if (now > placementDeadline(attempt.startedAt)) return this.view(await this.finish(attempt, true), now);
+    if (now > placementDeadline(attempt.startedAt)) return this.view(await this.expire(attempt), now);
     if (input.index !== attempt.answered) throw new ConflictException({ code: 'STALE', message: 'This question was already answered' });
 
     const list = items(attempt);
@@ -182,7 +176,7 @@ export class PlacementTestService {
       data: {
         items: updated as unknown as Prisma.InputJsonValue,
         answered,
-        ...(finished && { finishedAt: now, resultLevel: finished.level, score: finished.score }),
+        ...(finished && { finishedAt: now, openKey: null, resultLevel: finished.level, score: finished.score }),
       },
     });
     if (count === 0) throw new ConflictException({ code: 'STALE', message: 'This question was already answered' });
@@ -191,18 +185,13 @@ export class PlacementTestService {
 
   /** Record an integrity signal on a running attempt (the same kind within a few seconds counts once). */
   async integrity(userId: string, id: string, kind: PlacementIntegrityKind, now = new Date()): Promise<void> {
-    const attempt = await this.own(userId, id);
-    if (attempt.finishedAt) return;
-    const data = (attempt.integrity ?? {}) as Integrity;
-    const last = data.last?.[kind];
-    if (last && now.getTime() - new Date(last).getTime() < INTEGRITY_DEDUPE_SEC * 1000) return;
-    const next: Integrity = {
-      counts: { ...data.counts, [kind]: (data.counts?.[kind] ?? 0) + 1 },
-      last: { ...data.last, [kind]: now.toISOString() },
-    };
+    await this.own(userId, id);
+    const since = new Date(now.getTime() - INTEGRITY_DEDUPE_SEC * 1000);
+    // One conditional update per kind: atomic, so signals sent at the same moment are all counted.
+    const [count, at] = kind === 'PAGE_LEFT_QUESTION' ? (['pageLeftCount', 'pageLeftAt'] as const) : (['copyCount', 'copyAt'] as const);
     await this.prisma.placementAttempt.updateMany({
-      where: { id, finishedAt: null },
-      data: { integrity: next as unknown as Prisma.InputJsonValue },
+      where: { id, finishedAt: null, OR: [{ [at]: null }, { [at]: { lt: since } }] },
+      data: { [count]: { increment: 1 }, [at]: now },
     });
   }
 
@@ -218,22 +207,30 @@ export class PlacementTestService {
   /** Close my unfinished attempts that ran past the time limit. */
   private async closeExpired(userId: string, now: Date): Promise<void> {
     const open = await this.prisma.placementAttempt.findMany({ where: { userId, finishedAt: null } });
-    for (const a of open) if (now > placementDeadline(a.startedAt)) await this.finish(a, true);
+    for (const a of open) if (now > placementDeadline(a.startedAt)) await this.expire(a).catch(() => undefined);
   }
 
-  /** Finish with the answers given (an unanswered last question is dropped). */
-  private async finish(attempt: PlacementAttempt, timedOut: boolean): Promise<PlacementAttempt> {
+  /**
+   * Past the time limit: finish with the answers given (an unanswered last question is dropped),
+   * ending at the deadline. With no answer at all it is deleted instead (opened and left: no
+   * result, and no 30-day wait), and the caller gets EXPIRED.
+   */
+  private async expire(attempt: PlacementAttempt): Promise<PlacementAttempt> {
     const kept = answeredItems(items(attempt));
+    if (!kept.length) {
+      await this.prisma.placementAttempt.deleteMany({ where: { id: attempt.id, finishedAt: null } });
+      throw new NotFoundException({ code: 'EXPIRED', message: 'This test ran out of time before any answer' });
+    }
     const { level, score } = this.outcome(kept);
     await this.prisma.placementAttempt.updateMany({
       where: { id: attempt.id, finishedAt: null },
       data: {
         items: kept as unknown as Prisma.InputJsonValue,
-        // A timed-out attempt ended at its deadline, whenever it is noticed.
-        finishedAt: timedOut ? placementDeadline(attempt.startedAt) : new Date(),
+        finishedAt: placementDeadline(attempt.startedAt),
+        openKey: null,
         resultLevel: level,
         score,
-        timedOut,
+        timedOut: true,
       },
     });
     return this.prisma.placementAttempt.findUniqueOrThrow({ where: { id: attempt.id } });
@@ -318,7 +315,10 @@ export class PlacementTestService {
         correct: i.correct,
         confidence: i.confidence,
       })),
-      integrity: ((a.integrity ?? {}) as Integrity).counts ?? {},
+      integrity: {
+        ...(a.pageLeftCount > 0 && { PAGE_LEFT_QUESTION: a.pageLeftCount }),
+        ...(a.copyCount > 0 && { COPY_QUESTION: a.copyCount }),
+      },
       timedOut: a.timedOut,
       startedAt: a.startedAt.toISOString(),
       finishedAt: a.finishedAt.toISOString(),

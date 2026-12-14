@@ -49,7 +49,8 @@ export function PlacementRunner({
   const [skew] = useState(() => new Date(step.serverNow).getTime() - Date.now());
   const [now, setNow] = useState(() => Date.now() + skew);
   const remaining = new Date(step.deadline).getTime() - now;
-  const timeUp = useRef(false);
+  // When time ran out, the last time the server was asked (again every 10 s until it answers).
+  const timeUp = useRef(0);
 
   // A new question: clear the choices and move focus to it.
   useEffect(() => {
@@ -64,8 +65,8 @@ export function PlacementRunner({
     return () => window.clearInterval(id);
   }, [skew]);
   useEffect(() => {
-    if (remaining <= 0 && !timeUp.current) {
-      timeUp.current = true;
+    if (remaining <= 0 && Date.now() - timeUp.current > 10_000) {
+      timeUp.current = Date.now();
       onReload();
     }
   }, [remaining, onReload]);

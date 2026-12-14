@@ -113,7 +113,8 @@ function DomainCard({ d, busy, disabled, onStart }: { d: PlacementDomainStatusDt
       </p>
       {d.last && <p className="text-sm text-body">{t('placement.lastResult', { level: level!, score: d.last.score })}</p>}
       <div className="mt-auto flex flex-wrap items-center gap-2 pt-1">
-        {d.ready && d.inProgressId && (
+        {/* An unfinished attempt can always be finished, even if the domain closed meanwhile. */}
+        {d.inProgressId && (
           <Link href={`/${locale}/placement/${d.inProgressId}`} className={buttonClass('primary', 'sm')}>
             {t('placement.resume')}
           </Link>

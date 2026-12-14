@@ -119,6 +119,23 @@ describe('placement test (e2e)', () => {
     expect(r.body.result.matrix.unsureRight).toBe(1);
   });
 
+  it('drops an attempt that timed out without any answer (no result, no 30-day wait)', async () => {
+    const fresh = await createUser(app, prisma, { prefix: 'placement-t-empty' });
+    const r = await http().post('/api/placement/NLP_LLMS/start').set('Cookie', fresh.cookie).expect(200);
+    const id: string = r.body.step.attemptId;
+    // Two different signals at the same moment are both counted.
+    await Promise.all([
+      http().post(`/api/placement/attempts/${id}/integrity`).set('Cookie', fresh.cookie).send({ kind: 'PAGE_LEFT_QUESTION' }).expect(204),
+      http().post(`/api/placement/attempts/${id}/integrity`).set('Cookie', fresh.cookie).send({ kind: 'COPY_QUESTION' }).expect(204),
+    ]);
+    expect(await prisma.placementAttempt.findUniqueOrThrow({ where: { id } })).toMatchObject({ pageLeftCount: 1, copyCount: 1 });
+    await prisma.placementAttempt.update({ where: { id }, data: { startedAt: new Date(Date.now() - 50 * 60_000) } });
+    expect((await http().get(`/api/placement/attempts/${id}`).set('Cookie', fresh.cookie).expect(404)).body.code).toBe('EXPIRED');
+    const home = await http().get('/api/placement').set('Cookie', fresh.cookie).expect(200);
+    expect(home.body.domains.find((d: { domain: string }) => d.domain === 'NLP_LLMS')).toMatchObject({ inProgressId: null, last: null, retakeAt: null });
+    await http().post('/api/placement/NLP_LLMS/start').set('Cookie', fresh.cookie).expect(200);
+  });
+
   it('rejects bad answers', async () => {
     const fresh = await createUser(app, prisma, { prefix: 'placement-t-bad' });
     const r = await http().post('/api/placement/NLP_LLMS/start').set('Cookie', fresh.cookie).expect(200);

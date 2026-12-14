@@ -9,7 +9,11 @@ CREATE TABLE "PlacementAttempt" (
     "selfRating" INTEGER,
     "items" JSONB NOT NULL DEFAULT '[]',
     "answered" INTEGER NOT NULL DEFAULT 0,
-    "integrity" JSONB NOT NULL DEFAULT '{}',
+    "openKey" TEXT,
+    "pageLeftCount" INTEGER NOT NULL DEFAULT 0,
+    "pageLeftAt" TIMESTAMP(3),
+    "copyCount" INTEGER NOT NULL DEFAULT 0,
+    "copyAt" TIMESTAMP(3),
     "resultLevel" INTEGER,
     "score" INTEGER,
     "timedOut" BOOLEAN NOT NULL DEFAULT false,
@@ -22,8 +26,8 @@ CREATE TABLE "PlacementAttempt" (
 -- CreateIndex
 CREATE INDEX "PlacementAttempt_userId_domain_startedAt_idx" ON "PlacementAttempt"("userId", "domain", "startedAt");
 
--- One unfinished attempt per user and domain (two quick clicks on Start can't open two).
-CREATE UNIQUE INDEX "PlacementAttempt_one_open_idx" ON "PlacementAttempt"("userId", "domain") WHERE "finishedAt" IS NULL;
+-- One unfinished attempt per user and domain: openKey is "<userId>:<domain>" until it finishes.
+CREATE UNIQUE INDEX "PlacementAttempt_openKey_key" ON "PlacementAttempt"("openKey");
 
 -- AddForeignKey
 ALTER TABLE "PlacementAttempt" ADD CONSTRAINT "PlacementAttempt_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;

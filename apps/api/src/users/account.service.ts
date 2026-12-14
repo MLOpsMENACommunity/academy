@@ -136,7 +136,12 @@ export class AccountService {
         },
         integrityEvents: { select: { kind: true, createdAt: true, course: { select: { slug: true } }, session: { select: { order: true } } }, orderBy: { createdAt: 'asc' } },
         // Placement test: each attempt's domain, result and the questions they answered.
-        placementAttempts: { select: { domain: true, startedAt: true, finishedAt: true, resultLevel: true, score: true, selfRating: true, timedOut: true, items: true, integrity: true }, orderBy: { startedAt: 'asc' } },
+        // (Finished ones only: a running attempt's current question carries its answer key.)
+        placementAttempts: {
+          where: { finishedAt: { not: null } },
+          select: { domain: true, startedAt: true, finishedAt: true, resultLevel: true, score: true, selfRating: true, timedOut: true, items: true, pageLeftCount: true, copyCount: true },
+          orderBy: { startedAt: 'asc' },
+        },
         sessionFeedback: true,
         testimonials: { select: { courseId: true, body: true, rating: true, status: true, consentAt: true, createdAt: true } },
         challengeEntries: {
