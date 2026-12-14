@@ -101,9 +101,8 @@ jobs:
           cache-from: type=registry,ref=${{ env.REGISTRY }}/academy-api:buildcache
           cache-to: type=registry,ref=${{ env.REGISTRY }}/academy-api:buildcache,mode=max
 
-      # The public build-time values are the same as the Cloudflare release's image_vars
-      # (deploy/cloudflare/wrangler.jsonc, plus NEXT_DEPLOYMENT_ID from configure-host.mjs).
-      # Analytics ids are not set there, so they are not set here either.
+      # Public build-time values. The analytics ids are public (they appear in every page):
+      # Umami is cookieless; Clarity loads only after the visitor accepts the cookie banner (#136).
       - name: Build and push the web image
         if: steps.existing.outputs.web != 'true'
         uses: docker/build-push-action@v6
@@ -115,6 +114,10 @@ jobs:
           build-args: |
             NEXT_PUBLIC_SITE_URL=https://academy.mlopsmena.com
             NEXT_PUBLIC_ACADEMY_ENVIRONMENT=production
+            NEXT_PUBLIC_ANALYTICS_PROVIDER=umami
+            NEXT_PUBLIC_ANALYTICS_SRC=https://cloud.umami.is/script.js
+            NEXT_PUBLIC_ANALYTICS_WEBSITE_ID=4c95505c-b26a-436d-a86f-46419ca1a51e
+            NEXT_PUBLIC_CLARITY_ID=zkx5lf8xun
             NEXT_DEPLOYMENT_ID=${{ steps.short.outputs.sha }}
             STORAGE_ORIGIN=${{ vars.STORAGE_ORIGIN }}
           tags: |
