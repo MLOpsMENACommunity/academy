@@ -57,6 +57,15 @@ describe('course and question inputs', () => {
     // "Coming soon" is public (needs Arabic) but may not have a price yet.
     expect(courseInputSchema.safeParse({ ...base, status: 'COMING_SOON', driveFolderUrl: null }).success).toBe(true);
   });
+  it('allows paid self-paced courses, with no approval step and no Drive folder', () => {
+    const recorded = { ...base, status: 'OPEN', price: 1500, selfPaced: true, requiresApproval: false, recordingsPlatform: 'YOUTUBE', driveFolderUrl: null };
+    expect(courseInputSchema.safeParse(recorded).success).toBe(true);
+    expect(courseInputSchema.safeParse({ ...recorded, type: 'FREE', price: 0 }).success).toBe(true);
+    const screened = courseInputSchema.safeParse({ ...recorded, requiresApproval: true });
+    expect(screened.error!.issues.map((i) => i.message)).toEqual(['Self-paced courses have no approval step']);
+    const drive = courseInputSchema.safeParse({ ...recorded, recordingsPlatform: 'GOOGLE_DRIVE' });
+    expect(drive.error!.issues.map((i) => i.path[0])).toEqual(['selfPaced']);
+  });
   it('needs two unique options for select questions', () => {
     expect(questionInputSchema.safeParse({ type: 'SINGLE_SELECT', labelEn: 'Q?', labelAr: 'س؟', required: true, options: [{ value: 'a', labelEn: 'A', labelAr: 'أ' }] }).success).toBe(false);
   });

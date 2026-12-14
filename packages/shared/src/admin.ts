@@ -250,10 +250,15 @@ export const courseInputSchema = z
     // Paid courses need a price while applications are open; other statuses can wait or no longer need it.
     if (c.type === 'PAID' && c.price <= 0 && c.status === 'OPEN') ctx.addIssue({ code: 'custom', path: ['price'], message: 'Paid courses need a price' });
     if (c.type === 'FREE' && c.price !== 0) ctx.addIssue({ code: 'custom', path: ['price'], message: 'Free courses have price 0' });
-    // Recordings are enrolled-only; only a free course with YouTube recordings may show them to everyone.
-    if (c.selfPaced && (c.type !== 'FREE' || c.requiresApproval)) {
-      ctx.addIssue({ code: 'custom', path: ['selfPaced'], message: 'Self-paced courses must be free with no approval step' });
+    // Self-paced (recorded) courses can be free or paid: students enrol (or pay) at once, with no approval step.
+    // Drive recordings can't be tracked, so the lessons must be videos the player can follow.
+    if (c.selfPaced && c.requiresApproval) {
+      ctx.addIssue({ code: 'custom', path: ['selfPaced'], message: 'Self-paced courses have no approval step' });
     }
+    if (c.selfPaced && c.recordingsPlatform === 'GOOGLE_DRIVE') {
+      ctx.addIssue({ code: 'custom', path: ['selfPaced'], message: 'Self-paced lessons must be YouTube videos, not a Drive folder' });
+    }
+    // Recordings are enrolled-only; only a free course with YouTube recordings may show them to everyone.
     if (c.publicRecordings && (c.type !== 'FREE' || c.recordingsPlatform !== 'YOUTUBE')) {
       ctx.addIssue({ code: 'custom', path: ['publicRecordings'], message: 'Only free courses with YouTube recordings can make them public' });
     }

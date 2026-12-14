@@ -773,18 +773,23 @@ needs no sign-in.
   Feedback tab with names; course staff with **See session feedback** read it in /teach → Feedback without
   names, so students can be honest.
 
-### Self-paced free courses
+### Self-paced courses (free or paid)
 
 **Status:** Pending (not merged yet). **Who:** enrolled students; ACADEMIC admins set it up.
 
-A free course can run as video lessons taken at the student's own pace. The videos stay on YouTube, so
-views count on our channel.
+A course can run as recorded video lessons taken at the student's own pace, free or paid. The videos stay
+on YouTube (unlisted for a paid course), so views count on our channel.
 
-- **Set-up:** Admin → Courses → course: tick **Self-paced course**, type Free, approval off, status Open
-  (clear any application dates). Each lesson is a session with its normal YouTube link in **Recording
+- **Set-up:** Admin → Courses → course: tick **Self-paced course**, approval off, recordings on YouTube
+  (not a Drive folder: its videos can't be tracked), status Open (clear any application dates). The API
+  refuses a self-paced course with an approval step or a Drive folder. Each lesson is a session with its normal YouTube link in **Recording
   link**; tick **Optional video** where it applies. A new lesson's date isn't shown: use any past date.
   Add the quizzes in Assessments as **Mandatory for the certificate**. In a self-paced course a pass mark
   below 80% is raised to 80% when the quiz is saved (or imported); a higher one is kept.
+- **Paid self-paced courses:** type Paid with a price. **Enrol** takes the student straight to the
+  payment step (XPay, transfer proof, discount codes as in [4.5](#45-payments-paid-courses)); once the
+  payment is confirmed they are enrolled and the lessons open. Access never expires: an enrolled student
+  keeps the course for good, whatever its later status.
 - **Public pages:** while the course is open, its status reads **Start any time** (ابدأ في أي وقت) instead of
   "Applications open", on the course page, course cards, the Learn menu and speaker pages. The facts row
   shows **Format: 12 video lessons at your own pace** (the number of lessons) instead of the duration in
@@ -1092,7 +1097,7 @@ right (two other instructors share the right side). The MLOps MENA watermark is 
 student's language. One certificate per enrolment. Issuing adds the certificate bonus
 points and the **Certified** badge; revoking takes both back.
 
-Self-paced courses issue a **Certificate of Attendance** automatically: see [Self-paced free courses](#self-paced-free-courses).
+Self-paced courses issue a **Certificate of Attendance** automatically: see [Self-paced courses](#self-paced-courses-free-or-paid).
 
 **Certificates issued before the academy** (the n8n workflow and its public verification sheet):
 Admin → **Certificates** → **Import earlier certificates** takes the sheet as CSV (`code, holder_name,
@@ -1724,9 +1729,10 @@ One entry per pull request in the academy repository. Newest first.
 
 | PR | Change | Status |
 |---|---|---|
+| #TBD | **Paid self-paced courses** ([Self-paced courses](#self-paced-courses-free-or-paid)): a self-paced (recorded) course can now be paid; students pay first (XPay, transfer, coupons) and keep the course forever. A self-paced course still has no approval step, and now must use YouTube recordings, not a Drive folder. No migration | Pending |
 | #160 | **Course coupons** ([4.5](#45-payments-paid-courses), items 11 to 14): per-course discount codes (percent or fixed amount, maximum uses, start and end dates, on/off) managed by FINANCE in a new course tab; students enter a code at the payment step and the amount due drops for transfers and XPay alike; FINANCE can now open Courses (read-only) to reach the tab. New routes `POST/DELETE /api/me/applications/:id/coupon`, `GET/POST/PUT/DELETE /api/admin/courses/:id/coupons`. Migration `20261215090000_course_coupons` (new tables `Coupon`, `CouponRedemption`) | Pending |
 | #157 | **Course pages and catalog: UI fixes** ([2.1](#21-course-catalog-and-course-pages), [2.10](#210-chat-assistant)): no "No students enrolled yet" on a course with no enrolments; course cards name the instructors; catalog filters apply on change; paid courses without screening say "Enrolled as soon as your payment is confirmed" instead of "Instant enrolment", and the payment note no longer says "after you're accepted"; the chat launcher no longer covers the Apply bar on phones; the footer uses two columns on phones; two Google Slides links in the MLOps Engineer learning path that returned 404 are removed until replaced. No migration | Pending |
-| #158 | **Self-paced lessons count only what was really watched** ([Self-paced free courses](#self-paced-free-courses)): a lesson completes by itself at 95% of its video really played (seeks don't count, at most 2x); **Mark as complete** is gone; seeking past the furthest point watched is sent back and the video pauses when the student leaves the page, until the lesson is completed; under the video, the percent watched. Earlier completions stay. Migration `20261214150000_lesson_watched_ranges` (three columns on `LessonWatch`) | Pending |
+| #158 | **Self-paced lessons count only what was really watched** ([Self-paced courses](#self-paced-courses-free-or-paid)): a lesson completes by itself at 95% of its video really played (seeks don't count, at most 2x); **Mark as complete** is gone; seeking past the furthest point watched is sent back and the video pauses when the student leaves the page, until the lesson is completed; under the video, the percent watched. Earlier completions stay. Migration `20261214150000_lesson_watched_ranges` (three columns on `LessonWatch`) | Pending |
 | #TBD | **Pay online with XPay** ([4.5](#45-payments-paid-courses)): paid-course students can pay by card (Visa, Mastercard, Meeza), Fawry or Apple Pay on XPay's hosted page and are enrolled automatically once XPay confirms it (signed webhook at `/api/webhooks/xpay`, or the student's return, always read back from XPay); InstaPay and Vodafone Cash stay. New state-machine event `CONFIRM_CARD_PAYMENT`, new settings `XPAY_SECRET_KEY`, `XPAY_WEBHOOK_SECRET`, `XPAY_PAYMENT_METHODS` (off until set). Migration `20261213090000_xpay_card_checkout` (new table `CardCheckout`) | Pending |
 | #153 | **Chat assistant** ([2.10](#210-chat-assistant)): the AgentSpace chat widget on every page, in the page's language, with the same agent as mlopsmena.com; CSP allows `agentspace.pro` for scripts and connections. No migration | Pending |
 | #151 | **Admin fixes for community events**: attendees and session registrations made with a team (admin) account show a "Team account" badge instead of a link to Admin → Students (which lists students and speakers only, so the link said "Student not found"); Back on an event's Certificates and Final projects pages goes to the event in Admin → Live sessions (it pointed to a page that doesn't exist), and `/admin/events` and `/admin/events/<id>` forward there. |
