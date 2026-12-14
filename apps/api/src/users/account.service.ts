@@ -128,11 +128,20 @@ export class AccountService {
           select: { positionSec: true, durationSec: true, watchedRanges: true, watchedSec: true, updatedAt: true, session: { select: { order: true, titleEn: true, course: { select: { slug: true } } } } },
           orderBy: { updatedAt: 'asc' },
         },
+        // Self-paced reading lessons: when they first opened each one.
+        lessonReadings: { select: { openedAt: true, session: { select: { order: true, course: { select: { slug: true } } } } }, orderBy: { openedAt: 'asc' } },
         // Self-paced lessons: their answers to the questions that pause the videos.
         checkpointAnswers: {
           select: { wrong: true, correctAt: true, checkpoint: { select: { atSec: true, prompt: true, session: { select: { order: true, course: { select: { slug: true } } } } } } },
         },
         integrityEvents: { select: { kind: true, createdAt: true, course: { select: { slug: true } }, session: { select: { order: true } } }, orderBy: { createdAt: 'asc' } },
+        // Placement test: each attempt's domain, result and the questions they answered.
+        // (Finished ones only: a running attempt's current question carries its answer key.)
+        placementAttempts: {
+          where: { finishedAt: { not: null } },
+          select: { domain: true, startedAt: true, finishedAt: true, resultLevel: true, score: true, selfRating: true, timedOut: true, items: true, pageLeftCount: true, copyCount: true },
+          orderBy: { startedAt: 'asc' },
+        },
         sessionFeedback: true,
         testimonials: { select: { courseId: true, body: true, rating: true, status: true, consentAt: true, createdAt: true } },
         challengeEntries: {
@@ -341,6 +350,7 @@ export class AccountService {
         watchedSec: w.watchedSec,
         savedAt: w.updatedAt,
       })),
+      readingsOpened: user.lessonReadings.map((r) => ({ course: r.session.course.slug, session: r.session.order, openedAt: r.openedAt })),
       videoQuestions: user.checkpointAnswers.map((a) => ({
         course: a.checkpoint.session.course.slug,
         session: a.checkpoint.session.order,
@@ -351,6 +361,7 @@ export class AccountService {
       })),
       // Possible-cheating signals the course team sees (left the page, tried to copy a question).
       integritySignals: user.integrityEvents.map((e) => ({ course: e.course.slug, session: e.session?.order ?? null, kind: e.kind, at: e.createdAt })),
+      placementTests: user.placementAttempts,
       feedback: user.sessionFeedback,
       testimonials: user.testimonials,
       // Links, notes, the review's outcome and feedback (the reviewer stays the team).
@@ -641,8 +652,11 @@ export class AccountService {
       this.prisma.sessionAttendance.deleteMany({ where: { userId } }),
       // Where they stopped in each video: personal, and of no use to anyone else.
       this.prisma.lessonWatch.deleteMany({ where: { userId } }),
+      this.prisma.lessonReading.deleteMany({ where: { userId } }),
       this.prisma.lessonCheckpointAnswer.deleteMany({ where: { userId } }),
       this.prisma.integrityEvent.deleteMany({ where: { userId } }),
+      // Placement test attempts: personal results, of no use without the person.
+      this.prisma.placementAttempt.deleteMany({ where: { userId } }),
       this.prisma.userBadge.deleteMany({ where: { userId } }),
       this.prisma.leaderboardOptIn.deleteMany({ where: { userId } }),
       // Challenge entries (links, notes, feedback) go with the points and badges they earned; finisher counts never included deleted accounts.

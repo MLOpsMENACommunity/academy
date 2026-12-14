@@ -250,10 +250,15 @@ export const courseInputSchema = z
     // Paid courses need a price while applications are open; other statuses can wait or no longer need it.
     if (c.type === 'PAID' && c.price <= 0 && c.status === 'OPEN') ctx.addIssue({ code: 'custom', path: ['price'], message: 'Paid courses need a price' });
     if (c.type === 'FREE' && c.price !== 0) ctx.addIssue({ code: 'custom', path: ['price'], message: 'Free courses have price 0' });
-    // Recordings are enrolled-only; only a free course with YouTube recordings may show them to everyone.
-    if (c.selfPaced && (c.type !== 'FREE' || c.requiresApproval)) {
-      ctx.addIssue({ code: 'custom', path: ['selfPaced'], message: 'Self-paced courses must be free with no approval step' });
+    // Self-paced (recorded) courses can be free or paid: students enrol (or pay) at once, with no approval step.
+    // Drive recordings can't be tracked, so the lessons must be videos the player can follow.
+    if (c.selfPaced && c.requiresApproval) {
+      ctx.addIssue({ code: 'custom', path: ['selfPaced'], message: 'Self-paced courses have no approval step' });
     }
+    if (c.selfPaced && c.recordingsPlatform === 'GOOGLE_DRIVE') {
+      ctx.addIssue({ code: 'custom', path: ['recordingsPlatform'], message: 'Self-paced lessons must be YouTube videos, not a Drive folder' });
+    }
+    // Recordings are enrolled-only; only a free course with YouTube recordings may show them to everyone.
     if (c.publicRecordings && (c.type !== 'FREE' || c.recordingsPlatform !== 'YOUTUBE')) {
       ctx.addIssue({ code: 'custom', path: ['publicRecordings'], message: 'Only free courses with YouTube recordings can make them public' });
     }
@@ -290,21 +295,32 @@ export const questionInputSchema = z
 export const questionsInputSchema = z.object({ questions: z.array(questionInputSchema).max(40) });
 export type QuestionInput = z.infer<typeof questionInputSchema>;
 
-export const sessionInputSchema = z.object({
+/** A session's fields; sessionInputSchema adds the rules between them. */
+export const sessionFieldsSchema = z.object({
   titleEn: z.string().trim().min(2).max(200),
   titleAr: z.string().trim().min(2).max(200),
   descriptionEn: z.string().trim().max(2000).nullish(),
   descriptionAr: z.string().trim().max(2000).nullish(),
   startsAt: z.coerce.date(),
-  durationMin: z.coerce.number().int().min(15).max(600),
+  /** At least 15 minutes, except a reading lesson's, which the server sets to its reading time. */
+  durationMin: z.coerce.number().int().min(1).max(600),
   liveUrl: optionalUrl,
   recordingUrl: optionalUrl,
   assignmentUrl: optionalUrl,
   /** Self-paced courses: this video doesn't count toward the certificate. */
   optional: z.boolean().default(false),
+  /** The course outline module this lesson belongs to (1-based); null: none. */
+  module: z.coerce.number().int().min(1).max(50).nullish().or(z.literal('').transform(() => null)),
   materials: z.array(materialSchema).max(20).default([]),
   topics: topicsSchema.default([]),
+  /** Self-paced courses: a reading lesson's text in Markdown (no video). Arabic falls back to English. */
+  readingEn: z.string().trim().max(50_000).nullish().transform((v) => v || null),
+  readingAr: z.string().trim().max(50_000).nullish().transform((v) => v || null),
 });
+export const sessionInputSchema = sessionFieldsSchema
+  .refine((s) => Boolean(s.readingEn) || s.durationMin >= 15, { path: ['durationMin'], message: 'At least 15 minutes' })
+  .refine((s) => !s.readingAr || s.readingEn, { path: ['readingEn'], message: 'Write the English text too' })
+  .refine((s) => !s.readingEn || !s.recordingUrl, { path: ['readingEn'], message: 'A reading lesson has no video: remove the recording link or the text' });
 export type SessionInput = z.infer<typeof sessionInputSchema>;
 /** Create several sessions at once (e.g. "every Sunday for 6 weeks"). */
 export const sessionsBulkSchema = z.object({ sessions: z.array(sessionInputSchema).min(1).max(52) });

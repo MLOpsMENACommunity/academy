@@ -43,6 +43,7 @@ When a release reaches staging, change its "Merged" entries to "Staging"; when i
    - [Ratings and reviews](#52-ratings-and-reviews)
    - [Study plan](#53-study-plan-self-paced-courses)
 6. [Assessments](#6-assessments-quizzes-labs-assignments)
+   - [Placement test](#61-placement-test)
 7. [Certificates](#7-certificates)
 8. [Points, badges and leaderboards](#8-points-badges-and-leaderboards)
    - [Cohort challenges](#81-cohort-challenges)
@@ -779,18 +780,50 @@ needs no sign-in.
   Feedback tab with names; course staff with **See session feedback** read it in /teach → Feedback without
   names, so students can be honest.
 
-### Self-paced free courses
+### Self-paced courses (free or paid)
 
 **Status:** Pending (not merged yet). **Who:** enrolled students; ACADEMIC admins set it up.
 
-A free course can run as video lessons taken at the student's own pace. The videos stay on YouTube, so
-views count on our channel.
+A course can run as recorded video lessons taken at the student's own pace, free or paid. The videos stay
+on YouTube (unlisted for a paid course), so views count on our channel.
 
-- **Set-up:** Admin → Courses → course: tick **Self-paced course**, type Free, approval off, status Open
-  (clear any application dates). Each lesson is a session with its normal YouTube link in **Recording
+- **Set-up:** Admin → Courses → course: tick **Self-paced course**, approval off, recordings on YouTube
+  (not a Drive folder: its videos can't be tracked), status Open (clear any application dates). The API
+  refuses a self-paced course with an approval step or a Drive folder. Each lesson is a session with its normal YouTube link in **Recording
   link**; tick **Optional video** where it applies. A new lesson's date isn't shown: use any past date.
   Add the quizzes in Assessments as **Mandatory for the certificate**. In a self-paced course a pass mark
   below 80% is raised to 80% when the quiz is saved (or imported); a higher one is kept.
+- **Paid self-paced courses:** type Paid with a price. **Enrol** takes the student straight to the
+  payment step (XPay, transfer proof, discount codes as in [4.5](#45-payments-paid-courses)); once the
+  payment is confirmed they are enrolled and the lessons open. Access never expires: an enrolled student
+  keeps the course for good, whatever its later status.
+- **Lessons under modules:** Admin → Courses → course → Sessions → a lesson → **Module** picks one of the
+  course's outline modules (Details → Outline), or **No module**. As soon as one lesson has a module, a
+  self-paced course's page shows under each module of the syllabus "**2 lessons · 57 min**", which opens the
+  lesson titles and lengths, and above the syllabus "**3 modules · 6 recorded lessons · 3 h 1 min of
+  video**". The learn page's lesson list is grouped by module with "done/total" per module; lessons before
+  the first module sit under **Start here**, later lessons in no module under **More lessons**. When the outline is
+  reordered or a module removed, each lesson follows its module (matched by title) or moves to no module. Live courses are
+  unchanged. Course staff with **Manage sessions** keep a lesson's module when they edit it; choosing it
+  is in Admin for now.
+- **Reading lessons:** Admin → Courses → a self-paced course → Sessions → a lesson → **Lesson type** →
+  **Reading** swaps the video links for **Lesson text** in English and Arabic (Markdown with tables, code and
+  links; the preview shows it as students will; Arabic falls back to English). Its length is worked out from
+  the text (200 words a minute) and shown as "**5 minutes read**" on the course page, the lesson list and the
+  lesson. Students read it under its title and press **I've finished reading** (أنهيت القراءة), which opens
+  once they have scrolled to the end and the lesson has been open for its skimming time (600 words a minute,
+  15 seconds to 10 minutes, counted by the server from the first opening). A required reading counts toward
+  progress and the certificate like a video; ticking **Optional reading** leaves it out. A lesson with a video
+  stays a video lesson. The course page says a lesson is a reading, never its text.
+- **Lesson files:** Admin → Courses → course → Sessions → **Edit** a lesson → **Files for students**:
+  choose a file (PDF, PPTX, DOCX, XLSX, CSV, TXT, MD, ZIP, IPYNB, PY, JSON, YAML or SQL, up to 100 MB,
+  20 per lesson), give it an English label (Arabic optional) and **Upload**. The file goes from the
+  admin's browser straight to the academy's private storage; enrolled students see it under the lesson's
+  **Materials** with its name and size, and **Download** fetches a 5-minute link that saves it under
+  its own name. Nobody else can download it, and the course page never lists it. Deleting the file, its
+  lesson or the course deletes it from storage; a duplicated course starts without files. Works for live
+  and recorded courses. Links to files elsewhere stay the lesson's materials. Course staff can't upload
+  files yet (Teaching → Sessions keeps links).
 - **Public pages:** while the course is open, its status reads **Start any time** (ابدأ في أي وقت) instead of
   "Applications open", on the course page, course cards, the Learn menu and speaker pages. The facts row
   shows **Format: 12 video lessons at your own pace** (the number of lessons) instead of the duration in
@@ -824,8 +857,9 @@ views count on our channel.
     doesn't count), with "The video paused because you left the page. Press play to carry on."
   - A completed lesson plays freely (rewatch, skip, any speed). Live courses' recordings only save
     the position, as before.
-- **Hosted videos (paid courses):** a lesson's video can be a file the academy hosts in its private
-  R2 bucket instead of a YouTube link (`CourseSession.videoKey`; it wins when both are set). It
+- **Hosted videos (paid courses):** in a **paid** self-paced course, a lesson's video can be a file
+  the academy hosts in its private R2 bucket instead of a YouTube link (free courses stay on
+  YouTube: no upload, and no hosted link is given) (`CourseSession.videoKey`; it wins when both are set). It
   plays in the academy's own player (`<video>`, no download button, no picture-in-picture, no
   right-click menu) with exactly the rules above and below: watched stretches, 95%, no skipping
   ahead, 2x cap, pause on leaving, video questions and integrity signals. Only the course's
@@ -1105,6 +1139,92 @@ Assessments):
 
 ---
 
+### 6.1 Placement test
+
+**Status:** Pending (the bank, the test, its result and the personal roadmap). **Who:**
+ACADEMIC admins manage the bank; any signed-in user takes the test at `/placement` (menu → Take part).
+**Use:** a student picks a domain (NLP and LLMs, MLOps…), answers a short adaptive test and learns
+their level, which subtopics are strong or weak, and how well their confidence matches their answers;
+the result then builds a personal roadmap from academy courses and free resources. No AI at run time:
+the bank is written once and reviewed, and levels come from fixed rules (`packages/shared/src/placement.ts`).
+
+**Domains:** Python, Machine learning fundamentals, Deep learning, NLP and LLMs, MLOps, Kubernetes. Each
+maps to a profile skill (its 1–5 self-rating is compared with the result). **Levels** for questions and
+results: 1 Beginner, 2 Junior, 3 Mid-level, 4 Senior (a result can also be "New to this").
+
+**The bank** (Admin → **Placement test**, ACADEMIC):
+
+1. **Questions per domain and level**: active questions at each level, switched-off ones, and whether
+   the domain is **Open to students** (at least 5 active questions at every level) or **Needs more
+   questions**.
+2. **Upload** an .xlsx or .csv (read in the browser, up to 1,000 rows): the quiz upload's columns
+   (type, question, option1–6, correct, explanation) plus `domain`, `level` (1–4 or beginner, junior,
+   mid, senior), an optional `subtopic` (up to 60 characters; scores and the roadmap use it) and an optional `active` (no keeps the question in the bank without drawing it). Every
+   row is checked first and errors list their row; nothing is saved until the file is clean. Then
+   **Add these questions** or **Replace the bank of these domains** (deletes every current question of
+   the domains in the file; other domains stay). English only, like assessments.
+3. **Export the bank (.xlsx)**: the whole bank in the same columns, switched-off questions included (active = no). To edit questions, export, change
+   them in Excel and upload back with Replace.
+4. **Questions**: per domain, each question with its level, subtopic, options (correct ones ticked) and
+   explanation; **Turn off** keeps it in the bank without drawing it; **Delete** removes it.
+
+**The rules** (pure, unit-tested): 12 questions per domain; it starts at the level the student's
+self-rating claims (a rating of r matches level r − 1: 3 junior, 5 senior; junior without one); two right answers in a row at a level move up a level, a wrong
+answer moves down one. The level is the highest one with at least 60% right (of two questions or more)
+without failing a lower one. Each answer carries a confidence (sure, think so, guessing): a subtopic
+with a confidently wrong answer is a **misconception** and comes first in the feedback and the roadmap.
+
+**Taking the test** (`/placement`, signed in):
+
+1. A card per domain: **Start**, **Continue the test** (an unfinished attempt), **See result** with the
+   last level and score, or the date it can be taken again. Domains without enough questions show
+   **Coming soon**.
+2. One question at a time (English, like assessments), then **How sure are you?** (I'm sure, I think so,
+   I'm guessing), then **Next question**. The server draws each question at random from the level the
+   rules pick, never the same question twice in an attempt; if that level has none left it takes the
+   nearest level that has (the lower one first). The answer key never reaches the browser while the
+   test runs, and each answer names the question number, so a double click can't answer the next one.
+3. **Time limit** 45 minutes from the start (a timer shows it). After that the attempt closes with the
+   questions answered (the result says so); one closed with no answer at all is dropped (no result, no
+   30-day wait). Leaving the page and coming back carries on where it was.
+4. **Integrity**: leaving the page (tab, app or window) while a question is on screen, and trying to copy,
+   cut, drag or right-click a question, are noted (the same kind within 10 seconds counts once). The
+   student sees a warning at once and the counts on the result; they never change the level.
+5. **Result** (`/placement/<attempt>`): the level with what it means, the score, how the profile's
+   self-rating compares (much higher, a step higher, the same, or lower: "you know more than you
+   think"), the answers by confidence (sure and right, sure but wrong = misconceptions, guessed right,
+   guessed wrong = gaps), each subtopic as Misconception, Gap, Fair or Strong, and a review of every
+   question with the student's answer, the right one and the explanation.
+6. **Retake** a domain 30 days after finishing it. One unfinished attempt per domain (a second Start
+   continues it, even if the domain closed meanwhile). Questions are copied into the attempt, so later
+   edits to the bank don't change past results. Finished attempts are in the student's data export;
+   all of them are deleted with the account.
+
+**My roadmap** (`/my-roadmap`, signed in; **See my roadmap** on a result and on `/placement`): a study plan
+built from the latest result of each domain, with fixed rules (`packages/shared/src/my-roadmap.ts`, no AI):
+
+1. Per tested domain (foundations first: Python, ML fundamentals, deep learning, NLP and LLMs, MLOps,
+   Kubernetes): the level and the next one.
+2. **Fix first**: subtopics with a misconception, then gaps, then ones to review (strong ones are left out),
+   each linked to the phases of the open-source roadmaps (`/roadmaps`, free resources) that cover it. A
+   subtopic the rules don't know gets the level's first phase.
+3. **Then, to reach the next level**: the roadmap phases for that step (the ones not already listed).
+4. **Academy courses for your level**: the domain's courses (and courses tagged with its topics) whose
+   audience includes the level the student is growing into; only public courses appear.
+5. An estimate: 4 hours per subtopic to fix, 2 per one to review, 8 per phase, in weeks at the profile's
+   weekly hours (3.5 when not set). Domains not tested yet are listed with a link to the test.
+
+To change what is recommended, edit `MY_ROADMAP_RESOURCES` (a test checks every phase it names still exists
+in the roadmap files).
+
+Routes: `GET /api/admin/placement`, `GET /api/admin/placement/questions?domain=`, `POST
+/api/admin/placement/import`, `PATCH|DELETE /api/admin/placement/questions/:id` (ACADEMIC; imports,
+switches and deletes are audited); `GET /api/placement`, `POST /api/placement/:domain/start`, `GET
+/api/placement/attempts/:id`, `POST /api/placement/attempts/:id/answer`, `POST
+/api/placement/attempts/:id/integrity`, `GET /api/placement/roadmap` (the signed-in user's own attempts only; someone else's answers
+404). Migrations `20261217090000_placement_questions` (table `PlacementQuestion`) and
+`20261217100000_placement_attempts` (table `PlacementAttempt`).
+
 ## 7. Certificates
 
 **Status:** Live. **Who:** ACADEMIC issues; students download and share; anyone verifies.
@@ -1144,7 +1264,7 @@ right (two other instructors share the right side). The MLOps MENA watermark is 
 student's language. One certificate per enrolment. Issuing adds the certificate bonus
 points and the **Certified** badge; revoking takes both back.
 
-Self-paced courses issue a **Certificate of Attendance** automatically: see [Self-paced free courses](#self-paced-free-courses).
+Self-paced courses issue a **Certificate of Attendance** automatically: see [Self-paced courses](#self-paced-courses-free-or-paid).
 
 **Certificates issued before the academy** (the n8n workflow and its public verification sheet):
 Admin → **Certificates** → **Import earlier certificates** takes the sheet as CSV (`code, holder_name,
@@ -1550,6 +1670,7 @@ on their first section. The sections:
 | Talents | SUPER | What our students can do, for outsourcing (below) |
 | Points & badges | ACADEMIC | Badge catalog and points CSV import (8) |
 | Challenges | ACADEMIC | Cohort challenges (every member or one course) and their review queue (8.1) |
+| Placement test | ACADEMIC | The placement test's question bank: coverage per domain and level, Excel upload and export (6.1) |
 | Courses | ACADEMIC (edit), ADMISSIONS (read) | New course, duplicate, edit, archive/delete; tabs below |
 | Reviews | ACADEMIC | Every course's star ratings and testimonials: approve or reject (5.2) |
 | Sessions | ACADEMIC | Free live sessions (10) |
@@ -1847,14 +1968,22 @@ One entry per pull request in the academy repository. Newest first.
 | PR | Change | Status |
 |---|---|---|
 | #171 | **Consultations booking page fixes** ([9.5](#95-consultations-paid-11-calls)): the day list on an expert's booking page scrolls inside the panel instead of stretching the whole page sideways (it did once an expert had more than a week of open days); the transaction reference and request phone labels no longer say "optional" twice. No migration | Pending |
+| #170 | **My roadmap** ([6.1](#61-placement-test)): `/my-roadmap` turns the latest placement results into a study plan per domain: what to fix first (misconceptions, then gaps) with links to the open-source roadmap phases that cover it, the phases for the next level, academy courses whose audience fits, and an estimate in weeks from the profile's weekly hours. Rule-based, no AI. New route `GET /api/placement/roadmap`. No migration | Pending |
+| #168 | **Lesson files** ([Self-paced courses](#self-paced-courses-free-or-paid)): admins upload slides, PDFs, notebooks or starter code to a lesson (100 MB each, 20 per lesson); only enrolled students can download them, with a short-lived link. Migration `20261217110000_lesson_files` (table `LessonFile`). Also: a reading lesson's English text field is marked required in the form | Pending |
+| #169 | **Placement test for students** ([6.1](#61-placement-test)): `/placement` (menu → Take part) lists the domains; a student takes a 12-question adaptive test one question at a time, saying how sure they are of each answer, within 45 minutes. The result shows the level, the score, how it compares with the profile's self-rating, the answers by confidence (sure but wrong = misconceptions), each subtopic's status and a review with explanations. Leaving the page or copying a question is noted on the result. Retake after 30 days. New routes under `/api/placement`. Migration `20261217100000_placement_attempts` (new table `PlacementAttempt`) | Pending |
+| #167 | **Reading lessons** ([Self-paced courses](#self-paced-courses-free-or-paid)): a self-paced lesson can be a written text in Markdown instead of a video; students complete it after reading to the end and keeping it open for its reading time, and it counts toward progress and the certificate. Migration `20261216110000_reading_lessons` (nullable `CourseSession.readingEn`/`readingAr`, table `LessonReading`, enum value `LessonCompletionSource.READ`) | Pending |
+| #165 | **Placement test: the question bank** ([6.1](#61-placement-test)): new **Admin → Placement test** (ACADEMIC) with questions per domain (Python, ML fundamentals, deep learning, NLP and LLMs, MLOps, Kubernetes) and level (beginner to senior), whether each domain has enough to open to students, Excel/CSV upload (the quiz columns plus domain, level and subtopic; add or replace per domain), export to .xlsx, turn off and delete. The adaptive test, level, subtopic and confidence rules are in `packages/shared/src/placement.ts` with tests; the student pages come next. New routes under `/api/admin/placement`. Migration `20261217090000_placement_questions` (new table `PlacementQuestion`) | Pending |
+| #164 | **Hosted videos only for paid courses** ([Self-paced free courses](#self-paced-free-courses)): uploads and hosted links are for paid self-paced courses only; free courses stay on YouTube. No migration | Pending |
+| #162 | **Recorded lessons under modules** ([Self-paced courses](#self-paced-courses-free-or-paid)): each lesson can sit under one of the outline's modules; self-paced course pages list each module's lessons and lengths with a course total, and the learn page groups lessons by module. Migration `20261216100000_session_module` (nullable column `CourseSession.module`) | Pending |
+| #162 | **Paid self-paced courses** ([Self-paced courses](#self-paced-courses-free-or-paid)): a self-paced (recorded) course can now be paid; students pay first (XPay, transfer, coupons) and keep the course forever. A self-paced course still has no approval step, and now must use YouTube recordings, not a Drive folder. No migration | Pending |
 | #100 | **Telegram course groups** ([11.2](#112-telegram-course-groups)): Enrolled students get into their course's Telegram group through the academy's bot: **Connect Telegram** in Profile → Community (a signed 15-minute link to the bot; one academy account per Telegram account, a second one is refused), **Join the course Telegram group** on the learn page, and Admin → Courses → course → Details → **Telegram group** (ACADEMIC) to pick a group the bot administers, which creates a join-request link (named after the slug; the old one revoked on change). The bot approves requests from connected, enrolled students, messages others how to connect, keeps them waiting (hourly job; never declined) and never removes anyone. New `POST /api/telegram/webhook` (secret header), `GET`/`DELETE /api/me/telegram`, `POST /api/me/telegram/link`, `GET /api/learn/:slug/telegram`, `GET`/`PUT /api/admin/courses/:id/telegram`; optional `TELEGRAM_BOT_TOKEN` and `TELEGRAM_WEBHOOK_SECRET`. Data export and account deletion include the connection; privacy policy updated. Migration: nullable columns on Profile and Course, two new tables (all additive) (en/ar) | Pending |
 | #136 | **Visitor analytics: Umami + Microsoft Clarity** (production only). Umami Cloud (EU, cookieless): page views by path and events for course card clicks, catalog filters, Apply/Enrol clicks and lesson plays. Clarity (heatmaps, recordings): only after **Accept** in a new bilingual cookie banner, with **Cookie settings** in the footer. Never on admin/teach/speaker, sign-in, profile, dashboard, application/payment, contact/booking or quiz pages; no personal data sent. Privacy Policy gains a **Visitor analytics** section (en/ar); CSP allows `cloud.umami.is`, `gateway.umami.is`, `*.clarity.ms` and `c.bing.com`. No migration | Pending |
-| #163 | **Hosted videos for paid self-paced courses** ([Self-paced free courses](#self-paced-free-courses)): admins upload lesson videos to R2 from the Sessions tab; they play in the academy's own player with the same rules as YouTube lessons. Migration `20261215130000_session_video_key` (one nullable column). Needs the R2 CORS rule and the `STORAGE_ORIGIN` repository variable (DEPLOY.md) | Pending |
-| #159 | **Video questions in self-paced lessons** ([Self-paced free courses](#self-paced-free-courses)): questions at set times pause the video and appear under it; a right answer continues, a wrong one sends the student back to rewatch (the server checks both: an answer needs the video really played up to the question, and a retry the time to rewatch at 2x); a lesson completes only when watched and every question is answered. Admins upload them from Excel/CSV in the Sessions tab. Migration `20261215110000_lesson_checkpoints` (two new tables). Also **integrity signals** (left the page during the video or a question, tried to copy a question), counted per student in the Enrolled tab; migration `20261215120000_integrity_events` | Pending |
+| #163 | **Hosted videos for paid self-paced courses** ([Self-paced courses](#self-paced-courses-free-or-paid)): admins upload lesson videos to R2 from the Sessions tab; they play in the academy's own player with the same rules as YouTube lessons. Migration `20261215130000_session_video_key` (one nullable column). Needs the R2 CORS rule and the `STORAGE_ORIGIN` repository variable (DEPLOY.md) | Pending |
+| #159 | **Video questions in self-paced lessons** ([Self-paced courses](#self-paced-courses-free-or-paid)): questions at set times pause the video and appear under it; a right answer continues, a wrong one sends the student back to rewatch (the server checks both: an answer needs the video really played up to the question, and a retry the time to rewatch at 2x); a lesson completes only when watched and every question is answered. Admins upload them from Excel/CSV in the Sessions tab. Migration `20261215110000_lesson_checkpoints` (two new tables). Also **integrity signals** (left the page during the video or a question, tried to copy a question), counted per student in the Enrolled tab; migration `20261215120000_integrity_events` | Pending |
 | #161 | **Consultation session types and company requests** ([9.5](#95-consultations-paid-11-calls)): experts can have named session types (EN/AR name and description, 30 or 60 minutes, price). "Book and pay" types (EGP) are paid and booked like any call and the booking keeps the type's name; "Request, then invoice" types (EGP or USD, e.g. company consultations) let a signed-in visitor send a request (company, phone, need) with no payment, listed for FINANCE in the new **Admin → Consultations → Requests** tab to contact and invoice by hand. An expert with only session types is listed. New `POST /api/consultations/experts/:slug/requests`, `GET /api/admin/consultations/requests`, `POST /api/admin/consultations/requests/:id/status`; requests are in the data export and anonymisation. Migration `20261215100000_consultation_offerings` (tables `ConsultationOffering`, `ConsultationRequest`; three nullable columns on `ConsultationBooking`) | Pending |
 | #160 | **Course coupons** ([4.5](#45-payments-paid-courses), items 11 to 14): per-course discount codes (percent or fixed amount, maximum uses, start and end dates, on/off) managed by FINANCE in a new course tab; students enter a code at the payment step and the amount due drops for transfers and XPay alike; FINANCE can now open Courses (read-only) to reach the tab. New routes `POST/DELETE /api/me/applications/:id/coupon`, `GET/POST/PUT/DELETE /api/admin/courses/:id/coupons`. Migration `20261215090000_course_coupons` (new tables `Coupon`, `CouponRedemption`) | Pending |
 | #157 | **Course pages and catalog: UI fixes** ([2.1](#21-course-catalog-and-course-pages), [2.10](#210-chat-assistant)): no "No students enrolled yet" on a course with no enrolments; course cards name the instructors; catalog filters apply on change; paid courses without screening say "Enrolled as soon as your payment is confirmed" instead of "Instant enrolment", and the payment note no longer says "after you're accepted"; the chat launcher no longer covers the Apply bar on phones; the footer uses two columns on phones; two Google Slides links in the MLOps Engineer learning path that returned 404 are removed until replaced. No migration | Pending |
-| #158 | **Self-paced lessons count only what was really watched** ([Self-paced free courses](#self-paced-free-courses)): a lesson completes by itself at 95% of its video really played (seeks don't count, at most 2x); **Mark as complete** is gone; seeking past the furthest point watched is sent back and the video pauses when the student leaves the page, until the lesson is completed; under the video, the percent watched. Earlier completions stay. Migration `20261214150000_lesson_watched_ranges` (three columns on `LessonWatch`) | Pending |
+| #158 | **Self-paced lessons count only what was really watched** ([Self-paced courses](#self-paced-courses-free-or-paid)): a lesson completes by itself at 95% of its video really played (seeks don't count, at most 2x); **Mark as complete** is gone; seeking past the furthest point watched is sent back and the video pauses when the student leaves the page, until the lesson is completed; under the video, the percent watched. Earlier completions stay. Migration `20261214150000_lesson_watched_ranges` (three columns on `LessonWatch`) | Pending |
 | #TBD | **Pay online with XPay** ([4.5](#45-payments-paid-courses)): paid-course students can pay by card (Visa, Mastercard, Meeza), Fawry or Apple Pay on XPay's hosted page and are enrolled automatically once XPay confirms it (signed webhook at `/api/webhooks/xpay`, or the student's return, always read back from XPay); InstaPay and Vodafone Cash stay. New state-machine event `CONFIRM_CARD_PAYMENT`, new settings `XPAY_SECRET_KEY`, `XPAY_WEBHOOK_SECRET`, `XPAY_PAYMENT_METHODS` (off until set). Migration `20261213090000_xpay_card_checkout` (new table `CardCheckout`) | Pending |
 | #153 | **Chat assistant** ([2.10](#210-chat-assistant)): the AgentSpace chat widget on every page, in the page's language, with the same agent as mlopsmena.com; CSP allows `agentspace.pro` for scripts and connections. No migration | Pending |
 | #151 | **Admin fixes for community events**: attendees and session registrations made with a team (admin) account show a "Team account" badge instead of a link to Admin → Students (which lists students and speakers only, so the link said "Student not found"); Back on an event's Certificates and Final projects pages goes to the event in Admin → Live sessions (it pointed to a page that doesn't exist), and `/admin/events` and `/admin/events/<id>` forward there. |

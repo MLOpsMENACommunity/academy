@@ -3,6 +3,7 @@ import {
   courseLanguageLabels,
   courseLevelsText,
   deliveryPlatformLabels,
+  groupByModule,
   recordingsPlatformLabels,
   type CourseDetailDto,
   type Locale,
@@ -118,6 +119,9 @@ export default async function CoursePage({ params }: Props) {
   const preparation = pick(locale, c.preparation?.en ?? '', c.preparation?.ar).trim();
   const lastSession = c.sessions.at(-1);
   const completed = c.completed;
+  // Recorded courses whose lessons are filed under the outline's modules show them in the syllabus.
+  const curriculum = c.selfPaced && groupByModule(c.sessions, c.outline.length).length > 0;
+  const totalMinutes = c.sessions.reduce((a, s) => a + s.durationMin, 0);
   const recordings = c.sessions.filter((s) => s.recordingUrl);
   const showRecordings = completed || recordings.length > 0;
 
@@ -497,16 +501,40 @@ export default async function CoursePage({ params }: Props) {
 
           {c.outline.length > 0 && (
             <Section id="syllabus" title={t('course.syllabus')}>
+              {curriculum && (
+                <p className="-mt-1 mb-4 text-[0.9375rem] text-muted">
+                  {t('course.curriculumSummary', { modules: c.outline.length, lessons: c.sessions.length, duration: durationLabel(totalMinutes, locale) })}
+                </p>
+              )}
               <ol>
-                {c.outline.map((m, i) => (
-                  <li key={i} className={`${rowClass} py-5`}>
-                    <p className="text-sm font-medium text-primary">{t('course.module', { n: i + 1 })}</p>
-                    <h3 className="mt-1 text-[1.0625rem]">{pick(locale, m.titleEn, m.titleAr)}</h3>
-                    {(m.descriptionEn || m.descriptionAr) && (
-                      <p className="mt-1.5 leading-relaxed text-muted">{pick(locale, m.descriptionEn ?? '', m.descriptionAr)}</p>
-                    )}
-                  </li>
-                ))}
+                {c.outline.map((m, i) => {
+                  // Recorded courses: the lessons filed under this module, with their length.
+                  const lessons = curriculum ? c.sessions.filter((s) => s.module === i + 1) : [];
+                  return (
+                    <li key={i} className={`${rowClass} py-5`}>
+                      <p className="text-sm font-medium text-primary">{t('course.module', { n: i + 1 })}</p>
+                      <h3 className="mt-1 text-[1.0625rem]">{pick(locale, m.titleEn, m.titleAr)}</h3>
+                      {(m.descriptionEn || m.descriptionAr) && (
+                        <p className="mt-1.5 leading-relaxed text-muted">{pick(locale, m.descriptionEn ?? '', m.descriptionAr)}</p>
+                      )}
+                      {lessons.length > 0 && (
+                        <details className="mt-2 text-[0.9375rem]">
+                          <summary className="inline-flex min-h-11 cursor-pointer items-center text-primary">
+                            {t('course.moduleLessons', { count: lessons.length, duration: durationLabel(lessons.reduce((a, s) => a + s.durationMin, 0), locale) })}
+                          </summary>
+                          <ol className="mt-1 space-y-2 border-s-2 border-logo-cyan/40 ps-4">
+                            {lessons.map((s) => (
+                              <li key={s.id} className="flex flex-wrap justify-between gap-x-4 gap-y-0.5">
+                                <span className="text-body">{pick(locale, s.titleEn, s.titleAr)}</span>
+                                <span className="text-muted">{s.reading ? t('learn.readingTime', { count: s.durationMin }) : t('course.minutes', { count: s.durationMin })}</span>
+                              </li>
+                            ))}
+                          </ol>
+                        </details>
+                      )}
+                    </li>
+                  );
+                })}
               </ol>
             </Section>
           )}

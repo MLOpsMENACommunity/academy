@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatDate, formatDateTime, formatMoney } from './format';
+import { formatBytes, formatDate, formatDateTime, formatMoney } from './format';
 
 describe('format helpers', () => {
   it.each(['en', 'ar'] as const)('formats dates, times and money in %s without throwing', (locale) => {
@@ -16,5 +16,15 @@ describe('format helpers', () => {
   });
   it('uses Latin digits in Arabic and shows the Cairo time by default', () => {
     expect(formatDateTime('2026-10-22T17:00:00.000Z', 'ar')).toMatch(/8|20/);
+  });
+});
+
+describe('formatBytes', () => {
+  it('reads as KB under a megabyte and MB above, with one decimal under 10', () => {
+    expect(formatBytes(300, 'en')).toBe('1 kB');
+    expect(formatBytes(820 * 1024, 'en')).toBe('820 kB');
+    expect(formatBytes(12.5 * 1024 ** 2, 'en')).toBe('13 MB');
+    expect(formatBytes(2.25 * 1024 ** 2, 'en')).toBe('2.3 MB');
+    expect(formatBytes(2 * 1024 ** 2, 'ar')).toMatch(/2|٢/);
   });
 });

@@ -1,4 +1,5 @@
 import {
+  isReadingLesson,
   courseAvailability,
   type CourseRatingDto,
   eventEnded,
@@ -158,6 +159,8 @@ export function toCourseDetail(
         startsAt: s.startsAt.toISOString(),
         durationMin: s.durationMin,
         topics: s.topics,
+        module: s.module,
+        reading: Boolean(c.selfPaced) && isReadingLesson(s),
         recordingUrl: publicRecording(c, s, now),
       })),
     screeningQuestions: [...(c.screeningQuestions ?? [])]

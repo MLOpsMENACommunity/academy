@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  groupByModule,
   isLearnerRole,
   parseSessionHash,
   type AssessmentSummaryDto,
@@ -290,6 +291,53 @@ function Inner({ user }: { user: MeResponse }) {
   const tabClass = (k: Tab) =>
     `inline-flex min-h-11 items-center gap-2 border-b-2 px-3 text-[0.9375rem] font-semibold whitespace-nowrap ${tab === k ? 'border-primary text-primary' : 'border-transparent text-muted hover:text-fg'}`;
 
+  // One lesson in the sidebar; grouped under the outline's modules when the lessons are filed under them.
+  const lessonItem = (s: LearnSessionDto) => {
+    const active = s.order === current?.order;
+    return (
+      <li key={s.id} className="border-b border-line-soft last:border-0">
+        <a
+          href={`#session-${s.order}`}
+          aria-current={active ? 'step' : undefined}
+          onClick={(e) => {
+            e.preventDefault();
+            go(s);
+          }}
+          className={`flex min-h-12 gap-3 px-4 py-3 text-[0.9375rem] hover:bg-hover-bg ${active ? 'bg-primary-soft font-medium text-fg hover:bg-primary-soft' : 'text-body'}`}
+        >
+          {s.completed ? (
+            <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-logo-green text-white">
+              <IconCheck size={12} strokeWidth={3.2} />
+              <span className="sr-only">{t('learn.done')}</span>
+            </span>
+          ) : (
+            <span aria-hidden className={`mt-0.5 size-5 shrink-0 rounded-full bg-card ${active ? 'border-[3px] border-logo-cyan' : 'border-2 border-line-button'}`} />
+          )}
+          <span className="min-w-0">
+            <span className="block">
+              {s.order}. {sessionTitle(s)}
+            </span>
+            <span className={`block text-[0.8125rem] font-normal ${s.phase === 'live' ? 'text-danger' : 'text-muted'}`}>
+              {course.selfPaced ? (
+                <>
+                  {s.reading ? `${t('learn.readingLesson')} · ${t('learn.readingTime', { count: s.reading.minutes })}` : t('course.minutes', { count: s.durationMin })}
+                  {s.optional && ` · ${t('learn.optionalLesson')}`}
+                </>
+              ) : s.phase === 'live' ? (
+                t('learn.live')
+              ) : (
+                <LocalTime iso={s.startsAt} style="date" />
+              )}
+            </span>
+          </span>
+        </a>
+      </li>
+    );
+  };
+  // Recorded courses only, like the course page; live courses keep their dated list.
+  // Optional videos don't count, as in the course progress (unless the module has only those).
+  const counted = (xs: LearnSessionDto[]) => (xs.some((x) => !x.optional) ? xs.filter((x) => !x.optional) : xs);
+  const moduleGroups = course.selfPaced ? groupByModule(sessions, course.modules.length) : [];
   return (
     <div>
       <div className="border-b border-line bg-card">
@@ -347,50 +395,27 @@ function Inner({ user }: { user: MeResponse }) {
             </h2>
             <span className="text-[0.8125rem] text-muted">{t(course.selfPaced ? 'learn.selfPacedProgress' : 'learn.progress', { completed: course.progress.completed, total: course.progress.total })}</span>
           </div>
-          <ol className="overflow-hidden rounded-xl border border-line bg-card">
-            {sessions.map((s) => {
-              const active = s.order === current?.order;
+          {moduleGroups.length === 0 ? (
+            <ol className="overflow-hidden rounded-xl border border-line bg-card">{sessions.map(lessonItem)}</ol>
+          ) : (
+            moduleGroups.map((g, gi) => {
+              const mod = g.module === null ? null : course.modules[g.module - 1]!;
+              // Lessons before the first module open the course; any others close it.
+              const title = mod ? (locale === 'ar' ? mod.titleAr : mod.titleEn) : t(gi === 0 ? 'learn.startLessons' : 'learn.otherLessons');
               return (
-                <li key={s.id} className="border-b border-line-soft last:border-0">
-                  <a
-                    href={`#session-${s.order}`}
-                    aria-current={active ? 'step' : undefined}
-                    onClick={(e) => {
-                      e.preventDefault();
-                      go(s);
-                    }}
-                    className={`flex min-h-12 gap-3 px-4 py-3 text-[0.9375rem] hover:bg-hover-bg ${active ? 'bg-primary-soft font-medium text-fg hover:bg-primary-soft' : 'text-body'}`}
-                  >
-                    {s.completed ? (
-                      <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-logo-green text-white">
-                        <IconCheck size={12} strokeWidth={3.2} />
-                        <span className="sr-only">{t('learn.done')}</span>
-                      </span>
-                    ) : (
-                      <span aria-hidden className={`mt-0.5 size-5 shrink-0 rounded-full bg-card ${active ? 'border-[3px] border-logo-cyan' : 'border-2 border-line-button'}`} />
-                    )}
-                    <span className="min-w-0">
-                      <span className="block">
-                        {s.order}. {sessionTitle(s)}
-                      </span>
-                      <span className={`block text-[0.8125rem] font-normal ${s.phase === 'live' ? 'text-danger' : 'text-muted'}`}>
-                        {course.selfPaced ? (
-                          <>
-                            {t('course.minutes', { count: s.durationMin })}
-                            {s.optional && ` · ${t('learn.optionalLesson')}`}
-                          </>
-                        ) : s.phase === 'live' ? (
-                          t('learn.live')
-                        ) : (
-                          <LocalTime iso={s.startsAt} style="date" />
-                        )}
-                      </span>
-                    </span>
-                  </a>
-                </li>
+                <section key={gi} aria-label={title}>
+                  <div className="mb-1.5 flex items-baseline justify-between gap-3 px-2">
+                    <h3 className="text-[0.875rem] font-semibold text-fg">
+                      {mod && <span className="text-primary">{t('course.module', { n: g.module! })} · </span>}
+                      {title}
+                    </h3>
+                    <span className="shrink-0 text-[0.75rem] text-muted">{t('learn.moduleDone', { done: counted(g.sessions).filter((x) => x.completed).length, total: counted(g.sessions).length })}</span>
+                  </div>
+                  <ol className="overflow-hidden rounded-xl border border-line bg-card">{g.sessions.map(lessonItem)}</ol>
+                </section>
               );
-            })}
-          </ol>
+            })
+          )}
 
           {assessments.length > 0 && (
             <a

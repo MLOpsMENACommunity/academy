@@ -157,9 +157,12 @@ export class CertificatesService implements OnModuleInit {
     return c;
   }
 
-  /** The ids of a self-paced course's required video lessons. */
+  /** The ids of a self-paced course's required lessons (videos and readings). */
   private async requiredLessonIds(courseId: string): Promise<string[]> {
-    const rows = await this.prisma.courseSession.findMany({ where: { courseId, optional: false, OR: [{ recordingUrl: { not: null } }, { videoKey: { not: null } }] }, select: { id: true, recordingUrl: true, videoKey: true, optional: true } });
+    const rows = await this.prisma.courseSession.findMany({
+      where: { courseId, optional: false, OR: [{ recordingUrl: { not: null } }, { videoKey: { not: null } }, { readingEn: { not: null } }] },
+      select: { id: true, recordingUrl: true, videoKey: true, readingEn: true, optional: true },
+    });
     return rows.filter(isRequiredLesson).map((r) => r.id);
   }
 

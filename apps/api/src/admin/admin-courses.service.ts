@@ -9,6 +9,9 @@ import {
   type InstructorInput,
   type IntegrityCounts,
   type QuestionInput,
+  outlineMoves,
+  readingMinutes,
+  type OutlineModule,
   type SessionInput,
 } from '@academy/shared';
 import { Prisma } from '@prisma/client';
@@ -177,7 +180,7 @@ export class AdminCoursesService {
   }
 
   async update(id: string, input: CourseInput, admin: Actor) {
-    const before = await this.prisma.course.findUnique({ where: { id }, select: { status: true, slug: true, archivedAt: true } });
+    const before = await this.prisma.course.findUnique({ where: { id }, select: { status: true, slug: true, archivedAt: true, outline: true } });
     if (!before) throw new NotFoundException('Course not found');
     try {
       await this.prisma.$transaction(async (tx) => {
@@ -186,6 +189,7 @@ export class AdminCoursesService {
         if (input.status === 'ARCHIVED' && before.archivedAt) data.archivedAt = before.archivedAt;
         await tx.course.update({ where: { id }, data: { ...data, importHash: null } });
         await this.setInstructors(tx, id, input.instructorIds);
+        await this.followOutline(tx, id, before.outline as OutlineModule[], input.outline);
       });
     } catch (err) {
       this.slugTaken(err);
@@ -198,6 +202,20 @@ export class AdminCoursesService {
       metadata: before.status !== input.status ? { from: before.status, to: input.status } : {},
     });
     return this.get(id);
+  }
+
+  /**
+   * Lessons point at an outline module by its position: when the outline is reordered or a module
+   * removed, move each lesson to where its module now stands (matched by title), or to no module.
+   */
+  private async followOutline(tx: Prisma.TransactionClient, courseId: string, before: OutlineModule[], after: OutlineModule[]) {
+    const moves = outlineMoves(before, after);
+    if (!moves.size) return;
+    // Two steps so a swap (1→2, 2→1) never sees its own result: negatives first, then flipped back.
+    for (const [from, to] of moves) {
+      await tx.courseSession.updateMany({ where: { courseId, module: from }, data: { module: to === null ? null : -to } });
+    }
+    await tx.$executeRaw`UPDATE "CourseSession" SET "module" = -"module" WHERE "courseId" = ${courseId} AND "module" < 0`;
   }
 
   /**
@@ -242,11 +260,12 @@ export class AdminCoursesService {
         message: 'This course has applicants or students, so it can only be archived (their records are kept).',
       });
     }
-    // Hosted lesson videos go with the course (they are files, not rows).
+    // Hosted lesson videos and lesson files go with the course (they are files, not rows).
     const videos = await this.prisma.courseSession.findMany({ where: { courseId: id, videoKey: { not: null } }, select: { videoKey: true } });
+    const files = await this.prisma.lessonFile.findMany({ where: { session: { courseId: id } }, select: { key: true } });
     try {
       await this.prisma.course.delete({ where: { id } });
-      for (const v of videos) await this.storage.delete(v.videoKey!).catch(() => undefined);
+      for (const k of [...videos.map((v) => v.videoKey!), ...files.map((f) => f.key)]) await this.storage.delete(k).catch(() => undefined);
     } catch (err) {
       // An application arrived since the check (the foreign key blocks the delete), or it's already gone.
       if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2003') {
@@ -317,11 +336,15 @@ export class AdminCoursesService {
       descriptionEn: s.descriptionEn ?? null,
       descriptionAr: s.descriptionAr ?? null,
       startsAt: s.startsAt,
-      durationMin: s.durationMin,
+      // A reading lesson's length is its reading time (the course page and study plan add it up).
+      durationMin: s.readingEn && !s.recordingUrl ? readingMinutes(s.readingEn) : s.durationMin,
       liveUrl: s.liveUrl ?? null,
       recordingUrl: s.recordingUrl ?? null,
       assignmentUrl: s.assignmentUrl ?? null,
       optional: s.optional,
+      module: s.module ?? null,
+      readingEn: s.readingEn ?? null,
+      readingAr: s.readingAr ?? null,
       materials: s.materials as Json,
       topics: s.topics,
     };
@@ -442,6 +465,10 @@ export class AdminCoursesService {
   }
 
   async updateSession(courseId: string, sessionId: string, s: SessionInput, admin: Actor) {
+    // A lesson with a hosted video stays a video: it can't take a reading's text (and length).
+    if (s.readingEn && (await this.prisma.courseSession.count({ where: { id: sessionId, courseId, videoKey: { not: null } } }))) {
+      throw new BadRequestException({ code: 'HAS_VIDEO', message: 'This lesson has an uploaded video: remove it before making the lesson a reading' });
+    }
     const r = await this.prisma.courseSession.updateMany({ where: { id: sessionId, courseId }, data: this.sessionData(s) });
     if (!r.count) throw new NotFoundException('Session not found');
     await this.takeOver(courseId);
@@ -450,10 +477,11 @@ export class AdminCoursesService {
   }
 
   async deleteSession(courseId: string, sessionId: string, admin: Actor) {
-    const video = await this.prisma.courseSession.findFirst({ where: { id: sessionId, courseId }, select: { videoKey: true } });
+    const video = await this.prisma.courseSession.findFirst({ where: { id: sessionId, courseId }, select: { videoKey: true, files: { select: { key: true } } } });
     const r = await this.prisma.courseSession.deleteMany({ where: { id: sessionId, courseId } });
     if (!r.count) throw new NotFoundException('Session not found');
     if (video?.videoKey) await this.storage.delete(video.videoKey).catch(() => undefined);
+    for (const f of video?.files ?? []) await this.storage.delete(f.key).catch(() => undefined);
     await this.takeOver(courseId);
     await this.audit.log({ actorId: admin.id, action: 'session.deleted', entityType: 'CourseSession', entityId: sessionId });
   }

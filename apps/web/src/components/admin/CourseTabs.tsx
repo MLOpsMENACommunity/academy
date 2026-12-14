@@ -10,11 +10,12 @@ import {
   type DriveSharingStatusDto,
   type IntegrityCounts,
   type Material,
+  type OutlineModule,
   type QuestionOption,
   type QuestionType,
 } from '@academy/shared';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { CheckboxField, SelectField, TextAreaField, TextField } from '@/components/forms/fields';
+import { CheckboxField, RadioGroup, SelectField, TextAreaField, TextField } from '@/components/forms/fields';
 import { Alert } from '@/components/ui/Alert';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -26,6 +27,8 @@ import { errorMessage } from '@/lib/errors';
 import { formatDate, formatDateTime } from '@/lib/format';
 import { issuesToErrors } from '@/lib/zod-errors';
 import { fromLocalInput, ListEditor, toLocalInput } from './CourseForm';
+import { LessonFilesPanel } from './LessonFilesPanel';
+import { MarkdownField } from './MarkdownField';
 import { TopicsField } from './TopicsField';
 
 // ------------------------------------------------------------------ screening questions
@@ -162,6 +165,13 @@ export interface SessionRow {
   recordingUrl: string | null;
   assignmentUrl: string | null;
   optional: boolean;
+  /** Outline module (1-based); null: none. */
+  module: number | null;
+  /** A video the academy hosts (set by its own upload, never by this form). */
+  videoKey?: string | null;
+  /** Self-paced reading lesson: its text in Markdown (no video). */
+  readingEn: string | null;
+  readingAr: string | null;
   materials: Material[];
   topics: string[];
 }
@@ -179,31 +189,60 @@ const EMPTY_SESSION: SessionDraft = {
   recordingUrl: null,
   assignmentUrl: null,
   optional: false,
+  module: null,
+  readingEn: null,
+  readingAr: null,
   materials: [],
   topics: [],
 };
 
-function SessionForm({ initial, onSubmit, onCancel }: { initial: SessionDraft; onSubmit: (s: SessionDraft) => Promise<void>; onCancel?: () => void }) {
-  const { t } = useI18n();
+function SessionForm({
+  initial,
+  modules = [],
+  selfPaced = false,
+  onSubmit,
+  onCancel,
+}: {
+  initial: SessionDraft;
+  /** The course outline: offered as the lesson's module when it has any. */
+  modules?: OutlineModule[];
+  /** Self-paced courses: a lesson is a video or a reading (a text in Markdown). */
+  selfPaced?: boolean;
+  onSubmit: (s: SessionDraft) => Promise<void>;
+  onCancel?: () => void;
+}) {
+  const { locale, t } = useI18n();
   const [s, setS] = useState(initial);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const c = (k: string) => t(`admin.courses.${k}`);
   const set = <K extends keyof SessionDraft>(k: K) => (v: SessionDraft[K]) => setS((p) => ({ ...p, [k]: v }));
+  // A lesson with a hosted video stays a video. A reading stays editable as one where the course
+  // type isn't known (Teaching → Sessions), so saving it there never drops its text.
+  const isReading = Boolean(initial.readingEn && !initial.recordingUrl && !initial.videoKey);
+  const canRead = (selfPaced || isReading) && !initial.videoKey;
+  const [kind, setKind] = useState<'video' | 'reading'>(isReading ? 'reading' : 'video');
+  const reading = canRead && kind === 'reading';
 
   async function submit(e: FormEvent) {
     e.preventDefault();
     setFormError(null);
-    const parsed = sessionInputSchema.safeParse({ ...s, startsAt: fromLocalInput(s.startsAt) ?? '' });
+    // Only what the chosen type uses is saved: a reading has no video link, a video no text.
+    const draft: SessionDraft = reading ? { ...s, liveUrl: null, recordingUrl: null } : { ...s, readingEn: null, readingAr: null };
+    const parsed = sessionInputSchema.safeParse({ ...draft, startsAt: fromLocalInput(draft.startsAt) ?? '' });
     if (!parsed.success) {
       setErrors(issuesToErrors(parsed.error.issues, t));
+      return;
+    }
+    if (reading && !draft.readingEn?.trim()) {
+      setErrors({ readingEn: t('forms.errors.required') });
       return;
     }
     setErrors({});
     setBusy(true);
     try {
-      await onSubmit(s);
+      await onSubmit(draft);
     } catch (err) {
       setFormError(errorMessage(err, t));
     } finally {
@@ -214,19 +253,54 @@ function SessionForm({ initial, onSubmit, onCancel }: { initial: SessionDraft; o
   return (
     <form onSubmit={submit} noValidate className="space-y-3">
       {formError && <Alert tone="danger">{formError}</Alert>}
+      {canRead && (
+        <RadioGroup
+          legend={c('lessonType')}
+          value={kind}
+          onChange={(v) => setKind(v === 'reading' ? 'reading' : 'video')}
+          options={[
+            { value: 'video', label: c('lessonTypeVideo'), description: c('lessonTypeVideoHint') },
+            { value: 'reading', label: c('lessonTypeReading'), description: c('lessonTypeReadingHint') },
+          ]}
+        />
+      )}
       <div className="grid gap-3 sm:grid-cols-2">
         <TextField label={c('sessionTitleEn')} required value={s.titleEn} onChange={set('titleEn')} error={errors.titleEn} />
         <TextField label={c('sessionTitleAr')} required dir="rtl" value={s.titleAr} onChange={set('titleAr')} error={errors.titleAr} />
         <TextAreaField label={c('topicsEn')} hint={c('topicsHint')} value={s.descriptionEn ?? ''} onChange={(x) => set('descriptionEn')(x || null)} rows={6} />
         <TextAreaField label={c('topicsAr')} hint={c('topicsHint')} dir="rtl" value={s.descriptionAr ?? ''} onChange={(x) => set('descriptionAr')(x || null)} rows={6} />
         <TextField label={c('startsAt')} required type="datetime-local" value={s.startsAt} onChange={set('startsAt')} error={errors.startsAt} />
-        <TextField label={c('duration')} required type="number" min={15} value={String(s.durationMin)} onChange={(x) => set('durationMin')(Number(x || 0))} error={errors.durationMin} />
-        <TextField label={c('liveUrl')} type="url" dir="ltr" value={s.liveUrl ?? ''} onChange={(x) => set('liveUrl')(x || null)} error={errors.liveUrl} />
-        <TextField label={c('recordingUrl')} type="url" dir="ltr" value={s.recordingUrl ?? ''} onChange={(x) => set('recordingUrl')(x || null)} error={errors.recordingUrl} />
+        {!reading && <TextField label={c('duration')} required type="number" min={15} value={String(s.durationMin)} onChange={(x) => set('durationMin')(Number(x || 0))} error={errors.durationMin} />}
+        {!reading && (
+          <>
+            <TextField label={c('liveUrl')} type="url" dir="ltr" value={s.liveUrl ?? ''} onChange={(x) => set('liveUrl')(x || null)} error={errors.liveUrl} />
+            <TextField label={c('recordingUrl')} type="url" dir="ltr" value={s.recordingUrl ?? ''} onChange={(x) => set('recordingUrl')(x || null)} error={errors.recordingUrl} />
+          </>
+        )}
         <TextField label={c('assignmentUrl')} type="url" dir="ltr" value={s.assignmentUrl ?? ''} onChange={(x) => set('assignmentUrl')(x || null)} error={errors.assignmentUrl} />
+        {modules.length > 0 && (
+          <SelectField
+            label={c('sessionModule')}
+            hint={c('sessionModuleHint')}
+            value={s.module === null ? null : String(s.module)}
+            onChange={(x) => set('module')(x ? Number(x) : null)}
+            placeholder={c('sessionNoModule')}
+            options={modules.map((m, i) => ({ value: String(i + 1), label: `${t('course.module', { n: i + 1 })}: ${locale === 'ar' ? m.titleAr : m.titleEn}` }))}
+            error={errors.module}
+          />
+        )}
         <TopicsField label={c('fields.sessionTags')} hint={t('admin.sessions.fields.topicsHint')} value={s.topics ?? []} onChange={set('topics')} error={errors.topics} />
       </div>
-      <CheckboxField label={c('sessionOptional')} checked={s.optional} onChange={set('optional')} />
+      {reading && (
+        <div className="grid gap-3 lg:grid-cols-2">
+          <div>
+            <MarkdownField label={c('readingEn')} required hint={c('readingHint')} value={s.readingEn ?? ''} onChange={(x) => set('readingEn')(x || null)} dir="ltr" rows={14} gfm />
+            {errors.readingEn && <p className="mt-1 text-sm text-danger">{errors.readingEn}</p>}
+          </div>
+          <MarkdownField label={c('readingAr')} hint={c('readingArHint')} value={s.readingAr ?? ''} onChange={(x) => set('readingAr')(x || null)} dir="rtl" rows={14} gfm />
+        </div>
+      )}
+      <CheckboxField label={c(reading ? 'readingOptional' : 'sessionOptional')} checked={s.optional} onChange={set('optional')} />
       <ListEditor<Material>
         title={c('materials')}
         items={s.materials}
@@ -355,9 +429,15 @@ export function SessionsEditor({
   onChange,
   apiBase,
   attendanceHref,
+  modules = [],
+  selfPaced = false,
 }: {
   courseId: string;
   initial: SessionRow[];
+  /** The course outline, to file each lesson under a module. */
+  modules?: OutlineModule[];
+  /** Self-paced courses: lessons may be readings as well as videos. */
+  selfPaced?: boolean;
   onChange?: () => void;
   apiBase?: string;
   attendanceHref?: ((sessionId: string) => string) | null;
@@ -369,7 +449,8 @@ export function SessionsEditor({
   const courseApi = apiBase ?? `/admin/courses/${courseId}`;
   const base = `${courseApi}/sessions`;
   const attendanceLink = attendanceHref === undefined ? (sid: string) => `/${locale}/admin/courses/${courseId}?tab=attendance&session=${encodeURIComponent(sid)}` : attendanceHref;
-  const toDraft = (s: SessionRow): SessionDraft => ({ ...s, startsAt: toLocalInput(s.startsAt) });
+  // A module past the end of the outline (one removed since) shows and saves as no module.
+  const toDraft = (s: SessionRow): SessionDraft => ({ ...s, module: s.module !== null && s.module <= modules.length ? s.module : null, startsAt: toLocalInput(s.startsAt) });
   const payload = (s: SessionDraft) => ({ ...s, startsAt: fromLocalInput(s.startsAt) });
 
   async function move(i: number, d: number) {
@@ -406,16 +487,22 @@ export function SessionsEditor({
           <li key={s.id}>
             <Card>
               {editing === s.id ? (
-                <SessionForm
-                  initial={toDraft(s)}
-                  onCancel={() => setEditing(null)}
-                  onSubmit={async (d) => {
-                    const saved = await api<SessionRow>(`${base}/${s.id}`, { method: 'PUT', json: payload(d) });
-                    setSessions((xs) => xs.map((x) => (x.id === s.id ? saved : x)));
-                    onChange?.();
-                    setEditing(null);
-                  }}
-                />
+                <>
+                  <SessionForm
+                    initial={toDraft(s)}
+                    modules={modules}
+                    selfPaced={selfPaced}
+                    onCancel={() => setEditing(null)}
+                    onSubmit={async (d) => {
+                      const saved = await api<SessionRow>(`${base}/${s.id}`, { method: 'PUT', json: payload(d) });
+                      setSessions((xs) => xs.map((x) => (x.id === s.id ? saved : x)));
+                      onChange?.();
+                      setEditing(null);
+                    }}
+                  />
+                  {/* Files are an admin upload (Teaching → Sessions keeps links only). */}
+                  {!apiBase && <LessonFilesPanel courseId={courseId} sessionId={s.id} />}
+                </>
               ) : (
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
@@ -428,7 +515,9 @@ export function SessionsEditor({
                     <div className="mt-1 flex flex-wrap gap-1">
                       {s.liveUrl && <Badge tone="info">{t('admin.courses.badgeLive')}</Badge>}
                       {s.recordingUrl && <Badge tone="success">{t('admin.courses.badgeRecording')}</Badge>}
+                      {s.readingEn && !s.recordingUrl && !s.videoKey && <Badge tone="success">{t('admin.courses.badgeReading')}</Badge>}
                       {s.optional && <Badge>{t('admin.courses.badgeOptional')}</Badge>}
+                      {s.module !== null && modules[s.module - 1] && <Badge tone="info">{t('course.module', { n: s.module })}</Badge>}
                       {s.assignmentUrl && <Badge tone="accent">{t('admin.courses.badgeAssignment')}</Badge>}
                       {s.materials.length > 0 && <Badge>{t('admin.courses.badgeMaterials', { count: s.materials.length })}</Badge>}
                     </div>
@@ -462,6 +551,8 @@ export function SessionsEditor({
         <Card>
           <SessionForm
             initial={EMPTY_SESSION}
+            modules={modules}
+            selfPaced={selfPaced}
             onCancel={() => setEditing(null)}
             onSubmit={async (d) => {
               const created = await api<SessionRow>(base, { method: 'POST', json: payload(d) });

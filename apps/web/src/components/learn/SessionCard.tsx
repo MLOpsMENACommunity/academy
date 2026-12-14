@@ -9,11 +9,13 @@ import { useI18n } from '@/i18n/client';
 import { api, apiKeepalive } from '@/lib/api';
 import { downloadViaApi } from '@/lib/download';
 import { errorMessage } from '@/lib/errors';
+import { formatBytes } from '@/lib/format';
 import { AssessmentList } from './AssessmentList';
 import { DriveNote } from './DriveNote';
 import { FeedbackForm } from './FeedbackForm';
 import { LessonCompletion } from './LessonCompletion';
 import { LessonPlayer } from './LessonPlayer';
+import { ReadingLesson } from './ReadingLesson';
 import type { SavePosition } from './position-tracker';
 import { TextWithTime } from './VideoTime';
 import { YouTubeFacade } from './YouTubeFacade';
@@ -53,7 +55,7 @@ export function SessionCard({
   const courseTitle = locale === 'ar' ? course.titleAr : course.titleEn;
   const pageUrl = typeof window !== 'undefined' ? `${window.location.origin}${window.location.pathname}` : '';
 
-  const hasMaterials = s.materials.length > 0 || Boolean(s.assignmentUrl);
+  const hasMaterials = s.materials.length > 0 || s.files.length > 0 || Boolean(s.assignmentUrl);
   // A self-paced lesson's video: hosted by the academy (paid courses) or on YouTube.
   const hostedVideoUrl = course.selfPaced ? s.hostedVideoUrl : null;
   const lessonVideoId = course.selfPaced ? (hostedVideoUrl ? `hosted-${s.id}` : (s.recording?.youtubeId ?? null)) : null;
@@ -129,7 +131,7 @@ export function SessionCard({
           {resumeNote}
         </div>
       )}
-      {!lessonVideoId && s.phase === 'ended' &&
+      {!lessonVideoId && !s.reading && s.phase === 'ended' &&
         (!s.recording ? (
           <div className="grid aspect-video place-items-center rounded-xl bg-muted-bg p-6 text-center text-muted">{t('learn.noRecording')}</div>
         ) : s.recording.kind === 'youtube' && s.recording.youtubeId ? (
@@ -158,9 +160,12 @@ export function SessionCard({
       <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-4">
         <div className="flex min-w-0 flex-col gap-1.5">
           <p className="flex flex-wrap items-center gap-2 text-sm text-muted">
-            {course.selfPaced && total ? t('learn.lessonOf', { n: s.order, total }) : total ? t('learn.sessionOf', { n: s.order, total }) : t('learn.session', { n: s.order })}
+            {course.selfPaced && total ? t(s.reading ? 'learn.readingOf' : 'learn.lessonOf', { n: s.order, total }) : total ? t('learn.sessionOf', { n: s.order, total }) : t('learn.session', { n: s.order })}
             {course.selfPaced ? (
-              s.optional && <Badge tone="neutral">{t('learn.optionalLesson')}</Badge>
+              <>
+                {s.reading && <Badge tone="info">{t('learn.readingLesson')}</Badge>}
+                {s.optional && <Badge tone="neutral">{t('learn.optionalLesson')}</Badge>}
+              </>
             ) : (
               <Badge tone={s.phase === 'live' ? 'danger' : s.phase === 'upcoming' ? 'info' : 'neutral'}>{t(`learn.${s.phase}`)}</Badge>
             )}
@@ -179,11 +184,22 @@ export function SessionCard({
                 <LocalTime iso={s.startsAt} style="weekday-datetime" /> ·{' '}
               </>
             )}
-            {t('course.minutes', { count: s.durationMin })}
+            {s.reading ? t('learn.readingTime', { count: s.reading.minutes }) : t('course.minutes', { count: s.durationMin })}
           </p>
         </div>
       </div>
 
+      {/* A reading comes after its title, as a text does; a video sits above it, as players do. */}
+      {s.reading && (
+        <ReadingLesson
+          slug={course.slug}
+          sessionId={s.id}
+          reading={s.reading}
+          completion={s.lessonCompletion}
+          canTrack={course.canTrackProgress}
+          onCompleted={onLessonChange}
+        />
+      )}
       {lessonVideoId && course.canTrackProgress && (
         <LessonCompletion completion={s.lessonCompletion} watch={s.watch} checkpoints={s.checkpoints} />
       )}
@@ -203,6 +219,28 @@ export function SessionCard({
             {t('learn.materials')}
           </h3>
           <ul className="divide-y divide-line-soft overflow-hidden rounded-xl border border-line">
+            {s.files.map((f) => (
+              <li key={f.id}>
+                <button
+                  type="button"
+                  className={`${rowLink} w-full text-start`}
+                  onClick={() => {
+                    setActionError(null);
+                    api<{ url: string }>(`/learn/${course.slug}/sessions/${s.id}/files/${f.id}`)
+                      .then(({ url }) => window.location.assign(url))
+                      .catch((err: unknown) => setActionError(errorMessage(err, t)));
+                  }}
+                >
+                  <span className="min-w-0">
+                    <span className="block font-medium text-fg">{locale === 'ar' ? f.labelAr : f.labelEn}</span>
+                    <span className="block text-sm text-muted">
+                      <span dir="ltr">{f.fileName}</span> · {formatBytes(f.size, locale)}
+                    </span>
+                  </span>
+                  <span className="shrink-0 text-sm font-medium text-primary">{t('learn.download')}</span>
+                </button>
+              </li>
+            ))}
             {s.materials.map((m) => (
               <li key={m.url}>
                 <a href={m.url} target="_blank" rel="noopener noreferrer" className={rowLink}>
