@@ -7,6 +7,7 @@ import {
   toCsv,
   type CourseInput,
   type InstructorInput,
+  type IntegrityCounts,
   type QuestionInput,
   type SessionInput,
 } from '@academy/shared';
@@ -597,6 +598,10 @@ export class AdminCoursesService {
     });
     // Sessions attended (Present or Partial), plus any marked done before that box was retired.
     const done = new Map([...(await completedSessionsBy(this.prisma, courseId, rows.map((r) => r.userId)))].map(([userId, set]) => [userId, set.size]));
+    // Self-paced lessons: possible-cheating signals per student (integrity.ts).
+    const signals = await this.prisma.integrityEvent.groupBy({ by: ['userId', 'kind'], where: { courseId }, _count: { _all: true } });
+    const integrity = new Map<string, IntegrityCounts>();
+    for (const g of signals) integrity.set(g.userId, { ...integrity.get(g.userId), [g.kind]: g._count._all });
     return rows.map((e) => {
       // A deleted account shows only the address to remove, nothing else about the person.
       const deleted = Boolean(e.user.deletedAt);
@@ -616,6 +621,7 @@ export class AdminCoursesService {
       /** Why automatic sharing failed for this student, if it did. */
       driveShareError: e.driveShareError,
       progress: { completed: done.get(e.userId) ?? 0, total },
+      integrity: deleted ? {} : (integrity.get(e.userId) ?? {}),
       };
     });
   }

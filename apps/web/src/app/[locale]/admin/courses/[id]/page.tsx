@@ -25,6 +25,7 @@ import { EnrolledStudents, FeedbackPanel, QuestionsEditor, SessionsEditor } from
 import { useAuth } from '@/components/auth/AuthProvider';
 import { Alert } from '@/components/ui/Alert';
 import { TestimonialsPanel } from '@/components/admin/TestimonialsPanel';
+import { VideoQuestionsPanel } from '@/components/admin/VideoQuestionsPanel';
 import { Badge } from '@/components/ui/Badge';
 import { useI18n } from '@/i18n/client';
 import { api, ApiError } from '@/lib/api';
@@ -173,6 +174,12 @@ function CourseEditor() {
         {tab === 'questions' && <QuestionsEditor courseId={course.id} initial={course.questions} onChange={refresh} />}
         {tab === 'applications' && <CourseApplications courseId={course.id} slug={course.slug} paid={course.type === 'PAID'} onChange={refresh} />}
         {tab === 'sessions' && <SessionsEditor courseId={course.id} initial={course.sessions} onChange={refresh} />}
+        {tab === 'sessions' && course.selfPaced && (
+          <VideoQuestionsPanel
+            courseId={course.id}
+            lessonTitles={new Map(course.sessions.map((x) => [x.order, (locale === 'ar' && x.titleAr) || x.titleEn]))}
+          />
+        )}
         {tab === 'attendance' && (
           <AttendancePanel
             base={`/admin/courses/${course.id}`}
@@ -190,7 +197,7 @@ function CourseEditor() {
           />
         )}
         {tab === 'leaderboard' && <CourseLeaderboard courseId={course.id} />}
-        {tab === 'enrolled' && <EnrolledStudents courseId={course.id} usesDrive={course.recordingsPlatform === 'GOOGLE_DRIVE' || Boolean(course.driveFolderUrl)} initialPendingOnly={search.get('driveAccess') === 'pending'} />}
+        {tab === 'enrolled' && <EnrolledStudents courseId={course.id} selfPaced={course.selfPaced} usesDrive={course.recordingsPlatform === 'GOOGLE_DRIVE' || Boolean(course.driveFolderUrl)} initialPendingOnly={search.get('driveAccess') === 'pending'} />}
         {tab === 'invites' && <EnrolByEmail courseId={course.id} paid={course.type === 'PAID'} onChange={refresh} />}
         {tab === 'coupons' && <CouponsPanel courseId={course.id} paid={course.type === 'PAID'} price={course.price} currency={course.currency} />}
         {tab === 'certificates' && <CertificatesPanel courseId={course.id} onRuleSaved={refresh} />}
