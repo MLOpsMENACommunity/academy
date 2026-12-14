@@ -10,6 +10,6 @@ describe('Telegram course groups', () => {
   it('takes a group id as a decimal string, or null to clear it', () => {
     expect(courseTelegramGroupSchema.parse({ chatId: '-1001234567890' })).toEqual({ chatId: '-1001234567890' });
     expect(courseTelegramGroupSchema.parse({ chatId: null })).toEqual({ chatId: null });
-    for (const bad of ['', 'abc', '12.5', '1e9', '-', '1'.repeat(21)]) expect(courseTelegramGroupSchema.safeParse({ chatId: bad }).success).toBe(false);
+    for (const bad of ['', 'abc', '12.5', '1e9', '-', '1'.repeat(21), '9'.repeat(19), '9'.repeat(20)]) expect(courseTelegramGroupSchema.safeParse({ chatId: bad }).success).toBe(false);
   });
 });

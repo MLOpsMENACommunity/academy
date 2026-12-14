@@ -534,12 +534,12 @@ hand (docs/FEATURES.md, "Telegram course groups"). Off, and invisible, until bot
    example `mlopsmena_academy_bot` and `mlopsmena_academy_staging_bot`): a bot has one webhook, so
    staging and production can't share one. Keep BotFather's default privacy mode (the bot only
    sees commands in groups, so group chatter never wakes the API container).
-2. **Secrets** in the GitHub environments `staging` and `production` (with Workers Builds, on each
-   Worker: `deploy/cloudflare/set-worker-secret.sh <env> TELEGRAM_BOT_TOKEN TELEGRAM_WEBHOOK_SECRET`):
+2. **Secrets** in the GitHub `production` environment, then run **Copy secrets to the VPS**
+   (`.github/workflows/vps-secrets.yml`; or set them by hand in `/opt/academy/.env`):
    - `TELEGRAM_BOT_TOKEN`: the token BotFather gave (`123456789:AA…`).
    - `TELEGRAM_WEBHOOK_SECRET`: a random string Telegram sends back with every webhook call
      (`openssl rand -hex 32`; 32–256 letters, digits, `_` or `-`).
-   The next release applies them. On every start the API registers its webhook
+   The API applies them when it restarts. On every start the API registers its webhook
    (`https://<host>/api/telegram/webhook`, updates `message`, `my_chat_member` and
    `chat_join_request`); a failure is logged and the API starts anyway. Check with
    `curl -s https://api.telegram.org/bot<token>/getWebhookInfo` (never paste the token in chat).
@@ -553,11 +553,14 @@ hand (docs/FEATURES.md, "Telegram course groups"). Off, and invisible, until bot
 4. **Rotating.** A new `TELEGRAM_WEBHOOK_SECRET` takes effect on the next start (the webhook is
    registered again with it). A new bot token (BotFather → `/revoke`) works the same way; join links
    made by the old bot keep working.
+5. **A group that becomes a supergroup** (Telegram gives it a new id) is followed: the course moves to
+   the new id with a new join link, and waiting requests move with it. If the bot can't make the new
+   link, save the group again in Admin.
 
 The bot never removes anyone from a group, never declines a request, and nothing in the academy
 does (withdrawals, deletions and disconnecting included): removing people stays a manual decision
-in Telegram. Each webhook call wakes the API container like any request; with privacy mode on,
-only private messages to the bot, join requests and the bot's own membership changes reach it.
+in Telegram. With privacy mode on, only private messages to the bot, join requests, service messages and the
+bot's own membership changes reach the API.
 
 ## What a deploy does
 

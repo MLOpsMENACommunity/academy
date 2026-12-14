@@ -23,7 +23,11 @@ export function telegramInviteName(slug: string): string {
 }
 
 /** Telegram chat and user ids travel as decimal strings (they can exceed 2^53 in principle, and JSON has no BigInt). */
-export const telegramIdSchema = z.string().regex(/^-?\d{1,20}$/, 'Invalid Telegram id');
+export const telegramIdSchema = z
+  .string()
+  .regex(/^-?\d{1,19}$/, 'Invalid Telegram id')
+  // Must fit a Postgres BIGINT (int64).
+  .refine((v) => !/^-?\d{1,19}$/.test(v) || (BigInt(v) <= 9223372036854775807n && BigInt(v) >= -9223372036854775808n), 'Invalid Telegram id');
 
 /** Admin → course → Details → Telegram group: pick a group, or null to clear it. */
 export const courseTelegramGroupSchema = z.object({ chatId: telegramIdSchema.nullable() });

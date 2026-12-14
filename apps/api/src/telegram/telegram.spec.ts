@@ -60,6 +60,11 @@ describe('Telegram updates', () => {
     expect(parseUpdate({ message: { chat: { id: 7, type: 'private' }, text: '/start x' } })).toEqual({ kind: 'ignored' });
   });
 
+  it('reads a basic group becoming a supergroup (service message, no sender needed)', () => {
+    expect(parseUpdate({ message: { chat: { id: -42, type: 'group' }, migrate_to_chat_id: -1001234567890 } })).toEqual({ kind: 'migrated', from: -42, to: -1001234567890 });
+    expect(parseUpdate({ message: { chat: { id: -1001234567890, type: 'supergroup' }, migrate_from_chat_id: -42 } })).toEqual({ kind: 'ignored' });
+  });
+
   it('reads the bot being made an admin of a group, and losing it', () => {
     const chat = { id: -1001234567890, type: 'supergroup', title: 'MLOps 101' };
     expect(parseUpdate({ my_chat_member: { chat, new_chat_member: { status: 'administrator', can_invite_users: true } } })).toEqual({

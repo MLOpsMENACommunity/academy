@@ -23,6 +23,8 @@ describe('Telegram course groups (e2e)', () => {
   let prisma: PrismaService;
   let calls: Call[] = [];
   let links = 0;
+  /** Makes approveChatJoinRequest fail like a Telegram outage (500). */
+  let failApprove = false;
   const http = () => request(app.getHttpServer());
   const called = (method: string) => calls.filter((c) => c.method === method);
 
@@ -32,6 +34,9 @@ describe('Telegram course groups (e2e)', () => {
     const method = url.slice(url.lastIndexOf('/') + 1);
     const params = JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>;
     calls.push({ method, params });
+    if (failApprove && method === 'approveChatJoinRequest') {
+      return new Response(JSON.stringify({ ok: false, error_code: 500, description: 'Internal Server Error' }), { status: 500, headers: { 'content-type': 'application/json' } });
+    }
     const result = method === 'getMe' ? { id: 1, is_bot: true, username: BOT } : method === 'createChatInviteLink' ? { invite_link: `https://t.me/+link${++links}` } : true;
     return new Response(JSON.stringify({ ok: true, result }), { headers: { 'content-type': 'application/json' } });
   };
@@ -48,6 +53,7 @@ describe('Telegram course groups (e2e)', () => {
   });
   beforeEach(() => {
     calls = [];
+    failApprove = false;
   });
 
   /** A fresh Telegram id per use (the database outlives one run locally). */
@@ -210,6 +216,59 @@ describe('Telegram course groups (e2e)', () => {
     await telegram.sweep();
     expect(called('approveChatJoinRequest')).toEqual([{ method: 'approveChatJoinRequest', params: { chat_id: chatId, user_id: id } }]);
     expect(await prisma.telegramJoinRequest.count({ where: { telegramUserId: BigInt(id) } })).toBe(0);
+  });
+
+  it('keeps an enrolled student\'s request when Telegram fails to approve it, and the hourly job retries it', async () => {
+    const chatId = -tgId();
+    const student = await createUser(app, prisma);
+    const id = tgId();
+    await start(id, await linkToken(student.cookie)).expect(200);
+    await courseWithGroup(chatId, [student.id]);
+    failApprove = true;
+    calls = [];
+    await joinRequest(chatId, id).expect(200);
+    expect(called('approveChatJoinRequest')).toHaveLength(1);
+    expect(called('sendMessage')).toEqual([]);
+    expect(await prisma.telegramJoinRequest.count({ where: { chatId: BigInt(chatId), telegramUserId: BigInt(id) } })).toBe(1);
+
+    failApprove = false;
+    calls = [];
+    await app.get(TelegramService).sweep();
+    expect(called('approveChatJoinRequest')).toContainEqual({ method: 'approveChatJoinRequest', params: { chat_id: chatId, user_id: id } });
+    expect(await prisma.telegramJoinRequest.count({ where: { telegramUserId: BigInt(id) } })).toBe(0);
+  });
+
+  it('never reuses a connect link after the student disconnects', async () => {
+    const student = await createUser(app, prisma);
+    const token = await linkToken(student.cookie);
+    const id = tgId();
+    await start(id, token).expect(200);
+    await http().delete('/api/me/telegram').set('Cookie', student.cookie).expect(200);
+    // Someone else presses Start with the same link.
+    const other = tgId();
+    calls = [];
+    await start(other, token).expect(200);
+    expect(await prisma.profile.findUnique({ where: { userId: student.id }, select: { telegramUserId: true } })).toEqual({ telegramUserId: null });
+    expect(called('sendMessage')).toHaveLength(1);
+  });
+
+  it('follows a course group that becomes a supergroup (new chat id)', async () => {
+    const oldId = -tgId();
+    const newId = -tgId() - 1_000_000_000_000;
+    await botAdded(oldId, 'Old group').expect(200);
+    const student = await createUser(app, prisma);
+    const c = await courseWithGroup(oldId, [student.id]);
+    const waiting = tgId();
+    await joinRequest(oldId, waiting).expect(200);
+    calls = [];
+    await update({ update_id: 9, message: { message_id: 9, date: 1, chat: { id: oldId, type: 'group', title: 'Old group' }, migrate_to_chat_id: newId } }).expect(200);
+    const course = await prisma.course.findUniqueOrThrow({ where: { id: c.id }, select: { telegramChatId: true, telegramInviteLink: true } });
+    expect(course.telegramChatId).toBe(BigInt(newId));
+    expect(course.telegramInviteLink).toMatch(/^https:\/\/t\.me\/\+link\d+$/);
+    expect(called('createChatInviteLink')[0]!.params.chat_id).toBe(newId);
+    expect(await prisma.telegramChat.findUnique({ where: { id: BigInt(oldId) } })).toBeNull();
+    expect(await prisma.telegramChat.findUnique({ where: { id: BigInt(newId) } })).toMatchObject({ title: 'Old group', botIsAdmin: true });
+    expect(await prisma.telegramJoinRequest.count({ where: { chatId: BigInt(newId), telegramUserId: BigInt(waiting) } })).toBe(1);
   });
 
   it('ignores join requests to groups that belong to no course', async () => {

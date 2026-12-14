@@ -24,6 +24,8 @@ import { parseUpdate, type TelegramUpdate } from './updates';
 
 /** Join requests nobody connected or enrolled for are forgotten after this long (Telegram keeps the request itself). */
 export const JOIN_REQUEST_KEEP_DAYS = 30;
+/** At most this many connected people are processed per hourly sweep (Telegram calls are sequential). */
+export const SWEEP_MAX_PEOPLE = 100;
 
 /** Telegram's answers when a join request no longer exists (handled in Telegram, or withdrawn). */
 const GONE = /HIDE_REQUESTER_MISSING|USER_ALREADY_PARTICIPANT|REQUEST_NOT_FOUND|user not found/i;
@@ -95,7 +97,8 @@ export class TelegramService {
     if (profile?.telegramUserId) {
       await this.prisma.$transaction([
         this.prisma.telegramJoinRequest.deleteMany({ where: { telegramUserId: profile.telegramUserId } }),
-        this.prisma.profile.update({ where: { userId }, data: { telegramUserId: null, telegramLinkedAt: null } }),
+        // telegramLinkedAt stays: connect links made before it remain spent (single use).
+        this.prisma.profile.update({ where: { userId }, data: { telegramUserId: null } }),
       ]);
       await this.audit.log({ actorId: userId, action: 'telegram.unlinked', entityType: 'User', entityId: userId });
     }
@@ -160,13 +163,19 @@ export class TelegramService {
         throw new BadRequestException({ code: 'TELEGRAM_LINK_FAILED', message: 'The bot could not create an invite link in that group: make it an admin with "Invite users", then try again' });
       }
     }
-    // The old link stops working, so nobody joins the old group through this course any more.
-    if (course.telegramChatId !== null && course.telegramInviteLink) {
-      await this.api.revokeInviteLink(course.telegramChatId, course.telegramInviteLink).catch((err: unknown) => {
+    const revoke = (chat: bigint, invite: string) =>
+      this.api.revokeInviteLink(chat, invite).catch((err: unknown) => {
         this.logger.warn(`revokeChatInviteLink failed: ${(err as TelegramError).description ?? (err as Error).name}`);
       });
+    try {
+      await this.prisma.course.update({ where: { id: courseId }, data: { telegramChatId: chatId, telegramInviteLink: link } });
+    } catch (err) {
+      // Nothing saved: the new link must not linger; the old one keeps working.
+      if (chatId !== null && link) await revoke(chatId, link);
+      throw err;
     }
-    await this.prisma.course.update({ where: { id: courseId }, data: { telegramChatId: chatId, telegramInviteLink: link } });
+    // The old link stops working, so nobody joins the old group through this course any more.
+    if (course.telegramChatId !== null && course.telegramInviteLink) await revoke(course.telegramChatId, course.telegramInviteLink);
     await this.audit.log({
       actorId: actor.id,
       action: chatId === null ? 'course.telegram_group_cleared' : 'course.telegram_group_set',
@@ -192,6 +201,8 @@ export class TelegramService {
           return await this.reply(update.chatId, botTexts.help(this.connectUrls()));
         case 'joinRequest':
           return await this.onJoinRequest(update);
+        case 'migrated':
+          return await this.onMigrated(update);
         default:
           return;
       }
@@ -248,6 +259,40 @@ export class TelegramService {
     await this.reply(u.chatId, botTexts.linked(user.locale, approved));
   }
 
+  /** A course group became a supergroup (new chat id): move the course, the chat and its waiting requests. */
+  private async onMigrated(u: Variant<'migrated'>): Promise<void> {
+    const from = BigInt(u.from);
+    const to = BigInt(u.to);
+    const old = await this.prisma.telegramChat.findUnique({ where: { id: from } });
+    const courses = await this.prisma.course.findMany({ where: { telegramChatId: from }, select: { id: true, slug: true } });
+    await this.prisma.$transaction([
+      ...(old
+        ? [
+            this.prisma.telegramChat.upsert({
+              where: { id: to },
+              update: {},
+              create: { id: to, title: old.title, botIsAdmin: old.botIsAdmin, canInvite: old.canInvite },
+            }),
+            this.prisma.telegramChat.delete({ where: { id: from } }),
+          ]
+        : []),
+      // The old group's invite link dies with it; a new one is made below.
+      this.prisma.course.updateMany({ where: { telegramChatId: from }, data: { telegramChatId: to, telegramInviteLink: null } }),
+      this.prisma.$executeRaw`UPDATE "TelegramJoinRequest" SET "chatId" = ${to} WHERE "chatId" = ${from}
+        AND NOT EXISTS (SELECT 1 FROM "TelegramJoinRequest" n WHERE n."chatId" = ${to} AND n."telegramUserId" = "TelegramJoinRequest"."telegramUserId")`,
+    ]);
+    for (const c of courses) {
+      try {
+        const link = await this.api.createJoinRequestLink(to, telegramInviteName(c.slug));
+        await this.prisma.course.update({ where: { id: c.id }, data: { telegramInviteLink: link } });
+      } catch (err) {
+        // Until an admin saves the group again, the learn page shows no join link.
+        this.logger.warn(`createChatInviteLink after migration failed: ${(err as TelegramError).description ?? (err as Error).name}`);
+      }
+    }
+    if (courses.length) await this.audit.log({ actorId: null, action: 'course.telegram_group_migrated', entityType: 'TelegramChat', entityId: to.toString(), metadata: { from: from.toString(), courses: courses.length } });
+  }
+
   private async onJoinRequest(u: Variant<'joinRequest'>): Promise<void> {
     const chatId = BigInt(u.chatId);
     const courses = await this.prisma.course.findMany({ where: { telegramChatId: chatId }, select: { id: true, titleEn: true, titleAr: true }, orderBy: { createdAt: 'desc' } });
@@ -259,7 +304,9 @@ export class TelegramService {
       select: { userId: true, user: { select: { locale: true, deletedAt: true } } },
     });
     if (profile && !profile.user.deletedAt && (await this.enrolledIn(profile.userId, chatId))) {
-      await this.approve(chatId, telegramUserId);
+      if (await this.approve(chatId, telegramUserId)) return;
+      // Telegram failed for a moment: keep the request so the hourly sweep tries again.
+      await this.prisma.telegramJoinRequest.upsert({ where: { chatId_telegramUserId: { chatId, telegramUserId } }, update: {}, create: { chatId, telegramUserId } });
       return;
     }
     // Kept until the person connects or enrols (or for 30 days); never declined.
@@ -311,14 +358,22 @@ export class TelegramService {
   async sweep(now = new Date()): Promise<number> {
     if (!this.api.isEnabled()) return 0;
     await this.prisma.telegramJoinRequest.deleteMany({ where: { createdAt: { lt: new Date(now.getTime() - JOIN_REQUEST_KEEP_DAYS * 86_400_000) } } });
-    const waiting = await this.prisma.telegramJoinRequest.findMany({ orderBy: { createdAt: 'asc' }, take: 500, select: { telegramUserId: true } });
-    if (!waiting.length) return 0;
-    const profiles = await this.prisma.profile.findMany({
-      where: { telegramUserId: { in: [...new Set(waiting.map((w) => w.telegramUserId))] }, user: { deletedAt: null } },
-      select: { userId: true, telegramUserId: true },
-    });
+    // Only requests that can be approved now (connected and enrolled): the rest wait or expire,
+    // and can't crowd these out.
+    // Capped per run so one tick stays short (Telegram calls are sequential).
+    const profiles = await this.prisma.$queryRaw<{ userId: string; telegramUserId: bigint }[]>`
+      SELECT DISTINCT p."userId", p."telegramUserId"
+      FROM "TelegramJoinRequest" r
+      JOIN "Profile" p ON p."telegramUserId" = r."telegramUserId"
+      JOIN "User" u ON u."id" = p."userId" AND u."deletedAt" IS NULL
+      WHERE EXISTS (
+        SELECT 1 FROM "Course" c JOIN "Enrollment" e ON e."courseId" = c."id"
+        WHERE c."telegramChatId" = r."chatId" AND e."userId" = p."userId"
+      )
+      LIMIT ${SWEEP_MAX_PEOPLE}`;
+    if (!profiles.length) return 0;
     let approved = 0;
-    for (const p of profiles) approved += await this.approveWaiting(p.userId, p.telegramUserId!);
+    for (const p of profiles) approved += await this.approveWaiting(p.userId, p.telegramUserId);
     return approved;
   }
 

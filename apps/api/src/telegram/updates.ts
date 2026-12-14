@@ -18,6 +18,8 @@ export type TelegramUpdate =
   | { kind: 'botMember'; chat: { id: number; title: string }; isAdmin: boolean; canInvite: boolean }
   /** Someone asked to join a group through a join-request link; `userChatId` may be messaged for 5 minutes. */
   | { kind: 'joinRequest'; chatId: number; from: TelegramUser; userChatId: number }
+  /** A basic group became a supergroup: Telegram gives it a new chat id. */
+  | { kind: 'migrated'; from: number; to: number }
   | { kind: 'ignored' };
 
 type Obj = Record<string, unknown>;
@@ -43,6 +45,9 @@ export function parseUpdate(raw: unknown): TelegramUpdate {
     const chat = obj(message.chat);
     const from = user(message.from);
     const chatId = int(chat?.id);
+    // Service message in the old group (bots get service messages even in privacy mode).
+    const migratedTo = int(message.migrate_to_chat_id);
+    if (chat?.type === 'group' && chatId !== null && migratedTo !== null) return { kind: 'migrated', from: chatId, to: migratedTo };
     if (chat?.type !== 'private' || !from || chatId === null) return { kind: 'ignored' };
     const m = START.exec(str(message.text)?.trim() ?? '');
     return m ? { kind: 'start', chatId, from, payload: m[1] ?? null } : { kind: 'private', chatId, from };
