@@ -3468,6 +3468,8 @@
     "takePart": "Take part",
     "challenges": "Challenges",
     "challengesDesc": "Build something in a week, earn a badge",
+    "placement": "Placement test",
+    "placementDesc": "Find your level in NLP, MLOps and more",
     "featuredSelfPaced": "Start any time · at your own pace"
   },
   "whatsNew": {
@@ -4637,5 +4639,94 @@
     "accept": "Accept",
     "decline": "Decline",
     "settings": "Cookie settings"
+  },
+  "placement": {
+    "title": "Placement test",
+    "intro": "Find your level in a topic in about 10 minutes, and see whether what you think you know matches what you really know.",
+    "how": {
+      "title": "How it works",
+      "adaptive": "12 questions, one at a time. They get harder when you answer right and easier when you don’t, so the test finds your level quickly.",
+      "confidence": "With each answer, say how sure you are. Being sure and wrong points to a misconception, the first thing worth fixing.",
+      "rules": "You have {minutes} minutes. Stay on this page: leaving it or copying a question is noted on your result. You can take each topic again after {days} days.",
+      "english": "Questions are in English, like the tools and docs you will use."
+    },
+    "domains": "Topics",
+    "soon": "Coming soon",
+    "start": "Start",
+    "resume": "Continue the test",
+    "seeResult": "See result",
+    "retakeOn": "You can retake it on {date}",
+    "lastResult": "Your level: {level} · {score}%",
+    "noProfileRating": "Tip: rate your skills in your profile first, so the test starts at your level and tells you how your self-rating compares.",
+    "back": "All topics",
+    "errors": {
+      "NOT_READY": "This topic isn’t open yet.",
+      "RETAKE_LATER": "You took this topic recently. You can take it again later.",
+      "STALE": "This question was already answered. The page has been refreshed.",
+      "FINISHED": "This test is already finished.",
+      "BAD_OPTION": "Choose one of the options.",
+      "NOT_FOUND": "This test doesn’t exist or isn’t yours.",
+      "EXPIRED": "This test ran out of time before any answer, so nothing was saved. You can start it again."
+    },
+    "run": {
+      "questionOf": "Question {n} of {total}",
+      "timeLeft": "Time left: {time}",
+      "chooseOne": "Choose one answer.",
+      "chooseAll": "Choose every correct answer.",
+      "confidence": "How sure are you?",
+      "next": "Next question",
+      "finish": "Finish the test",
+      "pickAnswer": "Choose an answer first.",
+      "pickConfidence": "Say how sure you are first.",
+      "leftWarning": "You left the page while a question was on screen. This is noted on your result.",
+      "copyWarning": "Questions can’t be copied. The attempt is noted on your result."
+    },
+    "result": {
+      "title": "Your result in {domain}",
+      "level": "Your level",
+      "score": "{score}% right in {count, plural, one {# question} other {# questions}}",
+      "timedOut": "Time ran out, so the result counts the questions you answered.",
+      "levelHelp": {
+        "NEW": "Not yet at the beginner level: start with the basics.",
+        "BEGINNER": "You know the words and the basic ideas.",
+        "JUNIOR": "You can use the common tools for standard tasks.",
+        "MID": "You understand why things work and can debug them.",
+        "SENIOR": "You make design trade-offs and handle production edge cases."
+      },
+      "calibrationTitle": "What you think vs. what you know",
+      "calibration": {
+        "OVER": "You rated yourself {rating}/5 in your profile, well above this result. Check the topics marked below before moving on.",
+        "ABOVE": "You rated yourself {rating}/5 in your profile, a step above this result.",
+        "MATCH": "You rated yourself {rating}/5 in your profile, which matches this result.",
+        "UNDER": "You rated yourself {rating}/5 in your profile: you know more than you think."
+      },
+      "noRating": "Add a self-rating for this skill in your profile to see how it compares.",
+      "matrixTitle": "Your answers by confidence",
+      "matrix": {
+        "knowRight": "Sure and right",
+        "sureWrong": "Sure but wrong (misconceptions)",
+        "unsureRight": "Guessed right",
+        "unsureWrong": "Guessed wrong (gaps)"
+      },
+      "subtopicsTitle": "By subtopic",
+      "subtopic": "Subtopic",
+      "right": "Right",
+      "status": "Status",
+      "subtopicStatus": {
+        "MISCONCEPTION": "Misconception",
+        "GAP": "Gap",
+        "OK": "Fair",
+        "STRONG": "Strong"
+      },
+      "integrity": "Noted during the test: left the page {left, plural, one {# time} other {# times}}, tried to copy {copy, plural, one {# time} other {# times}}.",
+      "reviewTitle": "Review your answers",
+      "yourAnswer": "Your answer",
+      "correctAnswer": "Correct answer",
+      "rightMark": "Right",
+      "wrongMark": "Wrong",
+      "confidenceWas": "You said: {confidence}",
+      "levelTag": "Level: {level}",
+      "retakeOn": "You can take this topic again on {date}."
+    }
   }
 }
