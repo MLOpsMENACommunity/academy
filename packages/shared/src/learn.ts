@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { LESSON_COMPLETION_SOURCES, type AttendanceStatus, type CourseType, type DeliveryPlatform, type LessonCompletionSource, type RecordingsPlatform } from './enums';
 import type { Material } from './course-content';
+import type { LearnCheckpointDto } from './checkpoints';
 import type { MyTestimonialDto } from './testimonials';
 import { googleCalendarLink } from './calendar';
 
@@ -97,6 +98,11 @@ export interface LearnSessionDto {
    * completes by itself at WATCH_REQUIRED_RATIO. Null for live courses and lessons without a video.
    */
   watch: { percent: number; maxReachedSec: number } | null;
+  /**
+   * Self-paced video lessons: the questions that pause the video (checkpoints.ts), in order, with
+   * whether this student has answered each one. Empty when the lesson has none.
+   */
+  checkpoints: LearnCheckpointDto[];
 }
 
 export interface LearnCourseDto {

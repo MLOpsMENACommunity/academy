@@ -1,4 +1,6 @@
 import {
+  CHECKPOINT_SHEET_EXAMPLE,
+  parseCheckpointSheet,
   parseCsv,
   parseQuizBook,
   parseQuizSheet,
@@ -7,6 +9,7 @@ import {
   sheetCellsToText,
   toCsv,
   writeXlsx,
+  type CheckpointSheetResult,
   type QuizBookResult,
   type QuizSheetResult,
 } from '@academy/shared';
@@ -43,6 +46,11 @@ export async function readQuizBookFile(file: Blob & { name: string }): Promise<Q
   return parseQuizBook(await readRows(file, 'wallClock'));
 }
 
+/** Video questions (checkpoints.ts): an .xlsx (first sheet) or .csv file → each lesson's questions and row errors. */
+export async function readCheckpointFile(file: Blob & { name: string }): Promise<CheckpointSheetResult> {
+  return parseCheckpointSheet(await readRows(file));
+}
+
 async function readRows(file: Blob & { name: string }, dates: 'iso' | 'wallClock' = 'iso'): Promise<string[][]> {
   if (file.size > QUIZ_FILE_MAX_BYTES) throw new QuizFileError('TOO_BIG');
   const kind = quizFileKind(file.name);
@@ -74,4 +82,9 @@ export function quizTemplate(kind: QuizFileKind): Blob {
 /** The import template: two quizzes on sessions 1 and 2, every question type, weights and settings. */
 export function quizBookTemplate(kind: QuizFileKind): Blob {
   return templateBlob(QUIZ_BOOK_EXAMPLE, kind, 'Quizzes');
+}
+
+/** The video questions template: two lessons, two and three questions. */
+export function checkpointTemplate(kind: QuizFileKind): Blob {
+  return templateBlob(CHECKPOINT_SHEET_EXAMPLE, kind, 'Video questions');
 }

@@ -2,6 +2,15 @@ import { ConflictException, ForbiddenException, GoneException, Injectable, NotFo
 import { completedSessionsBy } from '../attendance/completed-sessions';
 import {
   addWatched,
+  CHECKPOINT_REACH_TOLERANCE_SEC,
+  CHECKPOINT_RETRY_SLACK_SEC,
+  rewatchFrom,
+  WATCH_MAX_RATE,
+  INTEGRITY_DEDUPE_SEC,
+  type IntegrityEventInput,
+  type CheckpointAnswerDto,
+  type CheckpointAnswerInput,
+  type LearnCheckpointDto,
   isRequiredLesson,
   isVideoLesson,
   parseStoredRanges,
@@ -36,6 +45,13 @@ import { reviewEligibility } from '../testimonials/eligibility';
 import { SettingsService } from '../settings/settings.service';
 import { buildIcs } from './ics';
 import { courseSessionEvent } from './session-event';
+
+/** A checkpoint's stored options ([{ label, correct }]); anything else reads as none. */
+export function checkpointOptions(raw: unknown): { label: string; correct: boolean }[] {
+  return Array.isArray(raw)
+    ? raw.filter((o): o is { label: string; correct: boolean } => Boolean(o) && typeof o.label === 'string').map((o) => ({ label: o.label, correct: o.correct === true }))
+    : [];
+}
 
 /** How long after a session the dashboard keeps asking for its rating. */
 const FEEDBACK_DUE_DAYS = 14;
@@ -88,7 +104,7 @@ export class LearnService {
 
   async course(user: AuthUser, slug: string, now = new Date()): Promise<LearnCourseDto> {
     const { course, enrollment } = await this.accessWithEnrolment(user, slug);
-    const [sessions, feedback, pref, profile, s, announcements, attendance, watches, canModerateQA] = await Promise.all([
+    const [sessions, feedback, pref, profile, s, announcements, attendance, watches, canModerateQA, checkpoints] = await Promise.all([
       this.prisma.courseSession.findMany({ where: { courseId: course.id }, orderBy: { order: 'asc' } }),
       this.prisma.sessionFeedback.findMany({ where: { userId: user.id, courseId: course.id } }),
       this.prisma.reminderPreference.findUnique({ where: { userId_courseId: { userId: user.id, courseId: course.id } } }),
@@ -104,7 +120,21 @@ export class LearnService {
         orderBy: { updatedAt: 'desc' },
       }),
       this.courseAccess.can(user, course.id, 'ANSWER_QUESTIONS'),
+      // Self-paced: the questions that pause each video, with this student's right answers.
+      course.selfPaced
+        ? this.prisma.lessonCheckpoint.findMany({
+            where: { session: { courseId: course.id } },
+            orderBy: [{ sessionId: 'asc' }, { atSec: 'asc' }],
+            select: { id: true, sessionId: true, atSec: true, prompt: true, options: true, answers: { where: { userId: user.id, correctAt: { not: null } }, select: { userId: true } } },
+          })
+        : Promise.resolve([]),
     ]);
+    const checkpointsBySession = new Map<string, LearnCheckpointDto[]>();
+    for (const c of checkpoints) {
+      const list = checkpointsBySession.get(c.sessionId) ?? [];
+      list.push({ id: c.id, atSec: c.atSec, prompt: c.prompt, options: checkpointOptions(c.options).map((o) => o.label), answered: c.answers.length > 0 });
+      checkpointsBySession.set(c.sessionId, list);
+    }
     const attended = new Map(attendance.map((a) => [a.sessionId, { status: a.status, minutes: a.minutes, percent: a.percent }]));
     // Progress is attendance (Present or Partial), plus sessions marked done before that box was retired.
     const done = (await completedSessionsBy(this.prisma, course.id, [user.id])).get(user.id)!;
@@ -188,6 +218,7 @@ export class LearnService {
           myFeedback: fb ? { rating: fb.rating, comment: fb.comment } : null,
           resumeAt: watchBySession.has(x.id) ? resumeOf(watchBySession.get(x.id)!) : null,
           watch: course.selfPaced && isVideoLesson(x) ? watchOf(watchBySession.get(x.id)) : null,
+          checkpoints: course.selfPaced && isVideoLesson(x) ? (checkpointsBySession.get(x.id) ?? []) : [],
         };
       }),
     };
@@ -261,7 +292,104 @@ export class LearnService {
     if (!watch || !watchedEnough(watch.watchedSec, watch.durationSec)) {
       throw new ConflictException({ code: 'NOT_WATCHED_ENOUGH', message: 'Watch at least 95% of the video to complete this lesson' });
     }
+    if ((await this.checkpointsLeft(user.id, session.id)) > 0) {
+      throw new ConflictException({ code: 'CHECKPOINTS_LEFT', message: "Answer the video's questions to complete this lesson" });
+    }
     await this.completeLesson(course.id, user.id, session.id);
+  }
+
+  /**
+   * After an admin removes or replaces a lesson's questions: completes it for every student who
+   * had already watched enough and now has no question left (they were waiting only on those).
+   */
+  async completeWaitingLessons(courseId: string, sessionIds: string[]): Promise<void> {
+    if (!sessionIds.length) return;
+    const watches = await this.prisma.lessonWatch.findMany({
+      where: { sessionId: { in: sessionIds }, session: { courseId, course: { selfPaced: true } } },
+      select: { userId: true, sessionId: true, watchedSec: true, durationSec: true },
+    });
+    for (const w of watches) {
+      if (!watchedEnough(w.watchedSec, w.durationSec)) continue;
+      if ((await this.checkpointsLeft(w.userId, w.sessionId)) > 0) continue;
+      await this.completeLesson(courseId, w.userId, w.sessionId);
+    }
+  }
+
+  /** The lesson's video questions this student hasn't answered correctly yet. */
+  private async checkpointsLeft(userId: string, sessionId: string): Promise<number> {
+    return this.prisma.lessonCheckpoint.count({ where: { sessionId, answers: { none: { userId, correctAt: { not: null } } } } });
+  }
+
+  /**
+   * A possible-cheating signal from a proctored self-paced lesson (integrity.ts), for the course
+   * team. The same signal for the same lesson within INTEGRITY_DEDUPE_SEC counts once.
+   */
+  async recordIntegrity(user: AuthUser, slug: string, input: IntegrityEventInput, now = new Date()): Promise<void> {
+    const { course, session } = await this.sessionOf(user, slug, input.sessionId, 'write');
+    if (!course.selfPaced) return;
+    const recent = await this.prisma.integrityEvent.findFirst({
+      where: { userId: user.id, sessionId: session.id, kind: input.kind, createdAt: { gt: new Date(now.getTime() - INTEGRITY_DEDUPE_SEC * 1000) } },
+      select: { id: true },
+    });
+    if (recent) return;
+    await this.prisma.integrityEvent.create({ data: { userId: user.id, courseId: course.id, sessionId: session.id, kind: input.kind, createdAt: now } });
+  }
+
+  /**
+   * A self-paced lesson's video question: the student picked `option` (in the order shown). It is
+   * accepted only once they have really played up to the question (maxReachedSec, worked out from
+   * the stretches played, give or take the time between two saves; the position the player
+   * reports doesn't count). A wrong pick is counted and the player sends them back to rewatch:
+   * the next try is refused until that stretch could have been played at the top speed. The first
+   * right one ends it, and completes the lesson when the video was watched enough and nothing
+   * else is left.
+   */
+  async answerCheckpoint(user: AuthUser, slug: string, checkpointId: string, input: CheckpointAnswerInput, now = new Date()): Promise<CheckpointAnswerDto> {
+    const course = await this.access(user, slug, 'write');
+    const cp = await this.prisma.lessonCheckpoint.findFirst({
+      where: { id: checkpointId, session: { courseId: course.id } },
+      select: { id: true, sessionId: true, atSec: true, options: true, explanation: true },
+    });
+    if (!course.selfPaced || !cp) throw new NotFoundException('Question not found');
+    const options = checkpointOptions(cp.options);
+    if (input.option >= options.length) throw new ConflictException({ code: 'BAD_OPTION', message: 'That option does not exist' });
+    const watch = await this.prisma.lessonWatch.findUnique({
+      where: { userId_sessionId: { userId: user.id, sessionId: cp.sessionId } },
+      select: { maxReachedSec: true, watchedSec: true, durationSec: true },
+    });
+    if ((watch?.maxReachedSec ?? 0) + CHECKPOINT_REACH_TOLERANCE_SEC < cp.atSec) {
+      throw new ConflictException({ code: 'NOT_REACHED', message: 'Watch the video up to this question first' });
+    }
+    const key = { userId_checkpointId: { userId: user.id, checkpointId: cp.id } };
+    const prior = await this.prisma.lessonCheckpointAnswer.findUnique({ where: key, select: { correctAt: true, wrong: true, updatedAt: true } });
+    if (prior && !prior.correctAt && prior.wrong > 0) {
+      const others = await this.prisma.lessonCheckpoint.findMany({ where: { sessionId: cp.sessionId }, select: { atSec: true } });
+      const rewatchSec = (cp.atSec - rewatchFrom(cp.atSec, others.map((o) => o.atSec))) / WATCH_MAX_RATE;
+      if (now.getTime() - prior.updatedAt.getTime() < (rewatchSec - CHECKPOINT_RETRY_SLACK_SEC) * 1000) {
+        throw new ConflictException({ code: 'REWATCH_FIRST', message: 'Rewatch that part of the video before answering again' });
+      }
+    }
+    const correct = options[input.option]!.correct;
+    if (!prior?.correctAt) {
+      const record = () =>
+        this.prisma.lessonCheckpointAnswer.upsert({
+          where: key,
+          update: correct ? { correctAt: now } : { wrong: { increment: 1 } },
+          create: { userId: user.id, checkpointId: cp.id, ...(correct ? { correctAt: now } : { wrong: 1 }) },
+        });
+      // Two first answers at once (two tabs, a retry) can both try to create the row: the second
+      // one then becomes an update.
+      await record().catch((e: unknown) => {
+        if ((e as { code?: string }).code === 'P2002') return record();
+        throw e;
+      });
+    }
+    let lessonCompleted = false;
+    if (correct && watch && watchedEnough(watch.watchedSec, watch.durationSec) && (await this.checkpointsLeft(user.id, cp.sessionId)) === 0) {
+      await this.completeLesson(course.id, user.id, cp.sessionId);
+      lessonCompleted = true;
+    }
+    return { correct, explanation: correct ? cp.explanation : null, lessonCompleted };
   }
 
   /** Marks a lesson WATCHED (once) and issues the certificate if that was the last thing missing. */
@@ -303,7 +431,9 @@ export class LearnService {
       watchedSec = w.watchedSec;
     }
     await this.prisma.lessonWatch.upsert({ where: key, update: data, create: { ...data, userId: user.id, sessionId: session.id } });
-    if (course.selfPaced && watchedEnough(watchedSec, durationSec)) await this.completeLesson(course.id, user.id, session.id);
+    if (course.selfPaced && watchedEnough(watchedSec, durationSec) && (await this.checkpointsLeft(user.id, session.id)) === 0) {
+      await this.completeLesson(course.id, user.id, session.id);
+    }
   }
 
   async setFeedback(user: AuthUser, slug: string, input: FeedbackInput, now = new Date()): Promise<void> {

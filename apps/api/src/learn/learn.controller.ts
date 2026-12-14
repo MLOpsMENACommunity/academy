@@ -1,8 +1,13 @@
-import { Body, Controller, Get, Header, HttpCode, Inject, Param, Put, Res } from '@nestjs/common';
+import { Body, Controller, Get, Header, HttpCode, Inject, Param, Post, Put, Res } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import {
+  checkpointAnswerSchema,
+  type CheckpointAnswerDto,
+  type CheckpointAnswerInput,
   feedbackSchema,
+  integrityEventSchema,
+  type IntegrityEventInput,
   lessonCompletionSchema,
   lessonPositionSchema,
   type LessonPositionInput,
@@ -87,6 +92,27 @@ export class LearnController {
     @Body(new ZodPipe(lessonPositionSchema)) body: LessonPositionInput,
   ): Promise<void> {
     await this.learn.setPosition(user, slug, sessionId, body);
+  }
+
+  /** Self-paced lessons: the answer to a question that paused the video (checkpoints.ts). */
+  @Post('learn/:slug/checkpoints/:checkpointId/answer')
+  @HttpCode(200)
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
+  answerCheckpoint(
+    @CurrentUser() user: AuthUser,
+    @Param('slug') slug: string,
+    @Param('checkpointId') checkpointId: string,
+    @Body(new ZodPipe(checkpointAnswerSchema)) body: CheckpointAnswerInput,
+  ): Promise<CheckpointAnswerDto> {
+    return this.learn.answerCheckpoint(user, slug, checkpointId, body);
+  }
+
+  /** Self-paced lessons: a possible-cheating signal (left the page, tried to copy a question) for the course team. */
+  @Post('learn/:slug/integrity')
+  @HttpCode(204)
+  @Throttle({ default: { limit: 30, ttl: 60_000 } })
+  async integrity(@CurrentUser() user: AuthUser, @Param('slug') slug: string, @Body(new ZodPipe(integrityEventSchema)) body: IntegrityEventInput): Promise<void> {
+    await this.learn.recordIntegrity(user, slug, body);
   }
 
   @Put('learn/:slug/feedback')

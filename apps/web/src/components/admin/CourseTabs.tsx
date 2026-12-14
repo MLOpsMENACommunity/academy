@@ -6,7 +6,9 @@ import {
   questionInputSchema,
   questionTypeLabels,
   sessionInputSchema,
+  INTEGRITY_KINDS,
   type DriveSharingStatusDto,
+  type IntegrityCounts,
   type Material,
   type OutlineModule,
   type QuestionOption,
@@ -544,9 +546,21 @@ interface EnrolledRow {
   driveRevokeEmail: string | null;
   driveShareError: string | null;
   progress: { completed: number; total: number };
+  /** Self-paced: possible-cheating signals from the lesson pages (integrity.ts). */
+  integrity: IntegrityCounts;
 }
 
-export function EnrolledStudents({ courseId, usesDrive, initialPendingOnly = false }: { courseId: string; usesDrive: boolean; initialPendingOnly?: boolean }) {
+export function EnrolledStudents({
+  courseId,
+  usesDrive,
+  selfPaced = false,
+  initialPendingOnly = false,
+}: {
+  courseId: string;
+  usesDrive: boolean;
+  selfPaced?: boolean;
+  initialPendingOnly?: boolean;
+}) {
   const { locale, t } = useI18n();
   const [rows, setRows] = useState<EnrolledRow[] | null>(null);
   const [pendingOnly, setPendingOnly] = useState(initialPendingOnly);
@@ -672,6 +686,11 @@ export function EnrolledStudents({ courseId, usesDrive, initialPendingOnly = fal
               <th className="p-3 text-start">Google</th>
               <th className="p-3 text-start">{t('admin.students.joined')}</th>
               <th className="p-3 text-start">{c('progress')}</th>
+              {selfPaced && (
+                <th className="p-3 text-start" title={c('integrity.hint')}>
+                  {c('integrity.title')}
+                </th>
+              )}
               <th className="p-3 text-start">{c('driveGranted')}</th>
               <th className="p-3 text-start">{c('learnAccess')}</th>
             </tr>
@@ -679,7 +698,7 @@ export function EnrolledStudents({ courseId, usesDrive, initialPendingOnly = fal
           <tbody>
             {rows && active.length === 0 && (
               <tr>
-                <td colSpan={6} className="p-6 text-center text-muted">
+                <td colSpan={selfPaced ? 7 : 6} className="p-6 text-center text-muted">
                   {t('admin.common.none')}
                 </td>
               </tr>
@@ -700,6 +719,21 @@ export function EnrolledStudents({ courseId, usesDrive, initialPendingOnly = fal
                 <td className="p-3">
                   {r.progress.completed}/{r.progress.total}
                 </td>
+                {selfPaced && (
+                  <td className="p-3">
+                    {INTEGRITY_KINDS.some((k) => r.integrity?.[k]) ? (
+                      <ul className="flex flex-col gap-0.5 text-xs text-warning">
+                        {INTEGRITY_KINDS.filter((k) => r.integrity?.[k]).map((k) => (
+                          <li key={k} className="whitespace-nowrap">
+                            {c(`integrity.${k}`)}: {r.integrity[k]}
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <span className="text-xs text-muted">{c('integrity.none')}</span>
+                    )}
+                  </td>
+                )}
                 <td className="p-3">
                   <label className="flex items-center gap-2">
                     <input type="checkbox" className="size-5" checked={r.driveAccessGranted} onChange={(e) => toggle(r, e.target.checked)} aria-label={`${c('driveGranted')}: ${r.name ?? r.email}`} />
