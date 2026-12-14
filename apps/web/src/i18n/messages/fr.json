@@ -240,7 +240,7 @@
       "OFFERING_NOT_FOUND": "Ce type de session n'est plus proposé. Actualisez la page et choisissez à nouveau.",
       "DURATION_REQUIRED": "Choisissez une durée d'appel ou un type de session.",
       "TOO_MANY_REQUESTS": "Vous avez déjà 3 demandes ouvertes. Attendez la réponse de notre équipe avant d'en envoyer une autre.",
-      "NOT_SELF_PACED": "Seuls les cours en autonomie lisent des vidéos hébergées.",
+      "NOT_SELF_PACED": "Seuls les cours payants à son rythme lisent des vidéos hébergées. Les cours gratuits utilisent YouTube.",
       "NOT_UPLOADED": "La vidéo n'est pas arrivée dans le stockage. Téléversez-la à nouveau.",
       "IN_USE": "Ce fichier appartient déjà à une autre leçon. Téléversez la vidéo à nouveau.",
       "TOO_BIG": "La vidéo dépasse 5 Go. Exportez-la avec un débit plus faible ou découpez-la.",
