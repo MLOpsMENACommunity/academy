@@ -166,6 +166,8 @@ export interface SessionRow {
   optional: boolean;
   /** Outline module (1-based); null: none. */
   module: number | null;
+  /** A video the academy hosts (set by its own upload, never by this form). */
+  videoKey?: string | null;
   /** Self-paced reading lesson: its text in Markdown (no video). */
   readingEn: string | null;
   readingAr: string | null;
@@ -215,8 +217,12 @@ function SessionForm({
   const [busy, setBusy] = useState(false);
   const c = (k: string) => t(`admin.courses.${k}`);
   const set = <K extends keyof SessionDraft>(k: K) => (v: SessionDraft[K]) => setS((p) => ({ ...p, [k]: v }));
-  const [kind, setKind] = useState<'video' | 'reading'>(selfPaced && initial.readingEn && !initial.recordingUrl ? 'reading' : 'video');
-  const reading = selfPaced && kind === 'reading';
+  // A lesson with a hosted video stays a video. A reading stays editable as one where the course
+  // type isn't known (Teaching → Sessions), so saving it there never drops its text.
+  const isReading = Boolean(initial.readingEn && !initial.recordingUrl && !initial.videoKey);
+  const canRead = (selfPaced || isReading) && !initial.videoKey;
+  const [kind, setKind] = useState<'video' | 'reading'>(isReading ? 'reading' : 'video');
+  const reading = canRead && kind === 'reading';
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -246,7 +252,7 @@ function SessionForm({
   return (
     <form onSubmit={submit} noValidate className="space-y-3">
       {formError && <Alert tone="danger">{formError}</Alert>}
-      {selfPaced && (
+      {canRead && (
         <RadioGroup
           legend={c('lessonType')}
           value={kind}
@@ -504,7 +510,7 @@ export function SessionsEditor({
                     <div className="mt-1 flex flex-wrap gap-1">
                       {s.liveUrl && <Badge tone="info">{t('admin.courses.badgeLive')}</Badge>}
                       {s.recordingUrl && <Badge tone="success">{t('admin.courses.badgeRecording')}</Badge>}
-                      {selfPaced && s.readingEn && !s.recordingUrl && <Badge tone="success">{t('admin.courses.badgeReading')}</Badge>}
+                      {s.readingEn && !s.recordingUrl && !s.videoKey && <Badge tone="success">{t('admin.courses.badgeReading')}</Badge>}
                       {s.optional && <Badge>{t('admin.courses.badgeOptional')}</Badge>}
                       {s.module !== null && modules[s.module - 1] && <Badge tone="info">{t('course.module', { n: s.module })}</Badge>}
                       {s.assignmentUrl && <Badge tone="accent">{t('admin.courses.badgeAssignment')}</Badge>}

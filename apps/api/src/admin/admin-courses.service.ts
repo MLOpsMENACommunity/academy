@@ -464,6 +464,10 @@ export class AdminCoursesService {
   }
 
   async updateSession(courseId: string, sessionId: string, s: SessionInput, admin: Actor) {
+    // A lesson with a hosted video stays a video: it can't take a reading's text (and length).
+    if (s.readingEn && (await this.prisma.courseSession.count({ where: { id: sessionId, courseId, videoKey: { not: null } } }))) {
+      throw new BadRequestException({ code: 'HAS_VIDEO', message: 'This lesson has an uploaded video: remove it before making the lesson a reading' });
+    }
     const r = await this.prisma.courseSession.updateMany({ where: { id: sessionId, courseId }, data: this.sessionData(s) });
     if (!r.count) throw new NotFoundException('Session not found');
     await this.takeOver(courseId);

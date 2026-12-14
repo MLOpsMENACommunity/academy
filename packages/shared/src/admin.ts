@@ -302,7 +302,8 @@ export const sessionFieldsSchema = z.object({
   descriptionEn: z.string().trim().max(2000).nullish(),
   descriptionAr: z.string().trim().max(2000).nullish(),
   startsAt: z.coerce.date(),
-  durationMin: z.coerce.number().int().min(15).max(600),
+  /** At least 15 minutes, except a reading lesson's, which the server sets to its reading time. */
+  durationMin: z.coerce.number().int().min(1).max(600),
   liveUrl: optionalUrl,
   recordingUrl: optionalUrl,
   assignmentUrl: optionalUrl,
@@ -317,6 +318,7 @@ export const sessionFieldsSchema = z.object({
   readingAr: z.string().trim().max(50_000).nullish().transform((v) => v || null),
 });
 export const sessionInputSchema = sessionFieldsSchema
+  .refine((s) => Boolean(s.readingEn) || s.durationMin >= 15, { path: ['durationMin'], message: 'At least 15 minutes' })
   .refine((s) => !s.readingAr || s.readingEn, { path: ['readingEn'], message: 'Write the English text too' })
   .refine((s) => !s.readingEn || !s.recordingUrl, { path: ['readingEn'], message: 'A reading lesson has no video: remove the recording link or the text' });
 export type SessionInput = z.infer<typeof sessionInputSchema>;

@@ -435,16 +435,17 @@ export class LearnService {
 
   /**
    * Self-paced reading lessons: the student opened the text. The first opening is kept: the lesson
-   * can be completed once minReadSeconds have passed since then. Returns that time.
+   * can be completed once minReadSeconds have passed since then. Returns that time and the server's
+   * clock, so the page counts down by the server's time, not the device's.
    */
-  async openReading(user: AuthUser, slug: string, sessionId: string): Promise<{ openedAt: string }> {
+  async openReading(user: AuthUser, slug: string, sessionId: string): Promise<{ openedAt: string; now: string }> {
     const { course, session } = await this.sessionOf(user, slug, sessionId, 'write');
     if (!course.selfPaced || !isReadingLesson(session)) {
       throw new ConflictException({ code: 'NOT_A_READING', message: 'This is not a reading lesson of a self-paced course' });
     }
     const key = { userId_sessionId: { userId: user.id, sessionId: session.id } };
     const row = await this.prisma.lessonReading.upsert({ where: key, update: {}, create: { userId: user.id, sessionId: session.id }, select: { openedAt: true } });
-    return { openedAt: row.openedAt.toISOString() };
+    return { openedAt: row.openedAt.toISOString(), now: new Date().toISOString() };
   }
 
   /** A reading lesson completes (READ) only once it has been open for minReadSeconds of its text. */

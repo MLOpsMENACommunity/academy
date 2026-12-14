@@ -39,6 +39,10 @@ export function ReadingLesson({
 }) {
   const { locale, t } = useI18n();
   const [openedAt, setOpenedAt] = useState<string | null>(reading.openedAt);
+  // Server time minus device time: the countdown follows the server's clock, which decides.
+  const [skewMs, setSkewMs] = useState(0);
+  const [opened, setOpened] = useState(false);
+  const [retry, setRetry] = useState(0);
   const [reachedEnd, setReachedEnd] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const [busy, setBusy] = useState(false);
@@ -46,13 +50,22 @@ export function ReadingLesson({
   const end = useRef<HTMLDivElement>(null);
   const tracking = canTrack && !completion;
 
-  // The first opening starts the reading time (the server keeps the earliest one).
+  // The first opening starts the reading time (the server keeps the earliest one). Sent on every
+  // visit for the server's clock; a failed send is retried, since completing needs it recorded.
   useEffect(() => {
-    if (!tracking || openedAt) return;
-    api<{ openedAt: string }>(`/learn/${slug}/sessions/${sessionId}/reading-opened`, { method: 'POST' })
-      .then((r) => setOpenedAt(r.openedAt))
-      .catch(() => setOpenedAt(new Date().toISOString()));
-  }, [tracking, openedAt, slug, sessionId]);
+    if (!tracking || opened) return;
+    let timer: number | undefined;
+    api<{ openedAt: string; now: string }>(`/learn/${slug}/sessions/${sessionId}/reading-opened`, { method: 'POST' })
+      .then((r) => {
+        setOpenedAt(r.openedAt);
+        setSkewMs(new Date(r.now).getTime() - Date.now());
+        setOpened(true);
+      })
+      .catch(() => {
+        timer = window.setTimeout(() => setRetry((n) => n + 1), 10_000);
+      });
+    return () => window.clearTimeout(timer);
+  }, [tracking, opened, retry, slug, sessionId]);
 
   useEffect(() => {
     if (!tracking || !end.current) return;
@@ -63,13 +76,13 @@ export function ReadingLesson({
     return () => io.disconnect();
   }, [tracking]);
 
-  const readyAt = openedAt ? new Date(openedAt).getTime() + reading.minSeconds * 1000 : null;
-  const waitSec = readyAt === null ? reading.minSeconds : Math.max(0, (readyAt - now) / 1000);
+  const readyAt = opened && openedAt ? new Date(openedAt).getTime() + reading.minSeconds * 1000 : null;
+  const waitSec = readyAt === null ? reading.minSeconds : Math.max(0, (readyAt - (now + skewMs)) / 1000);
   useEffect(() => {
-    if (!tracking || waitSec <= 0) return;
+    if (!tracking || (opened && waitSec <= 0)) return;
     const id = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(id);
-  }, [tracking, waitSec]);
+  }, [tracking, opened, waitSec]);
 
   async function finish() {
     setBusy(true);
@@ -85,7 +98,7 @@ export function ReadingLesson({
   }
 
   const text = locale === 'ar' ? reading.textAr : reading.textEn;
-  const ready = reachedEnd && waitSec <= 0;
+  const ready = opened && reachedEnd && waitSec <= 0;
   return (
     <div className="flex flex-col gap-4">
       <article className="rounded-xl border border-line bg-card px-5 py-6 sm:px-8 sm:py-8" dir={locale === 'ar' && reading.textAr !== reading.textEn ? 'rtl' : 'ltr'}>

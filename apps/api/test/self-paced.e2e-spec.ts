@@ -255,6 +255,13 @@ describe('self-paced courses (e2e)', () => {
     // A reading has no video, and Arabic text needs the English one.
     await http().post(`/api/admin/courses/${c.course.id}/sessions`).set('Cookie', admin.cookie).send({ ...base, recordingUrl: video('ddddddddddd') }).expect(400);
     await http().post(`/api/admin/courses/${c.course.id}/sessions`).set('Cookie', admin.cookie).send({ ...base, readingEn: null, readingAr: 'نص' }).expect(400);
+    // Saving it again with its stored length (3 minutes) works; a video still needs 15.
+    const url = `/api/admin/courses/${c.course.id}/sessions/${res.body.id}`;
+    await http().put(url).set('Cookie', admin.cookie).send({ ...base, durationMin: 3, titleEn: 'Read me again' }).expect(200);
+    await http().put(url).set('Cookie', admin.cookie).send({ ...base, durationMin: 3, readingEn: null }).expect(400);
+    // A lesson with an uploaded video can't become a reading.
+    await prisma.courseSession.update({ where: { id: c.required1.id }, data: { recordingUrl: null, videoKey: `videos/${c.required1.id}.mp4` } });
+    await http().put(`/api/admin/courses/${c.course.id}/sessions/${c.required1.id}`).set('Cookie', admin.cookie).send(base).expect(400);
   });
 
   it('refuses a lesson with no video, a live course, a stranger and an invalid source', async () => {

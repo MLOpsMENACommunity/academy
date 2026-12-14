@@ -1071,9 +1071,6 @@ model SessionProgress {
   @@id([userId, sessionId])
 }
 
-/// Where a student stopped in a session's video on the learn page ("Continue at 42:10"). One row
-/// per student per session, saved by the player every ~15 s while playing and on pause. Personal
-/// data: in the data export, deleted on anonymisation, gone with the account. Never public.
 /// When a student first opened a self-paced reading lesson: it can be completed only after
 /// minReadSeconds of its text have passed since then.
 model LessonReading {
@@ -1087,6 +1084,9 @@ model LessonReading {
   @@index([sessionId])
 }
 
+/// Where a student stopped in a session's video on the learn page ("Continue at 42:10"). One row
+/// per student per session, saved by the player every ~15 s while playing and on pause. Personal
+/// data: in the data export, deleted on anonymisation, gone with the account. Never public.
 model LessonWatch {
   userId        String
   user          User          @relation(fields: [userId], references: [id], onDelete: Cascade)

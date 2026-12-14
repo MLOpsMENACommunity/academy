@@ -78,11 +78,11 @@ export class LearnController {
     await this.learn.setLessonCompletion(user, slug, sessionId, body);
   }
 
-  /** Self-paced reading lessons: the student opened the text (the first time is kept); returns when. */
+  /** Self-paced reading lessons: the student opened the text (the first time is kept); returns when, and the server's time. */
   @Post('learn/:slug/sessions/:sessionId/reading-opened')
   @HttpCode(200)
   @Throttle({ default: { limit: 30, ttl: 60_000 } })
-  async readingOpened(@CurrentUser() user: AuthUser, @Param('slug') slug: string, @Param('sessionId') sessionId: string): Promise<{ openedAt: string }> {
+  async readingOpened(@CurrentUser() user: AuthUser, @Param('slug') slug: string, @Param('sessionId') sessionId: string): Promise<{ openedAt: string; now: string }> {
     return this.learn.openReading(user, slug, sessionId);
   }
 

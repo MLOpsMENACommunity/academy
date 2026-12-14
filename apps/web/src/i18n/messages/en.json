@@ -247,7 +247,9 @@
       "TOO_BIG": "The video is larger than 5 GB. Export it at a lower bitrate or split it.",
       "REWATCH_FIRST": "Rewatch that part of the video before answering again.",
       "READ_TOO_FAST": "Take your time with the lesson: you can complete it a little later.",
-      "READ_REQUIRED": "Read the lesson to complete it."
+      "READ_REQUIRED": "Read the lesson to complete it.",
+      "HAS_VIDEO": "This lesson has an uploaded video: remove it before making the lesson a reading.",
+      "READING_LESSON": "This is a reading lesson, so it has no video link."
     },
     "termsNotice": "By creating an account you agree to the {terms} and {privacy}.",
     "googleHint": "If you signed up with Google, use “Continue with Google”.",
