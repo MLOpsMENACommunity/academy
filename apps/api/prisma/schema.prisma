@@ -800,6 +800,8 @@ model CourseSession {
   /// Enrolled-only. Never returned to non-enrolled users.
   liveUrl       String?
   recordingUrl  String?
+  /// A video the academy hosts in its private storage (paid self-paced courses), instead of YouTube.
+  videoKey      String? @unique
   /// [{ labelEn, labelAr, url }]
   materials     Json     @default("[]")
   assignmentUrl String?

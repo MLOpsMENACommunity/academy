@@ -116,6 +116,7 @@ jobs:
             NEXT_PUBLIC_SITE_URL=https://academy.mlopsmena.com
             NEXT_PUBLIC_ACADEMY_ENVIRONMENT=production
             NEXT_DEPLOYMENT_ID=${{ steps.short.outputs.sha }}
+            STORAGE_ORIGIN=${{ vars.STORAGE_ORIGIN }}
           tags: |
             ${{ env.REGISTRY }}/academy-web:${{ inputs.ref }}
             ${{ env.REGISTRY }}/academy-web:${{ inputs.sha }}
