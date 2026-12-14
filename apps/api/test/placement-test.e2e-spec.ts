@@ -119,6 +119,17 @@ describe('placement test (e2e)', () => {
     expect(r.body.result.matrix.unsureRight).toBe(1);
   });
 
+  it('gives the latest result per domain for the roadmap', async () => {
+    const r = await http().get('/api/placement/roadmap').set('Cookie', student.cookie).expect(200);
+    expect(r.body.weeklyHours).toBeNull();
+    expect(r.body.results).toHaveLength(1);
+    expect(r.body.results[0]).toMatchObject({ domain: 'NLP_LLMS' });
+    expect(r.body.results[0].subtopics.map((s: { subtopic: string }) => s.subtopic).sort()).toEqual(['Sub 0', 'Sub 1']);
+    const fresh = await createUser(app, prisma, { prefix: 'placement-t-roadmap' });
+    expect((await http().get('/api/placement/roadmap').set('Cookie', fresh.cookie).expect(200)).body.results).toEqual([]);
+    await http().get('/api/placement/roadmap').expect(401);
+  });
+
   it('drops an attempt that timed out without any answer (no result, no 30-day wait)', async () => {
     const fresh = await createUser(app, prisma, { prefix: 'placement-t-empty' });
     const r = await http().post('/api/placement/NLP_LLMS/start').set('Cookie', fresh.cookie).expect(200);

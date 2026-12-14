@@ -15,7 +15,9 @@ import {
   placementScore,
   placementStartLevel,
   placementSubtopics,
+  type MyRoadmapDto,
   type PlacementAnswerInput,
+  type PlacementDomainResult,
   type PlacementAttemptDto,
   type PlacementConfidence,
   type PlacementDomain,
@@ -89,6 +91,27 @@ export class PlacementTestService {
         };
       }),
     };
+  }
+
+  /** My latest finished result per domain and my weekly hours: what /my-roadmap is built from. */
+  async roadmap(userId: string, now = new Date()): Promise<MyRoadmapDto> {
+    await this.closeExpired(userId, now);
+    const [attempts, profile] = await Promise.all([
+      this.prisma.placementAttempt.findMany({ where: { userId, finishedAt: { not: null } }, orderBy: { finishedAt: 'desc' } }),
+      this.prisma.profile.findUnique({ where: { userId }, select: { weeklyHours: true } }),
+    ]);
+    const results: PlacementDomainResult[] = [];
+    for (const a of attempts) {
+      if (!isDomain(a.domain) || results.some((r) => r.domain === a.domain)) continue;
+      results.push({
+        domain: a.domain,
+        attemptId: a.id,
+        level: (a.resultLevel ?? 0) as PlacementResultLevel,
+        subtopics: placementSubtopics(answeredItems(items(a))),
+        finishedAt: a.finishedAt!.toISOString(),
+      });
+    }
+    return { results, weeklyHours: profile?.weeklyHours ?? null };
   }
 
   /** Start a domain, or carry on with my unfinished attempt there. */
