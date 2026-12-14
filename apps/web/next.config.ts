@@ -10,6 +10,15 @@ const indexable = process.env.NEXT_PUBLIC_ACADEMY_ENVIRONMENT === 'production';
  * in a production build whose site is itself on localhost (docker compose, CI e2e).
  */
 const localImages = isDev || /^http:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/.test(process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000');
+/**
+ * The private bucket's origin (https://<account>.r2.cloudflarestorage.com), set at build time:
+ * hosted lesson videos play from it and admins upload them to it. Unset, neither is allowed.
+ */
+function storageOrigin(): string | null {
+  const v = process.env.STORAGE_ORIGIN;
+  return v ? new URL(v).origin : null;
+}
+const storage = storageOrigin();
 /** Origin of the analytics script (and its event endpoint), when analytics is configured. */
 function analyticsOrigin(): string | null {
   const provider = process.env.NEXT_PUBLIC_ANALYTICS_PROVIDER;
@@ -37,8 +46,11 @@ const csp = [
   "style-src 'self' 'unsafe-inline'",
   // Signed storage URLs: R2 over https in production, MinIO on localhost in the local stacks only.
   `img-src 'self' data: blob: https:${localImages ? ' http://localhost:* http://127.0.0.1:*' : ''}`,
+  // Hosted lesson videos: signed storage URLs too (R2 in production, MinIO locally).
+  `media-src 'self'${storage ? ` ${storage}` : ''}${localImages ? ' http://localhost:* http://127.0.0.1:*' : ''}`,
   "font-src 'self' data:",
-  `connect-src 'self' ${cfInsights.connect} ${chatAgent.connect}${analytics ? ` ${analytics}` : ''}${isDev ? ' ws:' : ''}`,
+  // Admins upload hosted lesson videos straight to the private R2 bucket (signed PUT links).
+  `connect-src 'self'${storage ? ` ${storage}` : ''} ${cfInsights.connect} ${chatAgent.connect}${analytics ? ` ${analytics}` : ''}${isDev ? ' ws:' : ''}${localImages ? ' http://localhost:* http://127.0.0.1:*' : ''}`,
   'frame-src https://www.youtube-nocookie.com',
   "object-src 'none'",
   "base-uri 'self'",

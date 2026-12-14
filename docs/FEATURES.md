@@ -818,6 +818,18 @@ views count on our channel.
     doesn't count), with "The video paused because you left the page. Press play to carry on."
   - A completed lesson plays freely (rewatch, skip, any speed). Live courses' recordings only save
     the position, as before.
+- **Hosted videos (paid courses):** a lesson's video can be a file the academy hosts in its private
+  R2 bucket instead of a YouTube link (`CourseSession.videoKey`; it wins when both are set). It
+  plays in the academy's own player (`<video>`, no download button, no picture-in-picture, no
+  right-click menu) with exactly the rules above and below: watched stretches, 95%, no skipping
+  ahead, 2x cap, pause on leaving, video questions and integrity signals. Only the course's
+  students and team get the link, signed per page load for 6 hours.
+  - **Admin (Sessions tab of a self-paced course, ACADEMIC):** **Hosted videos** lists every lesson
+    ("Hosted video", "YouTube link only" or "No video yet") with **Upload video** / **Replace video**
+    / **Remove**. MP4 or WebM up to 5 GB; the browser uploads it straight to R2 with a signed link
+    (3 h), showing the percentage, then attaches it. Replacing or removing deletes the old file, and
+    so does deleting the lesson or the course. Attach and remove are audit-logged
+    (`course.video.attached`, `course.video.removed`). The bucket needs a CORS rule once (DEPLOY.md).
 - **Video questions:** a lesson can have up to 20 questions, each at a set second of its video (at
   least 30 s apart). When the video reaches an unanswered one it pauses, leaves full screen and the
   question appears **under** the player (never on top of it: YouTube's embed rules), with "Question
@@ -1772,6 +1784,7 @@ One entry per pull request in the academy repository. Newest first.
 
 | PR | Change | Status |
 |---|---|---|
+| #163 | **Hosted videos for paid self-paced courses** ([Self-paced free courses](#self-paced-free-courses)): admins upload lesson videos to R2 from the Sessions tab; they play in the academy's own player with the same rules as YouTube lessons. Migration `20261215130000_session_video_key` (one nullable column). Needs the R2 CORS rule and the `STORAGE_ORIGIN` repository variable (DEPLOY.md) | Pending |
 | #159 | **Video questions in self-paced lessons** ([Self-paced free courses](#self-paced-free-courses)): questions at set times pause the video and appear under it; a right answer continues, a wrong one sends the student back to rewatch (the server checks both: an answer needs the video really played up to the question, and a retry the time to rewatch at 2x); a lesson completes only when watched and every question is answered. Admins upload them from Excel/CSV in the Sessions tab. Migration `20261215110000_lesson_checkpoints` (two new tables). Also **integrity signals** (left the page during the video or a question, tried to copy a question), counted per student in the Enrolled tab; migration `20261215120000_integrity_events` | Pending |
 | #161 | **Consultation session types and company requests** ([9.5](#95-consultations-paid-11-calls)): experts can have named session types (EN/AR name and description, 30 or 60 minutes, price). "Book and pay" types (EGP) are paid and booked like any call and the booking keeps the type's name; "Request, then invoice" types (EGP or USD, e.g. company consultations) let a signed-in visitor send a request (company, phone, need) with no payment, listed for FINANCE in the new **Admin → Consultations → Requests** tab to contact and invoice by hand. An expert with only session types is listed. New `POST /api/consultations/experts/:slug/requests`, `GET /api/admin/consultations/requests`, `POST /api/admin/consultations/requests/:id/status`; requests are in the data export and anonymisation. Migration `20261215100000_consultation_offerings` (tables `ConsultationOffering`, `ConsultationRequest`; three nullable columns on `ConsultationBooking`) | Pending |
 | #160 | **Course coupons** ([4.5](#45-payments-paid-courses), items 11 to 14): per-course discount codes (percent or fixed amount, maximum uses, start and end dates, on/off) managed by FINANCE in a new course tab; students enter a code at the payment step and the amount due drops for transfers and XPay alike; FINANCE can now open Courses (read-only) to reach the tab. New routes `POST/DELETE /api/me/applications/:id/coupon`, `GET/POST/PUT/DELETE /api/admin/courses/:id/coupons`. Migration `20261215090000_course_coupons` (new tables `Coupon`, `CouponRedemption`) | Pending |

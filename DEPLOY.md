@@ -41,6 +41,25 @@ nothing while idle) in case staging is ever rebuilt.
 | Secrets file on your laptop | `~/.config/mlops-academy/deploy.env` |
 | Sentry environment | `production` |
 
+### Hosted lesson videos (R2 CORS, once per bucket)
+
+Admins upload paid-course lesson videos from the browser straight to `academy-private` (signed
+PUT links, Admin → course → Sessions → Hosted videos), and students' browsers stream them from it.
+The bucket must allow that from the site's origin, once (Cloudflare dashboard → R2 →
+`academy-private` → Settings → CORS policy, or `wrangler r2 bucket cors set academy-private --file cors.json`):
+
+```json
+[{ "AllowedOrigins": ["https://academy.mlopsmena.com"], "AllowedMethods": ["GET", "HEAD", "PUT"], "AllowedHeaders": ["Content-Type", "Range"], "ExposeHeaders": ["ETag", "Content-Length", "Content-Range"], "MaxAgeSeconds": 3600 }]
+```
+
+Without it the upload fails with "the storage may not allow uploads from this site yet (CORS)".
+The site's Content Security Policy also has to name the bucket: set the GitHub repository
+variable `STORAGE_ORIGIN` (Settings → Secrets and variables → Actions → Variables) to
+`https://<account id>.r2.cloudflarestorage.com`, the origin of `S3_ENDPOINT`. The web image reads it
+at build time, so it applies from the next release; unset, hosted videos neither play nor upload.
+Watching costs nothing on R2 (no egress fees); storage is $0.015 per GB-month after the free 10 GB.
+Serving video through Cloudflare from the VPS instead would break Cloudflare's CDN terms.
+
 A third GitHub environment, `production-backup`, only keeps the passphrase for the old R2
 database dumps; backups now run on the VPS (see [OPERATIONS.md](OPERATIONS.md#backups-and-restore)).
 

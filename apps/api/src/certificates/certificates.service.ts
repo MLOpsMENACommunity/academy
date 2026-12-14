@@ -159,7 +159,7 @@ export class CertificatesService implements OnModuleInit {
 
   /** The ids of a self-paced course's required video lessons. */
   private async requiredLessonIds(courseId: string): Promise<string[]> {
-    const rows = await this.prisma.courseSession.findMany({ where: { courseId, optional: false, recordingUrl: { not: null } }, select: { id: true, recordingUrl: true, optional: true } });
+    const rows = await this.prisma.courseSession.findMany({ where: { courseId, optional: false, OR: [{ recordingUrl: { not: null } }, { videoKey: { not: null } }] }, select: { id: true, recordingUrl: true, videoKey: true, optional: true } });
     return rows.filter(isRequiredLesson).map((r) => r.id);
   }
 

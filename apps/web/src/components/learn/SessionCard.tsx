@@ -54,7 +54,9 @@ export function SessionCard({
   const pageUrl = typeof window !== 'undefined' ? `${window.location.origin}${window.location.pathname}` : '';
 
   const hasMaterials = s.materials.length > 0 || Boolean(s.assignmentUrl);
-  const lessonVideoId = course.selfPaced ? s.recording?.youtubeId ?? null : null;
+  // A self-paced lesson's video: hosted by the academy (paid courses) or on YouTube.
+  const hostedVideoUrl = course.selfPaced ? s.hostedVideoUrl : null;
+  const lessonVideoId = course.selfPaced ? (hostedVideoUrl ? `hosted-${s.id}` : (s.recording?.youtubeId ?? null)) : null;
 
   // Where the video starts: read once per opening of the lesson, so a refresh of the course
   // while it plays never moves the player.
@@ -114,6 +116,7 @@ export function SessionCard({
         <div className="flex flex-col gap-2">
           <LessonPlayer
             id={lessonVideoId}
+            videoUrl={hostedVideoUrl}
             title={title}
             start={start}
             onEnded={onVideoEnded}

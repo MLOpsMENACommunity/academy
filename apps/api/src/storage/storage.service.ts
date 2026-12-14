@@ -3,6 +3,7 @@ import {
   DeleteObjectCommand,
   GetObjectCommand,
   HeadBucketCommand,
+  HeadObjectCommand,
   PutObjectCommand,
   S3Client,
 } from '@aws-sdk/client-s3';
@@ -14,6 +15,13 @@ import type { Env } from '../config/env';
 
 /** Signed URLs for payment screenshots, CVs and submitted files expire within 5 minutes. */
 export const SIGNED_URL_TTL_SECONDS = 300;
+
+/**
+ * Hosted lesson videos (`CourseSession.videoKey`, under videos/): the player streams the file with
+ * range requests for as long as the lesson lasts (up to ~3.5 hours, pauses included), so their
+ * links live longer. They are signed only for the course's students and team, per page load.
+ */
+export const VIDEO_URL_TTL_SECONDS = 6 * 60 * 60;
 
 const EXT: Record<string, string> = {
   'image/jpeg': 'jpg',
@@ -81,6 +89,34 @@ export class StorageService implements OnModuleInit {
       new GetObjectCommand({ Bucket: this.bucket, Key: key, ResponseContentDisposition: 'inline' }),
       { expiresIn: Math.min(ttlSeconds, SIGNED_URL_TTL_SECONDS) },
     );
+  }
+
+  /**
+   * A signed upload link for a hosted lesson video: the admin's browser PUTs the file straight to
+   * the bucket (no 5 GB body through the API). The bucket's CORS must allow PUT from the site.
+   */
+  async videoUploadUrl(contentType: 'video/mp4' | 'video/webm', size: number, ttlSeconds: number): Promise<{ key: string; url: string }> {
+    const key = `videos/${randomUUID()}.${contentType === 'video/webm' ? 'webm' : 'mp4'}`;
+    // Content-Length is signed too: the upload must be exactly the size declared (and checked).
+    const url = await getSignedUrl(this.signer, new PutObjectCommand({ Bucket: this.bucket, Key: key, ContentType: contentType, ContentLength: size }), { expiresIn: ttlSeconds });
+    return { key, url };
+  }
+
+  /** The object's size, or null when it doesn't exist. */
+  async size(key: string): Promise<number | null> {
+    try {
+      const out = await this.s3.send(new HeadObjectCommand({ Bucket: this.bucket, Key: key }));
+      return out.ContentLength ?? 0;
+    } catch (err) {
+      const name = (err as { name?: string }).name;
+      if (name === 'NoSuchKey' || name === 'NotFound') return null;
+      throw err;
+    }
+  }
+
+  /** A hosted lesson video's link, for the course player (VIDEO_URL_TTL_SECONDS). */
+  async videoUrl(key: string): Promise<string> {
+    return getSignedUrl(this.signer, new GetObjectCommand({ Bucket: this.bucket, Key: key, ResponseContentDisposition: 'inline' }), { expiresIn: VIDEO_URL_TTL_SECONDS });
   }
 
   /** The object's bytes, or null when it doesn't exist (e.g. a cached certificate PDF was removed). */
