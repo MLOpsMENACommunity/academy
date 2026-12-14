@@ -3,7 +3,7 @@
 import type { Locale } from '@academy/shared';
 import { usePathname } from 'next/navigation';
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
-import { LOCALE_COOKIE, localeNames, locales } from '@/i18n/config';
+import { LOCALE_COOKIE, localeCodes, localeNames, locales } from '@/i18n/config';
 import { useI18n } from '@/i18n/client';
 import { IconChevron } from '@/components/ui/Icons';
 
@@ -103,7 +103,13 @@ export function LanguageSwitcher({ className = '', variant = 'menu' }: { classNa
         aria-label={`${t('common.language')}: ${localeNames[locale]}`}
         className={`${linkClass} gap-1.5`}
       >
-        {localeNames[locale]}
+        {/* Three language names don't fit beside the French menu on laptop widths: a short code until 2xl. */}
+        <span aria-hidden className="2xl:hidden">
+          {localeCodes[locale]}
+        </span>
+        <span aria-hidden className="hidden 2xl:inline">
+          {localeNames[locale]}
+        </span>
         <IconChevron up={open} />
       </button>
       {open && (

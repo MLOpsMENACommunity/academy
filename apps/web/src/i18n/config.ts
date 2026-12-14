@@ -18,4 +18,7 @@ export function intlLocale(locale: Locale): string {
 }
 
 /** Each language's name in that language, for the language menu. */
+/** Short labels for the language menu button. */
+export const localeCodes: Record<Locale, string> = { en: 'EN', ar: 'ع', fr: 'FR' };
+
 export const localeNames: Record<Locale, string> = { en: 'English', ar: 'العربية', fr: 'Français' };
