@@ -1,3 +1,4 @@
+import type { Locale } from '@academy/shared';
 import { BadRequestException, ConflictException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import {
   countedAttempt,
@@ -747,7 +748,7 @@ export class AdminAssessmentsService {
     const emailed = students.filter(({ user }) => !user.reminderPreferences.length);
     await this.outbox.enqueue(
       emailed.map(({ user }) => {
-        const locale = user.locale === 'ar' ? 'ar' : 'en';
+        const locale = user.locale === 'ar' ? 'ar' : user.locale === 'fr' ? 'fr' : 'en';
         const ar = locale === 'ar';
         return {
           userId: user.id,

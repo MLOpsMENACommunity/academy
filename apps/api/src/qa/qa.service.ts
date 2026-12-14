@@ -485,7 +485,7 @@ export class QaService {
     const emailed = follows.filter(({ user }) => !user.reminderPreferences.length);
     await this.outbox.enqueue(
       emailed.map(({ user }) => {
-        const locale = user.locale === 'ar' ? 'ar' : 'en';
+        const locale = user.locale === 'ar' ? 'ar' : user.locale === 'fr' ? 'fr' : 'en';
         return {
           userId: user.id,
           locale,

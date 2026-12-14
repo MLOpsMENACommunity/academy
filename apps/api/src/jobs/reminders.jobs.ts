@@ -63,7 +63,8 @@ export class ReminderJobs {
           }
           const tz = user.profile?.timezone && isValidTimezone(user.profile.timezone) ? user.profile.timezone : DEFAULT_TIMEZONE;
           const ar = user.locale === 'ar';
-          const when = new Intl.DateTimeFormat(ar ? 'ar-EG-u-nu-latn' : 'en-GB', {
+          const fr = user.locale === 'fr';
+          const when = new Intl.DateTimeFormat(ar ? 'ar-EG-u-nu-latn' : fr ? 'fr-FR' : 'en-GB', {
             weekday: 'long',
             day: 'numeric',
             month: 'long',

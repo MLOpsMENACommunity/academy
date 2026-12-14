@@ -119,8 +119,8 @@ per-student "Award or adjust points" box sits on the student page, which needs A
 
 ## 2. Public site
 
-Everything here is public, needs no account, works in English and Arabic (full right-to-left
-layout), and is fast for everyone because pages are cached at the edge (an admin edit shows publicly
+Everything here is public, needs no account, works in English, Arabic (full right-to-left
+layout) and French (`/fr`; text the team writes per course, session or speaker shows in English there until a French version exists), and is fast for everyone because pages are cached at the edge (an admin edit shows publicly
 within about 2–3 minutes).
 
 ### 2.1 Course catalog and course pages
@@ -482,7 +482,7 @@ community (with consent).
 
 **Status:** Live. Profile → Account:
 
-- **Language** (English/Arabic) for the site and emails.
+- **Language** (English/Arabic/French) for the site and emails.
 - **Calendar** subscription link (see 2.6).
 - **Download my data:** a JSON export of everything the academy holds about you (profile,
   applications, payments, enrolments, certificates, points and badges, invites, speaker application
@@ -1846,6 +1846,7 @@ One entry per pull request in the academy repository. Newest first.
 
 | PR | Change | Status |
 |---|---|---|
+| #TBD | **French: a third site language** (`/fr`). Every page, the admin, teach and speaker areas, and every email (application statuses, reminders, automation messages, certificates, consultations, the Telegram bot) are in French; policies (privacy, terms, refunds, delivery, code of conduct, about, contact) too. The header switcher is now a menu with the three languages (footer and mobile menu list the other two); account, invite and team language pickers offer French. Text written per course, session, speaker or assessment (titles, descriptions, outcomes) has English and Arabic fields only, so French pages show the English version; in-app notifications and team alerts stay English/Arabic. `hreflang`, sitemap and Open Graph (`fr_FR`) include French. Migration: `Locale` enum gains `fr` (additive) | Pending |
 | #100 | **Telegram course groups** ([11.2](#112-telegram-course-groups)): Enrolled students get into their course's Telegram group through the academy's bot: **Connect Telegram** in Profile → Community (a signed 15-minute link to the bot; one academy account per Telegram account, a second one is refused), **Join the course Telegram group** on the learn page, and Admin → Courses → course → Details → **Telegram group** (ACADEMIC) to pick a group the bot administers, which creates a join-request link (named after the slug; the old one revoked on change). The bot approves requests from connected, enrolled students, messages others how to connect, keeps them waiting (hourly job; never declined) and never removes anyone. New `POST /api/telegram/webhook` (secret header), `GET`/`DELETE /api/me/telegram`, `POST /api/me/telegram/link`, `GET /api/learn/:slug/telegram`, `GET`/`PUT /api/admin/courses/:id/telegram`; optional `TELEGRAM_BOT_TOKEN` and `TELEGRAM_WEBHOOK_SECRET`. Data export and account deletion include the connection; privacy policy updated. Migration: nullable columns on Profile and Course, two new tables (all additive) (en/ar) | Pending |
 | #136 | **Visitor analytics: Umami + Microsoft Clarity** (production only). Umami Cloud (EU, cookieless): page views by path and events for course card clicks, catalog filters, Apply/Enrol clicks and lesson plays. Clarity (heatmaps, recordings): only after **Accept** in a new bilingual cookie banner, with **Cookie settings** in the footer. Never on admin/teach/speaker, sign-in, profile, dashboard, application/payment, contact/booking or quiz pages; no personal data sent. Privacy Policy gains a **Visitor analytics** section (en/ar); CSP allows `cloud.umami.is`, `gateway.umami.is`, `*.clarity.ms` and `c.bing.com`. No migration | Pending |
 | #163 | **Hosted videos for paid self-paced courses** ([Self-paced free courses](#self-paced-free-courses)): admins upload lesson videos to R2 from the Sessions tab; they play in the academy's own player with the same rules as YouTube lessons. Migration `20261215130000_session_video_key` (one nullable column). Needs the R2 CORS rule and the `STORAGE_ORIGIN` repository variable (DEPLOY.md) | Pending |

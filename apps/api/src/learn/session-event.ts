@@ -30,7 +30,7 @@ export function courseSessionEvent(s: SessionForCalendar, course: CourseForCalen
   return {
     uid: s.id,
     title: `${courseTitle}: ${locale === 'ar' ? s.titleAr : s.titleEn}`,
-    description: locale === 'ar' ? `رابط الجلسة في صفحة الدورة: ${url}` : `Join from your course page: ${url}`,
+    description: locale === 'ar' ? `رابط الجلسة في صفحة الدورة: ${url}` : locale === 'fr' ? `Rejoignez depuis la page de votre cours : ${url}` : `Join from your course page: ${url}`,
     url,
     start: s.startsAt,
     durationMin: s.durationMin,

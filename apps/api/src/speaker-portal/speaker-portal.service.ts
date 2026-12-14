@@ -180,7 +180,7 @@ export class SpeakerPortalService {
         include: slotInclude,
       }),
     ]);
-    const locale: Locale = user.locale === 'ar' ? 'ar' : 'en';
+    const locale: Locale = user.locale === 'ar' ? 'ar' : user.locale === 'fr' ? 'fr' : 'en';
     const profile = user.speakerProfile;
     return {
       application: user.speakerApplication ? toApplicationDto(user.speakerApplication, user.email) : null,
@@ -434,7 +434,7 @@ export class SpeakerPortalService {
       return { slot: linked, event: e, course: null, user: account };
     }, BOOK_TX);
 
-    const locale: Locale = user.locale === 'ar' ? 'ar' : 'en';
+    const locale: Locale = user.locale === 'ar' ? 'ar' : user.locale === 'fr' ? 'fr' : 'en';
     const dto = this.toBookingDto(slot, settings.speakerCancelDays, locale, now);
     // The booking is committed: telling people must never turn it into an error (a retry
     // would then say "slot taken" about the speaker's own booking).
@@ -566,7 +566,7 @@ export class SpeakerPortalService {
       return updated;
     });
     const settings = await this.settings.get();
-    const locale: Locale = s.bookedBy?.locale === 'ar' ? 'ar' : 'en';
+    const locale: Locale = s.bookedBy?.locale === 'ar' ? 'ar' : s.bookedBy?.locale === 'fr' ? 'fr' : 'en';
     return this.toBookingDto(saved, settings.speakerCancelDays, locale, now);
   }
 
@@ -764,7 +764,7 @@ export class SpeakerPortalService {
       {
         uid: `speaker-slot-${s.id}`,
         title,
-        description: locale === 'ar' ? `جلستك متحدثًا في أكاديمية MLOps MENA. التفاصيل: ${url}` : `Your session as a speaker at MLOps MENA Academy. Details: ${url}`,
+        description: locale === 'ar' ? `جلستك متحدثًا في أكاديمية MLOps MENA. التفاصيل: ${url}` : locale === 'fr' ? `Votre session en tant qu’intervenant à MLOps MENA Academy. Détails : ${url}` : `Your session as a speaker at MLOps MENA Academy. Details: ${url}`,
         url,
         start: s.event?.startsAt ?? s.startsAt,
         durationMin: s.event?.durationMin ?? s.durationMin,
@@ -889,7 +889,7 @@ export class SpeakerPortalService {
       }
       throw err;
     }
-    const locale: Locale = app.user.locale === 'ar' ? 'ar' : 'en';
+    const locale: Locale = app.user.locale === 'ar' ? 'ar' : app.user.locale === 'fr' ? 'fr' : 'en';
     void this.email
       .send(app.user.email, locale, { name: 'speakerReviewed', decision: status, note: input.note || null, url: this.email.url(locale, '/speaker') })
       .catch(() => undefined);

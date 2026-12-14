@@ -46,7 +46,7 @@ export class EventsController {
   @Public()
   @Get(':slug/calendar.ics')
   async ics(@Param('slug') slug: string, @Query('locale') locale: string | undefined, @Res() res: Response): Promise<void> {
-    const ics = await this.events.ics(slug, locale === 'ar' ? 'ar' : 'en');
+    const ics = await this.events.ics(slug, locale === 'ar' ? 'ar' : locale === 'fr' ? 'fr' : 'en');
     res.setHeader('Content-Type', 'text/calendar; charset=utf-8');
     res.setHeader('Content-Disposition', `attachment; filename="${ics.filename}"`);
     res.send(ics.body);

@@ -1,3 +1,4 @@
+import type { Locale } from '@academy/shared';
 import { Injectable } from '@nestjs/common';
 import type { AdminPermission } from '@academy/shared';
 import type { Notification, Prisma } from '@prisma/client';

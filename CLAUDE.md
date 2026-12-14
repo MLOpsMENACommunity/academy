@@ -1,7 +1,7 @@
 # MLOps MENA Academy — notes for Claude
 
 ## What this is
-academy.mlopsmena.com: the MLOps MENA Community's course platform, bilingual English/Arabic with full RTL.
+academy.mlopsmena.com: the MLOps MENA Community's course platform, in English, Arabic (full RTL) and French.
 It handles course discovery, registration, applicant screening, manual payment verification, enrolment,
 session links, quizzes, attendance and points. It does not host video.
 
@@ -29,7 +29,7 @@ pnpm e2e             # browser tests against a running stack
 
 ## Rules for every change
 - Fix only what the issue asks. Keep pull requests small and focused.
-- Every user-facing text needs English and Arabic; Arabic stays right-to-left.
+- Every user-facing text needs English, Arabic and French (`apps/web/src/i18n/messages/{en,ar,fr}.json`, `Record<Locale, …>` in shared and api); Arabic stays right-to-left.
 - Database changes need a Prisma migration in `apps/api`; never edit an existing migration.
 - Shared types and validation go in `packages/shared`, not duplicated in web or api.
 - Keep the security rules in `README.md` and `OPERATIONS.md` (auth, cookies, CSRF, rate limits). Never weaken them.

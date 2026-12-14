@@ -1,3 +1,4 @@
+import type { Locale } from '@academy/shared';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
 import { AnnouncementDelivery } from '../src/announcements/announcement-delivery.service';

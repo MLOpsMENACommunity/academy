@@ -68,7 +68,7 @@ export class SpeakerPortalController {
 
   @Get('slots/:id/calendar.ics')
   async ics(@CurrentUser() user: AuthUser, @Param('id') id: string, @Query('locale') locale: string | undefined, @Res() res: Response): Promise<void> {
-    const ics = await this.portal.ics(user.id, id, locale === 'ar' ? 'ar' : 'en');
+    const ics = await this.portal.ics(user.id, id, locale === 'ar' ? 'ar' : locale === 'fr' ? 'fr' : 'en');
     res.setHeader('Content-Type', 'text/calendar; charset=utf-8');
     res.setHeader('Content-Disposition', `attachment; filename="${ics.filename}"`);
     res.setHeader('Cache-Control', 'private, no-store');
