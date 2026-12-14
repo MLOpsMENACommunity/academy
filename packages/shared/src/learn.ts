@@ -42,9 +42,37 @@ export function isVideoLesson(s: { recordingUrl: string | null; videoKey: string
   return Boolean(s.videoKey || (s.recordingUrl && youtubeId(s.recordingUrl)));
 }
 
-/** The lessons a self-paced course's certificate needs: every video not marked optional. */
-export function isRequiredLesson(s: { recordingUrl: string | null; videoKey: string | null; optional: boolean }): boolean {
-  return isVideoLesson(s) && !s.optional;
+/**
+ * A reading lesson of a self-paced course: a written text (Markdown) in place of a video. A lesson
+ * with a video stays a video lesson, whatever text it also carries.
+ */
+export function isReadingLesson(s: { recordingUrl: string | null; videoKey: string | null; readingEn: string | null }): boolean {
+  return !isVideoLesson(s) && Boolean(s.readingEn?.trim());
+}
+
+/** The lessons a self-paced course's certificate needs: every video or reading not marked optional. */
+export function isRequiredLesson(s: { recordingUrl: string | null; videoKey: string | null; readingEn: string | null; optional: boolean }): boolean {
+  return (isVideoLesson(s) || isReadingLesson(s)) && !s.optional;
+}
+
+/** Words in a text, Markdown symbols and links' addresses left out. */
+export function wordCount(text: string): number {
+  const plain = text.replace(/\]\([^)]*\)/g, ']').replace(/[#*_`>|~[\]()-]+/g, ' ');
+  return plain.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
+}
+
+/** About how long a reading takes, in minutes (200 words a minute), at least 1. */
+export function readingMinutes(text: string): number {
+  return Math.max(1, Math.ceil(wordCount(text) / 200));
+}
+
+/**
+ * The least time a reading lesson must stay open before it can be completed: the time to skim it
+ * (600 words a minute), from 15 seconds up to 10 minutes. The server checks it from when the
+ * student first opened the lesson.
+ */
+export function minReadSeconds(text: string): number {
+  return Math.min(600, Math.max(15, Math.round((wordCount(text) / 600) * 60)));
 }
 
 export type SessionPhase = 'upcoming' | 'live' | 'ended';
@@ -90,6 +118,12 @@ export interface LearnSessionDto {
   optional: boolean;
   /** The outline module this lesson belongs to (1-based position in LearnCourseDto.modules); null: none. */
   module: number | null;
+  /**
+   * Self-paced reading lessons (isReadingLesson): the text in Markdown, about how long it takes,
+   * the least time it must stay open before it can be completed, and when this student first
+   * opened it (null until they do). Null for every other lesson.
+   */
+  reading: { textEn: string; textAr: string; minutes: number; minSeconds: number; openedAt: string | null } | null;
   /** Self-paced courses: how the student completed this lesson; null until they do. */
   lessonCompletion: LessonCompletionSource | null;
   /** Their attendance from the Meet file (or set by the team); null until it is recorded. */

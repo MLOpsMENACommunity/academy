@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { sessionInputSchema } from './admin';
+import { sessionFieldsSchema } from './admin';
 import { materialSchema, type Material } from './course-content';
 import type { CoursePermission, CourseStatus, PointsReason } from './enums';
 import { manualPointsSchema } from './points';
@@ -66,7 +66,7 @@ export interface TeachingCourseDetailDto {
  * titles, the live link and everything else stay with the admins (unknown keys are dropped).
  * A field that isn't sent keeps its stored value; null clears it.
  */
-export const sessionMaterialsSchema = sessionInputSchema
+export const sessionMaterialsSchema = sessionFieldsSchema
   .pick({ descriptionEn: true, descriptionAr: true, recordingUrl: true, assignmentUrl: true })
   .extend({ materials: z.array(materialSchema).max(20).optional() });
 export type SessionMaterialsInput = z.infer<typeof sessionMaterialsSchema>;
