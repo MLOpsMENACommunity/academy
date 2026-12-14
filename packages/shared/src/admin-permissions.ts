@@ -42,6 +42,8 @@ export const ADMIN_NAV_ITEMS = [
   { key: 'points', permissions: ['ACADEMIC'] },
   // Cohort challenges and their review queue (they award badges and points).
   { key: 'challenges', permissions: ['ACADEMIC'] },
+  // The placement test's question bank (domains, levels, coverage).
+  { key: 'placement', permissions: ['ACADEMIC'] },
   // Certificates issued before the academy (import); per-course issuing is in each course's tab.
   { key: 'certificates', permissions: ['ACADEMIC'] },
   { key: 'courses', permissions: ['ACADEMIC', 'ADMISSIONS', 'FINANCE'] },

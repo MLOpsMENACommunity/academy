@@ -780,7 +780,8 @@
       "team": "Team",
       "consultations": "Consultations",
       "challenges": "Challenges",
-      "reviews": "Reviews"
+      "reviews": "Reviews",
+      "placement": "Placement test"
     },
     "payments": {
       "title": "Payment review",
@@ -2683,6 +2684,39 @@
       "badType": "Choose an MP4 or WebM video.",
       "tooBig": "The video is larger than 5 GB. Export it at a lower bitrate or split it.",
       "uploadFailed": "The upload didn't finish. Check your connection and try again; if it keeps failing, the storage may not allow uploads from this site yet (CORS)."
+    },
+    "placement": {
+      "pageTitle": "Placement test questions",
+      "pageIntro": "The question bank of the placement test. Students pick a domain and answer an adaptive test drawn from these questions; a domain opens to them once every level has at least {min} active questions.",
+      "coverageTitle": "Questions per domain and level",
+      "domain": "Domain",
+      "inactive": "Off",
+      "status": "Status",
+      "ready": "Open to students",
+      "notReady": "Needs more questions",
+      "uploadTitle": "Upload questions from Excel or CSV",
+      "uploadIntro": "One question per row, up to {max} per upload. To edit the bank, export it, change it in Excel, and upload it back with “Replace”.",
+      "columns": "Columns: domain ({domains}), level (1 beginner, 2 junior, 3 mid, 4 senior), subtopic (optional, up to 60 characters: scores and the roadmap use it), then the quiz columns: type, question, option1 to option6, correct and explanation, and active (optional: no keeps a question in the bank without drawing it).",
+      "export": "Export the bank (.xlsx)",
+      "modeLegend": "What to do with the current questions",
+      "modeAdd": "Add these questions to the bank",
+      "modeReplace": "Replace the bank of these domains",
+      "modeReplaceHint": "Every current question of the domains in this file is deleted first. Other domains stay as they are.",
+      "replaceConfirm": "Delete every current question of {domains} and save the ones from the file?",
+      "save": "Save to the bank",
+      "imported": "{added, plural, one {# question added} other {# questions added}}, {removed} removed.",
+      "questionsTitle": "Questions",
+      "empty": "No questions in this domain yet.",
+      "off": "Off",
+      "turnOff": "Turn off",
+      "turnOn": "Turn on",
+      "delete": "Delete",
+      "deleteConfirm": "Delete this question from the bank?",
+      "errors": {
+        "BAD_DOMAIN": "Unknown domain “{value}”: use one of the domain keys in the template.",
+        "BAD_LEVEL": "The level “{value}” must be 1 to 4 (beginner, junior, mid or senior).",
+        "BAD_ACTIVE": "The active value “{value}” must be yes or no."
+      }
     }
   },
   "learn": {
