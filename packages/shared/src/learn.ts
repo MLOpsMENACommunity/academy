@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { LESSON_COMPLETION_SOURCES, type AttendanceStatus, type CourseType, type DeliveryPlatform, type LessonCompletionSource, type RecordingsPlatform } from './enums';
 import type { Material } from './course-content';
 import type { LearnCheckpointDto } from './checkpoints';
+import type { LessonFileDto } from './lesson-files';
 import type { MyTestimonialDto } from './testimonials';
 import { googleCalendarLink } from './calendar';
 
@@ -112,6 +113,8 @@ export interface LearnSessionDto {
    */
   hostedVideoUrl: string | null;
   materials: Material[];
+  /** Files the academy keeps for this lesson (download with GET learn/:slug/sessions/:id/files/:fileId). */
+  files: LessonFileDto[];
   assignmentUrl: string | null;
   completed: boolean;
   /** Self-paced courses: this video doesn't count toward the certificate. */

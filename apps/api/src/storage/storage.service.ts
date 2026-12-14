@@ -102,6 +102,19 @@ export class StorageService implements OnModuleInit {
     return { key, url };
   }
 
+  /** A signed upload link for a lesson file (lesson-files.ts); size and type are signed too. */
+  async lessonFileUploadUrl(extension: string, contentType: string, size: number, ttlSeconds: number): Promise<{ key: string; url: string }> {
+    const key = `lesson-files/${randomUUID()}.${extension}`;
+    const url = await getSignedUrl(this.signer, new PutObjectCommand({ Bucket: this.bucket, Key: key, ContentType: contentType, ContentLength: size }), { expiresIn: ttlSeconds });
+    return { key, url };
+  }
+
+  /** A short-lived link that downloads a lesson file under its own name. */
+  async lessonFileUrl(key: string, fileName: string): Promise<string> {
+    const disposition = `attachment; filename="${fileName.replace(/[^\x20-\x7e]|["\\]/g, '_')}"; filename*=UTF-8''${encodeURIComponent(fileName).replace(/['()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`)}`;
+    return getSignedUrl(this.signer, new GetObjectCommand({ Bucket: this.bucket, Key: key, ResponseContentDisposition: disposition }), { expiresIn: SIGNED_URL_TTL_SECONDS });
+  }
+
   /** The object's size, or null when it doesn't exist. */
   async size(key: string): Promise<number | null> {
     try {

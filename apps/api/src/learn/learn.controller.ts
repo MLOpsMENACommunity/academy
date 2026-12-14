@@ -78,6 +78,13 @@ export class LearnController {
     await this.learn.setLessonCompletion(user, slug, sessionId, body);
   }
 
+  /** One of a lesson's files: a short-lived download link (enrolled students only). */
+  @Get('learn/:slug/sessions/:sessionId/files/:fileId')
+  @Throttle({ default: { limit: 60, ttl: 60_000 } })
+  lessonFile(@CurrentUser() user: AuthUser, @Param('slug') slug: string, @Param('sessionId') sessionId: string, @Param('fileId') fileId: string): Promise<{ url: string }> {
+    return this.learn.lessonFileUrl(user, slug, sessionId, fileId);
+  }
+
   /** Self-paced reading lessons: the student opened the text (the first time is kept); returns when, and the server's time. */
   @Post('learn/:slug/sessions/:sessionId/reading-opened')
   @HttpCode(200)

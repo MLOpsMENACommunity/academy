@@ -250,7 +250,13 @@
       "READ_TOO_FAST": "Take your time with the lesson: you can complete it a little later.",
       "READ_REQUIRED": "Read the lesson to complete it.",
       "HAS_VIDEO": "This lesson has an uploaded video: remove it before making the lesson a reading.",
-      "READING_LESSON": "This is a reading lesson, so it has no video link."
+      "READING_LESSON": "This is a reading lesson, so it has no video link.",
+      "TOO_MANY_FILES": "A lesson can have up to 20 files. Delete one to add another.",
+      "BAD_FILE": "The file doesn't match what was uploaded. Try again.",
+      "FILE_IN_USE": "This file is already attached. Upload it again.",
+      "FILE_NOT_UPLOADED": "The file didn't reach the storage. Upload it again.",
+      "FILE_TOO_BIG": "The file is larger than 100 MB.",
+      "TRY_AGAIN": "Another file was attached at the same moment. Try again."
     },
     "termsNotice": "By creating an account you agree to the {terms} and {privacy}.",
     "googleHint": "If you signed up with Google, use “Continue with Google”.",
@@ -2718,6 +2724,20 @@
         "BAD_LEVEL": "The level “{value}” must be 1 to 4 (beginner, junior, mid or senior).",
         "BAD_ACTIVE": "The active value “{value}” must be yes or no."
       }
+    },
+    "lessonFiles": {
+      "title": "Files for students",
+      "hint": "Slides, PDFs, notebooks or starter code (up to {max} files, 100 MB each). Only enrolled students can download them.",
+      "file": "Choose a file",
+      "labelEn": "Label (English)",
+      "labelAr": "Label (Arabic)",
+      "labelArHint": "Optional: the English label is shown when empty.",
+      "upload": "Upload",
+      "uploading": "Uploading… {percent}%",
+      "uploadFailed": "The file couldn't be uploaded. Check your connection and try again.",
+      "badType": "This file type is not accepted. Use PDF, PPTX, DOCX, XLSX, CSV, TXT, MD, ZIP, IPYNB, PY, JSON, YAML or SQL.",
+      "tooBig": "The file is larger than 100 MB.",
+      "confirmRemove": "Delete {name}? Students will no longer be able to download it."
     }
   },
   "learn": {
@@ -2895,7 +2915,8 @@
       "recorded": "This was recorded for the course team.",
       "leftQuestion": "You left the page while a question was open. This was recorded for the course team.",
       "copy": "Questions can't be copied. The attempt was recorded for the course team."
-    }
+    },
+    "download": "Download"
   },
   "speakerAnnouncements": {
     "title": "My courses & sessions",
