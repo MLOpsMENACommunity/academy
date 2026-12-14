@@ -1,11 +1,12 @@
 'use client';
 
-import { applicationStatusLabels, pickSourceParams, type CourseAvailability, type MyCourseStatusDto } from '@academy/shared';
+import { ANALYTICS_EVENTS, applicationStatusLabels, pickSourceParams, type CourseAvailability, type MyCourseStatusDto } from '@academy/shared';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useAuth } from '@/components/auth/AuthProvider';
 import { useI18n } from '@/i18n/client';
 import { api } from '@/lib/api';
+import { trackEvent } from '@/lib/analytics';
 import { trackFunnel } from '@/lib/funnel';
 import { buttonClass } from '../ui/Button';
 import { NotifyMe } from './NotifyMe';
@@ -108,7 +109,10 @@ export function ApplyCta({ slug, availability: served, applicationDeadline = nul
         href={`/${locale}/courses/${slug}/apply${query}`}
         // Signed out, the prefetch is only the middleware's redirect to login; don't keep it.
         prefetch={user ? undefined : false}
-        onClick={() => trackFunnel(slug, 'APPLY_CLICKED')}
+        onClick={() => {
+          trackFunnel(slug, 'APPLY_CLICKED');
+          trackEvent(ANALYTICS_EVENTS.enrolClick, { course: slug });
+        }}
         className={buttonClass('accent', 'lg', 'w-full')}
       >
         {full ? t('course.full') : status?.status === 'WITHDRAWN' ? t('applications.applyAgain') : isFree && !requiresApproval ? t('course.enroll') : t('course.apply')}

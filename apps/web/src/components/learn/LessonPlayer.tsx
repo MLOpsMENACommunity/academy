@@ -1,9 +1,10 @@
 'use client';
 
-import { rewatchFrom, type CheckpointAnswerDto, type IntegrityKind, type LearnCheckpointDto } from '@academy/shared';
+import { ANALYTICS_EVENTS, rewatchFrom, type CheckpointAnswerDto, type IntegrityKind, type LearnCheckpointDto } from '@academy/shared';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useI18n } from '@/i18n/client';
 import { CheckpointCard } from './CheckpointCard';
+import { trackEvent } from '@/lib/analytics';
 import type { SavePosition } from './position-tracker';
 import { useVideoPlayer } from './use-video-player';
 import { useYouTubePlayer } from './use-youtube-player';
@@ -86,7 +87,7 @@ export function LessonPlayer({
   const asking = Boolean(watchGuard && answerCheckpoint && checkpoints.length);
   const pending = useMemo(() => checkpoints.filter((c) => !c.answered && !done.has(c.id)).map((c) => ({ id: c.id, atSec: c.atSec })), [checkpoints, done]);
   const checkpointWatch = useMemo(() => (asking ? { pending, open, onReach: (cid: string) => setOpen(cid) } : null), [asking, pending, open]);
-  const rules = { onEnded, onPosition, trackWatched: Boolean(onPosition), guard: watchGuard, checkpoints: checkpointWatch };
+  const rules = { onEnded, onPosition, trackWatched: Boolean(onPosition), guard: watchGuard, checkpoints: checkpointWatch, onFirstPlay: () => trackEvent(ANALYTICS_EVENTS.lessonPlay, { video: id }) };
   const youtube = useYouTubePlayer(frame, id, !videoUrl, rules);
   const own = useVideoPlayer(video, id, Boolean(videoUrl), rules);
   const controls = videoUrl ? own : youtube;
