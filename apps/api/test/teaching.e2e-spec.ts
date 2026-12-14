@@ -245,7 +245,13 @@ describe('speakers teach their assigned courses (e2e)', () => {
     const graded = (await http().put(`${base(course.id)}/submissions/${sub.id}/grade`).set('Cookie', spk.cookie).send({ score: 17, feedback: 'Nice work, add tests.', submittedAt: sub.submittedAt }).expect(200)).body;
     expect(graded).toMatchObject({ score: 17, feedback: 'Nice work, add tests.', gradedBy: 'Grader Speaker' });
     expect(sent).toEqual([expect.objectContaining({ to: s1.email, template: expect.objectContaining({ name: 'assessmentGraded', score: 17, maxScore: 20 }) })]);
-    expect(await prisma.notification.count({ where: { userId: s1.id, type: 'assessment.graded' } })).toBe(1);
+    // The in-app notification is written after the response (fire-and-forget): wait for it.
+    let notes = 0;
+    for (let i = 0; i < 40 && notes === 0; i++) {
+      notes = await prisma.notification.count({ where: { userId: s1.id, type: 'assessment.graded' } });
+      if (notes === 0) await new Promise((r) => setTimeout(r, 50));
+    }
+    expect(notes).toBe(1);
     expect(await prisma.auditLog.count({ where: { action: 'submission.graded', entityId: sub.id, actorId: spk.id } })).toBe(1);
     // The admin's gradebook says who graded it.
     const adminBook = (await http().get(`/api/admin/assessments/${draft.id}/submissions`).set('Cookie', admin.cookie).expect(200)).body;

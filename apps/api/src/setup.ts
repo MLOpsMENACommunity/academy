@@ -17,7 +17,20 @@ export const QUIZ_IMPORT_PATH = /^\/api\/(?:admin|teach|speaker)\/courses\/[^/]+
 /** XPay's webhook: its signature covers the exact bytes, so the body stays raw (a Buffer). */
 export const XPAY_WEBHOOK_PATH = '/api/webhooks/xpay';
 
+/**
+ * Telegram chat and user ids are BigInt columns (Course.telegramChatId, Profile.telegramUserId) and
+ * JSON has no BigInt: JSON.stringify throws on one. The Telegram routes send them as strings
+ * themselves; this keeps any other response that happens to include a whole row from failing.
+ */
+function serializeBigIntsAsStrings(): void {
+  const proto = BigInt.prototype as unknown as { toJSON?: () => string };
+  proto.toJSON ??= function (this: bigint) {
+    return this.toString();
+  };
+}
+
 export function configureApp(app: NestExpressApplication): void {
+  serializeBigIntsAsStrings();
   const env = app.get<Env>(ENV);
   // One proxy hop (Caddy in production, the Next /api proxy in dev) sets X-Forwarded-For.
   app.set('trust proxy', 1);
