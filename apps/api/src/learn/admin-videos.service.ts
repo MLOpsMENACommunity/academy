@@ -8,7 +8,7 @@ import { StorageService } from '../storage/storage.service';
 /**
  * Admin: lesson videos the academy hosts (hosted-video.ts). The browser uploads the file straight
  * to the private bucket with a signed link, then attaches it to the lesson; replacing or removing
- * a lesson's video deletes the old file. Only self-paced courses play them.
+ * a lesson's video deletes the old file. Only paid self-paced courses play them (free ones use YouTube).
  */
 @Injectable()
 export class AdminVideosService {
@@ -37,7 +37,7 @@ export class AdminVideosService {
   }
 
   private async session(courseId: string, sessionId: string) {
-    const s = await this.prisma.courseSession.findFirst({ where: { id: sessionId, courseId }, select: { id: true, order: true, videoKey: true, course: { select: { selfPaced: true } } } });
+    const s = await this.prisma.courseSession.findFirst({ where: { id: sessionId, courseId }, select: { id: true, order: true, videoKey: true, course: { select: { selfPaced: true, type: true } } } });
     if (!s) throw new NotFoundException('Session not found');
     return s;
   }
@@ -45,7 +45,7 @@ export class AdminVideosService {
   /** A signed link to upload one lesson's video to. Nothing changes until it is attached. */
   async uploadUrl(courseId: string, sessionId: string, input: HostedVideoUploadInput): Promise<HostedVideoUploadDto> {
     const s = await this.session(courseId, sessionId);
-    if (!s.course.selfPaced) throw new BadRequestException({ code: 'NOT_SELF_PACED', message: 'Only self-paced courses play hosted videos' });
+    if (!s.course.selfPaced || s.course.type !== 'PAID') throw new BadRequestException({ code: 'NOT_SELF_PACED', message: 'Only paid self-paced courses play hosted videos' });
     const { key, url } = await this.storage.videoUploadUrl(input.contentType, input.size, HOSTED_VIDEO_UPLOAD_TTL_SEC);
     return { key, url, contentType: input.contentType };
   }
@@ -64,7 +64,7 @@ export class AdminVideosService {
       await this.storage.delete(input.key).catch(() => undefined);
       throw new BadRequestException({ code, message });
     };
-    if (!s.course.selfPaced) await refuse('NOT_SELF_PACED', 'Only self-paced courses play hosted videos');
+    if (!s.course.selfPaced || s.course.type !== 'PAID') await refuse('NOT_SELF_PACED', 'Only paid self-paced courses play hosted videos');
     const size = await this.storage.size(input.key);
     if (size === null || size === 0) await refuse('NOT_UPLOADED', 'The video was not uploaded');
     if (size! > HOSTED_VIDEO_MAX_BYTES) await refuse('TOO_BIG', 'The video is larger than 5 GB');
