@@ -128,6 +128,8 @@ export class AccountService {
           select: { positionSec: true, durationSec: true, watchedRanges: true, watchedSec: true, updatedAt: true, session: { select: { order: true, titleEn: true, course: { select: { slug: true } } } } },
           orderBy: { updatedAt: 'asc' },
         },
+        // Self-paced reading lessons: when they first opened each one.
+        lessonReadings: { select: { openedAt: true, session: { select: { order: true, course: { select: { slug: true } } } } }, orderBy: { openedAt: 'asc' } },
         // Self-paced lessons: their answers to the questions that pause the videos.
         checkpointAnswers: {
           select: { wrong: true, correctAt: true, checkpoint: { select: { atSec: true, prompt: true, session: { select: { order: true, course: { select: { slug: true } } } } } } },
@@ -341,6 +343,7 @@ export class AccountService {
         watchedSec: w.watchedSec,
         savedAt: w.updatedAt,
       })),
+      readingsOpened: user.lessonReadings.map((r) => ({ course: r.session.course.slug, session: r.session.order, openedAt: r.openedAt })),
       videoQuestions: user.checkpointAnswers.map((a) => ({
         course: a.checkpoint.session.course.slug,
         session: a.checkpoint.session.order,
@@ -641,6 +644,7 @@ export class AccountService {
       this.prisma.sessionAttendance.deleteMany({ where: { userId } }),
       // Where they stopped in each video: personal, and of no use to anyone else.
       this.prisma.lessonWatch.deleteMany({ where: { userId } }),
+      this.prisma.lessonReading.deleteMany({ where: { userId } }),
       this.prisma.lessonCheckpointAnswer.deleteMany({ where: { userId } }),
       this.prisma.integrityEvent.deleteMany({ where: { userId } }),
       this.prisma.userBadge.deleteMany({ where: { userId } }),

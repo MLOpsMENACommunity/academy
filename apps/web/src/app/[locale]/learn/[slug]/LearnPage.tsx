@@ -320,7 +320,7 @@ function Inner({ user }: { user: MeResponse }) {
             <span className={`block text-[0.8125rem] font-normal ${s.phase === 'live' ? 'text-danger' : 'text-muted'}`}>
               {course.selfPaced ? (
                 <>
-                  {t('course.minutes', { count: s.durationMin })}
+                  {s.reading ? `${t('learn.readingLesson')} · ${t('learn.readingTime', { count: s.reading.minutes })}` : t('course.minutes', { count: s.durationMin })}
                   {s.optional && ` · ${t('learn.optionalLesson')}`}
                 </>
               ) : s.phase === 'live' ? (

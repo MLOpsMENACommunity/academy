@@ -243,6 +243,8 @@ enum TestimonialStatus {
 enum LessonCompletionSource {
   WATCHED
   MANUAL
+  /// A reading lesson, completed after it stayed open long enough (minReadSeconds).
+  READ
 }
 
 /// What a certificate states: completing a course, or attending a self-paced one.
@@ -369,6 +371,7 @@ model User {
   passwordResetTokens         PasswordResetToken[]
   sessionProgress             SessionProgress[]
   lessonWatches               LessonWatch[]
+  lessonReadings              LessonReading[]
   checkpointAnswers           LessonCheckpointAnswer[]
   integrityEvents             IntegrityEvent[]
   sessionFeedback             SessionFeedback[]
@@ -801,7 +804,7 @@ model CourseSession {
   liveUrl       String?
   recordingUrl  String?
   /// A video the academy hosts in its private storage (paid self-paced courses), instead of YouTube.
-  videoKey      String? @unique
+  videoKey      String?  @unique
   /// [{ labelEn, labelAr, url }]
   materials     Json     @default("[]")
   assignmentUrl String?
@@ -809,6 +812,9 @@ model CourseSession {
   optional      Boolean  @default(false)
   /// The course outline module this lesson belongs to (1-based position in Course.outline); null: none.
   module        Int?
+  /// Self-paced reading lesson (no video): its text in Markdown. Arabic falls back to English.
+  readingEn     String?
+  readingAr     String?
   /// Short filter tags for the recordings library.
   topics        String[] @default([])
   createdAt     DateTime @default(now())
@@ -816,6 +822,7 @@ model CourseSession {
 
   progress    SessionProgress[]
   watches     LessonWatch[]
+  readings    LessonReading[]
   checkpoints LessonCheckpoint[]
   integrity   IntegrityEvent[]
   feedback    SessionFeedback[]
@@ -1067,6 +1074,19 @@ model SessionProgress {
 /// Where a student stopped in a session's video on the learn page ("Continue at 42:10"). One row
 /// per student per session, saved by the player every ~15 s while playing and on pause. Personal
 /// data: in the data export, deleted on anonymisation, gone with the account. Never public.
+/// When a student first opened a self-paced reading lesson: it can be completed only after
+/// minReadSeconds of its text have passed since then.
+model LessonReading {
+  userId    String
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sessionId String
+  session   CourseSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  openedAt  DateTime      @default(now())
+
+  @@id([userId, sessionId])
+  @@index([sessionId])
+}
+
 model LessonWatch {
   userId        String
   user          User          @relation(fields: [userId], references: [id], onDelete: Cascade)

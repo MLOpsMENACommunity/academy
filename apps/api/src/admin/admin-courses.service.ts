@@ -10,6 +10,7 @@ import {
   type IntegrityCounts,
   type QuestionInput,
   outlineMoves,
+  readingMinutes,
   type OutlineModule,
   type SessionInput,
 } from '@academy/shared';
@@ -334,12 +335,15 @@ export class AdminCoursesService {
       descriptionEn: s.descriptionEn ?? null,
       descriptionAr: s.descriptionAr ?? null,
       startsAt: s.startsAt,
-      durationMin: s.durationMin,
+      // A reading lesson's length is its reading time (the course page and study plan add it up).
+      durationMin: s.readingEn && !s.recordingUrl ? readingMinutes(s.readingEn) : s.durationMin,
       liveUrl: s.liveUrl ?? null,
       recordingUrl: s.recordingUrl ?? null,
       assignmentUrl: s.assignmentUrl ?? null,
       optional: s.optional,
       module: s.module ?? null,
+      readingEn: s.readingEn ?? null,
+      readingAr: s.readingAr ?? null,
       materials: s.materials as Json,
       topics: s.topics,
     };

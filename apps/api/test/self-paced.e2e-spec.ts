@@ -95,7 +95,7 @@ describe('self-paced courses (e2e)', () => {
   const put = (
     c: Ctx,
     sessionId: string,
-    body: { completed: boolean; source: 'WATCHED' | 'MANUAL' },
+    body: { completed: boolean; source: 'WATCHED' | 'MANUAL' | 'READ' },
     cookie = c.student.cookie,
   ) =>
     http()
@@ -199,6 +199,62 @@ describe('self-paced courses (e2e)', () => {
     expect(body.progress.total).toBe(3);
     // Its position and watched stretches are saved like any video lesson.
     await http().put(`/api/learn/${c.course.slug}/sessions/${c.noVideo.id}/position`).set('Cookie', c.student.cookie).send({ positionSec: 10, durationSec: 600 }).expect(204);
+  });
+
+  it('completes a reading lesson only after it stayed open for its reading time, and counts it as required', async () => {
+    const c = await setup();
+    // 1,200 words: 2 minutes at skimming speed, 6 minutes to read.
+    const text = `# Feature stores\n\n${'word '.repeat(1200)}`;
+    await prisma.courseSession.update({ where: { id: c.noVideo.id }, data: { readingEn: text } });
+    let body = await learn(c);
+    let lesson = body.sessions.find((s: { id: string }) => s.id === c.noVideo.id);
+    expect(lesson.reading).toEqual({ textEn: text, textAr: text, minutes: 7, minSeconds: 120, openedAt: null });
+    expect(lesson.watch).toBeNull();
+    expect(body.progress.total).toBe(3);
+    // The course page says it is a reading, never its text.
+    const pub = (await http().get(`/api/courses/${c.course.slug}`).expect(200)).body;
+    expect(pub.sessions.find((s: { id: string }) => s.id === c.noVideo.id)).toMatchObject({ reading: true });
+    expect(JSON.stringify(pub)).not.toContain('Feature stores');
+
+    const opened = `/api/learn/${c.course.slug}/sessions/${c.noVideo.id}/reading-opened`;
+    // Not opened yet, then opened just now: too soon either way.
+    await put(c, c.noVideo.id, { completed: true, source: 'READ' }).expect(409);
+    const first = (await http().post(opened).set('Cookie', c.student.cookie).expect(200)).body.openedAt;
+    await put(c, c.noVideo.id, { completed: true, source: 'READ' }).expect(409);
+    // Opening it again keeps the first time.
+    expect((await http().post(opened).set('Cookie', c.student.cookie).expect(200)).body.openedAt).toBe(first);
+    // A video's sources don't complete a reading.
+    await prisma.lessonReading.update({ where: { userId_sessionId: { userId: c.student.id, sessionId: c.noVideo.id } }, data: { openedAt: new Date(Date.now() - 121_000) } });
+    await put(c, c.noVideo.id, { completed: true, source: 'WATCHED' }).expect(409);
+    await put(c, c.noVideo.id, { completed: true, source: 'MANUAL' }).expect(409);
+    await put(c, c.noVideo.id, { completed: true, source: 'READ' }).expect(204);
+    body = await learn(c);
+    lesson = body.sessions.find((s: { id: string }) => s.id === c.noVideo.id);
+    expect(lesson).toMatchObject({ completed: true, lessonCompletion: 'READ' });
+    expect(body.progress).toEqual({ completed: 1, total: 3, percent: 33 });
+
+    // READ never completes a video, and a video lesson is not a reading.
+    await watched(c, c.required1.id);
+    await put(c, c.required1.id, { completed: true, source: 'READ' }).expect(409);
+    await http().post(`/api/learn/${c.course.slug}/sessions/${c.required1.id}/reading-opened`).set('Cookie', c.student.cookie).expect(409);
+    // The certificate needs the reading too: videos and quiz alone are not enough.
+    await put(c, c.noVideo.id, { completed: false, source: 'READ' }).expect(204);
+    await finishRequired(c);
+    await takeQuiz(c, c.quiz!.right);
+    expect(await certOf(c)).toBeNull();
+    await put(c, c.noVideo.id, { completed: true, source: 'READ' }).expect(204);
+    expect((await certOf(c))?.kind).toBe('ATTENDANCE');
+  });
+
+  it('saves a reading lesson from the admin form with its reading time as its length', async () => {
+    const c = await setup({ quiz: false });
+    const admin = await createUser(app, prisma, { role: 'ADMIN' });
+    const base = { titleEn: 'Read me', titleAr: 'اقرأني', startsAt: past.toISOString(), durationMin: 90, readingEn: 'word '.repeat(450) };
+    const res = await http().post(`/api/admin/courses/${c.course.id}/sessions`).set('Cookie', admin.cookie).send(base).expect(201);
+    expect(res.body).toMatchObject({ readingEn: base.readingEn.trim(), readingAr: null, durationMin: 3 });
+    // A reading has no video, and Arabic text needs the English one.
+    await http().post(`/api/admin/courses/${c.course.id}/sessions`).set('Cookie', admin.cookie).send({ ...base, recordingUrl: video('ddddddddddd') }).expect(400);
+    await http().post(`/api/admin/courses/${c.course.id}/sessions`).set('Cookie', admin.cookie).send({ ...base, readingEn: null, readingAr: 'نص' }).expect(400);
   });
 
   it('refuses a lesson with no video, a live course, a stranger and an invalid source', async () => {

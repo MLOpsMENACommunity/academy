@@ -66,7 +66,7 @@ export class LearnController {
     await this.learn.setProgress();
   }
 
-  /** Self-paced courses: completes a lesson once 95% of its video was played (WATCHED; MANUAL is refused), or undoes it. */
+  /** Self-paced courses: completes a lesson once 95% of its video was played (WATCHED) or its text stayed open long enough (READ); MANUAL is refused. Or undoes it. */
   @Put('learn/:slug/sessions/:sessionId/lesson-completion')
   @HttpCode(204)
   async lessonCompletion(
@@ -76,6 +76,14 @@ export class LearnController {
     @Body(new ZodPipe(lessonCompletionSchema)) body: LessonCompletionInput,
   ): Promise<void> {
     await this.learn.setLessonCompletion(user, slug, sessionId, body);
+  }
+
+  /** Self-paced reading lessons: the student opened the text (the first time is kept); returns when. */
+  @Post('learn/:slug/sessions/:sessionId/reading-opened')
+  @HttpCode(200)
+  @Throttle({ default: { limit: 30, ttl: 60_000 } })
+  async readingOpened(@CurrentUser() user: AuthUser, @Param('slug') slug: string, @Param('sessionId') sessionId: string): Promise<{ openedAt: string }> {
+    return this.learn.openReading(user, slug, sessionId);
   }
 
   /**

@@ -275,6 +275,31 @@ html[lang='ar'] {
   .prose-academy strong {
     color: var(--text);
   }
+  .prose-academy .prose-table {
+    overflow-x: auto;
+    margin-block: 1em;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+  }
+  .prose-academy table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9375em;
+  }
+  .prose-academy th,
+  .prose-academy td {
+    padding: 0.55em 0.9em;
+    text-align: start;
+    border-bottom: 1px solid var(--border);
+  }
+  .prose-academy thead th {
+    background: var(--surface-muted);
+    color: var(--text);
+    font-weight: 600;
+  }
+  .prose-academy tbody tr:last-child td {
+    border-bottom: 0;
+  }
 
   /*
    * The open-source roadmaps (Markdown from mlopsmena.com): long reading lists, so a
