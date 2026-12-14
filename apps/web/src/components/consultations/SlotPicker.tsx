@@ -81,7 +81,7 @@ export function SlotPicker({
   const chip = (on: boolean) => `min-h-11 rounded-xl border ${on ? 'border-primary bg-primary-soft font-medium text-primary' : 'border-line text-body hover:bg-muted-bg'}`;
   return (
     <>
-      <fieldset>
+      <fieldset className="min-w-0">
         <legend className="text-[0.9375rem] font-medium text-fg">{t('consultations.expert.pickDay')}</legend>
         <div className="-mx-1 mt-2 flex gap-2 overflow-x-auto px-1 pb-1">
           {days.map((d) => (
