@@ -44,7 +44,8 @@
     "closeMenu": "Close menu",
     "myLearning": "My learning",
     "consultations": "Consultations",
-    "myConsultations": "My consultations"
+    "myConsultations": "My consultations",
+    "myRoadmap": "My roadmap"
   },
   "footer": {
     "about": "The course platform of MLOps MENA Community, a bilingual community for ML, MLOps and AI engineers across the MENA region.",
@@ -4748,6 +4749,35 @@
       "confidenceWas": "You said: {confidence}",
       "levelTag": "Level: {level}",
       "retakeOn": "You can take this topic again on {date}."
+    }
+  },
+  "myRoadmap": {
+    "title": "My roadmap",
+    "intro": "A study plan built from your placement test results: fix what you got wrong first, then learn what takes you to the next level, with free resources and academy courses.",
+    "empty": "Take the placement test in at least one topic to get your roadmap.",
+    "takeTest": "Take the placement test",
+    "levelLine": "Your level: {level}",
+    "targetLine": "Next: {level}",
+    "senior": "Keep growing as a senior",
+    "estimate": "About {hours} hours: {weeks, plural, one {# week} other {# weeks}} at {perWeek} hours a week.",
+    "hoursFromProfile": "Based on the weekly study hours in your profile.",
+    "hoursDefault": "Add your weekly study hours to your profile for a better estimate (this assumes 3.5).",
+    "fixTitle": "Fix first",
+    "fixHelp": "From your answers: misconceptions first (you were sure but wrong), then gaps, then topics to review.",
+    "nextTitle": "Then, to reach {level}",
+    "nextTitleSenior": "Then, to keep growing",
+    "free": "Free resources from the open MLOps MENA roadmaps.",
+    "coursesTitle": "Academy courses for your level",
+    "noCourses": "No academy course fits this level yet; the free resources above cover it.",
+    "untestedTitle": "Not tested yet",
+    "untestedHelp": "Take the test in these topics to add them to your roadmap.",
+    "retest": "Study, then retake the test when it opens again: your roadmap updates with the new result.",
+    "seeResult": "See my result",
+    "buildRoadmap": "See my roadmap",
+    "status": {
+      "MISCONCEPTION": "Misconception",
+      "GAP": "Gap",
+      "OK": "Review"
     }
   }
 }

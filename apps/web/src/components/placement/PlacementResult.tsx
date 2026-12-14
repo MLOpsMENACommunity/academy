@@ -123,7 +123,10 @@ export function PlacementResult({ result }: { result: PlacementResultDto }) {
       </section>
 
       <p className="text-sm text-muted">{r('retakeOn', { date: formatDate(result.retakeAt, locale) })}</p>
-      <div>
+      <div className="flex flex-wrap gap-2">
+        <Link href={`/${locale}/my-roadmap`} className={buttonClass('primary')}>
+          {t('myRoadmap.buildRoadmap')}
+        </Link>
         <Link href={`/${locale}/placement`} className={buttonClass('secondary')}>
           {t('placement.back')}
         </Link>

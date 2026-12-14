@@ -4,6 +4,7 @@ import { Throttle } from '@nestjs/throttler';
 import {
   placementAnswerInputSchema,
   placementIntegrityInputSchema,
+  type MyRoadmapDto,
   type PlacementAnswerInput,
   type PlacementAttemptDto,
   type PlacementHomeDto,
@@ -23,6 +24,12 @@ export class PlacementController {
   @Header('Cache-Control', 'private, no-store')
   home(@CurrentUser() user: AuthUser): Promise<PlacementHomeDto> {
     return this.test.home(user.id);
+  }
+
+  @Get('roadmap')
+  @Header('Cache-Control', 'private, no-store')
+  roadmap(@CurrentUser() user: AuthUser): Promise<MyRoadmapDto> {
+    return this.test.roadmap(user.id);
   }
 
   @Post(':domain/start')

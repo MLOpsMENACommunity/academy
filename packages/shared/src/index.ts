@@ -24,6 +24,7 @@ export * from './watch';
 export * from './checkpoints';
 export * from './integrity';
 export * from './placement';
+export * from './my-roadmap';
 export * from './hosted-video';
 export * from './lesson-files';
 export * from './testimonials';

@@ -1141,7 +1141,7 @@ Assessments):
 
 ### 6.1 Placement test
 
-**Status:** Pending (the bank, the test and its result; the personal roadmap comes next). **Who:**
+**Status:** Pending (the bank, the test, its result and the personal roadmap). **Who:**
 ACADEMIC admins manage the bank; any signed-in user takes the test at `/placement` (menu → Take part).
 **Use:** a student picks a domain (NLP and LLMs, MLOps…), answers a short adaptive test and learns
 their level, which subtopics are strong or weak, and how well their confidence matches their answers;
@@ -1200,11 +1200,28 @@ with a confidently wrong answer is a **misconception** and comes first in the fe
    edits to the bank don't change past results. Finished attempts are in the student's data export;
    all of them are deleted with the account.
 
+**My roadmap** (`/my-roadmap`, signed in; **See my roadmap** on a result and on `/placement`): a study plan
+built from the latest result of each domain, with fixed rules (`packages/shared/src/my-roadmap.ts`, no AI):
+
+1. Per tested domain (foundations first: Python, ML fundamentals, deep learning, NLP and LLMs, MLOps,
+   Kubernetes): the level and the next one.
+2. **Fix first**: subtopics with a misconception, then gaps, then ones to review (strong ones are left out),
+   each linked to the phases of the open-source roadmaps (`/roadmaps`, free resources) that cover it. A
+   subtopic the rules don't know gets the level's first phase.
+3. **Then, to reach the next level**: the roadmap phases for that step (the ones not already listed).
+4. **Academy courses for your level**: the domain's courses (and courses tagged with its topics) whose
+   audience includes the level the student is growing into; only public courses appear.
+5. An estimate: 4 hours per subtopic to fix, 2 per one to review, 8 per phase, in weeks at the profile's
+   weekly hours (3.5 when not set). Domains not tested yet are listed with a link to the test.
+
+To change what is recommended, edit `MY_ROADMAP_RESOURCES` (a test checks every phase it names still exists
+in the roadmap files).
+
 Routes: `GET /api/admin/placement`, `GET /api/admin/placement/questions?domain=`, `POST
 /api/admin/placement/import`, `PATCH|DELETE /api/admin/placement/questions/:id` (ACADEMIC; imports,
 switches and deletes are audited); `GET /api/placement`, `POST /api/placement/:domain/start`, `GET
 /api/placement/attempts/:id`, `POST /api/placement/attempts/:id/answer`, `POST
-/api/placement/attempts/:id/integrity` (the signed-in user's own attempts only; someone else's answers
+/api/placement/attempts/:id/integrity`, `GET /api/placement/roadmap` (the signed-in user's own attempts only; someone else's answers
 404). Migrations `20261217090000_placement_questions` (table `PlacementQuestion`) and
 `20261217100000_placement_attempts` (table `PlacementAttempt`).
 
@@ -1950,6 +1967,7 @@ One entry per pull request in the academy repository. Newest first.
 
 | PR | Change | Status |
 |---|---|---|
+| #170 | **My roadmap** ([6.1](#61-placement-test)): `/my-roadmap` turns the latest placement results into a study plan per domain: what to fix first (misconceptions, then gaps) with links to the open-source roadmap phases that cover it, the phases for the next level, academy courses whose audience fits, and an estimate in weeks from the profile's weekly hours. Rule-based, no AI. New route `GET /api/placement/roadmap`. No migration | Pending |
 | #168 | **Lesson files** ([Self-paced courses](#self-paced-courses-free-or-paid)): admins upload slides, PDFs, notebooks or starter code to a lesson (100 MB each, 20 per lesson); only enrolled students can download them, with a short-lived link. Migration `20261217110000_lesson_files` (table `LessonFile`). Also: a reading lesson's English text field is marked required in the form | Pending |
 | #169 | **Placement test for students** ([6.1](#61-placement-test)): `/placement` (menu → Take part) lists the domains; a student takes a 12-question adaptive test one question at a time, saying how sure they are of each answer, within 45 minutes. The result shows the level, the score, how it compares with the profile's self-rating, the answers by confidence (sure but wrong = misconceptions), each subtopic's status and a review with explanations. Leaving the page or copying a question is noted on the result. Retake after 30 days. New routes under `/api/placement`. Migration `20261217100000_placement_attempts` (new table `PlacementAttempt`) | Pending |
 | #167 | **Reading lessons** ([Self-paced courses](#self-paced-courses-free-or-paid)): a self-paced lesson can be a written text in Markdown instead of a video; students complete it after reading to the end and keeping it open for its reading time, and it counts toward progress and the certificate. Migration `20261216110000_reading_lessons` (nullable `CourseSession.readingEn`/`readingAr`, table `LessonReading`, enum value `LessonCompletionSource.READ`) | Pending |

@@ -79,9 +79,16 @@ function Inner() {
       {!home && !error && <PageSpinner />}
       {home && (
         <section aria-labelledby="domains">
-          <h2 id="domains" className="text-xl">
-            {t('placement.domains')}
-          </h2>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 id="domains" className="text-xl">
+              {t('placement.domains')}
+            </h2>
+            {home.domains.some((d) => d.last) && (
+              <Link href={`/${locale}/my-roadmap`} className={buttonClass('primary', 'sm')}>
+                {t('myRoadmap.buildRoadmap')}
+              </Link>
+            )}
+          </div>
           <ul className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {[...home.domains]
               .sort((a, b) => Number(b.ready) - Number(a.ready))

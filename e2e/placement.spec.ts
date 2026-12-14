@@ -19,7 +19,7 @@ test('admins upload placement questions and see the coverage', async ({ browser 
   await expect(page.getByRole('heading', { name: 'Placement test questions' })).toBeVisible();
   // The coverage table has loaded (the page is interactive).
   await expect(page.getByRole('button', { name: 'Kubernetes' })).toBeVisible();
-  const input = page.locator('input[type=file]');
+  const input = page.locator('input[type=file][accept^=".xlsx"]');
 
   // A bad row is listed with its row number.
   const header = [
@@ -146,6 +146,16 @@ test('a student takes the adaptive test and sees their level and feedback', asyn
   await expect(page.getByText('Misconception', { exact: true })).toBeVisible();
   await expect(page.getByText('tried to copy 1 time')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Review your answers' })).toBeVisible();
+
+  // The personal roadmap: what to fix first (the misconception), the next phases, free resources.
+  await page.getByRole('link', { name: 'See my roadmap' }).click();
+  await expect(page.getByRole('heading', { name: 'My roadmap' })).toBeVisible();
+  const plan = page.getByRole('region', { name: 'Kubernetes' });
+  await expect(plan.getByRole('heading', { name: '1. Fix first' })).toBeVisible();
+  await expect(plan.getByText('Misconception', { exact: true })).toBeVisible();
+  await expect(plan.getByRole('link', { name: /Specialization/ }).first()).toHaveAttribute('href', /\/en\/roadmaps\/senior-mlops-engineer#/);
+  await expect(plan.getByRole('heading', { name: 'Academy courses for your level' })).toBeVisible();
+  await page.goBack();
 
   // Back on the list: the level, and no Start until the retake date.
   await page.getByRole('link', { name: 'All topics' }).click();
