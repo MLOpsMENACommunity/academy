@@ -24,6 +24,7 @@ import { EnrolledStudents, FeedbackPanel, QuestionsEditor, SessionsEditor } from
 import { useAuth } from '@/components/auth/AuthProvider';
 import { Alert } from '@/components/ui/Alert';
 import { TestimonialsPanel } from '@/components/admin/TestimonialsPanel';
+import { HostedVideosPanel } from '@/components/admin/HostedVideosPanel';
 import { VideoQuestionsPanel } from '@/components/admin/VideoQuestionsPanel';
 import { Badge } from '@/components/ui/Badge';
 import { useI18n } from '@/i18n/client';
@@ -168,6 +169,7 @@ function CourseEditor() {
         {tab === 'questions' && <QuestionsEditor courseId={course.id} initial={course.questions} onChange={refresh} />}
         {tab === 'applications' && <CourseApplications courseId={course.id} slug={course.slug} paid={course.type === 'PAID'} onChange={refresh} />}
         {tab === 'sessions' && <SessionsEditor courseId={course.id} initial={course.sessions} modules={course.selfPaced ? course.outline : []} onChange={refresh} />}
+        {tab === 'sessions' && course.selfPaced && <HostedVideosPanel courseId={course.id} revision={course.sessions.map((s) => `${s.id}:${s.order}`).join(',')} />}
         {tab === 'sessions' && course.selfPaced && (
           <VideoQuestionsPanel
             courseId={course.id}

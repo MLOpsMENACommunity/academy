@@ -34,13 +34,16 @@ export function recordingKind(url: string): RecordingKind {
   return 'link';
 }
 
-/** A lesson of a self-paced course: a session with a YouTube video to watch. */
-export function isVideoLesson(s: { recordingUrl: string | null }): boolean {
-  return Boolean(s.recordingUrl && youtubeId(s.recordingUrl));
+/**
+ * A lesson of a self-paced course: a session with a video to watch, either on YouTube
+ * (`recordingUrl`) or hosted by the academy in its private storage (`videoKey`, paid courses).
+ */
+export function isVideoLesson(s: { recordingUrl: string | null; videoKey: string | null }): boolean {
+  return Boolean(s.videoKey || (s.recordingUrl && youtubeId(s.recordingUrl)));
 }
 
 /** The lessons a self-paced course's certificate needs: every video not marked optional. */
-export function isRequiredLesson(s: { recordingUrl: string | null; optional: boolean }): boolean {
+export function isRequiredLesson(s: { recordingUrl: string | null; videoKey: string | null; optional: boolean }): boolean {
   return isVideoLesson(s) && !s.optional;
 }
 
@@ -75,6 +78,11 @@ export interface LearnSessionDto {
   /** Only present inside the reveal window. */
   liveUrl: string | null;
   recording: { url: string; kind: RecordingKind; youtubeId: string | null } | null;
+  /**
+   * Self-paced lessons whose video the academy hosts: a short-lived signed link to the file,
+   * played in the academy's own player with the same rules as YouTube lessons. Null otherwise.
+   */
+  hostedVideoUrl: string | null;
   materials: Material[];
   assignmentUrl: string | null;
   completed: boolean;

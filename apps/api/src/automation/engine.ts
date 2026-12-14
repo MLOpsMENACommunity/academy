@@ -91,6 +91,8 @@ interface Session {
   end: number;
   liveUrl: string | null;
   recordingUrl: string | null;
+  /** A lesson video the academy hosts: it counts as the recording. */
+  hostedVideo: boolean;
   hasMaterials: boolean;
 }
 
@@ -124,7 +126,7 @@ export class CourseData {
       (
         await this.prisma.courseSession.findMany({
           where: { courseId: this.course.id },
-          select: { id: true, order: true, titleEn: true, titleAr: true, startsAt: true, durationMin: true, liveUrl: true, recordingUrl: true, materials: true },
+          select: { id: true, order: true, titleEn: true, titleAr: true, startsAt: true, durationMin: true, liveUrl: true, recordingUrl: true, videoKey: true, materials: true },
           orderBy: { startsAt: 'asc' },
         })
       ).map((s) => ({
@@ -136,6 +138,7 @@ export class CourseData {
         end: s.startsAt.getTime() + s.durationMin * MIN,
         liveUrl: s.liveUrl?.trim() || null,
         recordingUrl: s.recordingUrl?.trim() || null,
+        hostedVideo: Boolean(s.videoKey),
         hasMaterials: Array.isArray(s.materials) && s.materials.length > 0,
       })),
     );
@@ -727,7 +730,7 @@ export const RULES: Record<AutomationRuleType, Rule> = {
   async NO_RECORDING(d, p) {
     const hours = n(p, 'hours');
     const hits = (await d.sessions())
-      .filter((s) => s.end <= d.t - hours * HOUR && s.end >= d.t - 14 * DAY && !s.recordingUrl)
+      .filter((s) => s.end <= d.t - hours * HOUR && s.end >= d.t - 14 * DAY && !s.recordingUrl && !s.hostedVideo)
       .map((s): Hit => ({ key: s.id, userId: null, label: `${s.order}. ${s.titleEn}`, subject: `${s.order}. ${s.titleEn}`, alert: true }));
     return { hits, alert: (c) => alertTexts.noRecording(d.names, c), link: { admin: 'sessions', teach: 'materials' } };
   },

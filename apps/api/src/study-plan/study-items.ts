@@ -53,7 +53,7 @@ export async function loadStudyItems(db: Prisma.TransactionClient, courseId: str
     db.courseSession.findMany({
       where: { courseId },
       orderBy: [{ order: 'asc' }, { createdAt: 'asc' }],
-      select: { id: true, titleEn: true, titleAr: true, durationMin: true, recordingUrl: true, optional: true },
+      select: { id: true, titleEn: true, titleAr: true, durationMin: true, recordingUrl: true, videoKey: true, optional: true },
     }),
     db.assessment.findMany({
       where: { courseId, status: 'PUBLISHED', countsForCertificate: true },

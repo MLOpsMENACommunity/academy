@@ -187,6 +187,20 @@ describe('self-paced courses (e2e)', () => {
     expect((await learn(c)).progress).toEqual({ completed: 1, total: 2, percent: 50 });
   });
 
+  it('plays a video the academy hosts like a YouTube lesson: a signed link, and it counts as required', async () => {
+    const c = await setup();
+    await prisma.courseSession.update({ where: { id: c.noVideo.id }, data: { videoKey: 'videos/lesson-4.mp4' } });
+    const body = await learn(c);
+    const hosted = body.sessions.find((s: { id: string }) => s.id === c.noVideo.id);
+    expect(hosted.hostedVideoUrl).toEqual(expect.stringContaining('videos/lesson-4.mp4'));
+    expect(hosted.hostedVideoUrl).toEqual(expect.stringContaining('X-Amz-Signature='));
+    expect(hosted.watch).toEqual({ percent: 0, maxReachedSec: 0 });
+    expect(body.sessions.find((s: { id: string }) => s.id === c.required1.id).hostedVideoUrl).toBeNull();
+    expect(body.progress.total).toBe(3);
+    // Its position and watched stretches are saved like any video lesson.
+    await http().put(`/api/learn/${c.course.slug}/sessions/${c.noVideo.id}/position`).set('Cookie', c.student.cookie).send({ positionSec: 10, durationSec: 600 }).expect(204);
+  });
+
   it('refuses a lesson with no video, a live course, a stranger and an invalid source', async () => {
     const c = await setup();
     await put(c, c.noVideo.id, { completed: true, source: 'MANUAL' }).expect(409);
