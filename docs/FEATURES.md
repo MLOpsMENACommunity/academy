@@ -1706,9 +1706,10 @@ same email is never sent twice.
   Clarity** (heatmaps, anonymised recordings, sets cookies) runs only after the visitor clicks
   **Accept** in a bilingual banner (Decline is the same size; "Cookie settings" in the footer reopens
   it; the choice is kept in localStorage). Neither runs on admin, teach, speaker, sign-in, password,
-  profile, dashboard, onboarding, apply/notify, bookings, contact, unsubscribe, waitlist or quiz pages
+  profile, dashboard, onboarding, apply/notify, expert pages with the booking forms and bookings,
+  event check-in, event share images, certificates, contact, unsubscribe, waitlist or quiz pages
   (`ANALYTICS_EXCLUDED_ROUTES` in `packages/shared/src/analytics.ts`); on a client-side move to one,
-  Clarity is stopped and the page masked. No name, email or user id is sent. Retention: Umami 6 months,
+  Clarity is stopped and the page masked, and declining later stops it at once. No name, email or user id is sent. Retention: Umami 6 months,
   Clarity 30 days. Only essential cookies otherwise (session, language).
 - **Logs** contain no personal data (route patterns, not URLs); error reports strip user data.
 - **Audit log** records every admin action with ids only.

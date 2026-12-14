@@ -27,6 +27,10 @@ describe('analytics routes', () => {
       '/ar/courses/llmops/notify',
       '/en/consultations/bookings/7',
       '/en/consultations/expert',
+      '/en/consultations/mentoring',
+      '/en/events/meetup/check-in?code=x',
+      '/ar/events/share/abc',
+      '/en/certificates/MLM-2026-0001',
       '/en/contact',
       '/en/unsubscribe',
       '/en/waitlist/leave',
@@ -40,7 +44,8 @@ describe('analytics routes', () => {
   it('does not exclude look-alike public paths', () => {
     expect(isAnalyticsRoute('/en/courses/apply-ml')).toBe(true);
     expect(isAnalyticsRoute('/en/consultations')).toBe(true);
-    expect(isAnalyticsRoute('/en/consultations/mentoring')).toBe(true);
+    expect(isAnalyticsRoute('/en/events/meetup')).toBe(true);
+    expect(isAnalyticsRoute('/en/events')).toBe(true);
     expect(isAnalyticsRoute('/en/learn/mlops')).toBe(true);
   });
 });

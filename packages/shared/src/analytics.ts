@@ -41,8 +41,13 @@ export const ANALYTICS_EXCLUDED_ROUTES: readonly string[] = [
   '/dashboard',
   '/courses/*/apply',
   '/courses/*/notify',
-  '/consultations/bookings',
-  '/consultations/expert',
+  // An expert's page holds the booking and company request forms (company, phone); it also
+  // covers /consultations/bookings and /consultations/expert.
+  '/consultations/*',
+  // Venue check-in (its URL carries a secret code), and pages that show a person's name.
+  '/events/*/check-in',
+  '/events/share',
+  '/certificates',
   '/contact',
   '/unsubscribe',
   '/waitlist',
