@@ -27,6 +27,7 @@ import { CourseAnnouncements, markAnnouncementsSeen, useNewAnnouncements } from 
 import { CourseQA } from '@/components/learn/CourseQA';
 import { DriveNote } from '@/components/learn/DriveNote';
 import { SessionCard } from '@/components/learn/SessionCard';
+import { TelegramGroup } from '@/components/learn/TelegramGroup';
 import { TextWithTime } from '@/components/learn/VideoTime';
 import { StudyPlanCard } from '@/components/learn/StudyPlanCard';
 import { TestimonialForm } from '@/components/learn/TestimonialForm';
@@ -465,6 +466,7 @@ function Inner({ user }: { user: MeResponse }) {
               )}
             </div>
             {course.driveFolderUrl && <DriveNote course={course} />}
+            <TelegramGroup slug={course.slug} />
             <div id="reminders" className="scroll-mt-6">
               <CheckboxField
                 label={t('learn.reminders')}
