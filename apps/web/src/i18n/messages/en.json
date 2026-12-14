@@ -695,6 +695,39 @@
     }
   },
   "admin": {
+    "videoQuestions": {
+      "title": "Video questions",
+      "intro": "At set times, a lesson's video pauses and a question appears under it. Students carry on once they answer correctly; a wrong answer sends them back to rewatch that part. A lesson completes only when its video was watched and every question is answered. Up to {max} questions per lesson, at least {gap} seconds apart.",
+      "columns": "Columns: lesson (its number in the course), at (when the question appears: 12:30 for minutes:seconds, 1:02:03 with hours, or seconds such as 750; Excel turns times into clock times, so write a time with hours as text, \"'1:05:00\" with an apostrophe, or in seconds), question, option1 to option6 (two at least), correct (the right option's number or letter: 2 or B) and explanation (optional, shown after a right answer). Each lesson in the file gets exactly its rows: its old questions are replaced.",
+      "save": "Save the questions",
+      "found": "{count, plural, one {# question} other {# questions}} for {lessons, plural, one {# lesson} other {# lessons}}, ready to save.",
+      "saved": "Saved {count, plural, one {# question} other {# questions}} for {lessons, plural, one {# lesson} other {# lessons}}.",
+      "unknownLessons": "This course has no lesson {lessons}. Check the lesson column.",
+      "replaceConfirm": "Lessons {lessons} already have questions. Replace them with the file's? Students' answers to the old questions are removed; lessons they already completed stay completed.",
+      "current": "Questions in the lessons",
+      "none": "No lesson has video questions yet.",
+      "remove": "Remove lesson {lesson}'s questions",
+      "removeConfirm": "Remove all the questions of lesson {lesson}? Students' answers to them are removed too.",
+      "lesson": "Lesson {n}",
+      "at": "At",
+      "stats": "Students",
+      "statsValue": "{answered} right · {wrong} wrong tries",
+      "errors": {
+        "EMPTY": "The file has no questions.",
+        "MISSING_COLUMN": "The first row needs a “{column}” column (use the template).",
+        "TOO_MANY_ROWS": "Too many rows: at most {max} questions per upload.",
+        "BAD_LESSON": "“{value}” isn't a lesson number (1, 2, 3…).",
+        "BAD_TIME": "“{value}” isn't a time in the video: use 12:30, 1:02:03 or seconds.",
+        "NO_QUESTION": "The question is empty.",
+        "TOO_FEW_OPTIONS": "Give at least two options.",
+        "NO_CORRECT": "Fill in the “correct” column.",
+        "BAD_CORRECT": "“{value}” isn't one option number or letter (for example 2 or B).",
+        "CORRECT_NOT_AN_OPTION": "The correct answer is option {n}, but that option is empty.",
+        "TOO_MANY_IN_LESSON": "Lesson {lesson} has more than {max} questions.",
+        "TOO_CLOSE": "Questions in lesson {lesson} must be at least {min} seconds apart.",
+        "TOO_LONG": "The {column} is too long."
+      }
+    },
     "earlierCertificates": {
       "pageTitle": "Certificates",
       "pageIntro": "Certificates are issued per course, in each course's Certificates tab (by hand, or automatically with the course's automation). Here you import the certificates issued before the academy, so their codes keep verifying here and appear in the students' dashboards.",
@@ -1358,7 +1391,15 @@
       },
       "learnAccess": "Learn page access",
       "learnAccessHint": "Every enrolled student can open the course’s learn page, quizzes and assignments.",
-      "learnAccessYes": "Yes"
+      "learnAccessYes": "Yes",
+      "integrity": {
+        "title": "Integrity signals",
+        "hint": "Self-paced lessons: times the student left the page while the video played or a question was open, or tried to copy a question. Signals from the browser, not proof.",
+        "none": "None",
+        "PAGE_LEFT_VIDEO": "Left during video",
+        "PAGE_LEFT_QUESTION": "Left during a question",
+        "COPY_QUESTION": "Tried to copy a question"
+      }
     },
     "settings": {
       "title": "Settings",
@@ -2667,6 +2708,19 @@
     "lessonHint": "It completes by itself once you have watched {percent}% of the video. Skipping ahead doesn't count.",
     "watchedPercent": "You have watched {percent}% of this video",
     "watchPausedAway": "The video paused because you left the page. Press play to carry on.",
+    "lessonHintQuestions": "It completes by itself once you have watched {percent}% of the video and answered its questions. Skipping ahead doesn't count.",
+    "checkpoint": {
+      "intro": "This video stops for {count, plural, one {# question} other {# questions}} about what you just watched ({left} left). Answer each one to carry on.",
+      "title": "Question {n} of {total} · at {time}",
+      "check": "Check my answer",
+      "checking": "Checking…",
+      "correct": "Correct!",
+      "continue": "Continue the video",
+      "wrong": "Not quite. Watch the part from {time} again, and the question will come back.",
+      "rewatch": "Rewatch from {time}",
+      "error": "Your answer couldn't be checked. Make sure you watched up to this question, then try again.",
+      "answered": "Video questions answered: {answered} of {total}"
+    },
     "watchNoSkip": "You can't skip ahead to a part you haven't watched yet. The video went back to where you were.",
     "lessonWatched": "Completed: you watched this video to the end",
     "lessonMarked": "Completed: you marked this video as complete",
@@ -2746,7 +2800,13 @@
     "stoppedAt": "You stopped at {time}. The video continues from there.",
     "continueLesson": "Continue video {n} at {time}",
     "continueSession": "Continue the recording of session {n} at {time}",
-    "qaTab": "Q&A"
+    "qaTab": "Q&A",
+    "integrity": {
+      "notice": "Leaving this page while the video plays or a question is open, and copying a question, are recorded and shown to the course team.",
+      "recorded": "This was recorded for the course team.",
+      "leftQuestion": "You left the page while a question was open. This was recorded for the course team.",
+      "copy": "Questions can't be copied. The attempt was recorded for the course team."
+    }
   },
   "speakerAnnouncements": {
     "title": "My courses & sessions",
