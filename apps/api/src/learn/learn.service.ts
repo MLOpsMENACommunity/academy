@@ -11,8 +11,11 @@ import {
   type CheckpointAnswerDto,
   type CheckpointAnswerInput,
   type LearnCheckpointDto,
+  isReadingLesson,
   isRequiredLesson,
   isVideoLesson,
+  minReadSeconds,
+  readingMinutes,
   parseStoredRanges,
   watchedEnough,
   watchedPercent,
@@ -106,7 +109,7 @@ export class LearnService {
 
   async course(user: AuthUser, slug: string, now = new Date()): Promise<LearnCourseDto> {
     const { course, enrollment } = await this.accessWithEnrolment(user, slug);
-    const [sessions, feedback, pref, profile, s, announcements, attendance, watches, canModerateQA, checkpoints] = await Promise.all([
+    const [sessions, feedback, pref, profile, s, announcements, attendance, watches, canModerateQA, checkpoints, readings] = await Promise.all([
       this.prisma.courseSession.findMany({ where: { courseId: course.id }, orderBy: { order: 'asc' } }),
       this.prisma.sessionFeedback.findMany({ where: { userId: user.id, courseId: course.id } }),
       this.prisma.reminderPreference.findUnique({ where: { userId_courseId: { userId: user.id, courseId: course.id } } }),
@@ -130,7 +133,12 @@ export class LearnService {
             select: { id: true, sessionId: true, atSec: true, prompt: true, options: true, answers: { where: { userId: user.id, correctAt: { not: null } }, select: { userId: true } } },
           })
         : Promise.resolve([]),
+      // Self-paced reading lessons: when this student first opened each one.
+      course.selfPaced
+        ? this.prisma.lessonReading.findMany({ where: { userId: user.id, session: { courseId: course.id } }, select: { sessionId: true, openedAt: true } })
+        : Promise.resolve([]),
     ]);
+    const openedAt = new Map(readings.map((r) => [r.sessionId, r.openedAt.toISOString()]));
     const checkpointsBySession = new Map<string, LearnCheckpointDto[]>();
     for (const c of checkpoints) {
       const list = checkpointsBySession.get(c.sessionId) ?? [];
@@ -223,6 +231,16 @@ export class LearnService {
           completed: isDone(x.id),
           optional: x.optional,
           module: x.module,
+          reading:
+            course.selfPaced && isReadingLesson(x)
+              ? {
+                  textEn: x.readingEn!,
+                  textAr: x.readingAr || x.readingEn!,
+                  minutes: readingMinutes(x.readingEn!),
+                  minSeconds: minReadSeconds(x.readingEn!),
+                  openedAt: openedAt.get(x.id) ?? null,
+                }
+              : null,
           lessonCompletion: lessonSource.get(x.id) ?? null,
           attendance: attended.get(x.id) ?? null,
           myFeedback: fb ? { rating: fb.rating, comment: fb.comment } : null,
@@ -283,8 +301,12 @@ export class LearnService {
    * has really been played (setPosition does that by itself); "mark as complete" is gone, so a
    * MANUAL completion is refused. Completions made before stay as they are.
    */
-  async setLessonCompletion(user: AuthUser, slug: string, sessionId: string, input: LessonCompletionInput): Promise<void> {
+  async setLessonCompletion(user: AuthUser, slug: string, sessionId: string, input: LessonCompletionInput, now = new Date()): Promise<void> {
     const { course, session } = await this.sessionOf(user, slug, sessionId, 'write');
+    if (course.selfPaced && isReadingLesson(session)) {
+      await this.setReadingCompletion(course.id, user.id, session, input, now);
+      return;
+    }
     if (!course.selfPaced || !isVideoLesson(session)) {
       throw new ConflictException({ code: 'NOT_A_LESSON', message: 'This is not a video lesson of a self-paced course' });
     }
@@ -292,7 +314,7 @@ export class LearnService {
       await this.prisma.sessionProgress.deleteMany({ where: { userId: user.id, sessionId: session.id, source: { not: null } } });
       return;
     }
-    if (input.source === 'MANUAL') {
+    if (input.source !== 'WATCHED') {
       throw new ConflictException({ code: 'WATCH_REQUIRED', message: 'Watch the video to complete this lesson' });
     }
     const watch = await this.prisma.lessonWatch.findUnique({
@@ -402,13 +424,51 @@ export class LearnService {
     return { correct, explanation: correct ? cp.explanation : null, lessonCompleted };
   }
 
-  /** Marks a lesson WATCHED (once) and issues the certificate if that was the last thing missing. */
-  private async completeLesson(courseId: string, userId: string, sessionId: string): Promise<void> {
+  /** Marks a lesson WATCHED or READ (once) and issues the certificate if that was the last thing missing. */
+  private async completeLesson(courseId: string, userId: string, sessionId: string, source: 'WATCHED' | 'READ' = 'WATCHED'): Promise<void> {
     const key = { userId_sessionId: { userId, sessionId } };
     const existing = await this.prisma.sessionProgress.findUnique({ where: key, select: { source: true } });
-    if (existing?.source === 'WATCHED') return;
-    await this.prisma.sessionProgress.upsert({ where: key, update: { source: 'WATCHED' }, create: { userId, sessionId, source: 'WATCHED' } });
+    if (existing?.source === source) return;
+    await this.prisma.sessionProgress.upsert({ where: key, update: { source }, create: { userId, sessionId, source } });
     await this.certificates.issueIfEarned(courseId, userId);
+  }
+
+  /**
+   * Self-paced reading lessons: the student opened the text. The first opening is kept: the lesson
+   * can be completed once minReadSeconds have passed since then. Returns that time and the server's
+   * clock, so the page counts down by the server's time, not the device's.
+   */
+  async openReading(user: AuthUser, slug: string, sessionId: string): Promise<{ openedAt: string; now: string }> {
+    const { course, session } = await this.sessionOf(user, slug, sessionId, 'write');
+    if (!course.selfPaced || !isReadingLesson(session)) {
+      throw new ConflictException({ code: 'NOT_A_READING', message: 'This is not a reading lesson of a self-paced course' });
+    }
+    const key = { userId_sessionId: { userId: user.id, sessionId: session.id } };
+    const row = await this.prisma.lessonReading.upsert({ where: key, update: {}, create: { userId: user.id, sessionId: session.id }, select: { openedAt: true } });
+    return { openedAt: row.openedAt.toISOString(), now: new Date().toISOString() };
+  }
+
+  /** A reading lesson completes (READ) only once it has been open for minReadSeconds of its text. */
+  private async setReadingCompletion(
+    courseId: string,
+    userId: string,
+    session: { id: string; readingEn: string | null },
+    input: LessonCompletionInput,
+    now: Date,
+  ): Promise<void> {
+    if (!input.completed) {
+      await this.prisma.sessionProgress.deleteMany({ where: { userId, sessionId: session.id, source: { not: null } } });
+      return;
+    }
+    if (input.source !== 'READ') {
+      throw new ConflictException({ code: 'READ_REQUIRED', message: 'Read the lesson to complete it' });
+    }
+    const opened = await this.prisma.lessonReading.findUnique({ where: { userId_sessionId: { userId, sessionId: session.id } }, select: { openedAt: true } });
+    const needMs = minReadSeconds(session.readingEn ?? '') * 1000;
+    if (!opened || now.getTime() - opened.openedAt.getTime() < needMs) {
+      throw new ConflictException({ code: 'READ_TOO_FAST', message: 'Take the time to read the lesson before completing it' });
+    }
+    await this.completeLesson(courseId, userId, session.id, 'READ');
   }
 
   /**

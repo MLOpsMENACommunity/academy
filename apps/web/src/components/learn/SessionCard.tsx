@@ -14,6 +14,7 @@ import { DriveNote } from './DriveNote';
 import { FeedbackForm } from './FeedbackForm';
 import { LessonCompletion } from './LessonCompletion';
 import { LessonPlayer } from './LessonPlayer';
+import { ReadingLesson } from './ReadingLesson';
 import type { SavePosition } from './position-tracker';
 import { TextWithTime } from './VideoTime';
 import { YouTubeFacade } from './YouTubeFacade';
@@ -129,7 +130,7 @@ export function SessionCard({
           {resumeNote}
         </div>
       )}
-      {!lessonVideoId && s.phase === 'ended' &&
+      {!lessonVideoId && !s.reading && s.phase === 'ended' &&
         (!s.recording ? (
           <div className="grid aspect-video place-items-center rounded-xl bg-muted-bg p-6 text-center text-muted">{t('learn.noRecording')}</div>
         ) : s.recording.kind === 'youtube' && s.recording.youtubeId ? (
@@ -158,9 +159,12 @@ export function SessionCard({
       <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-4">
         <div className="flex min-w-0 flex-col gap-1.5">
           <p className="flex flex-wrap items-center gap-2 text-sm text-muted">
-            {course.selfPaced && total ? t('learn.lessonOf', { n: s.order, total }) : total ? t('learn.sessionOf', { n: s.order, total }) : t('learn.session', { n: s.order })}
+            {course.selfPaced && total ? t(s.reading ? 'learn.readingOf' : 'learn.lessonOf', { n: s.order, total }) : total ? t('learn.sessionOf', { n: s.order, total }) : t('learn.session', { n: s.order })}
             {course.selfPaced ? (
-              s.optional && <Badge tone="neutral">{t('learn.optionalLesson')}</Badge>
+              <>
+                {s.reading && <Badge tone="info">{t('learn.readingLesson')}</Badge>}
+                {s.optional && <Badge tone="neutral">{t('learn.optionalLesson')}</Badge>}
+              </>
             ) : (
               <Badge tone={s.phase === 'live' ? 'danger' : s.phase === 'upcoming' ? 'info' : 'neutral'}>{t(`learn.${s.phase}`)}</Badge>
             )}
@@ -179,11 +183,22 @@ export function SessionCard({
                 <LocalTime iso={s.startsAt} style="weekday-datetime" /> ·{' '}
               </>
             )}
-            {t('course.minutes', { count: s.durationMin })}
+            {s.reading ? t('learn.readingTime', { count: s.reading.minutes }) : t('course.minutes', { count: s.durationMin })}
           </p>
         </div>
       </div>
 
+      {/* A reading comes after its title, as a text does; a video sits above it, as players do. */}
+      {s.reading && (
+        <ReadingLesson
+          slug={course.slug}
+          sessionId={s.id}
+          reading={s.reading}
+          completion={s.lessonCompletion}
+          canTrack={course.canTrackProgress}
+          onCompleted={onLessonChange}
+        />
+      )}
       {lessonVideoId && course.canTrackProgress && (
         <LessonCompletion completion={s.lessonCompletion} watch={s.watch} checkpoints={s.checkpoints} />
       )}

@@ -1,4 +1,4 @@
-import { ForbiddenException, HttpException, HttpStatus, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, HttpException, HttpStatus, Injectable, NotFoundException } from '@nestjs/common';
 import {
   COURSE_PERMISSIONS,
   type CoursePermission,
@@ -170,6 +170,10 @@ export class TeachingService {
       assignmentUrl: input.assignmentUrl,
       materials: input.materials as unknown as Prisma.InputJsonValue | undefined,
     };
+    // A reading lesson has no video: a recording link would quietly turn it into one.
+    if (input.recordingUrl && (await this.prisma.courseSession.count({ where: { id: sessionId, courseId, readingEn: { not: null } } }))) {
+      throw new BadRequestException({ code: 'READING_LESSON', message: 'This is a reading lesson: it has no video link' });
+    }
     await this.prisma.$transaction(async (tx) => {
       const r = await tx.courseSession.updateMany({ where: { id: sessionId, courseId }, data });
       if (!r.count) throw new NotFoundException('Session not found');

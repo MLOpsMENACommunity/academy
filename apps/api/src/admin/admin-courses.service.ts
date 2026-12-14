@@ -10,6 +10,7 @@ import {
   type IntegrityCounts,
   type QuestionInput,
   outlineMoves,
+  readingMinutes,
   type OutlineModule,
   type SessionInput,
 } from '@academy/shared';
@@ -334,12 +335,15 @@ export class AdminCoursesService {
       descriptionEn: s.descriptionEn ?? null,
       descriptionAr: s.descriptionAr ?? null,
       startsAt: s.startsAt,
-      durationMin: s.durationMin,
+      // A reading lesson's length is its reading time (the course page and study plan add it up).
+      durationMin: s.readingEn && !s.recordingUrl ? readingMinutes(s.readingEn) : s.durationMin,
       liveUrl: s.liveUrl ?? null,
       recordingUrl: s.recordingUrl ?? null,
       assignmentUrl: s.assignmentUrl ?? null,
       optional: s.optional,
       module: s.module ?? null,
+      readingEn: s.readingEn ?? null,
+      readingAr: s.readingAr ?? null,
       materials: s.materials as Json,
       topics: s.topics,
     };
@@ -460,6 +464,10 @@ export class AdminCoursesService {
   }
 
   async updateSession(courseId: string, sessionId: string, s: SessionInput, admin: Actor) {
+    // A lesson with a hosted video stays a video: it can't take a reading's text (and length).
+    if (s.readingEn && (await this.prisma.courseSession.count({ where: { id: sessionId, courseId, videoKey: { not: null } } }))) {
+      throw new BadRequestException({ code: 'HAS_VIDEO', message: 'This lesson has an uploaded video: remove it before making the lesson a reading' });
+    }
     const r = await this.prisma.courseSession.updateMany({ where: { id: sessionId, courseId }, data: this.sessionData(s) });
     if (!r.count) throw new NotFoundException('Session not found');
     await this.takeOver(courseId);

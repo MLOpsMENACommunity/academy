@@ -805,6 +805,15 @@ on YouTube (unlisted for a paid course), so views count on our channel.
   reordered or a module removed, each lesson follows its module (matched by title) or moves to no module. Live courses are
   unchanged. Course staff with **Manage sessions** keep a lesson's module when they edit it; choosing it
   is in Admin for now.
+- **Reading lessons:** Admin → Courses → a self-paced course → Sessions → a lesson → **Lesson type** →
+  **Reading** swaps the video links for **Lesson text** in English and Arabic (Markdown with tables, code and
+  links; the preview shows it as students will; Arabic falls back to English). Its length is worked out from
+  the text (200 words a minute) and shown as "**5 minutes read**" on the course page, the lesson list and the
+  lesson. Students read it under its title and press **I've finished reading** (أنهيت القراءة), which opens
+  once they have scrolled to the end and the lesson has been open for its skimming time (600 words a minute,
+  15 seconds to 10 minutes, counted by the server from the first opening). A required reading counts toward
+  progress and the certificate like a video; ticking **Optional reading** leaves it out. A lesson with a video
+  stays a video lesson. The course page says a lesson is a reading, never its text.
 - **Public pages:** while the course is open, its status reads **Start any time** (ابدأ في أي وقت) instead of
   "Applications open", on the course page, course cards, the Learn menu and speaker pages. The facts row
   shows **Format: 12 video lessons at your own pace** (the number of lessons) instead of the duration in
@@ -1861,6 +1870,7 @@ One entry per pull request in the academy repository. Newest first.
 
 | PR | Change | Status |
 |---|---|---|
+| #167 | **Reading lessons** ([Self-paced courses](#self-paced-courses-free-or-paid)): a self-paced lesson can be a written text in Markdown instead of a video; students complete it after reading to the end and keeping it open for its reading time, and it counts toward progress and the certificate. Migration `20261216110000_reading_lessons` (nullable `CourseSession.readingEn`/`readingAr`, table `LessonReading`, enum value `LessonCompletionSource.READ`) | Pending |
 | #164 | **Hosted videos only for paid courses** ([Self-paced free courses](#self-paced-free-courses)): uploads and hosted links are for paid self-paced courses only; free courses stay on YouTube. No migration | Pending |
 | #162 | **Recorded lessons under modules** ([Self-paced courses](#self-paced-courses-free-or-paid)): each lesson can sit under one of the outline's modules; self-paced course pages list each module's lessons and lengths with a course total, and the learn page groups lessons by module. Migration `20261216100000_session_module` (nullable column `CourseSession.module`) | Pending |
 | #162 | **Paid self-paced courses** ([Self-paced courses](#self-paced-courses-free-or-paid)): a self-paced (recorded) course can now be paid; students pay first (XPay, transfer, coupons) and keep the course forever. A self-paced course still has no approval step, and now must use YouTube recordings, not a Drive folder. No migration | Pending |

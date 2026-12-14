@@ -526,7 +526,7 @@ export default async function CoursePage({ params }: Props) {
                             {lessons.map((s) => (
                               <li key={s.id} className="flex flex-wrap justify-between gap-x-4 gap-y-0.5">
                                 <span className="text-body">{pick(locale, s.titleEn, s.titleAr)}</span>
-                                <span className="text-muted">{t('course.minutes', { count: s.durationMin })}</span>
+                                <span className="text-muted">{s.reading ? t('learn.readingTime', { count: s.durationMin }) : t('course.minutes', { count: s.durationMin })}</span>
                               </li>
                             ))}
                           </ol>

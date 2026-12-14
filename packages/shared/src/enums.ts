@@ -459,7 +459,7 @@ export const BuiltinCourseRole = defineEnum(BUILTIN_COURSE_ROLES);
 export type BuiltinCourseRole = (typeof BUILTIN_COURSE_ROLES)[number];
 
 /** How a self-paced lesson was completed. */
-export const LESSON_COMPLETION_SOURCES = ['WATCHED', 'MANUAL'] as const;
+export const LESSON_COMPLETION_SOURCES = ['WATCHED', 'MANUAL', 'READ'] as const;
 export type LessonCompletionSource = (typeof LESSON_COMPLETION_SOURCES)[number];
 
 /** A testimonial is public only while APPROVED. */
