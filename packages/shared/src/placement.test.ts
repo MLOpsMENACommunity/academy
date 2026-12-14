@@ -4,12 +4,16 @@ import {
   parsePlacementLevel,
   parsePlacementSheet,
   PLACEMENT_SHEET_EXAMPLE,
+  placementAnswerInputSchema,
   placementCalibration,
   placementConfidenceMatrix,
+  placementDeadline,
   placementDomainReady,
   placementLevel,
   placementNextLevel,
+  placementPickLevel,
   placementQuestionInputSchema,
+  placementRetakeAt,
   placementScore,
   placementSheetRows,
   placementStartLevel,
@@ -255,5 +259,31 @@ describe('placement rules', () => {
   it('a domain is ready with enough questions at every level', () => {
     expect(placementDomainReady([5, 5, 5, 5])).toBe(true);
     expect(placementDomainReady([9, 9, 9, 4])).toBe(false);
+  });
+});
+
+describe('taking the placement test', () => {
+  it('draws from the target level, else the nearest level with questions (lower first)', () => {
+    expect(placementPickLevel(3, { 1: 5, 2: 5, 3: 5, 4: 5 })).toBe(3);
+    expect(placementPickLevel(3, { 1: 5, 2: 5, 3: 0, 4: 5 })).toBe(2);
+    expect(placementPickLevel(3, { 1: 5, 2: 0, 3: 0, 4: 5 })).toBe(4);
+    expect(placementPickLevel(1, { 1: 0, 2: 0, 3: 0, 4: 1 })).toBe(4);
+    expect(placementPickLevel(2, { 1: 0, 2: 0, 3: 0, 4: 0 })).toBeNull();
+  });
+
+  it('opens a retake 30 days after finishing and closes an attempt after 45 minutes', () => {
+    const at = new Date('2026-12-01T10:00:00Z');
+    expect(placementRetakeAt(at).toISOString()).toBe('2026-12-31T10:00:00.000Z');
+    expect(placementDeadline(at).toISOString()).toBe('2026-12-01T10:45:00.000Z');
+  });
+
+  it('accepts an answer with option ids and a confidence, nothing else', () => {
+    expect(placementAnswerInputSchema.safeParse({ index: 0, chosen: ['1'], confidence: 'SURE' }).success).toBe(true);
+    expect(placementAnswerInputSchema.safeParse({ index: 0, chosen: [], confidence: 'SURE' }).success).toBe(false);
+    expect(placementAnswerInputSchema.safeParse({ index: 0, chosen: ['1', '1'], confidence: 'SURE' }).success).toBe(false);
+    expect(placementAnswerInputSchema.safeParse({ index: 0, chosen: ['x'], confidence: 'SURE' }).success).toBe(false);
+    expect(placementAnswerInputSchema.safeParse({ index: 12, chosen: ['1'], confidence: 'SURE' }).success).toBe(false);
+    expect(placementAnswerInputSchema.safeParse({ index: 0, chosen: ['1'], confidence: 'MAYBE' }).success).toBe(false);
+    expect(placementAnswerInputSchema.safeParse({ index: 0, chosen: ['1'], confidence: 'SURE', correct: true }).success).toBe(false);
   });
 });

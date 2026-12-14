@@ -374,6 +374,7 @@ model User {
   lessonReadings              LessonReading[]
   checkpointAnswers           LessonCheckpointAnswer[]
   integrityEvents             IntegrityEvent[]
+  placementAttempts           PlacementAttempt[]
   sessionFeedback             SessionFeedback[]
   testimonials                Testimonial[]              @relation("TestimonialAuthor")
   testimonialsReviewed        Testimonial[]              @relation("TestimonialReviewer")
@@ -2779,4 +2780,41 @@ model PlacementQuestion {
   updatedAt     DateTime         @updatedAt
 
   @@index([domain, level, active])
+}
+
+/// One run of the placement test in one domain. The questions asked are copied into `items` (the
+/// bank can change later without changing past results). At most one unfinished attempt per user
+/// and domain (`openKey`).
+model PlacementAttempt {
+  id            String    @id @default(cuid())
+  userId        String
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// PLACEMENT_DOMAINS in @academy/shared.
+  domain        String
+  /// The level of the first question (from the self-rating).
+  startLevel    Int
+  /// The profile's self-rating (1–5) for the domain's skill when the test started.
+  selfRating    Int?
+  /// Questions asked, in order: snapshot, answer and confidence. The last one may be unanswered.
+  items         Json      @default("[]")
+  /// Questions answered so far (guards against a double submit).
+  answered      Int       @default(0)
+  /// "<userId>:<domain>" while unfinished, null once finished: unique, so a user has at most one
+  /// unfinished attempt per domain (two quick clicks on Start can't open two).
+  openKey       String?   @unique
+  /// Integrity signals (PLACEMENT_INTEGRITY_KINDS): counts and when each was last counted.
+  pageLeftCount Int       @default(0)
+  pageLeftAt    DateTime?
+  copyCount     Int       @default(0)
+  copyAt        DateTime?
+  /// 0–4, set when finished.
+  resultLevel   Int?
+  /// Whole percent right, set when finished.
+  score         Int?
+  /// Closed by the time limit.
+  timedOut      Boolean   @default(false)
+  startedAt     DateTime  @default(now())
+  finishedAt    DateTime?
+
+  @@index([userId, domain, startedAt])
 }

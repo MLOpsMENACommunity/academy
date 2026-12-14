@@ -1141,8 +1141,8 @@ Assessments):
 
 ### 6.1 Placement test
 
-**Status:** Pending (question bank only; the student test, results and the personal roadmap come in
-the next pull requests). **Who:** ACADEMIC admins manage the bank; students will take the test.
+**Status:** Pending (the bank, the test and its result; the personal roadmap comes next). **Who:**
+ACADEMIC admins manage the bank; any signed-in user takes the test at `/placement` (menu → Take part).
 **Use:** a student picks a domain (NLP and LLMs, MLOps…), answers a short adaptive test and learns
 their level, which subtopics are strong or weak, and how well their confidence matches their answers;
 the result then builds a personal roadmap from academy courses and free resources. No AI at run time:
@@ -1168,15 +1168,45 @@ results: 1 Beginner, 2 Junior, 3 Mid-level, 4 Senior (a result can also be "New 
 4. **Questions**: per domain, each question with its level, subtopic, options (correct ones ticked) and
    explanation; **Turn off** keeps it in the bank without drawing it; **Delete** removes it.
 
-**Rules the test will use** (pure, unit-tested): 12 questions per domain; it starts at the level the student's
+**The rules** (pure, unit-tested): 12 questions per domain; it starts at the level the student's
 self-rating claims (a rating of r matches level r − 1: 3 junior, 5 senior; junior without one); two right answers in a row at a level move up a level, a wrong
 answer moves down one. The level is the highest one with at least 60% right (of two questions or more)
 without failing a lower one. Each answer carries a confidence (sure, think so, guessing): a subtopic
 with a confidently wrong answer is a **misconception** and comes first in the feedback and the roadmap.
 
+**Taking the test** (`/placement`, signed in):
+
+1. A card per domain: **Start**, **Continue the test** (an unfinished attempt), **See result** with the
+   last level and score, or the date it can be taken again. Domains without enough questions show
+   **Coming soon**.
+2. One question at a time (English, like assessments), then **How sure are you?** (I'm sure, I think so,
+   I'm guessing), then **Next question**. The server draws each question at random from the level the
+   rules pick, never the same question twice in an attempt; if that level has none left it takes the
+   nearest level that has (the lower one first). The answer key never reaches the browser while the
+   test runs, and each answer names the question number, so a double click can't answer the next one.
+3. **Time limit** 45 minutes from the start (a timer shows it). After that the attempt closes with the
+   questions answered (the result says so); one closed with no answer at all is dropped (no result, no
+   30-day wait). Leaving the page and coming back carries on where it was.
+4. **Integrity**: leaving the page (tab, app or window) while a question is on screen, and trying to copy,
+   cut, drag or right-click a question, are noted (the same kind within 10 seconds counts once). The
+   student sees a warning at once and the counts on the result; they never change the level.
+5. **Result** (`/placement/<attempt>`): the level with what it means, the score, how the profile's
+   self-rating compares (much higher, a step higher, the same, or lower: "you know more than you
+   think"), the answers by confidence (sure and right, sure but wrong = misconceptions, guessed right,
+   guessed wrong = gaps), each subtopic as Misconception, Gap, Fair or Strong, and a review of every
+   question with the student's answer, the right one and the explanation.
+6. **Retake** a domain 30 days after finishing it. One unfinished attempt per domain (a second Start
+   continues it, even if the domain closed meanwhile). Questions are copied into the attempt, so later
+   edits to the bank don't change past results. Finished attempts are in the student's data export;
+   all of them are deleted with the account.
+
 Routes: `GET /api/admin/placement`, `GET /api/admin/placement/questions?domain=`, `POST
 /api/admin/placement/import`, `PATCH|DELETE /api/admin/placement/questions/:id` (ACADEMIC; imports,
-switches and deletes are audited). Migration `20261217090000_placement_questions` (table `PlacementQuestion`).
+switches and deletes are audited); `GET /api/placement`, `POST /api/placement/:domain/start`, `GET
+/api/placement/attempts/:id`, `POST /api/placement/attempts/:id/answer`, `POST
+/api/placement/attempts/:id/integrity` (the signed-in user's own attempts only; someone else's answers
+404). Migrations `20261217090000_placement_questions` (table `PlacementQuestion`) and
+`20261217100000_placement_attempts` (table `PlacementAttempt`).
 
 ## 7. Certificates
 
@@ -1920,9 +1950,10 @@ One entry per pull request in the academy repository. Newest first.
 
 | PR | Change | Status |
 |---|---|---|
-| #168 | **Lesson files** ([Self-paced courses](#self-paced-courses-free-or-paid)): admins upload slides, PDFs, notebooks or starter code to a lesson (100 MB each, 20 per lesson); only enrolled students can download them, with a short-lived link. Migration `20261217100000_lesson_files` (table `LessonFile`). Also: a reading lesson's English text field is marked required in the form | Pending |
-| #165 | **Placement test: the question bank** ([6.1](#61-placement-test)): new **Admin → Placement test** (ACADEMIC) with questions per domain (Python, ML fundamentals, deep learning, NLP and LLMs, MLOps, Kubernetes) and level (beginner to senior), whether each domain has enough to open to students, Excel/CSV upload (the quiz columns plus domain, level and subtopic; add or replace per domain), export to .xlsx, turn off and delete. The adaptive test, level, subtopic and confidence rules are in `packages/shared/src/placement.ts` with tests; the student pages come next. New routes under `/api/admin/placement`. Migration `20261217090000_placement_questions` (new table `PlacementQuestion`) | Pending |
+| #168 | **Lesson files** ([Self-paced courses](#self-paced-courses-free-or-paid)): admins upload slides, PDFs, notebooks or starter code to a lesson (100 MB each, 20 per lesson); only enrolled students can download them, with a short-lived link. Migration `20261217110000_lesson_files` (table `LessonFile`). Also: a reading lesson's English text field is marked required in the form | Pending |
+| #169 | **Placement test for students** ([6.1](#61-placement-test)): `/placement` (menu → Take part) lists the domains; a student takes a 12-question adaptive test one question at a time, saying how sure they are of each answer, within 45 minutes. The result shows the level, the score, how it compares with the profile's self-rating, the answers by confidence (sure but wrong = misconceptions), each subtopic's status and a review with explanations. Leaving the page or copying a question is noted on the result. Retake after 30 days. New routes under `/api/placement`. Migration `20261217100000_placement_attempts` (new table `PlacementAttempt`) | Pending |
 | #167 | **Reading lessons** ([Self-paced courses](#self-paced-courses-free-or-paid)): a self-paced lesson can be a written text in Markdown instead of a video; students complete it after reading to the end and keeping it open for its reading time, and it counts toward progress and the certificate. Migration `20261216110000_reading_lessons` (nullable `CourseSession.readingEn`/`readingAr`, table `LessonReading`, enum value `LessonCompletionSource.READ`) | Pending |
+| #165 | **Placement test: the question bank** ([6.1](#61-placement-test)): new **Admin → Placement test** (ACADEMIC) with questions per domain (Python, ML fundamentals, deep learning, NLP and LLMs, MLOps, Kubernetes) and level (beginner to senior), whether each domain has enough to open to students, Excel/CSV upload (the quiz columns plus domain, level and subtopic; add or replace per domain), export to .xlsx, turn off and delete. The adaptive test, level, subtopic and confidence rules are in `packages/shared/src/placement.ts` with tests; the student pages come next. New routes under `/api/admin/placement`. Migration `20261217090000_placement_questions` (new table `PlacementQuestion`) | Pending |
 | #164 | **Hosted videos only for paid courses** ([Self-paced free courses](#self-paced-free-courses)): uploads and hosted links are for paid self-paced courses only; free courses stay on YouTube. No migration | Pending |
 | #162 | **Recorded lessons under modules** ([Self-paced courses](#self-paced-courses-free-or-paid)): each lesson can sit under one of the outline's modules; self-paced course pages list each module's lessons and lengths with a course total, and the learn page groups lessons by module. Migration `20261216100000_session_module` (nullable column `CourseSession.module`) | Pending |
 | #162 | **Paid self-paced courses** ([Self-paced courses](#self-paced-courses-free-or-paid)): a self-paced (recorded) course can now be paid; students pay first (XPay, transfer, coupons) and keep the course forever. A self-paced course still has no approval step, and now must use YouTube recordings, not a Drive folder. No migration | Pending |
