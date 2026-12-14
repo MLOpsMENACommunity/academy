@@ -22,7 +22,7 @@ describe('hosted lesson videos (e2e)', () => {
 
   async function setup(selfPaced = true) {
     const course = await createCourse(prisma, { requiresApproval: false });
-    await prisma.course.update({ where: { id: course.id }, data: { selfPaced } });
+    await prisma.course.update({ where: { id: course.id }, data: { selfPaced, type: 'PAID' } });
     const l1 = await prisma.courseSession.create({ data: { courseId: course.id, order: 1, titleEn: 'L1', titleAr: 'د1', startsAt: past, durationMin: 10 } });
     const student = await createUser(app, prisma, { prefix: 'hv-stu' });
     await prisma.enrollment.create({ data: { userId: student.id, courseId: course.id } });
@@ -73,7 +73,12 @@ describe('hosted lesson videos (e2e)', () => {
     expect((await prisma.auditLog.count({ where: { entityId: c.course.id, action: { in: ['course.video.attached', 'course.video.removed'] } } }))).toBe(3);
   });
 
-  it('only self-paced courses take hosted videos; deleting the lesson deletes its file', async () => {
+  it('only paid self-paced courses take hosted videos; deleting the lesson deletes its file', async () => {
+    // A free self-paced course plays YouTube only.
+    const free = await setup();
+    await prisma.course.update({ where: { id: free.course.id }, data: { type: 'FREE' } });
+    await http().post(`${base(free)}/${free.l1.id}/upload`).set('Cookie', free.admin.cookie).send({ contentType: 'video/mp4', size: 10 }).expect(400);
+
     const live = await setup(false);
     await http().post(`${base(live)}/${live.l1.id}/upload`).set('Cookie', live.admin.cookie).send({ contentType: 'video/mp4', size: 10 }).expect(400);
     // A file uploaded for a self-paced course can't be attached to a live course's lesson: refused and deleted.
