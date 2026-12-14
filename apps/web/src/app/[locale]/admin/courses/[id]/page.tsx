@@ -166,7 +166,7 @@ function CourseEditor() {
         {tab === 'staff' && <CourseStaffPanel courseId={course.id} />}
         {tab === 'questions' && <QuestionsEditor courseId={course.id} initial={course.questions} onChange={refresh} />}
         {tab === 'applications' && <CourseApplications courseId={course.id} slug={course.slug} paid={course.type === 'PAID'} onChange={refresh} />}
-        {tab === 'sessions' && <SessionsEditor courseId={course.id} initial={course.sessions} modules={course.outline} onChange={refresh} />}
+        {tab === 'sessions' && <SessionsEditor courseId={course.id} initial={course.sessions} modules={course.selfPaced ? course.outline : []} onChange={refresh} />}
         {tab === 'attendance' && (
           <AttendancePanel
             base={`/admin/courses/${course.id}`}

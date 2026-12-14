@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { groupByModule } from './course-content';
+import { groupByModule, outlineMoves } from './course-content';
 
 const lesson = (module: number | null, durationMin = 10) => ({ module, durationMin });
 
@@ -20,5 +20,23 @@ describe('groupByModule', () => {
   });
   it('shows a module twice when lessons of another split it', () => {
     expect(groupByModule([lesson(1), lesson(2), lesson(1)], 2).map((x) => x.module)).toEqual([1, 2, 1]);
+  });
+});
+
+describe('outlineMoves', () => {
+  const m = (en: string, ar = en) => ({ titleEn: en, titleAr: ar });
+  it('lists nothing when the outline keeps its order (renamed in one language included)', () => {
+    expect(outlineMoves([m('A'), m('B')], [m('A'), m('B renamed', 'B'), m('C')]).size).toBe(0);
+  });
+  it('follows a module that moved or was removed', () => {
+    expect([...outlineMoves([m('Intro'), m('Docker'), m('K8s')], [m('Docker'), m('K8s')])]).toEqual([
+      [1, null],
+      [2, 1],
+      [3, 2],
+    ]);
+    expect([...outlineMoves([m('A'), m('B')], [m('B'), m('A')])]).toEqual([
+      [1, 2],
+      [2, 1],
+    ]);
   });
 });

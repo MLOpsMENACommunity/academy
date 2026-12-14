@@ -256,7 +256,7 @@ export const courseInputSchema = z
       ctx.addIssue({ code: 'custom', path: ['selfPaced'], message: 'Self-paced courses have no approval step' });
     }
     if (c.selfPaced && c.recordingsPlatform === 'GOOGLE_DRIVE') {
-      ctx.addIssue({ code: 'custom', path: ['selfPaced'], message: 'Self-paced lessons must be YouTube videos, not a Drive folder' });
+      ctx.addIssue({ code: 'custom', path: ['recordingsPlatform'], message: 'Self-paced lessons must be YouTube videos, not a Drive folder' });
     }
     // Recordings are enrolled-only; only a free course with YouTube recordings may show them to everyone.
     if (c.publicRecordings && (c.type !== 'FREE' || c.recordingsPlatform !== 'YOUTUBE')) {

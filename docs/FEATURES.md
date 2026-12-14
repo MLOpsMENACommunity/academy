@@ -795,8 +795,8 @@ on YouTube (unlisted for a paid course), so views count on our channel.
   self-paced course's page shows under each module of the syllabus "**2 lessons · 57 min**", which opens the
   lesson titles and lengths, and above the syllabus "**3 modules · 6 recorded lessons · 3 h 1 min of
   video**". The learn page's lesson list is grouped by module with "done/total" per module; lessons before
-  the first module sit under **Start here**, later lessons in no module under **More lessons**. A module
-  number past the end of the outline (a module removed later) counts as no module. Live courses are
+  the first module sit under **Start here**, later lessons in no module under **More lessons**. When the outline is
+  reordered or a module removed, each lesson follows its module (matched by title) or moves to no module. Live courses are
   unchanged. Course staff with **Manage sessions** keep a lesson's module when they edit it; choosing it
   is in Admin for now.
 - **Public pages:** while the course is open, its status reads **Start any time** (ابدأ في أي وقت) instead of

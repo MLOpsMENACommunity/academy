@@ -421,7 +421,8 @@ export class ApplicationWorkflow {
       courseUrl: this.email.url(user.locale, app.status === 'ENROLLED' ? `/learn/${course.slug}` : `/courses/${course.slug}`),
       browseUrl: this.email.url(user.locale, '/courses'),
       startsAt: formatStart(course.sessions[0]?.startsAt ?? course.startDate, user.locale, user.profile?.timezone),
-      recordingsPublic: course.recordingsPlatform === 'YOUTUBE' && Boolean(course.youtubePlaylistUrl),
+      // A paid course's playlist (e.g. a recorded course's unlisted videos) is never public.
+      recordingsPublic: course.type === 'FREE' && course.recordingsPlatform === 'YOUTUBE' && Boolean(course.youtubePlaylistUrl),
       hasPreparation: hasText(course.preparation),
       // Enrolled because the payment was verified: the acceptance itself came earlier.
       paymentVerified: app.status === 'ENROLLED' && from === 'PAYMENT_SUBMITTED',

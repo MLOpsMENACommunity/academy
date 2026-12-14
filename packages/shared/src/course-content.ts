@@ -16,6 +16,40 @@ export const outlineModuleSchema = z.object({
 });
 export type OutlineModule = z.infer<typeof outlineModuleSchema>;
 
+/**
+ * Where each module of an edited outline went, by 1-based position: old → new, or null when it was
+ * removed. A module keeps its place when its English (else Arabic) title still stands there, else it
+ * follows its title. Only changed positions are listed.
+ */
+export function outlineMoves(before: OutlineModule[], after: OutlineModule[]): Map<number, number | null> {
+  const key = (m: OutlineModule, lang: 'en' | 'ar') => (lang === 'en' ? m.titleEn : m.titleAr).trim().toLowerCase();
+  const taken = new Set<number>();
+  const target = new Map<number, number | null>();
+  before.forEach((m, i) => {
+    const same = after[i] && (key(after[i]!, 'en') === key(m, 'en') || key(after[i]!, 'ar') === key(m, 'ar'));
+    if (same) {
+      target.set(i, i);
+      taken.add(i);
+    }
+  });
+  for (const lang of ['en', 'ar'] as const) {
+    before.forEach((m, i) => {
+      if (target.has(i)) return;
+      const j = after.findIndex((a, k) => !taken.has(k) && key(a, lang) === key(m, lang));
+      if (j >= 0) {
+        target.set(i, j);
+        taken.add(j);
+      }
+    });
+  }
+  const moves = new Map<number, number | null>();
+  before.forEach((_, i) => {
+    const j = target.has(i) ? target.get(i)! : null;
+    if (j !== i) moves.set(i + 1, j === null ? null : j + 1);
+  });
+  return moves;
+}
+
 /** One module of the outline with the lessons filed under it; `module` null holds lessons in no module. */
 export interface ModuleGroup<S> {
   /** 1-based position in the outline; null for lessons in no module. */

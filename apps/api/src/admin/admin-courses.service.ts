@@ -8,6 +8,8 @@ import {
   type CourseInput,
   type InstructorInput,
   type QuestionInput,
+  outlineMoves,
+  type OutlineModule,
   type SessionInput,
 } from '@academy/shared';
 import { Prisma } from '@prisma/client';
@@ -173,7 +175,7 @@ export class AdminCoursesService {
   }
 
   async update(id: string, input: CourseInput, admin: Actor) {
-    const before = await this.prisma.course.findUnique({ where: { id }, select: { status: true, slug: true, archivedAt: true } });
+    const before = await this.prisma.course.findUnique({ where: { id }, select: { status: true, slug: true, archivedAt: true, outline: true } });
     if (!before) throw new NotFoundException('Course not found');
     try {
       await this.prisma.$transaction(async (tx) => {
@@ -182,6 +184,7 @@ export class AdminCoursesService {
         if (input.status === 'ARCHIVED' && before.archivedAt) data.archivedAt = before.archivedAt;
         await tx.course.update({ where: { id }, data: { ...data, importHash: null } });
         await this.setInstructors(tx, id, input.instructorIds);
+        await this.followOutline(tx, id, before.outline as OutlineModule[], input.outline);
       });
     } catch (err) {
       this.slugTaken(err);
@@ -194,6 +197,20 @@ export class AdminCoursesService {
       metadata: before.status !== input.status ? { from: before.status, to: input.status } : {},
     });
     return this.get(id);
+  }
+
+  /**
+   * Lessons point at an outline module by its position: when the outline is reordered or a module
+   * removed, move each lesson to where its module now stands (matched by title), or to no module.
+   */
+  private async followOutline(tx: Prisma.TransactionClient, courseId: string, before: OutlineModule[], after: OutlineModule[]) {
+    const moves = outlineMoves(before, after);
+    if (!moves.size) return;
+    // Two steps so a swap (1→2, 2→1) never sees its own result: negatives first, then flipped back.
+    for (const [from, to] of moves) {
+      await tx.courseSession.updateMany({ where: { courseId, module: from }, data: { module: to === null ? null : -to } });
+    }
+    await tx.$executeRaw`UPDATE "CourseSession" SET "module" = -"module" WHERE "courseId" = ${courseId} AND "module" < 0`;
   }
 
   /**

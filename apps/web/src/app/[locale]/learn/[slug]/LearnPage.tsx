@@ -333,7 +333,10 @@ function Inner({ user }: { user: MeResponse }) {
       </li>
     );
   };
-  const moduleGroups = groupByModule(sessions, course.modules.length);
+  // Recorded courses only, like the course page; live courses keep their dated list.
+  // Optional videos don't count, as in the course progress (unless the module has only those).
+  const counted = (xs: LearnSessionDto[]) => (xs.some((x) => !x.optional) ? xs.filter((x) => !x.optional) : xs);
+  const moduleGroups = course.selfPaced ? groupByModule(sessions, course.modules.length) : [];
   return (
     <div>
       <div className="border-b border-line bg-card">
@@ -405,7 +408,7 @@ function Inner({ user }: { user: MeResponse }) {
                       {mod && <span className="text-primary">{t('course.module', { n: g.module! })} · </span>}
                       {title}
                     </h3>
-                    <span className="shrink-0 text-[0.75rem] text-muted">{t('learn.moduleDone', { done: g.sessions.filter((x) => x.completed).length, total: g.sessions.length })}</span>
+                    <span className="shrink-0 text-[0.75rem] text-muted">{t('learn.moduleDone', { done: counted(g.sessions).filter((x) => x.completed).length, total: counted(g.sessions).length })}</span>
                   </div>
                   <ol className="overflow-hidden rounded-xl border border-line bg-card">{g.sessions.map(lessonItem)}</ol>
                 </section>

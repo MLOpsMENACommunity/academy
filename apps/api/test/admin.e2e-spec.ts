@@ -253,6 +253,35 @@ describe('admin panel API (e2e)', () => {
     expect(full.body.driveFolderUrl).toContain('drive.google.com');
   });
 
+  it('files recorded lessons under modules and moves them with the outline', async () => {
+    const slug = `rec-${Date.now()}`;
+    const m = (en: string) => ({ titleEn: en, titleAr: `و ${en}` });
+    const base = {
+      slug, titleEn: 'Recorded course', titleAr: 'دورة مسجلة', shortDescriptionEn: 'Short description here', shortDescriptionAr: 'وصف قصير للدورة هنا',
+      longDescriptionEn: '', longDescriptionAr: '', type: 'PAID', price: 2000, currency: 'EGP', requiresApproval: false, selfPaced: true,
+      status: 'OPEN', level: 'INTERMEDIATE', language: 'AR', targetAudience: { en: '', ar: '' }, notFor: { en: '', ar: '' },
+      learningOutcomes: { en: [], ar: [] }, prerequisites: { en: [], ar: [] }, outline: [m('Intro'), m('Docker'), m('K8s')], faq: [],
+      included: { liveSessions: false, recordings: true, assignments: false, finalProject: false, certificate: true },
+      deliveryPlatform: 'GOOGLE_MEET', recordingsPlatform: 'YOUTUBE', instructorIds: [],
+    };
+    const course = await as(admin.cookie).post('/api/admin/courses').send(base).expect(201);
+    const lesson = (titleEn: string, module: number | null) =>
+      as(admin.cookie).post(`/api/admin/courses/${course.body.id}/sessions`).send({ titleEn, titleAr: titleEn, startsAt: '2026-01-01T00:00:00Z', durationMin: 20, module, materials: [] }).expect(201);
+    await lesson('Welcome', 1);
+    await lesson('Images', 2);
+    await lesson('Pods', 3);
+    const pub = await http().get(`/api/courses/${slug}`).expect(200);
+    expect(pub.body.sessions.map((s: { module: number | null }) => s.module)).toEqual([1, 2, 3]);
+    // Intro removed, K8s and Docker swapped: each lesson follows its module, Intro's lesson has none.
+    await as(admin.cookie).put(`/api/admin/courses/${course.body.id}`).send({ ...base, outline: [m('K8s'), m('Docker')] }).expect(200);
+    const full = await as(admin.cookie).get(`/api/admin/courses/${course.body.id}`).expect(200);
+    expect(full.body.sessions.map((s: { titleEn: string; module: number | null }) => [s.titleEn, s.module])).toEqual([
+      ['Welcome', null],
+      ['Images', 2],
+      ['Pods', 1],
+    ]);
+  });
+
   it('tracks Drive access per enrolment and audits it', async () => {
     const course = await createCourse(prisma, { type: 'PAID', price: 100 });
     const s = await createUser(app, prisma);

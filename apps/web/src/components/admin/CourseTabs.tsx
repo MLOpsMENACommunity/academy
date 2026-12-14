@@ -396,7 +396,8 @@ export function SessionsEditor({
   const courseApi = apiBase ?? `/admin/courses/${courseId}`;
   const base = `${courseApi}/sessions`;
   const attendanceLink = attendanceHref === undefined ? (sid: string) => `/${locale}/admin/courses/${courseId}?tab=attendance&session=${encodeURIComponent(sid)}` : attendanceHref;
-  const toDraft = (s: SessionRow): SessionDraft => ({ ...s, startsAt: toLocalInput(s.startsAt) });
+  // A module past the end of the outline (one removed since) shows and saves as no module.
+  const toDraft = (s: SessionRow): SessionDraft => ({ ...s, module: s.module !== null && s.module <= modules.length ? s.module : null, startsAt: toLocalInput(s.startsAt) });
   const payload = (s: SessionDraft) => ({ ...s, startsAt: fromLocalInput(s.startsAt) });
 
   async function move(i: number, d: number) {

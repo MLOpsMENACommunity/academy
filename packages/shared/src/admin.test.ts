@@ -64,7 +64,7 @@ describe('course and question inputs', () => {
     const screened = courseInputSchema.safeParse({ ...recorded, requiresApproval: true });
     expect(screened.error!.issues.map((i) => i.message)).toEqual(['Self-paced courses have no approval step']);
     const drive = courseInputSchema.safeParse({ ...recorded, recordingsPlatform: 'GOOGLE_DRIVE' });
-    expect(drive.error!.issues.map((i) => i.path[0])).toEqual(['selfPaced']);
+    expect(drive.error!.issues.map((i) => i.path[0])).toEqual(['recordingsPlatform']);
   });
   it('needs two unique options for select questions', () => {
     expect(questionInputSchema.safeParse({ type: 'SINGLE_SELECT', labelEn: 'Q?', labelAr: 'س؟', required: true, options: [{ value: 'a', labelEn: 'A', labelAr: 'أ' }] }).success).toBe(false);
