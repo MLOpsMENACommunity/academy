@@ -59,3 +59,4 @@ export * from './qa';
 export * from './study-plan';
 export * from './email-routing';
 export * from './event-share';
+export * from './telegram';
