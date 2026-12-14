@@ -13,6 +13,7 @@ import { errorMessage } from '@/lib/errors';
 import { viewerTimezone } from '@/lib/format';
 import { egp, ExpertAvatar, expertName, StatusBadge, whenLabel } from './shared';
 import { SlotPicker } from './SlotPicker';
+import { pick } from '@/lib/sessions';
 
 /**
  * One of the student's paid calls, by status: the payment is being checked; it was rejected (why);
@@ -86,6 +87,7 @@ export function BookingView({ id }: { id: string }) {
           <h1 className="text-[1.5rem] sm:text-[1.75rem]">{t('consultations.booking.title', { name })}</h1>
           <p className="mt-1 text-muted">
             {b.startsAt ? `${whenLabel(b.startsAt, locale, tz)} · ` : ''}
+            {b.offering && `${pick(locale, b.offering.nameEn, b.offering.nameAr)} · `}
             {t('consultations.minutes', { min: b.durationMin })} · {egp(b.priceEgp, locale)}
           </p>
         </div>
