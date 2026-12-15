@@ -2808,8 +2808,8 @@
     "openHeatmap": "Heatmap",
     "referrers": "Where visitors came from",
     "direct": "Direct or unknown",
-    "campaigns": "Campaigns (utm links)",
-    "noCampaigns": "No visits from links with utm_source yet.",
+    "campaigns": "Short links and campaigns",
+    "noCampaigns": "No visits from the short links (/ig, /li, /yt…) or other utm links yet.",
     "devices": "Devices",
     "device": {
       "MOBILE": "Mobile",

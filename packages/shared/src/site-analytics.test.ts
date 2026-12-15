@@ -3,6 +3,8 @@ import {
   courseSlugOfSitePath,
   isIdSegment,
   normalizeSitePath,
+  resolveSourceLink,
+  SOURCE_LINKS,
   siteClickInputSchema,
   siteClickLabelsAllowed,
   siteCollectSchema,
@@ -87,5 +89,45 @@ describe('collection schemas', () => {
     const click = { viewId: 'abcdefgh-1', x: 1, y: 1, pageHeight: 1, tag: 'a' };
     expect(siteCollectSchema.safeParse({ visitorId: 'visitor-123', sessionId: 'session-123', clicks: Array(201).fill(click) }).success).toBe(false);
     expect(siteCollectSchema.parse({ visitorId: 'visitor-123', sessionId: 'session-123' }).views).toEqual([]);
+  });
+});
+
+describe('short source links', () => {
+  it('sends /ig to the home page tagged as Instagram', () => {
+    expect(resolveSourceLink('/ig')).toEqual({ path: '', query: '?utm_source=instagram&utm_medium=social' });
+    expect(resolveSourceLink('/IG/')).toEqual({ path: '', query: '?utm_source=instagram&utm_medium=social' });
+  });
+
+  it('keeps the rest of the path and an existing campaign', () => {
+    expect(resolveSourceLink('/li/courses/kubernetes', '?utm_campaign=launch')).toEqual({
+      path: '/courses/kubernetes',
+      query: '?utm_campaign=launch&utm_source=linkedin&utm_medium=social',
+    });
+  });
+
+  it('ignores other paths', () => {
+    expect(resolveSourceLink('/courses')).toBeNull();
+    expect(resolveSourceLink('/')).toBeNull();
+    expect(resolveSourceLink('/constructor')).toBeNull();
+    expect(resolveSourceLink('/toString')).toBeNull();
+  });
+
+  it('every code is short, lower case and has a source and medium', () => {
+    for (const [code, link] of Object.entries(SOURCE_LINKS)) {
+      expect(code).toMatch(/^[a-z]{1,4}$/);
+      expect(link.source).toBeTruthy();
+      expect(link.medium).toBeTruthy();
+    }
+  });
+});
+
+describe('the Cloudflare Worker knows the short links', () => {
+  it('lists the same codes (deploy/cloudflare/src/early-answers.ts)', async () => {
+    const { readFileSync } = await import('node:fs');
+    const { join } = await import('node:path');
+    const src = readFileSync(join(__dirname, '../../../deploy/cloudflare/src/early-answers.ts'), 'utf8');
+    const list = /SOURCE_LINK_CODES: readonly string\[\] = \[([^\]]*)\]/.exec(src)?.[1] ?? '';
+    const codes = [...list.matchAll(/'([a-z]+)'/g)].map((m) => m[1]);
+    expect(codes.sort()).toEqual(Object.keys(SOURCE_LINKS).sort());
   });
 });

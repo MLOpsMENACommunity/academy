@@ -305,3 +305,45 @@ export interface SiteHeatmapDto {
   pageHeight: number;
   topTargets: { label: string; tag: string; clicks: number }[];
 }
+
+// ------------------------------------------------------------------ short source links
+
+/**
+ * Short links to share on each channel: academy.mlopsmena.com/ig opens the home page (in the
+ * visitor's language) with utm_source=instagram&utm_medium=social, so Admin → Analytics shows
+ * where every visitor came from, even from apps that hide the referrer. Anything after the code
+ * is kept: /ig/courses/kubernetes opens that course page. Codes are matched case-insensitively.
+ */
+export const SOURCE_LINKS = {
+  ig: { source: 'instagram', medium: 'social' },
+  fb: { source: 'facebook', medium: 'social' },
+  li: { source: 'linkedin', medium: 'social' },
+  yt: { source: 'youtube', medium: 'social' },
+  x: { source: 'x', medium: 'social' },
+  tt: { source: 'tiktok', medium: 'social' },
+  gh: { source: 'github', medium: 'social' },
+  tg: { source: 'telegram', medium: 'community' },
+  wa: { source: 'whatsapp', medium: 'community' },
+  dc: { source: 'discord', medium: 'community' },
+  nl: { source: 'newsletter', medium: 'email' },
+  em: { source: 'email', medium: 'email' },
+  web: { source: 'mlopsmena.com', medium: 'website' },
+} as const satisfies Record<string, { source: string; medium: string }>;
+export type SourceLinkCode = keyof typeof SOURCE_LINKS;
+
+/**
+ * Where a short source link points (path without the locale, and the utm parameters to add), or
+ * null when the path doesn't start with a known code. A utm_* already in the query wins (so
+ * /ig?utm_campaign=ramadan keeps its campaign).
+ */
+export function resolveSourceLink(pathname: string, search = ''): { path: string; query: string } | null {
+  const parts = pathname.split('/').filter(Boolean);
+  const code = parts[0]?.toLowerCase();
+  if (!code || !Object.prototype.hasOwnProperty.call(SOURCE_LINKS, code)) return null;
+  const link = SOURCE_LINKS[code as SourceLinkCode];
+  const params = new URLSearchParams(search);
+  if (!params.has('utm_source')) params.set('utm_source', link.source);
+  if (!params.has('utm_medium')) params.set('utm_medium', link.medium);
+  const rest = parts.slice(1).join('/');
+  return { path: rest ? `/${rest}` : '', query: `?${params.toString()}` };
+}

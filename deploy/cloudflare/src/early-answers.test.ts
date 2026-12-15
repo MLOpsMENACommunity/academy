@@ -76,7 +76,7 @@ test('paths without a locale redirect like the web middleware', () => {
 });
 
 test('everything else still goes to the web app', () => {
-  for (const p of ['/en', '/ar/courses', '/en/', '/api/courses', '/_next/static/a.js', '/_internal/revalidate', '/robots.txt', '/favicon.ico', '/courses%2Fx', '//evil.example']) {
+  for (const p of ['/ig', '/LI/courses/x', '/yt?utm_campaign=a', '/en', '/ar/courses', '/en/', '/api/courses', '/_next/static/a.js', '/_internal/revalidate', '/robots.txt', '/favicon.ico', '/courses%2Fx', '//evil.example']) {
     assert.equal(localeRedirect(req(p)), null, p);
   }
   assert.equal(localeRedirect(req('/', { method: 'POST' })), null);
