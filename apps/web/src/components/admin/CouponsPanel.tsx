@@ -1,6 +1,6 @@
 'use client';
 
-import { couponInputSchema, type AdminCouponDto, type CouponState } from '@academy/shared';
+import { couponInputSchema, siteCouponInputSchema, type AdminCouponDto, type CouponState } from '@academy/shared';
 import { useCallback, useEffect, useState } from 'react';
 import { CheckboxField, SelectField, TextField } from '@/components/forms/fields';
 import { Alert } from '@/components/ui/Alert';
@@ -42,8 +42,11 @@ function toDraft(c: AdminCouponDto): Draft {
   };
 }
 
-/** Admin → Courses → {course} → Coupons: discount codes students type at the payment step. */
-export function CouponsPanel({ courseId, paid, price, currency }: { courseId: string; paid: boolean; price: number; currency: string }) {
+/**
+ * Admin → Courses → {course} → Coupons: discount codes students type at the payment step.
+ * Without a course (Admin → Payments → Site-wide codes): codes for every paid course, percentage only.
+ */
+export function CouponsPanel({ courseId, paid = true, price = 0, currency = '' }: { courseId?: string; paid?: boolean; price?: number; currency?: string }) {
   const { locale, t } = useI18n();
   const c = (k: string, v?: Record<string, string | number>) => t(`admin.coupons.${k}`, v);
   const [list, setList] = useState<AdminCouponDto[] | null>(null);
@@ -53,7 +56,8 @@ export function CouponsPanel({ courseId, paid, price, currency }: { courseId: st
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
 
-  const base = `/admin/courses/${courseId}/coupons`;
+  const site = !courseId;
+  const base = site ? '/admin/coupons' : `/admin/courses/${courseId}/coupons`;
   const load = useCallback(() => {
     api<AdminCouponDto[]>(base)
       .then(setList)
@@ -66,7 +70,7 @@ export function CouponsPanel({ courseId, paid, price, currency }: { courseId: st
   async function save() {
     if (!draft) return;
     setError(null);
-    const parsed = couponInputSchema.safeParse({
+    const parsed = (site ? siteCouponInputSchema : couponInputSchema).safeParse({
       ...draft,
       startsAt: fromLocalInput(draft.startsAt),
       endsAt: fromLocalInput(draft.endsAt),
@@ -110,7 +114,7 @@ export function CouponsPanel({ courseId, paid, price, currency }: { courseId: st
 
   return (
     <div className="space-y-5">
-      <p className="max-w-2xl text-sm text-muted">{c('intro')}</p>
+      <p className="max-w-2xl text-sm text-muted">{site ? c('site.intro') : c('intro')}</p>
       {error && <Alert tone="danger">{error}</Alert>}
 
       {draft ? (
@@ -118,6 +122,7 @@ export function CouponsPanel({ courseId, paid, price, currency }: { courseId: st
           <h3 className="text-base font-semibold">{editing ? c('editTitle') : c('newTitle')}</h3>
           <div className="grid gap-4 sm:grid-cols-2">
             <TextField label={c('code')} hint={c('codeHint')} value={draft.code} onChange={set('code')} error={errors.code} required autoCapitalize="characters" dir="ltr" />
+            {!site && (
             <SelectField
               label={c('type')}
               value={draft.discountType}
@@ -128,6 +133,7 @@ export function CouponsPanel({ courseId, paid, price, currency }: { courseId: st
               ]}
               required
             />
+            )}
             <TextField
               label={draft.discountType === 'PERCENT' ? c('valuePercent') : c('valueAmount', { currency })}
               hint={preview !== null ? c('preview', { amount: formatMoney(preview, currency, locale), price: formatMoney(price, currency, locale) }) : undefined}

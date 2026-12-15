@@ -1,7 +1,7 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, Post, Put } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
-import { applyCouponSchema, couponInputSchema, type AdminCouponDto, type ApplyCouponInput, type AppliedCouponDto, type CouponInput } from '@academy/shared';
+import { applyCouponSchema, couponInputSchema, siteCouponInputSchema, type AdminCouponDto, type ApplyCouponInput, type AppliedCouponDto, type CouponInput } from '@academy/shared';
 import { AdminCan, CurrentUser, Roles, type AuthUser } from '../common/decorators';
 import { ZodPipe } from '../common/zod.pipe';
 import { CouponsService } from './coupons.service';
@@ -60,5 +60,35 @@ export class AdminCouponsController {
   @HttpCode(204)
   async remove(@CurrentUser() user: AuthUser, @Param('id') id: string, @Param('couponId') couponId: string): Promise<void> {
     await this.coupons.delete(id, couponId, user.id);
+  }
+}
+
+/** Admin → Payments → Site-wide codes: one code for every paid course (percentage only). */
+@ApiTags('admin')
+@Roles('ADMIN')
+@AdminCan('FINANCE')
+@Controller('admin/coupons')
+export class AdminSiteCouponsController {
+  constructor(private readonly coupons: CouponsService) {}
+
+  @Get()
+  list(): Promise<AdminCouponDto[]> {
+    return this.coupons.list(null);
+  }
+
+  @Post()
+  create(@CurrentUser() user: AuthUser, @Body(new ZodPipe(siteCouponInputSchema)) body: CouponInput): Promise<AdminCouponDto> {
+    return this.coupons.create(null, body, user.id);
+  }
+
+  @Put(':couponId')
+  update(@CurrentUser() user: AuthUser, @Param('couponId') couponId: string, @Body(new ZodPipe(siteCouponInputSchema)) body: CouponInput): Promise<AdminCouponDto> {
+    return this.coupons.update(null, couponId, body, user.id);
+  }
+
+  @Delete(':couponId')
+  @HttpCode(204)
+  async remove(@CurrentUser() user: AuthUser, @Param('couponId') couponId: string): Promise<void> {
+    await this.coupons.delete(null, couponId, user.id);
   }
 }

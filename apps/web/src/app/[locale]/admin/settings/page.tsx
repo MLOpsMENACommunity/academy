@@ -3,6 +3,7 @@
 import { paymentsConfigured, SESSION_TEAM_EMAILS_MAX, settingsUpdateSchema, type Settings } from '@academy/shared';
 import { useEffect, useState, type FormEvent } from 'react';
 import { EmailListEditor } from '@/components/admin/EmailListEditor';
+import { PromoBannerEditor } from '@/components/admin/PromoBannerEditor';
 import { TextField } from '@/components/forms/fields';
 import { Alert } from '@/components/ui/Alert';
 import { Button } from '@/components/ui/Button';
@@ -91,6 +92,14 @@ export default function AdminSettings() {
           </fieldset>
         </Card>
       ))}
+      <PromoBannerEditor
+        value={values.promoBanner}
+        errors={errors}
+        onChange={(promoBanner) => {
+          setSaved(false);
+          setValues({ ...values, promoBanner });
+        }}
+      />
       <Card>
         <EmailListEditor
           name="sessionTeamEmails"
