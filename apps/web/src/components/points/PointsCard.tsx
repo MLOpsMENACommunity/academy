@@ -7,6 +7,7 @@ import { Arrow } from '@/components/ui/Icons';
 import { useI18n } from '@/i18n/client';
 import { api } from '@/lib/api';
 import { formatDate } from '@/lib/format';
+import { stagger } from '@/lib/motion';
 import { badgeName, BadgeIcon } from './BadgeIcon';
 import { entryText, signed } from './entry';
 
@@ -32,8 +33,8 @@ export function PointsCard({ className = '' }: { className?: string }) {
 
       {data.badges.length > 0 ? (
         <ul aria-label={t('badges.title')} className="grid grid-cols-[repeat(auto-fill,minmax(4.5rem,1fr))] gap-2">
-          {data.badges.map((b) => (
-            <li key={b.id} className="flex flex-col items-center gap-1 text-center">
+          {data.badges.map((b, i) => (
+            <li key={b.id} className="badge-pop flex flex-col items-center gap-1 text-center" style={stagger(i)}>
               <BadgeIcon icon={b.badge.icon} name={badgeName(b.badge, locale, b.period, week)} />
               <span className="text-xs leading-tight text-body">{badgeName(b.badge, locale)}</span>
               {b.period ? <span className="text-[0.6875rem] text-muted">{week(b.period)}</span> : null}

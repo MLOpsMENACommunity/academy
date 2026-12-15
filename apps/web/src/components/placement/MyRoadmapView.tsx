@@ -21,6 +21,7 @@ import { buttonClass } from '@/components/ui/Button';
 import { PageSpinner } from '@/components/ui/Spinner';
 import { useI18n } from '@/i18n/client';
 import { api } from '@/lib/api';
+import { stagger } from '@/lib/motion';
 import type { PhaseLink } from '@/lib/my-roadmap-links';
 import { placementError } from './placement-error';
 
@@ -66,8 +67,8 @@ function Inner({ courses, phases }: { courses: RoadmapCourseCard[]; phases: Reco
   return (
     <div className="flex flex-col gap-8">
       <p className="text-sm text-muted">{data.weeklyHours ? m('hoursFromProfile') : m('hoursDefault')}</p>
-      {roadmap.domains.map((d) => (
-        <DomainPlan key={d.domain} d={d} perWeek={roadmap.hoursPerWeek} phases={phases} courses={courses} />
+      {roadmap.domains.map((d, i) => (
+        <DomainPlan key={d.domain} index={i} d={d} perWeek={roadmap.hoursPerWeek} phases={phases} courses={courses} />
       ))}
       {roadmap.untested.length > 0 && (
         <section aria-labelledby="untested" className="rounded-xl border border-line bg-muted-bg p-5">
@@ -103,14 +104,14 @@ function PhaseList({ refs, phases }: { refs: RoadmapRef[]; phases: Record<string
   );
 }
 
-function DomainPlan({ d, perWeek, phases, courses }: { d: MyRoadmapDomain; perWeek: number; phases: Record<string, PhaseLink>; courses: RoadmapCourseCard[] }) {
+function DomainPlan({ d, index, perWeek, phases, courses }: { d: MyRoadmapDomain; index: number; perWeek: number; phases: Record<string, PhaseLink>; courses: RoadmapCourseCard[] }) {
   const { locale, t } = useI18n();
   const m = (k: string, v?: Record<string, string | number>) => t(`myRoadmap.${k}`, v);
   const level = placementLevelLabels[placementLevelKey(d.level)][locale];
   const target = d.target ? placementLevelLabels[placementLevelKey(d.target)][locale] : null;
   const id = `plan-${d.domain}`;
   return (
-    <section aria-labelledby={id} className="flex flex-col gap-4 rounded-xl border border-line bg-card p-5 sm:p-6">
+    <section aria-labelledby={id} className="stagger-in flex flex-col gap-4 rounded-xl border border-line bg-card p-5 sm:p-6" style={stagger(index)}>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <h2 id={id} className="text-xl">

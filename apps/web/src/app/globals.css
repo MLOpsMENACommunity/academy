@@ -392,3 +392,186 @@ html[lang='ar'] {
     --w-bottom: calc(6rem + env(safe-area-inset-bottom));
   }
 }
+
+/*
+ * Motion (approved samples, Dec 2026). Every animation sits behind
+ * prefers-reduced-motion: no-preference, so people who ask for less motion get the
+ * finished, still page (nothing starts hidden for them).
+ */
+@keyframes a-drift {
+  0%,
+  100% {
+    transform: translate(0, 0) scale(1);
+  }
+  50% {
+    transform: translate(2.5rem, -2rem) scale(1.15);
+  }
+}
+@keyframes a-rise {
+  from {
+    opacity: 0;
+    transform: translateY(0.6em);
+    filter: blur(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+@keyframes a-flow {
+  to {
+    stroke-dashoffset: -140;
+  }
+}
+@keyframes a-shine {
+  from {
+    transform: translateX(-120%) skewX(-20deg);
+  }
+  to {
+    transform: translateX(280%) skewX(-20deg);
+  }
+}
+@keyframes a-marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+@keyframes a-ring {
+  0% {
+    box-shadow: 0 0 0 0 rgb(255 153 18 / 0.55);
+  }
+  70%,
+  100% {
+    box-shadow: 0 0 0 16px rgb(255 153 18 / 0);
+  }
+}
+@keyframes a-grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes a-pop {
+  0% {
+    transform: scale(0);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.15);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes a-fadeup {
+  from {
+    opacity: 0;
+    transform: translateY(2rem);
+  }
+}
+
+@layer components {
+  .hero-blob {
+    position: absolute;
+    border-radius: 9999px;
+    filter: blur(64px);
+    opacity: 0.22;
+    pointer-events: none;
+  }
+  .card-shine::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    width: 40%;
+    background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.65), transparent);
+    transform: translateX(-120%) skewX(-20deg);
+    pointer-events: none;
+  }
+  .marquee {
+    overflow: hidden;
+    mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+  }
+  .marquee-track {
+    display: flex;
+    width: max-content;
+    gap: 0.75rem;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hero-blob {
+    animation: a-drift 14s ease-in-out infinite;
+  }
+  .anim-word {
+    display: inline-block;
+    animation: a-rise 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    animation-delay: calc(var(--i, 0) * 90ms);
+  }
+  .anim-flow {
+    animation: a-flow 2.4s linear infinite;
+  }
+  .card-lift {
+    transition:
+      transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1),
+      box-shadow 0.35s,
+      border-color 0.2s;
+  }
+  .card-lift:hover {
+    transform: translateY(-6px);
+    box-shadow: 0 18px 36px rgb(22 29 41 / 0.12);
+  }
+  .card-shine:hover::after {
+    animation: a-shine 0.9s ease-out;
+  }
+  .marquee-track {
+    animation: a-marquee 45s linear infinite;
+  }
+  .marquee:hover .marquee-track,
+  .marquee:focus-within .marquee-track {
+    animation-play-state: paused;
+  }
+  /* Three pulses, then still: enough to draw the eye without nagging. */
+  .cta-pulse {
+    animation: a-ring 1.8s ease-out 0.6s 3;
+  }
+  .bar-grow {
+    transform-origin: left;
+    animation: a-grow 1s cubic-bezier(0.2, 0.8, 0.2, 1) 0.15s both;
+  }
+  [dir='rtl'] .bar-grow {
+    transform-origin: right;
+  }
+  .badge-pop {
+    animation: a-pop 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    animation-delay: calc(var(--i, 0) * 80ms);
+  }
+  .stagger-in {
+    animation: a-fadeup 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    animation-delay: calc(var(--i, 0) * 120ms);
+  }
+  /* Sections rise in as they scroll into view, where the browser can do it without script. */
+  @supports (animation-timeline: view()) {
+    .reveal {
+      animation: a-fadeup linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 22%;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* A still list instead of the moving strip; the repeat is only there to loop. */
+  .marquee {
+    mask-image: none;
+  }
+  .marquee-track {
+    width: auto;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .marquee-repeat,
+  .anim-dot {
+    display: none;
+  }
+}

@@ -60,7 +60,7 @@ export function CatalogCard({
   const linkClass =
     'after:absolute after:inset-0 after:rounded-card hover:text-primary focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-primary';
   return (
-    <article className="group relative flex w-full min-w-0 flex-col overflow-hidden rounded-card border border-line bg-card transition-colors hover:border-line-strong/50">
+    <article className="card-lift card-shine group relative flex w-full min-w-0 flex-col overflow-hidden rounded-card border border-line bg-card transition-colors hover:border-line-strong/50">
       <div aria-hidden className={`h-1.5 ${bars[bar]}`} />
       <div className="flex flex-1 flex-col gap-3 px-5 pt-5 pb-6 sm:px-6">
         {media}
