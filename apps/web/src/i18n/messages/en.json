@@ -1604,6 +1604,8 @@
         "titleHint": "Optional: leave empty when you don't know it (the page then shows the name only).",
         "linkedinHint": "Required. Their linkedin.com profile; tracking parameters such as ?utm_source=… are removed when saved.",
         "github": "GitHub URL",
+        "showOnSpeakersPage": "Show on the speakers page",
+        "showOnSpeakersPageHint": "Lists them on /speakers now, even before they have a public course or session. Leave off for invited or unfinished profiles.",
         "photoHint": "An https:// link, or an image on this site such as /speakers/name.webp (400px or smaller).",
         "bioHint": "Optional for a one-off speaker: the page then shows their name, title and sessions."
       },

@@ -233,7 +233,8 @@ roadmaps in the CMS, never in the academy; `pnpm roadmaps:sync --check` reports 
 **Status:** Live. **Who:** everyone. **Use:** credit for the people who teach; a reason to become a
 speaker.
 
-`/speakers` lists every instructor and live-session speaker; `/speakers/<slug>` shows photo, title,
+`/speakers` lists every instructor and live-session speaker with a public course or session, plus
+anyone an admin ticked **Show on the speakers page** (Admin → Speakers → edit); `/speakers/<slug>` shows photo, title,
 bio, LinkedIn/GitHub, their courses and sessions (upcoming and past, with recordings). The page links
 to the speaker portal sign-up ("I'm a speaker"). Old slugs redirect to the new one. Speaker records
 come from Admin → Speakers, the speaker portal (approved applications) and the archive import of the
@@ -2059,6 +2060,7 @@ One entry per pull request in the academy repository. Newest first.
 
 | PR | Change | Status |
 |---|---|---|
+| #180 | **Show on the speakers page** ([2.4](#24-speakers)): a switch on each speaker in Admin → Speakers lists them on /speakers (and gives them a page) before they have a public course or session. Off by default. Migration `20261220110000_speaker_show_on_page` adds `Instructor.showOnSpeakersPage` | Pending |
 | #179 | **Microsoft Clarity and the cookie banner removed** ([13](#13-privacy-and-data)): the site no longer loads Clarity, so the "Accept/Decline" banner and the footer's **Cookie settings** link are gone. Heatmaps come from the first-party **Admin → Analytics** (#173); Umami (cookieless) stays. Privacy Policy (en/ar/fr) no longer mentions Clarity and says only essential cookies are used; CSP no longer allows `*.clarity.ms` or `c.bing.com`; the `NEXT_PUBLIC_CLARITY_ID` build argument is gone. No migration | Pending |
 | #177 | **Basem Abusaif's consultation hours** ([9.5](#95-consultations-paid-11-calls)): Saturday and Sunday 6-10 PM, Monday to Friday 9-11 PM, Cairo time. Data-only migration `20261220090000_basem_consultation_hours` | Pending |
 | #166 | **French: a third site language** (`/fr`). Every page, the admin, teach and speaker areas, and every email (application statuses, reminders, automation messages, certificates, consultations, the Telegram bot) are in French; policies (privacy, terms, refunds, delivery, code of conduct, about, contact) too. The header switcher is now a menu with the three languages (footer and mobile menu list the other two); account, invite and team language pickers offer French. Text written per course, session, speaker or assessment (titles, descriptions, outcomes) has English and Arabic fields only, so French pages show the English version; in-app notifications and team alerts stay English/Arabic. `hreflang`, sitemap and Open Graph (`fr_FR`) include French. Migration: `Locale` enum gains `fr` (additive) | Pending |

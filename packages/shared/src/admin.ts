@@ -365,6 +365,8 @@ export const instructorInputSchema = z.object({
   /** Required: every instructor and speaker page links to their LinkedIn profile. Stored without ?utm_… */
   linkedinUrl: linkedinProfileUrlSchema,
   githubUrl: optionalUrl,
+  /** Listed on /speakers even before they have a public course or session. Left out: unchanged (false when new). */
+  showOnSpeakersPage: z.boolean().optional(),
 });
 export type InstructorInput = z.infer<typeof instructorInputSchema>;
 

@@ -547,6 +547,7 @@ export class AdminCoursesService {
       photoUrl: input.photoUrl ?? null,
       linkedinUrl: input.linkedinUrl ?? null,
       githubUrl: input.githubUrl ?? null,
+      ...(input.showOnSpeakersPage === undefined ? {} : { showOnSpeakersPage: input.showOnSpeakersPage }),
     };
     // A new address: the old one redirects to it (kept in previousSlugs), and nobody else
     // keeps redirecting from the new one.
