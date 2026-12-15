@@ -313,7 +313,7 @@
   },
   "onboarding": {
     "title": "Complete your profile",
-    "subtitle": "Fill in what you like now and the rest later: every step can be skipped. Free courses need the first five steps before you apply; paid courses only the basics.",
+    "subtitle": "Fill in what you like now and the rest later: every step can be skipped. Applying asks only for the basics (free courses with approval also ask about your experience); the rest can wait until you're in a course.",
     "step": "Step {current} of {total}",
     "skip": "Skip for now",
     "saveContinue": "Save and continue",
@@ -329,7 +329,7 @@
   },
   "profileNudge": {
     "title": "Complete your profile",
-    "body": "Your account is ready. Add the rest of your profile whenever you like: free courses need it before you apply, paid courses only the basics.",
+    "body": "Your account is ready. Add the rest of your profile whenever you like: applying asks only for the basics, and the rest helps once you're in a course.",
     "cta": "Continue my profile",
     "dismiss": "Hide for now"
   },
@@ -355,13 +355,13 @@
       "account": "Account"
     },
     "sectionHints": {
-      "core": "Required before applying to any course.",
-      "professional": "Required. Helps instructors pitch sessions at the right level.",
-      "education": "Required. Your highest degree.",
+      "core": "Name, phone, country, time zone and language are needed to apply; the rest is recommended.",
+      "professional": "Helps instructors pitch sessions at the right level. Free courses with approval ask for your ML experience.",
+      "education": "Recommended. Your highest degree.",
       "skills": "Rate yourself honestly; this is only used to plan courses and cohorts.",
       "goals": "Tells us which courses to build next.",
-      "links": "Required: your LinkedIn and GitHub profile links.",
-      "community": "Required: your Telegram and Discord usernames, and a Yes or No for each question. Nothing is chosen for you, and you can change your answers any time."
+      "links": "Recommended once you're in a course: your LinkedIn and GitHub profile links.",
+      "community": "Your Telegram and Discord usernames (needed once you're in a course, to join its groups), and a Yes or No for each question. Nothing is chosen for you, and you can change your answers any time."
     },
     "fields": {
       "fullNameEn": "Full name (English)",

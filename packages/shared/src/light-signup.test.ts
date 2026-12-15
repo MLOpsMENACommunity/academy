@@ -83,7 +83,7 @@ describe('what applying needs: free vs paid courses', () => {
     for (const later of ['linkedinUrl', 'githubUrl', 'telegramUsername', 'discordUsername', 'educationLevel', 'city', 'seniority']) {
       expect(missing).not.toContain(later);
     }
-    const screened: Partial<ProfileDto> = { ...paidBasics, jobTitle: 'Data analyst', experienceYears: 'Y1_3', primaryArea: 'MLOPS', mlExperienceYears: 'LT_1' };
+    const screened: Partial<ProfileDto> = { ...paidBasics, jobTitle: 'Data analyst', experienceYears: 'Y1_3', primaryArea: 'MLOPS', mlExperienceYears: 'Y0_1' };
     expect(missingForApplication(screened, FREE)).toEqual([]);
     expect(missingForApplication({ ...screened, jobTitle: null }, FREE)).toEqual([{ field: 'jobTitle', section: 'core' }]);
     expect(missingForApplication(full, FREE)).toEqual([]);

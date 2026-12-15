@@ -485,7 +485,7 @@ community (with consent).
   (`?tab=<step>&returnTo=…`) it shows **Continue** back to the application.
 - **Admins** can save a student's profile with empty fields too (Admin → Students → student → Edit);
   admin lists, the student page, the CSV and application snapshots show "—" for anything not filled in.
-- **Telegram and Discord usernames** (Community step, needed for free courses): Telegram 5–32 letters, digits or `_`
+- **Telegram and Discord usernames** (Community step, asked once the student is in a course: a banner on the dashboard and profile): Telegram 5–32 letters, digits or `_`
   (a leading `@` is dropped); Discord the current lowercase username (2–32 letters, digits, `_`, `.`)
   or a legacy `name#1234`. Students who completed their profile before these were asked keep
   everything (courses, learn pages, certificates); the dashboard and profile show a banner asking for

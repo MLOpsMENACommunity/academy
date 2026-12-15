@@ -329,7 +329,7 @@ export class AuthService {
       profile: {
         completeness: user.profile?.completeness ?? 0,
         coreComplete: Boolean(user.profile?.coreCompletedAt),
-        // Learners only (admins never count as students): asked before applying.
+        // Learners only (admins never count as students): asked once they're in a course, not when applying.
         needsCommunityHandles: learning && missingCommunityHandles(user.profile),
         updatedAt: user.profile?.updatedAt.toISOString() ?? null,
       },

@@ -178,7 +178,7 @@ test('a speaker clicks Apply on a course, completes the profile and submits, and
   for (const q of [/member of the community/, /Email me about new courses/]) {
     await page.getByRole('radiogroup', { name: q }).getByLabel('No').check();
   }
-  // The Telegram and Discord usernames, needed for free courses, as for students.
+  // The Telegram and Discord usernames, asked once in a course, as for students.
   await page.getByLabel('Telegram username').fill('@e2e_speaker');
   await page.getByLabel('Discord username').fill('E2E.Speaker');
   await page.getByRole('button', { name: 'Save and continue' }).click();
