@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { analyticsSearchTerm, clarityConsentPayload, isAnalyticsRoute, parseAnalyticsConsent } from './analytics';
+import { analyticsSearchTerm, isAnalyticsRoute } from './analytics';
 
 describe('analytics routes', () => {
   it('measures public pages in both locales', () => {
@@ -47,20 +47,6 @@ describe('analytics routes', () => {
     expect(isAnalyticsRoute('/en/events/meetup')).toBe(true);
     expect(isAnalyticsRoute('/en/events')).toBe(true);
     expect(isAnalyticsRoute('/en/learn/mlops')).toBe(true);
-  });
-});
-
-describe('analytics consent', () => {
-  it('accepts only the two stored values', () => {
-    expect(parseAnalyticsConsent('granted')).toBe('granted');
-    expect(parseAnalyticsConsent('denied')).toBe('denied');
-    expect(parseAnalyticsConsent('yes')).toBeNull();
-    expect(parseAnalyticsConsent(null)).toBeNull();
-  });
-
-  it('never grants advertising storage to Clarity', () => {
-    expect(clarityConsentPayload('granted')).toEqual({ ad_Storage: 'denied', analytics_Storage: 'granted' });
-    expect(clarityConsentPayload('denied')).toEqual({ ad_Storage: 'denied', analytics_Storage: 'denied' });
   });
 });
 
