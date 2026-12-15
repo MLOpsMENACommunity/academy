@@ -9,6 +9,7 @@ import type { Metadata, Viewport } from 'next';
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { Analytics } from '@/components/layout/Analytics';
+import { SiteTracker } from '@/components/layout/SiteTracker';
 import { ChatWidget } from '@/components/layout/ChatWidget';
 import { Footer } from '@/components/layout/Footer';
 import { AuthProvider } from '@/components/auth/AuthProvider';
@@ -97,6 +98,7 @@ export default async function LocaleLayout({
             <Footer locale={locale} />
           </AuthProvider>
           <Analytics />
+          <SiteTracker />
         </I18nProvider>
         <script
           type="application/ld+json"

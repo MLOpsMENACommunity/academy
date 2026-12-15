@@ -1668,6 +1668,7 @@ on their first section. The sections:
 | Applications | ADMISSIONS | Review, bulk actions, notes, CSV, saved views (4.3) |
 | Students | ADMISSIONS | Search and filter students (and speakers who applied to or enrolled in a course, with a Speaker badge); profile, CV, applications, notes; **Edit profile** step by step; **Add student**; **Delete account**; switch to speaker. ACADEMIC also needed for the points box |
 | Talents | SUPER | What our students can do, for outsourcing (below) |
+| Analytics | ANALYTICS only (not SUPER) | Site analytics and click heatmaps (below) |
 | Points & badges | ACADEMIC | Badge catalog and points CSV import (8) |
 | Challenges | ACADEMIC | Cohort challenges (every member or one course) and their review queue (8.1) |
 | Placement test | ACADEMIC | The placement test's question bank: coverage per domain and level, Excel upload and export (6.1) |
@@ -1686,6 +1687,39 @@ on their first section. The sections:
 (ADMISSIONS), Certificates (ACADEMIC), Announcements (ACADEMIC: message students by application
 status, in-app and email, with delivery counts; **Ask for Telegram usernames** (Merged, PR #90) sends a ready-made
 message to enrolled students with no Telegram username, opening their profile at Community), Waiting list (ADMISSIONS), Feedback (ACADEMIC), Testimonials (ACADEMIC: the course's ratings and reviews, 5.2), Automation (ACADEMIC; section 11.1).
+
+**Analytics** (Admin → Analytics, the **ANALYTICS** preset only): the academy's own site analytics,
+kept in its database. The preset is **exclusive**: SUPER does not include it, and only one account may
+have it at a time (Team refuses a second one with `ANALYTICS_TAKEN`). Make a dedicated admin account in
+Team with only "Site analytics" ticked. Four tabs, each for the last 24 hours, 7, 30, 90 or 180 days:
+- **Overview**: visitors (different browsers), signed-in visitors, visits (a new one after 30 minutes
+  away), page views, median time on a page, share of one-page visits; visitors per day; **From visit to
+  payment** (visited → courses list → a course page → a paid course page → clicked apply on a paid course
+  → reached the payment page → sent a payment → enrolled; distinct people, each step counted on its own);
+  most visited pages with clicks and average scroll (each opens its heatmap); where visitors came from
+  (referrer host) and utm campaigns; devices; language; countries (Cloudflare's country header); a
+  weekday × hour grid in Cairo time.
+- **Courses**: per course, page views, visitors, signed-in viewers, time on the page, clicked apply,
+  applied, reached the payment page, sent a payment, enrolled; **Who didn't pay** opens People for it.
+- **People** (signed-in students only, newest 200): who reached the payment page and has no payment or
+  enrolment for that course (the default), who opened paid course pages, or every signed-in visitor;
+  with email, page views, last seen and **Pages visited** (their last 300 page views).
+- **Heatmaps**: pick a page, language and device: views, clicks, median time, how far down people
+  scroll (share of views reaching each 10%), the most clicked links and buttons, a small click map, and
+  **Open on the page**, which opens the real page with `#academy-heatmap` and draws the clicks and the
+  75/50/25% scroll lines over it (the data comes from the admin API, so nobody else sees it).
+
+How it's collected (`packages/shared/src/site-analytics.ts`, `apps/web/src/lib/site-analytics.ts`): one
+page view per route with its visible time and deepest scroll, and click positions (thousandths of the
+page width, px from the top), sent in batches to `POST /api/analytics/collect`. The browser's random id is
+the course funnel's `academy_aid` (localStorage, no cookie); a signed-in visitor's views carry their user
+id. Only the path is stored (no query string; ids become `:id`). Never tracked: admin, teach and speaker
+screens, event check-in, password reset, email confirmation, unsubscribe. Clicks keep the link or
+button text only outside personal pages (the `ANALYTICS_EXCLUDED_ROUTES` list); never field contents or
+anything with `@`. Not recorded: bots, signed-in admins, browsers with Do Not Track or Global Privacy
+Control, and the heatmap view itself. The payment step (`PAYMENT_PAGE_VIEW` funnel event) is reported
+when a signed-in student opens an application whose payment is due. Page views and clicks are deleted
+after 180 days (daily retention job).
 
 **Talents** (Admin → Talents, SUPER): analytics about the students, to know what we can staff
 on outsourcing projects. It takes the same filters as Students (country, experience, seniority, areas,
@@ -1930,6 +1964,10 @@ same email is never sent twice.
   (`ANALYTICS_EXCLUDED_ROUTES` in `packages/shared/src/analytics.ts`); on a client-side move to one,
   Clarity is stopped and the page masked, and declining later stops it at once. No name, email or user id is sent. Retention: Umami 6 months,
   Clarity 30 days. Only essential cookies otherwise (session, language).
+- **Site analytics** (first party, Admin → Analytics, one account only): page views, time, scroll and
+  click positions in our own database, linked to the account when signed in; no cookie; not on staff
+  screens or secret links; click text dropped on personal pages; Do Not Track / GPC respected; in "download my
+  data" (`pagesViewed`), deleted at once with the account, and otherwise after 180 days (section 11). The Privacy Policy's Visitor analytics section says so (en/ar).
 - **Logs** contain no personal data (route patterns, not URLs); error reports strip user data.
 - **Audit log** records every admin action with ids only.
 - **Course Q&A** (5.1): questions and answers are visible to the course's students and staff only,
@@ -1967,6 +2005,7 @@ One entry per pull request in the academy repository. Newest first.
 
 | PR | Change | Status |
 |---|---|---|
+| #172 | **Site analytics and heatmaps** ([11](#11-the-admin-panel)): new **Admin → Analytics** for one dedicated account (new exclusive `ANALYTICS` preset: SUPER doesn't get it, and Team allows only one holder). First-party tracking of page views, visible time, scroll depth and click positions (no cookie, path only, not on staff screens, Do Not Track respected, 180-day retention); Overview (visitors, visits, time, bounce, daily chart, visit-to-payment funnel, top pages, referrers, utm campaigns, devices, languages, countries, weekday × hour grid), Courses (per-course funnel up to the payment page), People (signed-in students who reached the payment page and didn't pay, paid course viewers, their pages visited) and Heatmaps (scroll reach, most clicked, click map, and the clicks drawn over the real page). New funnel step `PAYMENT_PAGE_VIEW`. Privacy Policy updated (en/ar). New routes `POST /api/analytics/collect`, `GET /api/admin/analytics/*`. Migration `20261218090000_site_analytics` (tables `SitePageView`, `SitePageClick`, enum `SiteDevice`, enum values `AdminPermission.ANALYTICS`, `FunnelEvent.PAYMENT_PAGE_VIEW`) | Pending |
 | #171 | **Consultations booking page fixes** ([9.5](#95-consultations-paid-11-calls)): the day list on an expert's booking page scrolls inside the panel instead of stretching the whole page sideways (it did once an expert had more than a week of open days); the transaction reference and request phone labels no longer say "optional" twice. No migration | Pending |
 | #170 | **My roadmap** ([6.1](#61-placement-test)): `/my-roadmap` turns the latest placement results into a study plan per domain: what to fix first (misconceptions, then gaps) with links to the open-source roadmap phases that cover it, the phases for the next level, academy courses whose audience fits, and an estimate in weeks from the profile's weekly hours. Rule-based, no AI. New route `GET /api/placement/roadmap`. No migration | Pending |
 | #168 | **Lesson files** ([Self-paced courses](#self-paced-courses-free-or-paid)): admins upload slides, PDFs, notebooks or starter code to a lesson (100 MB each, 20 per lesson); only enrolled students can download them, with a short-lived link. Migration `20261217110000_lesson_files` (table `LessonFile`). Also: a reading lesson's English text field is marked required in the form | Pending |

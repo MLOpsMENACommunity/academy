@@ -24,6 +24,8 @@ export class FunnelController {
     @Body(new ZodPipe(clientFunnelEventSchema)) body: ClientFunnelEvent,
     @Req() req: AuthedRequest,
   ): Promise<void> {
+    // The payment step is only shown to a signed-in applicant: an anonymous report is noise.
+    if (body.event === 'PAYMENT_PAGE_VIEW' && !req.user) return;
     await this.funnel.record({ slug: body.courseSlug }, body.event, {
       userId: req.user?.id ?? null,
       anonymousId: body.anonymousId ?? null,

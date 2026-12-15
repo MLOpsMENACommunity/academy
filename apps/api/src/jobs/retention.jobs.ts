@@ -8,6 +8,7 @@ import { NotificationsService } from '../notifications/notifications.service';
 import { PaymentsService } from '../payments/payments.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { SettingsService } from '../settings/settings.service';
+import { SiteAnalyticsService } from '../site-analytics/site-analytics.service';
 import { StorageService } from '../storage/storage.service';
 
 /**
@@ -15,6 +16,7 @@ import { StorageService } from '../storage/storage.service';
  * deleted after the retention period set in Settings (default 180 days). Payment records and
  * grades stay. Unused "Enrol by email" invites (pending or revoked) are deleted after
  * INVITE_RETENTION_DAYS (180), whatever the setting: they may name people with no account.
+ * Site analytics page views and clicks are deleted after SITE_ANALYTICS_RETENTION_DAYS (180).
  */
 @Injectable()
 export class RetentionJobs {
@@ -28,6 +30,7 @@ export class RetentionJobs {
     private readonly notifications: NotificationsService,
     private readonly assessments: AssessmentsService,
     private readonly invites: InvitesService,
+    private readonly siteAnalytics: SiteAnalyticsService,
     @Inject(ENV) private readonly env: Env,
   ) {}
 
@@ -37,16 +40,19 @@ export class RetentionJobs {
     await this.run();
   }
 
-  async run(now = new Date()): Promise<{ screenshots: number; cvs: number; submissionFiles: number; invites: number }> {
+  async run(now = new Date()): Promise<{ screenshots: number; cvs: number; submissionFiles: number; invites: number; pageViews: number }> {
     const { screenshotRetentionDays } = await this.settings.get();
     const screenshots = await this.payments.purgeOldScreenshots(screenshotRetentionDays, now);
     const cvs = await this.purgeOldCvs(screenshotRetentionDays, now);
     const submissionFiles = await this.assessments.purgeOldFiles(screenshotRetentionDays, now);
     const invites = await this.invites.purgeStale(now);
-    if (screenshots || cvs || submissionFiles || invites) {
-      this.logger.log(`Retention: deleted ${screenshots} screenshot(s), ${cvs} CV(s), ${submissionFiles} submission file(s), ${invites} unused invite(s)`);
+    const pageViews = await this.siteAnalytics.purgeOld(now);
+    if (screenshots || cvs || submissionFiles || invites || pageViews) {
+      this.logger.log(
+        `Retention: deleted ${screenshots} screenshot(s), ${cvs} CV(s), ${submissionFiles} submission file(s), ${invites} unused invite(s), ${pageViews} page view(s)`,
+      );
     }
-    return { screenshots, cvs, submissionFiles, invites };
+    return { screenshots, cvs, submissionFiles, invites, pageViews };
   }
 
   private async purgeOldCvs(retentionDays: number, now: Date): Promise<number> {

@@ -3,7 +3,7 @@
 import type { ClientFunnelEvent } from '@academy/shared';
 
 /** Random per-browser id so anonymous funnel steps can be counted once. Not a cookie. */
-function anonymousId(): string | undefined {
+export function anonymousId(): string | undefined {
   try {
     let id = localStorage.getItem('academy_aid');
     if (!id) {

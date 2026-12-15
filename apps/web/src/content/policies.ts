@@ -32,7 +32,7 @@ interface Policy {
 
 const UPDATED_EN = 'Last updated: 10 October 2026';
 const UPDATED_AR = 'آخر تحديث: 10 أكتوبر 2026';
-/** The privacy policy changed later (course invitations; waiting lists need an account; Telegram and Discord usernames; assessments, attendance and certificates; where you stopped in each video; study plans; challenges; visitor analytics; connected Telegram accounts). */
+/** The privacy policy changed later (course invitations; waiting lists need an account; Telegram and Discord usernames; assessments, attendance and certificates; where you stopped in each video; study plans; challenges; visitor analytics; connected Telegram accounts; the academy's own page analytics). */
 const PRIVACY_UPDATED_EN = 'Last updated: 16 December 2026';
 const PRIVACY_UPDATED_AR = 'آخر تحديث: 16 ديسمبر 2026';
 /** The refund policy changed later (consultations; cancellation; full refunds within 7 days of the start). */
@@ -239,6 +239,7 @@ export const policies: Record<PolicySlug, Record<Locale, Policy>> = {
             'To improve the academy we measure how its public pages are used. We never measure the admin and teaching screens, sign-in and password pages, your profile and dashboard, applications and payment proof, contact and booking forms, or quizzes and exams, and we never send your name, email or account id to these tools.',
             'Umami (umami.is, data stored in the EU) counts page views and a few actions: which courses are opened, which catalog filters are used, clicks on "Apply" or "Enrol", and when a lesson video starts. It uses no cookies and does not identify you. Its data is kept for 6 months.',
             'Microsoft Clarity (clarity.microsoft.com) shows where visitors click and scroll (heatmaps) and anonymised recordings of public pages. Anything you type is hidden. It runs only after you accept in the cookie banner, and its data is kept for 30 days. You can change your choice at any time with "Cookie settings" at the bottom of every page.',
+            'The academy also keeps its own page analytics, in its own database and shared with no one: which pages are opened, for how long, how far down they are scrolled, and where on the page people click (never what you type). Your browser keeps a random id for this, with no cookie. If you are signed in, these page views are linked to your account, so the academy team can follow up when someone stops at the payment step; only one team account can see them. Admin and teaching screens and secret links are never recorded, and on personal pages only the position of a click is kept. We respect "Do Not Track" and Global Privacy Control. This data is kept for 180 days.',
           ],
         },
         {
@@ -357,6 +358,7 @@ export const policies: Record<PolicySlug, Record<Locale, Policy>> = {
             'لتحسين الأكاديمية نقيس كيف تُستخدم صفحاتها العامة. لا نقيس أبدًا شاشات الإدارة والتدريس، ولا صفحات تسجيل الدخول وكلمة المرور، ولا ملفك الشخصي ولوحتك، ولا الطلبات وإثبات الدفع، ولا نماذج التواصل والحجز، ولا الاختبارات، ولا نرسل اسمك أو بريدك الإلكتروني أو رقم حسابك إلى هذه الأدوات.',
             'يحسب Umami (umami.is، وبياناته محفوظة في الاتحاد الأوروبي) زيارات الصفحات وبعض الأفعال: الدورات التي تُفتح، وفلاتر الكتالوج المستخدمة، والضغط على "التقديم" أو "التسجيل"، وبدء تشغيل فيديو الدرس. لا يستخدم ملفات تعريف الارتباط ولا يحدد هويتك، وتُحفظ بياناته 6 أشهر.',
             'يوضح Microsoft Clarity (clarity.microsoft.com) أين يضغط الزوار وإلى أين يمرّرون (خرائط حرارية) وتسجيلات مجهّلة للصفحات العامة، ويخفي أي نص تكتبه. لا يعمل إلا بعد موافقتك في شريط ملفات تعريف الارتباط، وتُحفظ بياناته 30 يومًا. يمكنك تغيير اختيارك في أي وقت من "إعدادات ملفات تعريف الارتباط" أسفل كل صفحة.',
+            'تحتفظ الأكاديمية أيضًا بتحليلاتها الخاصة للصفحات، في قاعدة بياناتها ودون مشاركتها مع أي جهة: الصفحات التي تُفتح، ومدة البقاء عليها، وإلى أي مدى يُمرَّر فيها، وأين يضغط الناس في الصفحة (وليس ما تكتبه أبدًا). يحتفظ متصفحك لهذا الغرض بمعرّف عشوائي دون ملفات تعريف ارتباط. إذا كنت مسجّل الدخول فإن مشاهداتك للصفحات ترتبط بحسابك، ليتمكن فريق الأكاديمية من المتابعة مع من يتوقف عند خطوة الدفع، ولا يراها إلا حساب واحد من الفريق. لا تُسجَّل أبدًا شاشات الإدارة والتدريس والروابط السرية، وفي الصفحات الشخصية يُحفظ موضع الضغطة فقط. نحترم إعداد "عدم التتبع" (Do Not Track) والتحكم العالمي في الخصوصية (GPC). تُحفظ هذه البيانات 180 يومًا.',
           ],
         },
         {

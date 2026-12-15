@@ -10,9 +10,10 @@ import { PaymentsModule } from '../payments/payments.module';
 import { AccountJobs } from './account.jobs';
 import { ReminderJobs } from './reminders.jobs';
 import { RetentionJobs } from './retention.jobs';
+import { SiteAnalyticsModule } from '../site-analytics/site-analytics.module';
 import { JobsController } from './jobs.controller';
 import { JobsRegistry } from './jobs-registry';
 import { NextDue } from './next-due';
 
-@Module({ imports: [DiscoveryModule, UsersModule, PaymentsModule, AnnouncementsModule, AssessmentsModule, PointsModule, InvitesModule], controllers: [JobsController], providers: [AccountJobs, RetentionJobs, ReminderJobs, EventReminderJobs, JobsRegistry, NextDue] })
+@Module({ imports: [DiscoveryModule, UsersModule, PaymentsModule, AnnouncementsModule, AssessmentsModule, PointsModule, InvitesModule, SiteAnalyticsModule], controllers: [JobsController], providers: [AccountJobs, RetentionJobs, ReminderJobs, EventReminderJobs, JobsRegistry, NextDue] })
 export class JobsModule {}
