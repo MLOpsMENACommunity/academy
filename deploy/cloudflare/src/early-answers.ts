@@ -17,6 +17,12 @@ import { tokenMatches } from './access.ts';
 
 /** The locales of apps/web/src/i18n/config.ts; the first is the default. */
 const LOCALES = ['en', 'ar'] as const;
+/**
+ * Short source links (academy.mlopsmena.com/ig, /li, …): the web middleware turns them into the
+ * page with utm_source/utm_medium (SOURCE_LINKS in packages/shared/src/site-analytics.ts, which
+ * a test keeps in step with this list), so they skip this locale redirect.
+ */
+export const SOURCE_LINK_CODES: readonly string[] = ['ig', 'fb', 'li', 'yt', 'x', 'tt', 'gh', 'tg', 'wa', 'dc', 'nl', 'em', 'web'];
 
 /** File types the site never serves: requests for them are scanners. */
 const SCANNER_EXTENSION =
@@ -54,7 +60,8 @@ export function scannerNotFound(): Response {
  * NEXT_LOCALE cookie or English, keeping the query string. A temporary, uncacheable 307, as
  * the middleware sends (the target depends on the cookie). Null for anything else, which
  * still goes to the web app: /api, Next internals, files (a path ending in an extension, as
- * the middleware skips them) and unusual paths (escapes, //), which the middleware normalises.
+ * the middleware skips them), unusual paths (escapes, //), which the middleware normalises, and
+ * short source links (/ig, /li, …), which the middleware tags with utm parameters.
  */
 export function localeRedirect(request: Request): Response | null {
   if (request.method !== 'GET' && request.method !== 'HEAD') return null;
@@ -64,6 +71,7 @@ export function localeRedirect(request: Request): Response | null {
   const first = path.split('/')[1] ?? '';
   if ((LOCALES as readonly string[]).includes(first)) return null;
   if (first === 'api' || first.startsWith('_')) return null;
+  if (SOURCE_LINK_CODES.includes(first.toLowerCase())) return null;
   if (/\.\w+$/.test(path)) return null;
   const cookie = cookieValue(request, LOCALE_COOKIE);
   const locale = (LOCALES as readonly string[]).includes(cookie ?? '') ? cookie : LOCALES[0];

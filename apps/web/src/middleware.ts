@@ -1,7 +1,10 @@
+import { resolveSourceLink } from '@academy/shared';
 import { NextResponse, type NextRequest } from 'next/server';
 import { defaultLocale, isLocale, LOCALE_COOKIE } from './i18n/config';
 
 /**
+ * 0. Short source links (/ig, /li, /yt, …; SOURCE_LINKS in @academy/shared) go to the page after
+ *    the code, in the visitor's language, with utm_source/utm_medium for Admin → Analytics.
  * 1. Paths without a locale prefix (e.g. the main site's /courses/<slug>?ref=main-site
  *    links) are redirected to /<locale>/..., keeping the query string.
  * 2. Private areas require an auth cookie; otherwise we send the visitor to
@@ -25,7 +28,11 @@ export function middleware(req: NextRequest) {
     const cookieLocale = req.cookies.get(LOCALE_COOKIE)?.value;
     const locale = isLocale(cookieLocale) ? cookieLocale : defaultLocale;
     const url = req.nextUrl.clone();
-    url.pathname = `/${locale}${pathname === '/' ? '' : pathname}`;
+    const source = resolveSourceLink(pathname, search);
+    if (source) {
+      url.pathname = `/${locale}${source.path}`;
+      url.search = source.query;
+    } else url.pathname = `/${locale}${pathname === '/' ? '' : pathname}`;
     // Temporary (307): the target depends on the locale cookie, so it must not be cached.
     const res = NextResponse.redirect(url);
     res.headers.set('Cache-Control', 'private, no-store');

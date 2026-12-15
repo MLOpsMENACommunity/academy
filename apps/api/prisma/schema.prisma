@@ -31,6 +31,8 @@ enum AdminPermission {
   ADMISSIONS
   SPEAKERS
   FINANCE
+  /// Site analytics (Admin → Analytics). Exclusive: SUPER does not include it; one account at most.
+  ANALYTICS
 }
 
 enum EmploymentStatus {
@@ -321,6 +323,8 @@ enum FunnelEvent {
   PROFILE_COMPLETED
   APPLICATION_SUBMITTED
   SHORTLISTED
+  /// A signed-in student opened the payment step of their application (paid courses).
+  PAYMENT_PAGE_VIEW
   PAYMENT_SUBMITTED
   ENROLLED
 }
@@ -355,6 +359,7 @@ model User {
 
   profile                     Profile?
   applications                Application[]
+  sitePageViews               SitePageView[]
   enrollments                 Enrollment[]
   notifications               Notification[]
   announcementsAuthored       Announcement[]             @relation("AnnouncementAuthor")
@@ -1529,6 +1534,69 @@ model FunnelEventLog {
   createdAt   DateTime    @default(now())
 
   @@index([courseId, event])
+  @@index([createdAt])
+}
+
+// ------------------------------------------------------------------ site analytics
+
+enum SiteDevice {
+  MOBILE
+  TABLET
+  DESKTOP
+}
+
+/// One page view on the public site or a student page (first-party analytics, Admin → Analytics).
+/// Rules in @academy/shared site-analytics.ts; deleted after SITE_ANALYTICS_RETENTION_DAYS.
+model SitePageView {
+  /// Made by the browser, so the end of the view (time, scroll) updates the same row.
+  id            String          @id
+  /// The browser's random id (localStorage academy_aid, shared with the course funnel).
+  visitorId     String
+  /// One tab's visit: a new one after 30 minutes without activity.
+  sessionId     String
+  userId        String?
+  user          User?           @relation(fields: [userId], references: [id], onDelete: SetNull)
+  /// Without the locale, query string or fragment; ids replaced with :id.
+  path          String
+  locale        Locale
+  device        SiteDevice
+  viewportWidth Int
+  referrerHost  String?
+  utmSource     String?
+  utmMedium     String?
+  utmCampaign   String?
+  /// Two-letter country from the CDN header, when there is one.
+  country       String?
+  scrollPct     Int             @default(0)
+  durationMs    Int             @default(0)
+  createdAt     DateTime        @default(now())
+  clicks        SitePageClick[]
+
+  @@index([createdAt])
+  @@index([path, createdAt])
+  @@index([userId, createdAt])
+  @@index([visitorId, createdAt])
+}
+
+/// A click on a tracked page, for heatmaps. Never what was typed.
+model SitePageClick {
+  id         String       @id @default(cuid())
+  viewId     String
+  view       SitePageView @relation(fields: [viewId], references: [id], onDelete: Cascade)
+  path       String
+  locale     Locale
+  device     SiteDevice
+  /// From the left edge, in thousandths of the page width.
+  x          Int
+  /// From the top of the page, in px.
+  y          Int
+  pageHeight Int
+  /// Visible text of the link or button; null on personal pages.
+  label      String?
+  tag        String
+  createdAt  DateTime     @default(now())
+
+  @@index([path, locale, device, createdAt])
   @@index([createdAt])
 }
 

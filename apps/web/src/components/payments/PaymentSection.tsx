@@ -24,6 +24,7 @@ import { useI18n } from '@/i18n/client';
 import { api, ApiError } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
 import { currencyLabel, formatDate, formatMoney } from '@/lib/format';
+import { trackFunnel } from '@/lib/funnel';
 import { issuesToErrors } from '@/lib/zod-errors';
 
 const MAX = 5 * 1024 * 1024;
@@ -307,6 +308,11 @@ export function PaymentSection({ app, onChanged }: { app: MyApplicationDetailDto
   const [busy, setBusy] = useState(false);
   const dueSeen = useRef<number | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
+
+  // Admin → Analytics: the student reached the payment step (once per visit, while payment is due).
+  useEffect(() => {
+    if (canSubmit) trackFunnel(app.course.slug, 'PAYMENT_PAGE_VIEW');
+  }, [canSubmit, app.course.slug]);
 
   const load = useCallback(() => {
     setLoadError(false);

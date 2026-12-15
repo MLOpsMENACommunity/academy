@@ -177,6 +177,7 @@
       "INVITE_RESEND_LIMIT": "This invitation has already been emailed again as many times as allowed.",
       "COURSE_NOT_INVITABLE": "Draft and archived courses can't take anyone. Publish or reopen the course first.",
       "LAST_SUPER": "There must always be at least one super admin.",
+      "ANALYTICS_TAKEN": "Another admin already has site analytics. Take it from them first: only one account may have it.",
       "ALREADY_ADMIN": "This account is already an admin.",
       "ADMIN_PERMISSION": "Your admin account doesn't have access to this.",
       "EMAIL_UNVERIFIED": "This account hasn't confirmed its email address yet. Ask them to confirm it, then add them again.",
@@ -778,6 +779,7 @@
       "students": "Students",
       "certificates": "Certificates",
       "talents": "Talents",
+      "analytics": "Analytics",
       "courses": "Courses",
       "settings": "Settings",
       "audit": "Audit log",
@@ -877,6 +879,7 @@
         "PROFILE_COMPLETED": "Profile done",
         "APPLICATION_SUBMITTED": "Applied",
         "SHORTLISTED": "Shortlisted",
+        "PAYMENT_PAGE_VIEW": "Payment page",
         "PAYMENT_SUBMITTED": "Paid",
         "ENROLLED": "Enrolled"
       }
@@ -2262,6 +2265,10 @@
       "FINANCE": {
         "label": "Finance",
         "description": "Payments."
+      },
+      "ANALYTICS": {
+        "label": "Site analytics",
+        "description": "Visitors, page views, course funnel up to the payment page, who didn't pay, and click heatmaps. Super admins don't get this: only one account may have it."
       }
     },
     "team": {
@@ -2738,6 +2745,166 @@
       "badType": "This file type is not accepted. Use PDF, PPTX, DOCX, XLSX, CSV, TXT, MD, ZIP, IPYNB, PY, JSON, YAML or SQL.",
       "tooBig": "The file is larger than 100 MB.",
       "confirmRemove": "Delete {name}? Students will no longer be able to download it."
+    }
+  },
+  "siteAnalytics": {
+    "title": "Site analytics",
+    "intro": "How people use the academy: visits, the pages they open, how far they scroll, where they click, and who gets as far as the payment page. Only this account can see it. Visitors who aren't signed in stay anonymous; staff visits aren't counted.",
+    "range": "Period",
+    "ranges": {
+      "1": "Last 24 hours",
+      "7": "Last 7 days",
+      "30": "Last 30 days",
+      "90": "Last 90 days",
+      "180": "Last 180 days"
+    },
+    "tabs": {
+      "overview": "Overview",
+      "courses": "Courses",
+      "people": "People",
+      "heatmaps": "Heatmaps"
+    },
+    "loadError": "The analytics couldn't be loaded. Try again.",
+    "retry": "Try again",
+    "empty": "No visits recorded in this period yet.",
+    "totals": {
+      "visitors": "Visitors",
+      "visitorsHint": "Different browsers",
+      "signedIn": "Signed-in visitors",
+      "signedInHint": "With an academy account",
+      "sessions": "Visits",
+      "sessionsHint": "A new visit after 30 minutes away",
+      "pageViews": "Page views",
+      "pageViewsHint": "Every page opened",
+      "medianTime": "Time on a page",
+      "medianTimeHint": "Median, while the page was visible",
+      "bounce": "Left after one page",
+      "bounceHint": "Share of visits with a single page"
+    },
+    "seconds": "{n} s",
+    "minutes": "{m} min {s} s",
+    "daily": "Visitors per day",
+    "dailyTooltip": "{date}: {visitors} visitors, {views} page views",
+    "dailyHint": "Most in a day: {max}. Point at a day for its numbers.",
+    "funnel": "From visit to payment",
+    "funnelNote": "Different people at each step, each step counted on its own: someone can reach a later step without an earlier one in this period (for example, opening the payment page from an email).",
+    "steps": {
+      "visited": "Visited the academy",
+      "catalog": "Opened the courses list",
+      "coursePage": "Opened a course page",
+      "paidCoursePage": "Opened a paid course",
+      "paidApplyClicked": "Clicked apply on a paid course",
+      "paymentPage": "Reached the payment page",
+      "paymentSubmitted": "Sent a payment",
+      "paidEnrolled": "Enrolled in a paid course"
+    },
+    "people": "{n, plural, one {# person} other {# people}}",
+    "topPages": "Most visited pages",
+    "page": "Page",
+    "views": "Views",
+    "visitorsCol": "Visitors",
+    "clicks": "Clicks",
+    "scroll": "Scrolled",
+    "openHeatmap": "Heatmap",
+    "referrers": "Where visitors came from",
+    "direct": "Direct or unknown",
+    "campaigns": "Short links and campaigns",
+    "noCampaigns": "No visits from the short links (/ig, /li, /yt…) or other utm links yet.",
+    "devices": "Devices",
+    "device": {
+      "MOBILE": "Mobile",
+      "TABLET": "Tablet",
+      "DESKTOP": "Desktop"
+    },
+    "languages": "Language",
+    "language": {
+      "en": "English",
+      "ar": "Arabic"
+    },
+    "countries": "Countries",
+    "unknownCountry": "Unknown",
+    "when": "When people visit (Cairo time)",
+    "whenTooltip": "{day} {hour}:00: {n} page views",
+    "weekday": {
+      "0": "Sun",
+      "1": "Mon",
+      "2": "Tue",
+      "3": "Wed",
+      "4": "Thu",
+      "5": "Fri",
+      "6": "Sat"
+    },
+    "fewer": "Fewer",
+    "more": "More",
+    "showTable": "Show as a table",
+    "courses": {
+      "intro": "Every course with visits in this period. Applying and paying count different people.",
+      "course": "Course",
+      "type": "Type",
+      "free": "Free",
+      "paid": "Sent payment",
+      "pageViews": "Page views",
+      "visitors": "Visitors",
+      "signedIn": "Signed in",
+      "time": "Time on page",
+      "applyClicked": "Clicked apply",
+      "applied": "Applied",
+      "paymentPage": "Payment page",
+      "enrolled": "Enrolled",
+      "whoStuck": "Who didn't pay",
+      "none": "No course had visits in this period."
+    },
+    "peopleTab": {
+      "intro": "Signed-in students only. Use it to follow up with people who reached the payment page and didn't pay.",
+      "segment": "Show",
+      "segments": {
+        "paymentNoPay": "Reached the payment page and didn't pay",
+        "paidCourseViewers": "Opened a paid course page",
+        "active": "Every signed-in visitor"
+      },
+      "course": "Course",
+      "allCourses": "All courses",
+      "name": "Name",
+      "email": "Email",
+      "pageViews": "Page views",
+      "lastSeen": "Last seen",
+      "paidCourses": "Paid courses opened",
+      "stuck": "Didn't pay for",
+      "journey": "Pages visited",
+      "none": "Nobody matches in this period.",
+      "limit": "Showing the 200 most recent.",
+      "journeyTitle": "{name}: pages visited",
+      "journeyEmpty": "No page views recorded for this person.",
+      "close": "Close",
+      "time": "Time",
+      "from": "From {host}"
+    },
+    "heatmap": {
+      "intro": "Where people click on a page, and how far down they scroll. Pick a page, its language and a device; open it on the page to see the clicks over the real page.",
+      "page": "Page",
+      "pagePlaceholder": "/courses/your-course",
+      "language": "Language",
+      "device": "Device",
+      "show": "Show",
+      "open": "Open on the page",
+      "openHint": "Opens the page in a new tab with the clicks drawn over it. Make the window about as wide as the device ({width} px) for the dots to line up.",
+      "noOpen": "Pages with an id in their address (:id) can't be opened; their numbers are still below.",
+      "views": "Views",
+      "clicks": "Clicks",
+      "time": "Time on page",
+      "reach": "How far down people scroll",
+      "reachTooltip": "{pct}% of views reached {depth}% of the page",
+      "targets": "Most clicked links and buttons",
+      "noTargets": "No clicks on links or buttons yet (or this page keeps clicks unlabelled for privacy).",
+      "preview": "Clicks on the page (top to bottom)",
+      "noClicks": "No clicks recorded on this page for this language and device.",
+      "overlayTitle": "Click heatmap",
+      "overlayCounts": "{views} views · {clicks} clicks · last {days} days",
+      "overlayDenied": "Only the site analytics account can see heatmaps.",
+      "overlayUntracked": "This page isn't tracked.",
+      "overlayWidth": "This window is {current}; the clicks were recorded on {device}. Resize the window for the dots to line up.",
+      "scrollLine": "{pct}% of visitors scroll this far",
+      "close": "Close the heatmap"
     }
   },
   "learn": {

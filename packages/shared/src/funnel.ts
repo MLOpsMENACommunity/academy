@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { FUNNEL_EVENTS, type FunnelEvent } from './enums';
 
 /** Funnel steps the browser may report; the rest are server-side only. */
-export const CLIENT_FUNNEL_EVENTS = ['COURSE_VIEW', 'APPLY_CLICKED', 'PROFILE_COMPLETED'] as const;
+export const CLIENT_FUNNEL_EVENTS = ['COURSE_VIEW', 'APPLY_CLICKED', 'PROFILE_COMPLETED', 'PAYMENT_PAGE_VIEW'] as const;
 
 export const clientFunnelEventSchema = z.object({
   courseSlug: z.string().regex(/^[a-z0-9-]{1,80}$/),

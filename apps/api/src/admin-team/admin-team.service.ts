@@ -5,7 +5,7 @@ import { AuditService } from '../audit/audit.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { AccountService } from '../users/account.service';
-import { lockSupers } from './last-super';
+import { assertAnalyticsFree, lockSupers } from './last-super';
 
 const MEMBER = {
   id: true,
@@ -57,6 +57,7 @@ export class AdminTeamService {
 
   /** An existing student or speaker account is promoted; a new address gets an account and a set-password email. */
   async add(input: AddAdminInput, actorId: string): Promise<AddAdminResultDto> {
+    if (input.permissions.includes('ANALYTICS')) await this.prisma.$transaction((tx) => assertAnalyticsFree(tx, null));
     const existing = await this.prisma.user.findFirst({
       where: { email: { equals: input.email, mode: 'insensitive' } },
       select: { id: true, role: true, deletedAt: true, emailVerifiedAt: true },
@@ -125,6 +126,7 @@ export class AdminTeamService {
         WHERE "id" = ${id} AND "role" = 'ADMIN' AND "deletedAt" IS NULL
         FOR UPDATE`;
       if (!target) throw new NotFoundException('Admin not found');
+      if (permissions.includes('ANALYTICS') && !target.adminPermissions.includes('ANALYTICS')) await assertAnalyticsFree(tx, id);
       if (supers.includes(id) && !permissions.includes('SUPER') && supers.length <= 1) {
         throw new ConflictException({ code: 'LAST_SUPER', message: 'There must always be at least one super admin' });
       }
