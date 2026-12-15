@@ -43,6 +43,18 @@ export const couponInputSchema = z
   });
 export type CouponInput = z.infer<typeof couponInputSchema>;
 
+/**
+ * Site-wide codes (Admin → Payments → Site-wide codes) work on every paid course, so they are a
+ * percentage only: a fixed amount would mean different things in different currencies.
+ */
+export const siteCouponInputSchema = couponInputSchema.refine((c) => c.discountType === 'PERCENT', {
+  path: ['discountType'],
+  message: 'A site-wide code is a percentage',
+});
+
+/** A code from a shared link (?coupon=CODE), kept in the browser for this long. */
+export const COUPON_LINK_TTL_DAYS = 14;
+
 export const applyCouponSchema = z.object({
   code: z.string().max(64).transform(normalizeCouponCode).pipe(z.string().min(1, 'Enter a code')),
 });

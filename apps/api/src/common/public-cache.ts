@@ -51,6 +51,7 @@ export const PUBLIC_CACHE_ROUTES: ReadonlyMap<string, readonly string[]> = new M
   ['/api/recordings', Object.keys(recordingsQuerySchema.shape)],
   ['/api/recordings/search', Object.keys(recordingsQuerySchema.shape)],
   ['/api/settings/public', []],
+  ['/api/promo', []],
 ]);
 
 /**

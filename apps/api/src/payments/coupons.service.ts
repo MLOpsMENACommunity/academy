@@ -42,10 +42,10 @@ export class CouponsService {
     return { amount: Math.max(price - r.discount, price > 0 ? 1 : 0), coupon: { code: r.coupon.code, discount: r.discount } };
   }
 
-  /** Whether the course has a coupon a student could use now (shows the coupon field). */
+  /** Whether the course (or the whole site) has a coupon a student could use now (shows the coupon field). */
   async anyAvailable(courseId: string): Promise<boolean> {
     const coupons = await this.prisma.coupon.findMany({
-      where: { courseId, active: true, OR: [{ endsAt: null }, { endsAt: { gt: new Date() } }] },
+      where: { AND: [{ OR: [{ courseId }, { courseId: null }] }, { OR: [{ endsAt: null }, { endsAt: { gt: new Date() } }] }], active: true },
       select: { id: true, active: true, startsAt: true, endsAt: true, maxUses: true },
     });
     if (!coupons.length) return false;
@@ -83,7 +83,10 @@ export class CouponsService {
   async apply(userId: string, applicationId: string, code: string): Promise<AppliedCouponDto> {
     const app = await this.payableApplication(userId, applicationId);
     const result = await this.prisma.$transaction(async (tx) => {
-      const coupon = await tx.coupon.findUnique({ where: { courseId_code: { courseId: app.courseId, code } } });
+      // The course's own code first, then a site-wide one with the same code.
+      const coupon =
+        (await tx.coupon.findUnique({ where: { courseId_code: { courseId: app.courseId, code } } })) ??
+        (await tx.coupon.findFirst({ where: { courseId: null, code } }));
       if (!coupon) throw couponError('COUPON_NOT_FOUND', 'This code isn’t valid for this course');
       // One application at a time per coupon, so two students can't both take its last use.
       await tx.$queryRaw`SELECT "id" FROM "Coupon" WHERE "id" = ${coupon.id} FOR UPDATE`;
@@ -120,13 +123,15 @@ export class CouponsService {
 
   // ------------------------------------------------------------------ admin
 
-  private async paidCourse(courseId: string) {
+  /** `courseId` null = the site-wide codes (Admin → Payments). */
+  private async paidCourse(courseId: string | null) {
+    if (courseId === null) return { id: null, type: 'PAID' as const };
     const course = await this.prisma.course.findUnique({ where: { id: courseId }, select: { id: true, type: true } });
     if (!course) throw new NotFoundException('Course not found');
     return course;
   }
 
-  async list(courseId: string): Promise<AdminCouponDto[]> {
+  async list(courseId: string | null): Promise<AdminCouponDto[]> {
     await this.paidCourse(courseId);
     const coupons = await this.prisma.coupon.findMany({ where: { courseId }, orderBy: { createdAt: 'desc' } });
     if (!coupons.length) return [];
@@ -159,9 +164,10 @@ export class CouponsService {
     };
   }
 
-  async create(courseId: string, input: CouponInput, actorId: string): Promise<AdminCouponDto> {
+  async create(courseId: string | null, input: CouponInput, actorId: string): Promise<AdminCouponDto> {
     const course = await this.paidCourse(courseId);
     if (course.type !== 'PAID') throw couponError('NOT_PAID', 'Coupons are for paid courses');
+    if (courseId === null && input.discountType !== 'PERCENT') throw couponError('SITE_COUPON_PERCENT', 'A site-wide code is a percentage');
     try {
       const c = await this.prisma.coupon.create({ data: { courseId, ...input } });
       await this.audit.log({ actorId, action: 'coupon.created', entityType: 'Coupon', entityId: c.id, metadata: { courseId, code: c.code } });
@@ -171,9 +177,10 @@ export class CouponsService {
     }
   }
 
-  async update(courseId: string, couponId: string, input: CouponInput, actorId: string): Promise<AdminCouponDto> {
+  async update(courseId: string | null, couponId: string, input: CouponInput, actorId: string): Promise<AdminCouponDto> {
     const existing = await this.prisma.coupon.findFirst({ where: { id: couponId, courseId } });
     if (!existing) throw new NotFoundException('Coupon not found');
+    if (courseId === null && input.discountType !== 'PERCENT') throw couponError('SITE_COUPON_PERCENT', 'A site-wide code is a percentage');
     try {
       const c = await this.prisma.coupon.update({ where: { id: couponId }, data: input });
       await this.audit.log({ actorId, action: 'coupon.updated', entityType: 'Coupon', entityId: c.id, metadata: { courseId, code: c.code, active: c.active } });
@@ -185,7 +192,7 @@ export class CouponsService {
   }
 
   /** Deletes a coupon nobody has used; one that was used can only be switched off (kept for records). */
-  async delete(courseId: string, couponId: string, actorId: string): Promise<void> {
+  async delete(courseId: string | null, couponId: string, actorId: string): Promise<void> {
     const existing = await this.prisma.coupon.findFirst({ where: { id: couponId, courseId }, select: { id: true, code: true, _count: { select: { redemptions: true } } } });
     if (!existing) throw new NotFoundException('Coupon not found');
     if (existing._count.redemptions > 0) {
@@ -197,7 +204,7 @@ export class CouponsService {
 
   private duplicate(err: unknown): unknown {
     if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
-      return new ConflictException({ code: 'COUPON_CODE_TAKEN', message: 'This course already has a coupon with this code' });
+      return new ConflictException({ code: 'COUPON_CODE_TAKEN', message: 'This code is already in use here' });
     }
     return err;
   }

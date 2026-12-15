@@ -2687,6 +2687,10 @@
         "EXPIRED": "Expired",
         "USED_UP": "Used up",
         "OFF": "Off"
+      },
+      "site": {
+        "title": "Site-wide codes",
+        "intro": "One code for every paid course, as a percentage (e.g. NEWYEAR27 for 30% off). A course's own code with the same text wins on that course. Students type it at the payment step, or open any page with ?coupon=CODE (the banner and social links) and it is filled in for them."
       }
     },
     "hostedVideos": {
@@ -2753,6 +2757,21 @@
       "badType": "This file type is not accepted. Use PDF, PPTX, DOCX, XLSX, CSV, TXT, MD, ZIP, IPYNB, PY, JSON, YAML or SQL.",
       "tooBig": "The file is larger than 100 MB.",
       "confirmRemove": "Delete {name}? Students will no longer be able to download it."
+    },
+    "promo": {
+      "title": "Promotion banner",
+      "intro": "A strip above the header on every page, for an offer such as New Year. It shows only while it is on and inside its dates; a code gets a Copy button and the end date a countdown. Create the code itself under Payments → Site-wide codes (or on a course).",
+      "enabled": "Show the banner",
+      "textEn": "Text in English",
+      "textAr": "Text in Arabic",
+      "textHint": "Up to 160 characters, e.g. \"New Year: 30% off every paid course\".",
+      "code": "Code to show",
+      "href": "Link",
+      "hrefHint": "A page of the site like /courses, or an https:// link.",
+      "startsAt": "Starts",
+      "endsAt": "Ends",
+      "dateHint": "Your local time. With an end, the banner counts down to it.",
+      "shareLink": "Link that fills in the code at payment:"
     }
   },
   "siteAnalytics": {
@@ -4954,5 +4973,14 @@
       "GAP": "Gap",
       "OK": "Review"
     }
+  },
+  "promo": {
+    "label": "Current offer",
+    "copyCode": "Copy the code {code}",
+    "copied": "Copied!",
+    "endsIn": "Ends in",
+    "days": "{count, plural, one {# day} other {# days}}",
+    "cta": "See the offer",
+    "hide": "Hide the offer"
   }
 }

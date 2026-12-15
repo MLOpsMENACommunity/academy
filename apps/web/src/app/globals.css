@@ -381,6 +381,51 @@ html[lang='ar'] {
 }
 
 
+/* Promotion banner (components/promo/PromoBanner.tsx): falling confetti and a light sweep on the code. */
+@keyframes promo-fall {
+  from {
+    transform: translateY(-1.5rem) rotate(0);
+  }
+  to {
+    transform: translateY(5rem) rotate(540deg);
+  }
+}
+@keyframes promo-sweep {
+  0%,
+  55% {
+    transform: translateX(-120%) skewX(-20deg);
+  }
+  100% {
+    transform: translateX(260%) skewX(-20deg);
+  }
+}
+.promo-confetti {
+  position: absolute;
+  top: 0;
+  width: 6px;
+  height: 10px;
+  border-radius: 2px;
+  opacity: 0;
+}
+.promo-code::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.8), transparent);
+  transform: translateX(-120%) skewX(-20deg);
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .promo-confetti {
+    opacity: 0.85;
+    animation: promo-fall 3.6s linear infinite;
+  }
+  .promo-code::after {
+    animation: promo-sweep 3s ease-in-out infinite;
+  }
+}
+
 /*
  * The chat assistant's launcher (components/layout/ChatWidget.tsx) is fixed to the bottom corner.
  * On phones the course page pins its Apply bar there too, so lift the launcher above the bar.
