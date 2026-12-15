@@ -244,6 +244,8 @@ export interface PublicSessionDto {
   topics: string[];
   /** The outline module this lesson belongs to (1-based position in `outline`); null: none. */
   module: number | null;
+  /** Self-paced courses: a reading lesson (a text, not a video); its minutes are its reading time. Never its text. */
+  reading: boolean;
   /** Only for courses with public recordings (see Course.publicRecordings), once the session has ended. */
   recordingUrl: string | null;
 }

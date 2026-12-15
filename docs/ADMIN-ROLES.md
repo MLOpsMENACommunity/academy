@@ -13,15 +13,17 @@ permission guard works is in [ENGINEERING.md](ENGINEERING.md#5-authentication-an
 ## 1. The six presets
 
 An admin account has **one or more** presets. They add up: an admin with ACADEMIC and ADMISSIONS can
-use both sets of pages. `SUPER` can do everything.
+use both sets of pages. `SUPER` can do everything except site analytics: `ANALYTICS` is exclusive (SUPER
+doesn't include it) and only one account may have it at a time.
 
 | Preset | In the app | Can use | Can't use |
 |---|---|---|---|
 | `SUPER` | Super admin | Everything, including **Team**, **Settings**, the **Audit log** and **Talents** | — |
-| `ACADEMIC` | Sessions and academics | Courses (create, edit, sessions and their video questions and hosted videos, screening questions, status, duplicate, archive, delete), live sessions and their registrations, community events (check-in QR, attendees), assessments and grading, gradebooks, certificates (courses and community events), event final projects, points and badges, leaderboards, course announcements, feedback, students' ratings and reviews (approve, reject), course automation rules, course Telegram groups, enrolled students and Drive access, learn-page preview of any course, image upload | Applications, the student directory, payments, speakers' applications and availability, Team, Settings, Audit |
+| `ACADEMIC` | Sessions and academics | Courses (create, edit, sessions and their video questions, hosted videos and lesson files, screening questions, status, duplicate, archive, delete), live sessions and their registrations, community events (check-in QR, attendees), assessments and grading, gradebooks, certificates (courses and community events), event final projects, points and badges, leaderboards, course announcements, feedback, students' ratings and reviews (approve, reject), course automation rules, course Telegram groups, enrolled students and Drive access, learn-page preview of any course, image upload | Applications, the student directory, payments, speakers' applications and availability, Team, Settings, Audit |
 | `CONTENT` | Social media and content | **Admin → Media only**: course and session covers, live session covers, speaker photos, recording and playlist links, image upload | Any student or applicant data, payments, the full course/session/speaker editors, learn previews |
 | `ADMISSIONS` | Admissions | Applications (review, shortlist, accept, reject, waitlist, notes, CSV), students (directory, profile, CV, notes, edit, add, delete, switch to speaker), saved views, enrol by email, waiting lists, enrolled students and Drive access, read-only course list and details | Editing courses, assessments, certificates, payments, speakers |
 | `SPEAKERS` | Speakers | Speaker profiles (create, edit, delete), who is listed for consultations (prices, link, hours), speaker applications (review, approve, reject), availability slots and bookings (generate, edit, release, cancel, create a course draft), assigning speakers to courses, switching accounts between student and speaker, inviting or linking a speaker profile's sign-in account, image upload | Students, applications, payments, courses' content |
+| `ANALYTICS` | Site analytics | **Admin → Analytics only**: visitors, page views, the course funnel up to the payment page, signed-in students who reached the payment page and didn't pay and the pages they visited, click heatmaps. Exclusive: SUPER doesn't get it, and Team refuses a second holder (`ANALYTICS_TAKEN`) | Everything else |
 | `FINANCE` | Finance | Payments (review proofs, open screenshots, approve, reject), course coupons (read-only course list and details), consultation payments (view screenshots, approve, reject), bookings (cancel) and requests (view, mark contacted or closed), the admin dashboard | Everything else |
 
 ### Pages by preset
@@ -35,6 +37,7 @@ use both sets of pages. `SUPER` can do everything.
 | Talents | ✓ | | | | | |
 | Points & badges | ✓ | ✓ | | | | |
 | Challenges | ✓ | ✓ | | | | |
+| Placement test (question bank) | ✓ | ✓ | | | | |
 | Certificates (earlier certificates import) | ✓ | ✓ | | | | |
 | Courses | ✓ | ✓ | | ✓ (read) | | ✓ (read, Coupons tab) |
 | Reviews (ratings and testimonials) | ✓ | ✓ | | | | |
@@ -44,6 +47,7 @@ use both sets of pages. `SUPER` can do everything.
 | Team | ✓ | | | | | |
 | Settings | ✓ | | | | | |
 | Audit | ✓ | | | | | |
+| Analytics (site analytics, heatmaps) | only with `ANALYTICS` too | | | | | |
 | Email usage per provider (`GET /api/admin/email-usage`, API only) | ✓ | | | | | |
 
 ### Course tabs by preset
@@ -91,6 +95,7 @@ Each person gets their own account. Give the smallest set of presets that covers
 | An admissions mailbox (optional) | `ADMISSIONS` | Screens applications, manages students, enrol-by-email and waiting lists |
 | A speakers mailbox (optional) | `SPEAKERS` | Reviews speaker applications, publishes availability, manages bookings |
 | A finance mailbox (optional) | `FINANCE` | Verifies InstaPay / Vodafone Cash payments |
+| A dedicated analytics account | `ANALYTICS` only | Reads Admin → Analytics. The only account that can; give it no other preset |
 
 ## 3. Create an admin (Admin → Team)
 
@@ -205,6 +210,7 @@ and `GET …/challenges/:id/entries` need Manage assessments (the reads also Gra
 | Team, settings, audit | GET | `/api/admin/settings` | SUPER only |
 | Team, settings, audit | PUT | `/api/admin/settings` | SUPER only |
 | Dashboard | GET | `/api/admin/dashboard` | ADMISSIONS, ACADEMIC, FINANCE |
+| Site analytics | GET | `/api/admin/analytics/overview`, `courses`, `people`, `people/:id`, `heatmap` | ANALYTICS only (not SUPER) |
 | Payments | GET | `/api/admin/payments` | FINANCE |
 | Payments | GET | `/api/admin/payments-count` | FINANCE |
 | Payments | GET | `/api/admin/payments/:id` | FINANCE |
@@ -323,6 +329,11 @@ and `GET …/challenges/:id/entries` need Manage assessments (the reads also Gra
 | Challenges | PUT | `/api/admin/challenges/:id` | ACADEMIC |
 | Challenges | GET | `/api/admin/challenges/:id/entries` | ACADEMIC |
 | Challenges | POST | `/api/admin/challenges/:id/entries/:entryId/review` | ACADEMIC |
+| Placement | GET | `/api/admin/placement` | ACADEMIC |
+| Placement | GET | `/api/admin/placement/questions` | ACADEMIC |
+| Placement | POST | `/api/admin/placement/import` | ACADEMIC |
+| Placement | PATCH | `/api/admin/placement/questions/:id` | ACADEMIC |
+| Placement | DELETE | `/api/admin/placement/questions/:id` | ACADEMIC |
 | Enrol by email | GET | `/api/admin/courses/:id/invites` | ADMISSIONS |
 | Enrol by email | GET | `/api/admin/courses/:id/invites/export.csv` | ADMISSIONS |
 | Enrol by email | POST | `/api/admin/courses/:id/invites/preview` | ADMISSIONS |

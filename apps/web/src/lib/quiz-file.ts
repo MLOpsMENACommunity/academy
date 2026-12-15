@@ -1,15 +1,18 @@
 import {
   CHECKPOINT_SHEET_EXAMPLE,
   parseCheckpointSheet,
+  parsePlacementSheet,
   parseCsv,
   parseQuizBook,
   parseQuizSheet,
+  PLACEMENT_SHEET_EXAMPLE,
   QUIZ_BOOK_EXAMPLE,
   QUIZ_SHEET_EXAMPLE,
   sheetCellsToText,
   toCsv,
   writeXlsx,
   type CheckpointSheetResult,
+  type PlacementSheetResult,
   type QuizBookResult,
   type QuizSheetResult,
 } from '@academy/shared';
@@ -51,6 +54,11 @@ export async function readCheckpointFile(file: Blob & { name: string }): Promise
   return parseCheckpointSheet(await readRows(file));
 }
 
+/** The placement question bank (placement.ts): an .xlsx (first sheet) or .csv file → questions and row errors. */
+export async function readPlacementFile(file: Blob & { name: string }): Promise<PlacementSheetResult> {
+  return parsePlacementSheet(await readRows(file));
+}
+
 async function readRows(file: Blob & { name: string }, dates: 'iso' | 'wallClock' = 'iso'): Promise<string[][]> {
   if (file.size > QUIZ_FILE_MAX_BYTES) throw new QuizFileError('TOO_BIG');
   const kind = quizFileKind(file.name);
@@ -87,4 +95,9 @@ export function quizBookTemplate(kind: QuizFileKind): Blob {
 /** The video questions template: two lessons, two and three questions. */
 export function checkpointTemplate(kind: QuizFileKind): Blob {
   return templateBlob(CHECKPOINT_SHEET_EXAMPLE, kind, 'Video questions');
+}
+
+/** The placement bank template: one question per type, in two domains. */
+export function placementTemplate(kind: QuizFileKind): Blob {
+  return templateBlob(PLACEMENT_SHEET_EXAMPLE, kind, 'Placement questions');
 }

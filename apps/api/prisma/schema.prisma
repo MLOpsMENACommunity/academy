@@ -32,6 +32,8 @@ enum AdminPermission {
   ADMISSIONS
   SPEAKERS
   FINANCE
+  /// Site analytics (Admin → Analytics). Exclusive: SUPER does not include it; one account at most.
+  ANALYTICS
 }
 
 enum EmploymentStatus {
@@ -244,6 +246,8 @@ enum TestimonialStatus {
 enum LessonCompletionSource {
   WATCHED
   MANUAL
+  /// A reading lesson, completed after it stayed open long enough (minReadSeconds).
+  READ
 }
 
 /// What a certificate states: completing a course, or attending a self-paced one.
@@ -320,6 +324,8 @@ enum FunnelEvent {
   PROFILE_COMPLETED
   APPLICATION_SUBMITTED
   SHORTLISTED
+  /// A signed-in student opened the payment step of their application (paid courses).
+  PAYMENT_PAGE_VIEW
   PAYMENT_SUBMITTED
   ENROLLED
 }
@@ -354,6 +360,7 @@ model User {
 
   profile                     Profile?
   applications                Application[]
+  sitePageViews               SitePageView[]
   enrollments                 Enrollment[]
   notifications               Notification[]
   announcementsAuthored       Announcement[]             @relation("AnnouncementAuthor")
@@ -370,8 +377,10 @@ model User {
   passwordResetTokens         PasswordResetToken[]
   sessionProgress             SessionProgress[]
   lessonWatches               LessonWatch[]
+  lessonReadings              LessonReading[]
   checkpointAnswers           LessonCheckpointAnswer[]
   integrityEvents             IntegrityEvent[]
+  placementAttempts           PlacementAttempt[]
   sessionFeedback             SessionFeedback[]
   testimonials                Testimonial[]              @relation("TestimonialAuthor")
   testimonialsReviewed        Testimonial[]              @relation("TestimonialReviewer")
@@ -802,7 +811,7 @@ model CourseSession {
   liveUrl       String?
   recordingUrl  String?
   /// A video the academy hosts in its private storage (paid self-paced courses), instead of YouTube.
-  videoKey      String? @unique
+  videoKey      String?  @unique
   /// [{ labelEn, labelAr, url }]
   materials     Json     @default("[]")
   assignmentUrl String?
@@ -810,6 +819,9 @@ model CourseSession {
   optional      Boolean  @default(false)
   /// The course outline module this lesson belongs to (1-based position in Course.outline); null: none.
   module        Int?
+  /// Self-paced reading lesson (no video): its text in Markdown. Arabic falls back to English.
+  readingEn     String?
+  readingAr     String?
   /// Short filter tags for the recordings library.
   topics        String[] @default([])
   createdAt     DateTime @default(now())
@@ -817,6 +829,8 @@ model CourseSession {
 
   progress    SessionProgress[]
   watches     LessonWatch[]
+  readings    LessonReading[]
+  files       LessonFile[]
   checkpoints LessonCheckpoint[]
   integrity   IntegrityEvent[]
   feedback    SessionFeedback[]
@@ -1063,6 +1077,38 @@ model SessionProgress {
   source      LessonCompletionSource?
 
   @@id([userId, sessionId])
+}
+
+/// A file attached to a lesson (slides, a PDF, a notebook), kept in the private storage. Enrolled
+/// students download it with a short-lived link; it is deleted with its lesson or course.
+model LessonFile {
+  id          String        @id @default(cuid())
+  sessionId   String
+  session     CourseSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  /// lesson-files/<uuid>.<ext> in the private bucket.
+  key         String        @unique
+  fileName    String
+  contentType String
+  size        Int
+  labelEn     String
+  labelAr     String        @default("")
+  order       Int           @default(0)
+  createdAt   DateTime      @default(now())
+
+  @@index([sessionId, order])
+}
+
+/// When a student first opened a self-paced reading lesson: it can be completed only after
+/// minReadSeconds of its text have passed since then.
+model LessonReading {
+  userId    String
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sessionId String
+  session   CourseSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  openedAt  DateTime      @default(now())
+
+  @@id([userId, sessionId])
+  @@index([sessionId])
 }
 
 /// Where a student stopped in a session's video on the learn page ("Continue at 42:10"). One row
@@ -1489,6 +1535,69 @@ model FunnelEventLog {
   createdAt   DateTime    @default(now())
 
   @@index([courseId, event])
+  @@index([createdAt])
+}
+
+// ------------------------------------------------------------------ site analytics
+
+enum SiteDevice {
+  MOBILE
+  TABLET
+  DESKTOP
+}
+
+/// One page view on the public site or a student page (first-party analytics, Admin → Analytics).
+/// Rules in @academy/shared site-analytics.ts; deleted after SITE_ANALYTICS_RETENTION_DAYS.
+model SitePageView {
+  /// Made by the browser, so the end of the view (time, scroll) updates the same row.
+  id            String          @id
+  /// The browser's random id (localStorage academy_aid, shared with the course funnel).
+  visitorId     String
+  /// One tab's visit: a new one after 30 minutes without activity.
+  sessionId     String
+  userId        String?
+  user          User?           @relation(fields: [userId], references: [id], onDelete: SetNull)
+  /// Without the locale, query string or fragment; ids replaced with :id.
+  path          String
+  locale        Locale
+  device        SiteDevice
+  viewportWidth Int
+  referrerHost  String?
+  utmSource     String?
+  utmMedium     String?
+  utmCampaign   String?
+  /// Two-letter country from the CDN header, when there is one.
+  country       String?
+  scrollPct     Int             @default(0)
+  durationMs    Int             @default(0)
+  createdAt     DateTime        @default(now())
+  clicks        SitePageClick[]
+
+  @@index([createdAt])
+  @@index([path, createdAt])
+  @@index([userId, createdAt])
+  @@index([visitorId, createdAt])
+}
+
+/// A click on a tracked page, for heatmaps. Never what was typed.
+model SitePageClick {
+  id         String       @id @default(cuid())
+  viewId     String
+  view       SitePageView @relation(fields: [viewId], references: [id], onDelete: Cascade)
+  path       String
+  locale     Locale
+  device     SiteDevice
+  /// From the left edge, in thousandths of the page width.
+  x          Int
+  /// From the top of the page, in px.
+  y          Int
+  pageHeight Int
+  /// Visible text of the link or button; null on personal pages.
+  label      String?
+  tag        String
+  createdAt  DateTime     @default(now())
+
+  @@index([path, locale, device, createdAt])
   @@index([createdAt])
 }
 
@@ -2717,4 +2826,64 @@ model CouponRedemption {
   createdAt     DateTime    @default(now())
 
   @@index([couponId])
+}
+
+/// Placement test question bank (FEATURES.md 6.1): standalone, not tied to a course. Uploaded from a
+/// spreadsheet in Admin → Placement; English only, like assessments.
+model PlacementQuestion {
+  id            String           @id @default(cuid())
+  /// PLACEMENT_DOMAINS in @academy/shared (text, so a new domain needs no migration).
+  domain        String
+  /// 1 beginner, 2 junior, 3 mid, 4 senior.
+  level         Int
+  /// ≤ 60 characters; null = "General".
+  subtopic      String?
+  kind          QuizQuestionKind
+  promptEn      String
+  explanationEn String?
+  /// [{ labelEn, correct }] in order.
+  options       Json
+  /// Inactive questions stay in the bank but are never drawn.
+  active        Boolean          @default(true)
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+
+  @@index([domain, level, active])
+}
+
+/// One run of the placement test in one domain. The questions asked are copied into `items` (the
+/// bank can change later without changing past results). At most one unfinished attempt per user
+/// and domain (`openKey`).
+model PlacementAttempt {
+  id            String    @id @default(cuid())
+  userId        String
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// PLACEMENT_DOMAINS in @academy/shared.
+  domain        String
+  /// The level of the first question (from the self-rating).
+  startLevel    Int
+  /// The profile's self-rating (1–5) for the domain's skill when the test started.
+  selfRating    Int?
+  /// Questions asked, in order: snapshot, answer and confidence. The last one may be unanswered.
+  items         Json      @default("[]")
+  /// Questions answered so far (guards against a double submit).
+  answered      Int       @default(0)
+  /// "<userId>:<domain>" while unfinished, null once finished: unique, so a user has at most one
+  /// unfinished attempt per domain (two quick clicks on Start can't open two).
+  openKey       String?   @unique
+  /// Integrity signals (PLACEMENT_INTEGRITY_KINDS): counts and when each was last counted.
+  pageLeftCount Int       @default(0)
+  pageLeftAt    DateTime?
+  copyCount     Int       @default(0)
+  copyAt        DateTime?
+  /// 0–4, set when finished.
+  resultLevel   Int?
+  /// Whole percent right, set when finished.
+  score         Int?
+  /// Closed by the time limit.
+  timedOut      Boolean   @default(false)
+  startedAt     DateTime  @default(now())
+  finishedAt    DateTime?
+
+  @@index([userId, domain, startedAt])
 }

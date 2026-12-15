@@ -13,6 +13,8 @@ export function MarkdownField({
   onChange,
   dir,
   rows = 8,
+  gfm = false,
+  required,
 }: {
   label: string;
   hint?: string;
@@ -20,6 +22,9 @@ export function MarkdownField({
   onChange: (v: string) => void;
   dir?: 'rtl' | 'ltr';
   rows?: number;
+  /** Tables and task lists too, as the reading lessons show them. */
+  gfm?: boolean;
+  required?: boolean;
 }) {
   const { t } = useI18n();
   const [preview, setPreview] = useState(false);
@@ -33,10 +38,10 @@ export function MarkdownField({
       {preview ? (
         <div className="min-h-32 rounded-lg border border-line bg-page p-4" dir={dir}>
           <p className="mb-2 text-sm font-semibold text-fg">{label}</p>
-          {value.trim() ? <Markdown>{value}</Markdown> : <p className="text-sm text-muted">{t('admin.common.none')}</p>}
+          {value.trim() ? <Markdown gfm={gfm}>{value}</Markdown> : <p className="text-sm text-muted">{t('admin.common.none')}</p>}
         </div>
       ) : (
-        <TextAreaField label={label} hint={hint} value={value} onChange={onChange} rows={rows} dir={dir} />
+        <TextAreaField label={label} hint={hint} required={required} value={value} onChange={onChange} rows={rows} dir={dir} />
       )}
     </div>
   );

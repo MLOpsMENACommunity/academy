@@ -92,3 +92,13 @@ describe('courseAvailability', () => {
     expect(courseAvailability(c, new Date('2026-10-17T21:00:00Z'))).toBe('CLOSED');
   });
 });
+
+describe('reading lessons in the session form', () => {
+  const base = { titleEn: 'Read', titleAr: 'اقرأ', startsAt: '2026-01-01T00:00:00Z', durationMin: 30 };
+  it('keeps the text, empties blank text, and refuses a video or Arabic alone', () => {
+    expect(sessionInputSchema.parse({ ...base, readingEn: ' Hi ', readingAr: '' })).toMatchObject({ readingEn: 'Hi', readingAr: null });
+    expect(sessionInputSchema.parse(base)).toMatchObject({ readingEn: null, readingAr: null });
+    expect(sessionInputSchema.safeParse({ ...base, readingEn: 'Hi', recordingUrl: 'https://youtu.be/aaaaaaaaaaa' }).success).toBe(false);
+    expect(sessionInputSchema.safeParse({ ...base, readingAr: 'نص' }).success).toBe(false);
+  });
+});

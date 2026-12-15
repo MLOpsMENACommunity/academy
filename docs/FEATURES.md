@@ -43,6 +43,7 @@ When a release reaches staging, change its "Merged" entries to "Staging"; when i
    - [Ratings and reviews](#52-ratings-and-reviews)
    - [Study plan](#53-study-plan-self-paced-courses)
 6. [Assessments](#6-assessments-quizzes-labs-assignments)
+   - [Placement test](#61-placement-test)
 7. [Certificates](#7-certificates)
 8. [Points, badges and leaderboards](#8-points-badges-and-leaderboards)
    - [Cohort challenges](#81-cohort-challenges)
@@ -805,6 +806,24 @@ on YouTube (unlisted for a paid course), so views count on our channel.
   reordered or a module removed, each lesson follows its module (matched by title) or moves to no module. Live courses are
   unchanged. Course staff with **Manage sessions** keep a lesson's module when they edit it; choosing it
   is in Admin for now.
+- **Reading lessons:** Admin → Courses → a self-paced course → Sessions → a lesson → **Lesson type** →
+  **Reading** swaps the video links for **Lesson text** in English and Arabic (Markdown with tables, code and
+  links; the preview shows it as students will; Arabic falls back to English). Its length is worked out from
+  the text (200 words a minute) and shown as "**5 minutes read**" on the course page, the lesson list and the
+  lesson. Students read it under its title and press **I've finished reading** (أنهيت القراءة), which opens
+  once they have scrolled to the end and the lesson has been open for its skimming time (600 words a minute,
+  15 seconds to 10 minutes, counted by the server from the first opening). A required reading counts toward
+  progress and the certificate like a video; ticking **Optional reading** leaves it out. A lesson with a video
+  stays a video lesson. The course page says a lesson is a reading, never its text.
+- **Lesson files:** Admin → Courses → course → Sessions → **Edit** a lesson → **Files for students**:
+  choose a file (PDF, PPTX, DOCX, XLSX, CSV, TXT, MD, ZIP, IPYNB, PY, JSON, YAML or SQL, up to 100 MB,
+  20 per lesson), give it an English label (Arabic optional) and **Upload**. The file goes from the
+  admin's browser straight to the academy's private storage; enrolled students see it under the lesson's
+  **Materials** with its name and size, and **Download** fetches a 5-minute link that saves it under
+  its own name. Nobody else can download it, and the course page never lists it. Deleting the file, its
+  lesson or the course deletes it from storage; a duplicated course starts without files. Works for live
+  and recorded courses. Links to files elsewhere stay the lesson's materials. Course staff can't upload
+  files yet (Teaching → Sessions keeps links).
 - **Public pages:** while the course is open, its status reads **Start any time** (ابدأ في أي وقت) instead of
   "Applications open", on the course page, course cards, the Learn menu and speaker pages. The facts row
   shows **Format: 12 video lessons at your own pace** (the number of lessons) instead of the duration in
@@ -1119,6 +1138,92 @@ Assessments):
 - **Graded:** in-app notification and `assessmentGraded` email.
 
 ---
+
+### 6.1 Placement test
+
+**Status:** Pending (the bank, the test, its result and the personal roadmap). **Who:**
+ACADEMIC admins manage the bank; any signed-in user takes the test at `/placement` (menu → Take part).
+**Use:** a student picks a domain (NLP and LLMs, MLOps…), answers a short adaptive test and learns
+their level, which subtopics are strong or weak, and how well their confidence matches their answers;
+the result then builds a personal roadmap from academy courses and free resources. No AI at run time:
+the bank is written once and reviewed, and levels come from fixed rules (`packages/shared/src/placement.ts`).
+
+**Domains:** Python, Machine learning fundamentals, Deep learning, NLP and LLMs, MLOps, Kubernetes. Each
+maps to a profile skill (its 1–5 self-rating is compared with the result). **Levels** for questions and
+results: 1 Beginner, 2 Junior, 3 Mid-level, 4 Senior (a result can also be "New to this").
+
+**The bank** (Admin → **Placement test**, ACADEMIC):
+
+1. **Questions per domain and level**: active questions at each level, switched-off ones, and whether
+   the domain is **Open to students** (at least 5 active questions at every level) or **Needs more
+   questions**.
+2. **Upload** an .xlsx or .csv (read in the browser, up to 1,000 rows): the quiz upload's columns
+   (type, question, option1–6, correct, explanation) plus `domain`, `level` (1–4 or beginner, junior,
+   mid, senior), an optional `subtopic` (up to 60 characters; scores and the roadmap use it) and an optional `active` (no keeps the question in the bank without drawing it). Every
+   row is checked first and errors list their row; nothing is saved until the file is clean. Then
+   **Add these questions** or **Replace the bank of these domains** (deletes every current question of
+   the domains in the file; other domains stay). English only, like assessments.
+3. **Export the bank (.xlsx)**: the whole bank in the same columns, switched-off questions included (active = no). To edit questions, export, change
+   them in Excel and upload back with Replace.
+4. **Questions**: per domain, each question with its level, subtopic, options (correct ones ticked) and
+   explanation; **Turn off** keeps it in the bank without drawing it; **Delete** removes it.
+
+**The rules** (pure, unit-tested): 12 questions per domain; it starts at the level the student's
+self-rating claims (a rating of r matches level r − 1: 3 junior, 5 senior; junior without one); two right answers in a row at a level move up a level, a wrong
+answer moves down one. The level is the highest one with at least 60% right (of two questions or more)
+without failing a lower one. Each answer carries a confidence (sure, think so, guessing): a subtopic
+with a confidently wrong answer is a **misconception** and comes first in the feedback and the roadmap.
+
+**Taking the test** (`/placement`, signed in):
+
+1. A card per domain: **Start**, **Continue the test** (an unfinished attempt), **See result** with the
+   last level and score, or the date it can be taken again. Domains without enough questions show
+   **Coming soon**.
+2. One question at a time (English, like assessments), then **How sure are you?** (I'm sure, I think so,
+   I'm guessing), then **Next question**. The server draws each question at random from the level the
+   rules pick, never the same question twice in an attempt; if that level has none left it takes the
+   nearest level that has (the lower one first). The answer key never reaches the browser while the
+   test runs, and each answer names the question number, so a double click can't answer the next one.
+3. **Time limit** 45 minutes from the start (a timer shows it). After that the attempt closes with the
+   questions answered (the result says so); one closed with no answer at all is dropped (no result, no
+   30-day wait). Leaving the page and coming back carries on where it was.
+4. **Integrity**: leaving the page (tab, app or window) while a question is on screen, and trying to copy,
+   cut, drag or right-click a question, are noted (the same kind within 10 seconds counts once). The
+   student sees a warning at once and the counts on the result; they never change the level.
+5. **Result** (`/placement/<attempt>`): the level with what it means, the score, how the profile's
+   self-rating compares (much higher, a step higher, the same, or lower: "you know more than you
+   think"), the answers by confidence (sure and right, sure but wrong = misconceptions, guessed right,
+   guessed wrong = gaps), each subtopic as Misconception, Gap, Fair or Strong, and a review of every
+   question with the student's answer, the right one and the explanation.
+6. **Retake** a domain 30 days after finishing it. One unfinished attempt per domain (a second Start
+   continues it, even if the domain closed meanwhile). Questions are copied into the attempt, so later
+   edits to the bank don't change past results. Finished attempts are in the student's data export;
+   all of them are deleted with the account.
+
+**My roadmap** (`/my-roadmap`, signed in; **See my roadmap** on a result and on `/placement`): a study plan
+built from the latest result of each domain, with fixed rules (`packages/shared/src/my-roadmap.ts`, no AI):
+
+1. Per tested domain (foundations first: Python, ML fundamentals, deep learning, NLP and LLMs, MLOps,
+   Kubernetes): the level and the next one.
+2. **Fix first**: subtopics with a misconception, then gaps, then ones to review (strong ones are left out),
+   each linked to the phases of the open-source roadmaps (`/roadmaps`, free resources) that cover it. A
+   subtopic the rules don't know gets the level's first phase.
+3. **Then, to reach the next level**: the roadmap phases for that step (the ones not already listed).
+4. **Academy courses for your level**: the domain's courses (and courses tagged with its topics) whose
+   audience includes the level the student is growing into; only public courses appear.
+5. An estimate: 4 hours per subtopic to fix, 2 per one to review, 8 per phase, in weeks at the profile's
+   weekly hours (3.5 when not set). Domains not tested yet are listed with a link to the test.
+
+To change what is recommended, edit `MY_ROADMAP_RESOURCES` (a test checks every phase it names still exists
+in the roadmap files).
+
+Routes: `GET /api/admin/placement`, `GET /api/admin/placement/questions?domain=`, `POST
+/api/admin/placement/import`, `PATCH|DELETE /api/admin/placement/questions/:id` (ACADEMIC; imports,
+switches and deletes are audited); `GET /api/placement`, `POST /api/placement/:domain/start`, `GET
+/api/placement/attempts/:id`, `POST /api/placement/attempts/:id/answer`, `POST
+/api/placement/attempts/:id/integrity`, `GET /api/placement/roadmap` (the signed-in user's own attempts only; someone else's answers
+404). Migrations `20261217090000_placement_questions` (table `PlacementQuestion`) and
+`20261217100000_placement_attempts` (table `PlacementAttempt`).
 
 ## 7. Certificates
 
@@ -1563,8 +1668,10 @@ on their first section. The sections:
 | Applications | ADMISSIONS | Review, bulk actions, notes, CSV, saved views (4.3) |
 | Students | ADMISSIONS | Search and filter students (and speakers who applied to or enrolled in a course, with a Speaker badge); profile, CV, applications, notes; **Edit profile** step by step; **Add student**; **Delete account**; switch to speaker. ACADEMIC also needed for the points box |
 | Talents | SUPER | What our students can do, for outsourcing (below) |
+| Analytics | ANALYTICS only (not SUPER) | Site analytics and click heatmaps (below) |
 | Points & badges | ACADEMIC | Badge catalog and points CSV import (8) |
 | Challenges | ACADEMIC | Cohort challenges (every member or one course) and their review queue (8.1) |
+| Placement test | ACADEMIC | The placement test's question bank: coverage per domain and level, Excel upload and export (6.1) |
 | Courses | ACADEMIC (edit), ADMISSIONS (read) | New course, duplicate, edit, archive/delete; tabs below |
 | Reviews | ACADEMIC | Every course's star ratings and testimonials: approve or reject (5.2) |
 | Sessions | ACADEMIC | Free live sessions (10) |
@@ -1580,6 +1687,49 @@ on their first section. The sections:
 (ADMISSIONS), Certificates (ACADEMIC), Announcements (ACADEMIC: message students by application
 status, in-app and email, with delivery counts; **Ask for Telegram usernames** (Merged, PR #90) sends a ready-made
 message to enrolled students with no Telegram username, opening their profile at Community), Waiting list (ADMISSIONS), Feedback (ACADEMIC), Testimonials (ACADEMIC: the course's ratings and reviews, 5.2), Automation (ACADEMIC; section 11.1).
+
+**Analytics** (Admin → Analytics, the **ANALYTICS** preset only): the academy's own site analytics,
+kept in its database. The preset is **exclusive**: SUPER does not include it, and only one account may
+have it at a time (Team refuses a second one with `ANALYTICS_TAKEN`). Make a dedicated admin account in
+Team with only "Site analytics" ticked. Four tabs, each for the last 24 hours, 7, 30, 90 or 180 days:
+- **Overview**: visitors (different browsers), signed-in visitors, visits (a new one after 30 minutes
+  away), page views, median time on a page, share of one-page visits; visitors per day; **From visit to
+  payment** (visited → courses list → a course page → a paid course page → clicked apply on a paid course
+  → reached the payment page → sent a payment → enrolled; distinct people, each step counted on its own);
+  most visited pages with clicks and average scroll (each opens its heatmap); where visitors came from
+  (referrer host) and utm campaigns; devices; language; countries (Cloudflare's country header); a
+  weekday × hour grid in Cairo time.
+- **Courses**: per course, page views, visitors, signed-in viewers, time on the page, clicked apply,
+  applied, reached the payment page, sent a payment, enrolled; **Who didn't pay** opens People for it.
+- **People** (signed-in students only, newest 200): who reached the payment page and has no payment or
+  enrolment for that course (the default), who opened paid course pages, or every signed-in visitor;
+  with email, page views, last seen and **Pages visited** (their last 300 page views).
+- **Heatmaps**: pick a page, language and device: views, clicks, median time, how far down people
+  scroll (share of views reaching each 10%), the most clicked links and buttons, a small click map, and
+  **Open on the page**, which opens the real page with `#academy-heatmap` and draws the clicks and the
+  75/50/25% scroll lines over it (the data comes from the admin API, so nobody else sees it).
+
+**Short source links**, to share on each channel so the dashboard knows where visitors came from
+(apps like Instagram often hide the referrer): `academy.mlopsmena.com/<code>` opens the home page in the
+visitor's language with `utm_source`/`utm_medium`, and anything after the code is kept
+(`/li/courses/kubernetes` opens that course; `/ig?utm_campaign=ramadan` keeps the campaign). Codes
+(`SOURCE_LINKS` in `packages/shared/src/site-analytics.ts`; the Cloudflare Worker lets them through to
+the web middleware): `/ig` Instagram, `/fb` Facebook, `/li` LinkedIn, `/yt` YouTube, `/x` X, `/tt`
+TikTok, `/gh` GitHub (social); `/tg` Telegram, `/wa` WhatsApp, `/dc` Discord (community); `/nl`
+newsletter, `/em` email (email); `/web` mlopsmena.com (website). They show in Overview → Short links
+and campaigns.
+
+How it's collected (`packages/shared/src/site-analytics.ts`, `apps/web/src/lib/site-analytics.ts`): one
+page view per route with its visible time and deepest scroll, and click positions (thousandths of the
+page width, px from the top), sent in batches to `POST /api/analytics/collect`. The browser's random id is
+the course funnel's `academy_aid` (localStorage, no cookie); a signed-in visitor's views carry their user
+id. Only the path is stored (no query string; ids become `:id`). Never tracked: admin, teach and speaker
+screens, event check-in, password reset, email confirmation, unsubscribe. Clicks keep the link or
+button text only outside personal pages (the `ANALYTICS_EXCLUDED_ROUTES` list); never field contents or
+anything with `@`. Not recorded: bots, signed-in admins, browsers with Do Not Track or Global Privacy
+Control, and the heatmap view itself. The payment step (`PAYMENT_PAGE_VIEW` funnel event) is reported
+when a signed-in student opens an application whose payment is due. Page views and clicks are deleted
+after 180 days (daily retention job).
 
 **Talents** (Admin → Talents, SUPER): analytics about the students, to know what we can staff
 on outsourcing projects. It takes the same filters as Students (country, experience, seniority, areas,
@@ -1824,6 +1974,10 @@ same email is never sent twice.
   (`ANALYTICS_EXCLUDED_ROUTES` in `packages/shared/src/analytics.ts`); on a client-side move to one,
   Clarity is stopped and the page masked, and declining later stops it at once. No name, email or user id is sent. Retention: Umami 6 months,
   Clarity 30 days. Only essential cookies otherwise (session, language).
+- **Site analytics** (first party, Admin → Analytics, one account only): page views, time, scroll and
+  click positions in our own database, linked to the account when signed in; no cookie; not on staff
+  screens or secret links; click text dropped on personal pages; Do Not Track / GPC respected; in "download my
+  data" (`pagesViewed`), deleted at once with the account, and otherwise after 180 days (section 11). The Privacy Policy's Visitor analytics section says so (en/ar).
 - **Logs** contain no personal data (route patterns, not URLs); error reports strip user data.
 - **Audit log** records every admin action with ids only.
 - **Course Q&A** (5.1): questions and answers are visible to the course's students and staff only,
@@ -1862,6 +2016,14 @@ One entry per pull request in the academy repository. Newest first.
 | PR | Change | Status |
 |---|---|---|
 | #166 | **French: a third site language** (`/fr`). Every page, the admin, teach and speaker areas, and every email (application statuses, reminders, automation messages, certificates, consultations, the Telegram bot) are in French; policies (privacy, terms, refunds, delivery, code of conduct, about, contact) too. The header switcher is now a menu with the three languages (footer and mobile menu list the other two); account, invite and team language pickers offer French. Text written per course, session, speaker or assessment (titles, descriptions, outcomes) has English and Arabic fields only, so French pages show the English version; in-app notifications and team alerts stay English/Arabic. `hreflang`, sitemap and Open Graph (`fr_FR`) include French. Migration: `Locale` enum gains `fr` (additive) | Pending |
+| #173 | **Site analytics and heatmaps** ([11](#11-the-admin-panel)): new **Admin → Analytics** for one dedicated account (new exclusive `ANALYTICS` preset: SUPER doesn't get it, and Team allows only one holder). First-party tracking of page views, visible time, scroll depth and click positions (no cookie, path only, not on staff screens, Do Not Track respected, 180-day retention); Overview (visitors, visits, time, bounce, daily chart, visit-to-payment funnel, top pages, referrers, utm campaigns, devices, languages, countries, weekday × hour grid), Courses (per-course funnel up to the payment page), People (signed-in students who reached the payment page and didn't pay, paid course viewers, their pages visited) and Heatmaps (scroll reach, most clicked, click map, and the clicks drawn over the real page). Short source links `/ig`, `/fb`, `/li`, `/yt`, `/x`, `/tt`, `/gh`, `/tg`, `/wa`, `/dc`, `/nl`, `/em`, `/web` redirect with utm tags. New funnel step `PAYMENT_PAGE_VIEW`. Privacy Policy updated (en/ar). New routes `POST /api/analytics/collect`, `GET /api/admin/analytics/*`. Migration `20261218100000_site_analytics` (tables `SitePageView`, `SitePageClick`, enum `SiteDevice`, enum values `AdminPermission.ANALYTICS`, `FunnelEvent.PAYMENT_PAGE_VIEW`) | Pending |
+| #172 | **Instructors and consultation experts** ([9.5](#95-consultations-paid-11-calls)): a data-only migration adds the speaker profiles of Omar Salah, Basem Abusaif, Radwa Khattab, Dr. Khadija Ahaidous, Ahmed Abdelaal, Fady Atia and Hossam Mohsen (EN/AR title, bio, LinkedIn; existing profiles keep their own text, blanks are filled), and sets up consultations for Sameh Amin, Aya Nasser, Omar Salah, Radwa, Hossam, Basem, Mohamed Samy and Ahmed Abdelaal: one-hour **Career coaching** (paid on the site: Sameh 4,000 EGP; Aya, Omar, Radwa, Hossam 3,000; Basem 2,500; Mohamed Samy, Ahmed 2,000) and **Company consultation** (request then invoice, USD 200/hour) for everyone, no 30-minute calls; weekly hours for Sameh (Sat and Sun 5-8 PM Dubai), Hossam (daily 4-8 PM Cairo), Aya (5-7 PM Cairo, not Tue or Thu) and Omar (Sat and Sun 2-8 PM Toronto). Every expert stays unlisted until an admin adds their meeting link and lists them. Migration `20261218090000_consultation_experts` (data only, safe to re-run) | Pending |
+| #171 | **Consultations booking page fixes** ([9.5](#95-consultations-paid-11-calls)): the day list on an expert's booking page scrolls inside the panel instead of stretching the whole page sideways (it did once an expert had more than a week of open days); the transaction reference and request phone labels no longer say "optional" twice. No migration | Pending |
+| #170 | **My roadmap** ([6.1](#61-placement-test)): `/my-roadmap` turns the latest placement results into a study plan per domain: what to fix first (misconceptions, then gaps) with links to the open-source roadmap phases that cover it, the phases for the next level, academy courses whose audience fits, and an estimate in weeks from the profile's weekly hours. Rule-based, no AI. New route `GET /api/placement/roadmap`. No migration | Pending |
+| #168 | **Lesson files** ([Self-paced courses](#self-paced-courses-free-or-paid)): admins upload slides, PDFs, notebooks or starter code to a lesson (100 MB each, 20 per lesson); only enrolled students can download them, with a short-lived link. Migration `20261217110000_lesson_files` (table `LessonFile`). Also: a reading lesson's English text field is marked required in the form | Pending |
+| #169 | **Placement test for students** ([6.1](#61-placement-test)): `/placement` (menu → Take part) lists the domains; a student takes a 12-question adaptive test one question at a time, saying how sure they are of each answer, within 45 minutes. The result shows the level, the score, how it compares with the profile's self-rating, the answers by confidence (sure but wrong = misconceptions), each subtopic's status and a review with explanations. Leaving the page or copying a question is noted on the result. Retake after 30 days. New routes under `/api/placement`. Migration `20261217100000_placement_attempts` (new table `PlacementAttempt`) | Pending |
+| #167 | **Reading lessons** ([Self-paced courses](#self-paced-courses-free-or-paid)): a self-paced lesson can be a written text in Markdown instead of a video; students complete it after reading to the end and keeping it open for its reading time, and it counts toward progress and the certificate. Migration `20261216110000_reading_lessons` (nullable `CourseSession.readingEn`/`readingAr`, table `LessonReading`, enum value `LessonCompletionSource.READ`) | Pending |
+| #165 | **Placement test: the question bank** ([6.1](#61-placement-test)): new **Admin → Placement test** (ACADEMIC) with questions per domain (Python, ML fundamentals, deep learning, NLP and LLMs, MLOps, Kubernetes) and level (beginner to senior), whether each domain has enough to open to students, Excel/CSV upload (the quiz columns plus domain, level and subtopic; add or replace per domain), export to .xlsx, turn off and delete. The adaptive test, level, subtopic and confidence rules are in `packages/shared/src/placement.ts` with tests; the student pages come next. New routes under `/api/admin/placement`. Migration `20261217090000_placement_questions` (new table `PlacementQuestion`) | Pending |
 | #164 | **Hosted videos only for paid courses** ([Self-paced free courses](#self-paced-free-courses)): uploads and hosted links are for paid self-paced courses only; free courses stay on YouTube. No migration | Pending |
 | #162 | **Recorded lessons under modules** ([Self-paced courses](#self-paced-courses-free-or-paid)): each lesson can sit under one of the outline's modules; self-paced course pages list each module's lessons and lengths with a course total, and the learn page groups lessons by module. Migration `20261216100000_session_module` (nullable column `CourseSession.module`) | Pending |
 | #162 | **Paid self-paced courses** ([Self-paced courses](#self-paced-courses-free-or-paid)): a self-paced (recorded) course can now be paid; students pay first (XPay, transfer, coupons) and keep the course forever. A self-paced course still has no approval step, and now must use YouTube recordings, not a Drive folder. No migration | Pending |

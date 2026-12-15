@@ -30,7 +30,7 @@ export function isLearnerRole(role: Role): role is LearnerRole {
  * What an ADMIN account may do (presets; an admin has one or more). SUPER can do everything,
  * including managing the team, settings and the audit log. See admin-permissions.ts.
  */
-export const ADMIN_PERMISSIONS = ['SUPER', 'ACADEMIC', 'CONTENT', 'ADMISSIONS', 'SPEAKERS', 'FINANCE'] as const;
+export const ADMIN_PERMISSIONS = ['SUPER', 'ACADEMIC', 'CONTENT', 'ADMISSIONS', 'SPEAKERS', 'FINANCE', 'ANALYTICS'] as const;
 export const AdminPermission = defineEnum(ADMIN_PERMISSIONS);
 export type AdminPermission = (typeof ADMIN_PERMISSIONS)[number];
 
@@ -310,6 +310,7 @@ export const FUNNEL_EVENTS = [
   'PROFILE_COMPLETED',
   'APPLICATION_SUBMITTED',
   'SHORTLISTED',
+  'PAYMENT_PAGE_VIEW',
   'PAYMENT_SUBMITTED',
   'ENROLLED',
 ] as const;
@@ -459,7 +460,7 @@ export const BuiltinCourseRole = defineEnum(BUILTIN_COURSE_ROLES);
 export type BuiltinCourseRole = (typeof BUILTIN_COURSE_ROLES)[number];
 
 /** How a self-paced lesson was completed. */
-export const LESSON_COMPLETION_SOURCES = ['WATCHED', 'MANUAL'] as const;
+export const LESSON_COMPLETION_SOURCES = ['WATCHED', 'MANUAL', 'READ'] as const;
 export type LessonCompletionSource = (typeof LESSON_COMPLETION_SOURCES)[number];
 
 /** A testimonial is public only while APPROVED. */

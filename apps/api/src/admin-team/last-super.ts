@@ -22,3 +22,23 @@ export async function assertNotLastSuper(tx: Prisma.TransactionClient, userId: s
     throw new ConflictException({ code: 'LAST_SUPER', message: 'There must always be at least one super admin' });
   }
 }
+
+/**
+ * Site analytics (the ANALYTICS preset) belongs to one account only. Serialized with an advisory
+ * lock, so two admins can't hand it to two people at the same moment. Throws ANALYTICS_TAKEN
+ * when another live admin already has it.
+ */
+export async function assertAnalyticsFree(tx: Prisma.TransactionClient, exceptUserId: string | null): Promise<void> {
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('academy:analytics-admin'))`;
+  const [other] = await tx.$queryRaw<{ id: string }[]>`
+    SELECT "id" FROM "User"
+    WHERE "role" = 'ADMIN' AND 'ANALYTICS' = ANY("adminPermissions") AND "deletedAt" IS NULL
+      AND "id" <> ${exceptUserId ?? ''}
+    LIMIT 1`;
+  if (other) {
+    throw new ConflictException({
+      code: 'ANALYTICS_TAKEN',
+      message: 'Another admin already has site analytics. Take it from them first: only one account may have it.',
+    });
+  }
+}

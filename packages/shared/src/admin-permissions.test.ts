@@ -17,6 +17,16 @@ describe('hasAdminPermission', () => {
     expect(hasAdminPermission(admin('ACADEMIC', 'CONTENT', 'ADMISSIONS', 'SPEAKERS', 'FINANCE'), [])).toBe(false);
   });
 
+  it('site analytics needs the ANALYTICS preset itself: SUPER is not enough', () => {
+    expect(hasAdminPermission(admin('SUPER'), ['ANALYTICS'])).toBe(false);
+    expect(hasAdminPermission(admin('SUPER', 'FINANCE'), ['ANALYTICS'])).toBe(false);
+    expect(hasAdminPermission(admin('ANALYTICS'), ['ANALYTICS'])).toBe(true);
+    expect(hasAdminPermission(admin('SUPER', 'ANALYTICS'), ['ANALYTICS'])).toBe(true);
+    // ANALYTICS gives nothing else.
+    expect(hasAdminPermission(admin('ANALYTICS'), [])).toBe(false);
+    expect(hasAdminPermission(admin('ANALYTICS'), ['FINANCE'])).toBe(false);
+  });
+
   it('is false for anyone but an admin, whatever presets they carry', () => {
     expect(hasAdminPermission({ role: 'STUDENT', adminPermissions: ['SUPER'] }, ['SUPER'])).toBe(false);
     expect(hasAdminPermission({ role: 'SPEAKER' }, [])).toBe(false);
@@ -27,12 +37,14 @@ describe('hasAdminPermission', () => {
 
 describe('admin nav', () => {
   it('follows the presets', () => {
-    expect(adminNavFor(admin('SUPER'))).toEqual(['dashboard', 'payments', 'applications', 'students', 'talents', 'points', 'challenges', 'certificates', 'courses', 'reviews', 'sessions', 'speakers', 'consultations', 'media', 'team', 'settings', 'audit']);
+    expect(adminNavFor(admin('SUPER'))).toEqual(['dashboard', 'payments', 'applications', 'students', 'talents', 'points', 'challenges', 'placement', 'certificates', 'courses', 'reviews', 'sessions', 'speakers', 'consultations', 'media', 'team', 'settings', 'audit']);
     expect(adminNavFor(admin('CONTENT'))).toEqual(['media']);
     expect(adminNavFor(admin('FINANCE'))).toEqual(['dashboard', 'payments', 'courses', 'consultations']);
     expect(adminNavFor(admin('ADMISSIONS'))).toEqual(['dashboard', 'applications', 'students', 'courses']);
-    expect(adminNavFor(admin('ACADEMIC'))).toEqual(['dashboard', 'points', 'challenges', 'certificates', 'courses', 'reviews', 'sessions']);
+    expect(adminNavFor(admin('ACADEMIC'))).toEqual(['dashboard', 'points', 'challenges', 'placement', 'certificates', 'courses', 'reviews', 'sessions']);
     expect(adminNavFor(admin('SPEAKERS'))).toEqual(['speakers', 'consultations']);
+    expect(adminNavFor(admin('ANALYTICS'))).toEqual(['analytics']);
+    expect(adminNavFor(admin('SUPER', 'ANALYTICS'))).toContain('analytics');
     expect(adminNavFor(admin())).toEqual([]);
     expect(adminNavFor({ role: 'STUDENT' })).toEqual([]);
   });

@@ -28,6 +28,7 @@ import { CourseStaffModule } from './course-staff/course-staff.module';
 import { CoursesModule } from './courses/courses.module';
 import { EmailModule } from './email/email.module';
 import { FunnelModule } from './funnel/funnel.module';
+import { SiteAnalyticsModule } from './site-analytics/site-analytics.module';
 import { HealthController } from './health/health.controller';
 import { InvitesModule } from './invites/invites.module';
 import { JobsModule } from './jobs/jobs.module';
@@ -45,6 +46,7 @@ import { AutomationModule } from './automation/automation.module';
 import { DriveModule } from './drive/drive.module';
 import { PointsModule } from './points/points.module';
 import { ChallengesModule } from './challenges/challenges.module';
+import { PlacementModule } from './placement/placement.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { QaModule } from './qa/qa.module';
 import { SettingsModule } from './settings/settings.module';
@@ -72,6 +74,7 @@ import { WaitlistModule } from './waitlist/waitlist.module';
     OutboxModule,
     StorageModule,
     FunnelModule,
+    SiteAnalyticsModule,
     NotificationsModule,
     SettingsModule,
     AuthModule,
@@ -92,6 +95,7 @@ import { WaitlistModule } from './waitlist/waitlist.module';
     StudyPlanModule,
     PointsModule,
     ChallengesModule,
+    PlacementModule,
     BotModule,
     AttendanceModule,
     CertificatesModule,
