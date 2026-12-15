@@ -32,7 +32,7 @@ describe('community usernames (e2e)', () => {
     expect(ok.body).toMatchObject({ telegramUsername: 'Layla_ML', discordUsername: 'layla.ml', coreComplete: true });
   });
 
-  it('a student from before they were asked keeps everything, is told, and adds them before applying', async () => {
+  it('a student without them can still apply, is told once in a course, and adds them', async () => {
     const s = await createUser(app, prisma, { prefix: 'older' });
     await prisma.profile.update({ where: { userId: s.id }, data: { telegramUsername: null, discordUsername: null } });
     const course = await createCourse(prisma);
@@ -41,8 +41,10 @@ describe('community usernames (e2e)', () => {
     // Their profile is still complete (nothing they have is taken away); the banner flag is on.
     expect(me.body.profile).toMatchObject({ coreComplete: true, needsCommunityHandles: true });
 
-    const refused = await http().post('/api/applications').set('Cookie', s.cookie).send({ courseSlug: course.slug, answers: { [course.questionId]: true } }).expect(403);
-    expect(refused.body.code).toBe('PROFILE_INCOMPLETE');
+    // Applying no longer asks for them: they are asked once the student is in a course.
+    const first = await createCourse(prisma);
+    await http().post('/api/applications').set('Cookie', s.cookie).send({ courseSlug: first.slug, answers: { [first.questionId]: true } }).expect(201);
+    expect((await http().get('/api/auth/me').set('Cookie', s.cookie).expect(200)).body.profile.needsCommunityHandles).toBe(true);
 
     await http()
       .put('/api/me/profile/community')
