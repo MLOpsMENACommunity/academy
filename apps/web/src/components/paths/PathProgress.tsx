@@ -75,7 +75,7 @@ export function StepPersonal({ kind, slug, detailed }: { kind: ResolvedStep['kin
           aria-valuenow={p.progress.percent}
           className="h-1.5 flex-1 overflow-hidden rounded-full bg-track"
         >
-          <div className="h-full rounded-full bg-logo-cyan" style={{ width: `${p.progress.percent}%` }} />
+          <div className="bar-grow h-full rounded-full bg-logo-cyan" style={{ width: `${p.progress.percent}%` }} />
         </div>
         <span className="text-sm text-body">{t('learn.progress', { completed: p.progress.completed, total: p.progress.total })}</span>
       </div>
@@ -119,7 +119,7 @@ export function PathProgressCard({ courseSlugs, titles }: { courseSlugs: string[
             aria-valuenow={current.progress.percent}
             className="h-2 overflow-hidden rounded-full bg-track"
           >
-            <div className="h-full rounded-full bg-logo-cyan" style={{ width: `${current.progress.percent}%` }} />
+            <div className="bar-grow h-full rounded-full bg-logo-cyan" style={{ width: `${current.progress.percent}%` }} />
           </div>
           <p className="text-sm text-muted">
             {titles[current.slug]} · {t('learn.progress', { completed: current.progress.completed, total: current.progress.total })}

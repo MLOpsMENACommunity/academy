@@ -6,6 +6,7 @@ import { Alert } from '@/components/ui/Alert';
 import { useI18n } from '@/i18n/client';
 import { api } from '@/lib/api';
 import { formatDate } from '@/lib/format';
+import { stagger } from '@/lib/motion';
 import { badgeName, BadgeIcon } from './BadgeIcon';
 import { entryText, signed } from './entry';
 
@@ -50,9 +51,11 @@ export function PointsHistory() {
             {t('badges.title')}
           </h3>
           <ul className="mt-3 flex flex-col gap-3">
-            {mine.badges.map((b) => (
+            {mine.badges.map((b, i) => (
               <li key={b.id} className="flex items-start gap-3">
-                <BadgeIcon icon={b.badge.icon} name={badgeName(b.badge, locale)} />
+                <span className="badge-pop shrink-0" style={stagger(i)}>
+                  <BadgeIcon icon={b.badge.icon} name={badgeName(b.badge, locale)} />
+                </span>
                 <span className="min-w-0 text-sm">
                   <span className="block font-medium text-fg">{badgeName(b.badge, locale, b.period, week)}</span>
                   <span className="block text-muted">

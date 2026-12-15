@@ -113,7 +113,7 @@ export function ApplyCta({ slug, availability: served, applicationDeadline = nul
           trackFunnel(slug, 'APPLY_CLICKED');
           trackEvent(ANALYTICS_EVENTS.enrolClick, { course: slug });
         }}
-        className={buttonClass('accent', 'lg', 'w-full')}
+        className={buttonClass('accent', 'lg', full ? 'w-full' : 'w-full cta-pulse')}
       >
         {full ? t('course.full') : status?.status === 'WITHDRAWN' ? t('applications.applyAgain') : isFree && !requiresApproval ? t('course.enroll') : t('course.apply')}
       </Link>

@@ -61,7 +61,9 @@ export function ChallengeDetail({ slug }: { slug: string }) {
         {t('challenges.all')}
       </Link>
       <header className="flex items-start gap-4">
-        <BadgeIcon icon={c.badge.icon} name={badgeName} size="lg" />
+        <span className="badge-pop shrink-0">
+          <BadgeIcon icon={c.badge.icon} name={badgeName} size="lg" />
+        </span>
         <div className="min-w-0">
           <h1 className="text-[1.75rem] break-words sm:text-[2.25rem]">{localTitle(c, locale)}</h1>
           <div className="mt-2 flex flex-wrap gap-2">

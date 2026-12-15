@@ -81,7 +81,14 @@
     "freeLive": "Free · live online",
     "speakersTitle": "Learn from practitioners",
     "speakersBody": "Instructors and speakers who run these systems at work.",
-    "allSpeakers": "All speakers"
+    "allSpeakers": "All speakers",
+    "statsTitle": "The academy in numbers",
+    "statsLearners": "Learners enrolled",
+    "statsCourses": "Courses",
+    "statsSpeakers": "Speakers and instructors",
+    "statsRecordings": "Session recordings",
+    "pipelineLabel": "The ML lifecycle: data, training, deployment and monitoring",
+    "topicsLabel": "Topics we teach"
   },
   "errors": {
     "notFoundTitle": "Page not found",

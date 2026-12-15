@@ -352,7 +352,7 @@ function Inner({ user }: { user: MeResponse }) {
               aria-valuenow={course.progress.percent}
               className="h-1.5 w-28 overflow-hidden rounded-full bg-track sm:w-40"
             >
-              <div className="h-full rounded-full bg-logo-cyan transition-[width]" style={{ width: `${course.progress.percent}%` }} />
+              <div className="bar-grow h-full rounded-full bg-logo-cyan transition-[width]" style={{ width: `${course.progress.percent}%` }} />
             </div>
             {t('learn.percentDone', { percent: course.progress.percent })}
           </div>

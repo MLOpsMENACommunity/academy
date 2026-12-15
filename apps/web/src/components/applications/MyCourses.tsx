@@ -57,7 +57,7 @@ function CourseRow({ item: p, meta }: { item: CourseProgress; meta?: CourseMeta 
               aria-valuenow={p.progress.percent}
               className="h-1.5 flex-1 overflow-hidden rounded-full bg-track"
             >
-              <div className="h-full rounded-full bg-logo-cyan" style={{ width: `${p.progress.percent}%` }} />
+              <div className="bar-grow h-full rounded-full bg-logo-cyan" style={{ width: `${p.progress.percent}%` }} />
             </div>
             <span className="text-sm text-body">{t('learn.progress', { completed: p.progress.completed, total: p.progress.total })}</span>
           </div>

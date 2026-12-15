@@ -81,7 +81,14 @@
     "freeLive": "مجانية · مباشرة عبر الإنترنت",
     "speakersTitle": "تعلّم من ممارسين",
     "speakersBody": "مدرّبون ومتحدثون يشغّلون هذه الأنظمة في عملهم اليومي.",
-    "allSpeakers": "كل المتحدثين"
+    "allSpeakers": "كل المتحدثين",
+    "statsTitle": "الأكاديمية بالأرقام",
+    "statsLearners": "متعلّم مسجّل",
+    "statsCourses": "كورس",
+    "statsSpeakers": "متحدث ومدرّب",
+    "statsRecordings": "تسجيل للجلسات",
+    "pipelineLabel": "دورة حياة نماذج تعلم الآلة: البيانات ثم التدريب ثم النشر ثم المراقبة",
+    "topicsLabel": "المواضيع التي نُدرّسها"
   },
   "errors": {
     "notFoundTitle": "الصفحة غير موجودة",

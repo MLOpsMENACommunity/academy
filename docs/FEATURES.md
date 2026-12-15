@@ -124,6 +124,27 @@ Everything here is public, needs no account, works in English and Arabic (full r
 layout), and is fast for everyone because pages are cached at the edge (an admin edit shows publicly
 within about 2–3 minutes).
 
+**Motion (animations).** **Status:** Pending. Light CSS animations, no animation library:
+
+- **Home hero:** the eyebrow, title (word by word), subtitle, buttons and trust list rise in; soft
+  logo-colour light drifts behind; a small live diagram shows data flowing Data → Train → Deploy →
+  Monitor beside the hero (above "Coming up" when there are dates).
+- **Home numbers and topics:** a band under the hero counts up real figures when it scrolls into view
+  (learners enrolled = sum of public enrolled counts, courses, speakers and instructors, session
+  recordings; a figure that is 0 is left out, the band needs at least two), and a strip of topics
+  scrolls on its own (pauses on hover or keyboard focus).
+- **Cards:** every catalog card (courses, paths, sessions, recordings) lifts slightly with a light
+  sweep on hover.
+- **Calls to action:** "Explore courses" on the home page and **Apply / Enrol** on an open course pulse
+  three times, then stay still.
+- **Progress:** progress bars (learn page, my courses, learning paths, topic scores) grow from empty on
+  load; each domain plan on **My roadmap** rises in one after another.
+- **Badges:** badges on the dashboard, Profile → Points and a challenge page pop in.
+- **Scroll reveal:** home sections rise in as they scroll into view, in browsers that support
+  scroll-driven animations (others show them at once).
+- **Reduced motion:** with the system's "reduce motion" setting, none of this runs: the page is shown
+  finished and still, and the topic strip becomes a plain wrapped list.
+
 ### 2.1 Course catalog and course pages
 
 **Status:** Live. **Who:** visitors, students. **Business use:** the shop window; the main site links
@@ -2015,6 +2036,7 @@ One entry per pull request in the academy repository. Newest first.
 
 | PR | Change | Status |
 |---|---|---|
+| #174 | **Site animations** ([2. Public site](#2-public-site), Motion): animated home hero (words rise in, drifting logo-colour light, live Data → Train → Deploy → Monitor diagram), a home band of real figures that count up and a moving topic strip, hover lift and sweep on catalog cards, a short pulse on the main calls to action, progress bars that grow in, staggered My roadmap plans, badges that pop in, and scroll reveal of home sections. CSS only, all off under "reduce motion". No migration | Pending |
 | #173 | **Site analytics and heatmaps** ([11](#11-the-admin-panel)): new **Admin → Analytics** for one dedicated account (new exclusive `ANALYTICS` preset: SUPER doesn't get it, and Team allows only one holder). First-party tracking of page views, visible time, scroll depth and click positions (no cookie, path only, not on staff screens, Do Not Track respected, 180-day retention); Overview (visitors, visits, time, bounce, daily chart, visit-to-payment funnel, top pages, referrers, utm campaigns, devices, languages, countries, weekday × hour grid), Courses (per-course funnel up to the payment page), People (signed-in students who reached the payment page and didn't pay, paid course viewers, their pages visited) and Heatmaps (scroll reach, most clicked, click map, and the clicks drawn over the real page). Short source links `/ig`, `/fb`, `/li`, `/yt`, `/x`, `/tt`, `/gh`, `/tg`, `/wa`, `/dc`, `/nl`, `/em`, `/web` redirect with utm tags. New funnel step `PAYMENT_PAGE_VIEW`. Privacy Policy updated (en/ar). New routes `POST /api/analytics/collect`, `GET /api/admin/analytics/*`. Migration `20261218100000_site_analytics` (tables `SitePageView`, `SitePageClick`, enum `SiteDevice`, enum values `AdminPermission.ANALYTICS`, `FunnelEvent.PAYMENT_PAGE_VIEW`) | Pending |
 | #172 | **Instructors and consultation experts** ([9.5](#95-consultations-paid-11-calls)): a data-only migration adds the speaker profiles of Omar Salah, Basem Abusaif, Radwa Khattab, Dr. Khadija Ahaidous, Ahmed Abdelaal, Fady Atia and Hossam Mohsen (EN/AR title, bio, LinkedIn; existing profiles keep their own text, blanks are filled), and sets up consultations for Sameh Amin, Aya Nasser, Omar Salah, Radwa, Hossam, Basem, Mohamed Samy and Ahmed Abdelaal: one-hour **Career coaching** (paid on the site: Sameh 4,000 EGP; Aya, Omar, Radwa, Hossam 3,000; Basem 2,500; Mohamed Samy, Ahmed 2,000) and **Company consultation** (request then invoice, USD 200/hour) for everyone, no 30-minute calls; weekly hours for Sameh (Sat and Sun 5-8 PM Dubai), Hossam (daily 4-8 PM Cairo), Aya (5-7 PM Cairo, not Tue or Thu) and Omar (Sat and Sun 2-8 PM Toronto). Every expert stays unlisted until an admin adds their meeting link and lists them. Migration `20261218090000_consultation_experts` (data only, safe to re-run) | Pending |
 | #171 | **Consultations booking page fixes** ([9.5](#95-consultations-paid-11-calls)): the day list on an expert's booking page scrolls inside the panel instead of stretching the whole page sideways (it did once an expert had more than a week of open days); the transaction reference and request phone labels no longer say "optional" twice. No migration | Pending |
