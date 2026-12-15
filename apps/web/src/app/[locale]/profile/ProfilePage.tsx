@@ -92,9 +92,9 @@ function Tabs({ user }: { user: MeResponse }) {
           </Link>
         </Alert>
       )}
-      {/* A nudge, never a gate: the profile is optional until applying to a course. */}
+      {/* A nudge, never a gate: applying asks only for what the course needs. */}
       {!completeness.coreComplete && !returnTo && <ProfileNudge completeness={profile.completeness} className="mt-4" />}
-      {completeness.coreComplete && needsHandles && (
+      {needsHandles && (
         <Alert tone="warning" className="mt-4" title={t('profile.handlesBanner.title')}>
           {t('profile.handlesBanner.body')}{' '}
           {tab !== 'community' && (

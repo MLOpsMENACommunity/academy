@@ -24,8 +24,8 @@ describe('ApplicationsService.apply: profile requirements', () => {
     communityAnsweredAt: new Date(), telegramUsername: 'layla_ml', discordUsername: 'layla.ml', coreCompletedAt: new Date(),
   };
   // Closed by its deadline: passing the profile gate lands on COURSE_CLOSED, never on a write.
-  const course = (type: 'FREE' | 'PAID', recordingsPlatform = 'YOUTUBE') => ({
-    id: 'c1', slug: 'c', type, recordingsPlatform, status: 'OPEN', visibleToEmails: [], applicationsOpenAt: null,
+  const course = (type: 'FREE' | 'PAID', recordingsPlatform = 'YOUTUBE', requiresApproval = true) => ({
+    id: 'c1', slug: 'c', type, recordingsPlatform, requiresApproval, status: 'OPEN', visibleToEmails: [], applicationsOpenAt: null,
     applicationDeadline: new Date(Date.now() - 86_400_000), screeningQuestions: [], sessions: [],
   });
   const apply = () => svc.apply('u1', { courseSlug: 'c', answers: {} } as never);
@@ -39,13 +39,20 @@ describe('ApplicationsService.apply: profile requirements', () => {
     return (err as ForbiddenException).getResponse() as { code: string; missing: string[] };
   };
 
-  it('refuses a free course until the full profile is there, and lists what is missing', async () => {
+  it('asks a free course with approval for the basics and 4 screening facts only, and lists what is missing', async () => {
     given(light, course('FREE'));
     const body = await refusal();
     expect(body.code).toBe('PROFILE_INCOMPLETE');
-    expect(body.missing).toEqual(expect.arrayContaining(['linkedinUrl', 'githubUrl', 'telegramUsername', 'discordUsername']));
-    given({ ...full, telegramUsername: null }, course('FREE'));
-    expect((await refusal()).missing).toEqual(['telegramUsername']);
+    expect(body.missing).toEqual(['phone', 'country', 'timezone', 'jobTitle', 'experienceYears', 'primaryArea', 'mlExperienceYears']);
+    given({ ...paidBasics, jobTitle: 'Data analyst', experienceYears: 'Y1_3', primaryArea: 'MLOPS', mlExperienceYears: 'Y0_1' }, course('FREE'));
+    await expect(apply()).rejects.toBeInstanceOf(ConflictException);
+    given({ ...full, telegramUsername: null, linkedinUrl: null, githubUrl: null }, course('FREE'));
+    await expect(apply()).rejects.toBeInstanceOf(ConflictException);
+  });
+
+  it('lets a free course with open enrolment through with the basics only', async () => {
+    given(paidBasics, course('FREE', 'YOUTUBE', false));
+    await expect(apply()).rejects.toBeInstanceOf(ConflictException);
   });
 
   it('lets a paid course through with the basics only (no LinkedIn, GitHub, Telegram or Discord)', async () => {

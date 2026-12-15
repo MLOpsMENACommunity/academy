@@ -237,7 +237,7 @@ function Home({ user, courses, paths }: { user: MeResponse; courses: Record<stri
           {/* The light sign-up never forces onboarding: a friendly nudge, dismissible for the session. */}
           {!user.profile.coreComplete && <ProfileNudge completeness={user.profile.completeness} continueHref={`/${locale}/onboarding`} />}
 
-          {user.profile.coreComplete && user.profile.needsCommunityHandles && (
+          {user.profile.needsCommunityHandles && (
             <Alert tone="warning" title={t('profile.handlesBanner.title')}>
               {t('profile.handlesBanner.body')}{' '}
               <Link href={`/${locale}/profile?tab=community`} className="font-semibold underline">

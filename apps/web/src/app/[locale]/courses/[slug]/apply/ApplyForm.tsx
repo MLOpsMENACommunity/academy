@@ -109,15 +109,15 @@ function Inner({ user }: { user: MeResponse }) {
   }
   if (course.availability !== 'OPEN') return shell(<Alert tone="warning">{t('apply.closed')}</Alert>);
   if (!user.emailVerified) return shell(<Alert tone="warning">{t('apply.verifyFirst', { email: user.email })}</Alert>);
-  // What this course needs from the profile (the API checks the same): a free course the full
-  // profile, a paid one only the basics. Each missing item links to its step, and back here.
+  // What this course needs from the profile (the API checks the same): the basics, plus a few
+  // screening facts for a free course that needs approval. Each missing item links to its step, and back here.
   const missing = missingForApplication(profile, course);
   if (missing.length) {
     const fieldLabel = (f: string) => (f === 'acceptedTermsAt' || f === 'communityAnsweredAt' ? t(`apply.missingField.${f}`) : t(`profile.fields.${f}`));
     const sections = Array.from(new Set(missing.map((m) => m.section)));
     return shell(
       <Alert tone="warning" title={t('apply.missingTitle')}>
-        <p>{course.type === 'PAID' ? t('apply.missingPaidNote') : t('apply.missingFreeNote')}</p>
+        <p>{course.type === 'PAID' ? t('apply.missingPaidNote') : course.requiresApproval ? t('apply.missingFreeNote') : t('apply.missingOpenNote')}</p>
         <ul className="mt-3 space-y-3">
           {sections.map((section) => (
             <li key={section}>

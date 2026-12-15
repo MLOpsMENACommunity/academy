@@ -3,7 +3,7 @@ import request from 'supertest';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { cookieHeader, createCourse, createTestApp, uniqueEmail } from './helpers';
 
-/** Sign-up asks only for the basics; free courses need the full profile, paid ones only the basics. */
+/** Sign-up asks only for the basics; applying asks the basics, plus 4 screening facts for a free course with approval. */
 describe('light sign-up (e2e)', () => {
   let app: NestExpressApplication;
   let prisma: PrismaService;
@@ -43,10 +43,14 @@ describe('light sign-up (e2e)', () => {
     await http().put('/api/me/profile/core').set('Cookie', cookie).send({ fullNameEn: 'Layla Hassan', phone: '01001234567', country: 'EG', timezone: 'Africa/Cairo', preferredLanguage: 'en' }).expect(200);
     await apply(paid.slug, paid.questionId).expect(201);
 
-    // Free: LinkedIn, GitHub, Telegram, Discord and the rest are still needed.
+    // Free with approval: only the 4 screening facts on top; never LinkedIn, GitHub, Telegram or Discord.
     const freeRefused = await apply(free.slug, free.questionId).expect(403);
-    expect(freeRefused.body.missing).toEqual(expect.arrayContaining(['linkedinUrl', 'githubUrl', 'telegramUsername', 'discordUsername']));
-    expect(freeRefused.body.missing).not.toContain('phone');
+    expect(freeRefused.body.missing).toEqual(['jobTitle', 'experienceYears', 'primaryArea', 'mlExperienceYears']);
+    await prisma.profile.update({
+      where: { userId: (await prisma.user.findUniqueOrThrow({ where: { email } })).id },
+      data: { jobTitle: 'Data analyst', experienceYears: 'Y1_3', primaryArea: 'MLOPS', mlExperienceYears: 'Y0_1' },
+    });
+    await apply(free.slug, free.questionId).expect(201);
   });
 
   it('an older client that sends no name still signs up (the Terms are not stamped)', async () => {

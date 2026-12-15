@@ -422,7 +422,7 @@ accepts the Terms in the profile's Basics step (paid courses ask for it). One ac
   still needs from the profile, see 4.1).
 - **Speakers** land on the speaker portal (`/speaker`), their home.
   They can **also study like a student**: apply to a course (the same profile rules as a student:
-  the full profile for a free course, the basics for a paid one), withdraw, pay, be enrolled by email, use the learn page,
+  the basics, plus 4 screening facts for a free course with approval), withdraw, pay, be enrolled by email, use the learn page,
   assessments, attendance, feedback, points, leaderboards, certificates, the waiting list, the
   calendar feed and the reminder emails. Once they have a course application or enrolment, the
   header menu and the speaker portal show **My learning** (the student dashboard, `/dashboard`).
@@ -479,12 +479,13 @@ community (with consent).
 
 - **Nothing is required to save** (light sign-up): every step saves with any field left empty; what is
   filled in is still checked (phone format, LinkedIn/GitHub links, usernames…). What has to be filled
-  in is decided **when applying** (see 4.1): a **free course** needs the full profile below, a **paid
-  course** only the basics.
+  in is decided **when applying** (see 4.1): every course needs the basics, and a **free course with
+  approval** also 4 screening facts (job title, experience, main area, ML experience). The rest is asked
+  once the student is in a course (the dashboard card and the Telegram/Discord banner).
 - **Onboarding** (`/onboarding`) walks through the profile steps, and **every step can be skipped**. It is
   never forced: the dashboard and the profile show a friendly **"Complete your profile"** card with the
   completeness %, which can be hidden for the rest of the browser session ("Hide for now") and links to
-  onboarding. Steps a free course needs (marked "Needed for free courses"): Core
+  onboarding. Recommended steps (marked "Recommended: finish it once you're in a course"): Core
   (name, phone, country, city, time zone, employment, job title, experience, main area, Google email
   for course materials, preferred language, terms), Professional (ML experience, seniority), Education
   (highest degree), Links (LinkedIn and GitHub), Community (how you heard about us, the
@@ -495,7 +496,7 @@ community (with consent).
   (`?tab=<step>&returnTo=…`) it shows **Continue** back to the application.
 - **Admins** can save a student's profile with empty fields too (Admin → Students → student → Edit);
   admin lists, the student page, the CSV and application snapshots show "—" for anything not filled in.
-- **Telegram and Discord usernames** (Community step, needed for free courses): Telegram 5–32 letters, digits or `_`
+- **Telegram and Discord usernames** (Community step, asked once the student is in a course: a banner on the dashboard and profile): Telegram 5–32 letters, digits or `_`
   (a leading `@` is dropped); Discord the current lowercase username (2–32 letters, digits, `_`, `.`)
   or a legacy `name#1234`. Students who completed their profile before these were asked keep
   everything (courses, learn pages, certificates); the dashboard and profile show a banner asking for
@@ -554,8 +555,10 @@ relevant page. Times show in the viewer's own time zone; if the list can't load,
 3. Confirm your email. If the profile is missing something this course needs, the Apply page lists
    exactly which items, grouped by profile step, each step with a **Fill in …** link to the profile
    tab and a **Continue** link back to the form:
-   - **Free course:** the full profile (Core, Professional, Education, Links with LinkedIn and GitHub,
-     Community with the Telegram and Discord usernames).
+   - **Free course with approval:** the paid-course basics below plus 4 screening facts: current job
+     title, total experience, main area and ML/AI experience. No LinkedIn, GitHub, education,
+     Telegram or Discord: those are asked once the student is in a course.
+   - **Free course without approval:** the basics only (plus the Google email for Drive recordings).
    - **Paid course:** only what processing the application and the payment uses: full name, phone,
      country, time zone, preferred language and the accepted Terms; plus the **Google account email**
      when the recordings are shared on Google Drive (the payment step needs it). No LinkedIn, GitHub,
@@ -2058,6 +2061,7 @@ One entry per pull request in the academy repository. Newest first.
 
 | PR | Change | Status |
 |---|---|---|
+| #176 | **Faster applying to free courses** ([3.5](#35-onboarding-and-the-profile), [4.1](#41-applying)): a free course no longer needs the full profile. Every course needs the basics (full name, phone, country, time zone, preferred language, Terms; plus the Google email for Drive recordings); a free course with approval also needs 4 screening facts (job title, experience, main area, ML experience). LinkedIn, GitHub, education, Telegram and Discord are asked once the student is in a course (dashboard card and banner). Profile and onboarding say "Recommended" instead of "Needed for free courses"; Privacy Policy wording on Telegram/Discord updated (en/ar). No migration | Pending |
 | #175 | **New Year promotion: site-wide codes, code links and a promotion banner** ([4.5](#45-payments-paid-courses), items 15 and 16; [Promotion banner](#promotion-banner)): FINANCE makes percentage codes that work on every paid course (Admin → Payments → Site-wide codes; a course's own code wins); `?coupon=CODE` on any link fills in and applies the code at payment (kept 14 days in the browser); SUPER sets a bilingual banner above the header with the code, a Copy button, a link and a countdown to its end (Admin → Settings). New routes `GET /api/promo`, `GET/POST/PUT/DELETE /api/admin/coupons`; new setting `promoBanner`. Migration `20261219090000_site_wide_coupons` (`Coupon.courseId` becomes nullable, unique index on site-wide codes) | Pending |
 | #174 | **Site animations** ([2. Public site](#2-public-site), Motion): animated home hero (words rise in, drifting logo-colour light, live Data → Train → Deploy → Monitor diagram), a home band of real figures that count up and a moving topic strip, hover lift and sweep on catalog cards, a short pulse on the main calls to action, progress bars that grow in, staggered My roadmap plans, badges that pop in, and scroll reveal of home sections. CSS only, all off under "reduce motion". No migration | Pending |
 | #173 | **Site analytics and heatmaps** ([11](#11-the-admin-panel)): new **Admin → Analytics** for one dedicated account (new exclusive `ANALYTICS` preset: SUPER doesn't get it, and Team allows only one holder). First-party tracking of page views, visible time, scroll depth and click positions (no cookie, path only, not on staff screens, Do Not Track respected, 180-day retention); Overview (visitors, visits, time, bounce, daily chart, visit-to-payment funnel, top pages, referrers, utm campaigns, devices, languages, countries, weekday × hour grid), Courses (per-course funnel up to the payment page), People (signed-in students who reached the payment page and didn't pay, paid course viewers, their pages visited) and Heatmaps (scroll reach, most clicked, click map, and the clicks drawn over the real page). Short source links `/ig`, `/fb`, `/li`, `/yt`, `/x`, `/tt`, `/gh`, `/tg`, `/wa`, `/dc`, `/nl`, `/em`, `/web` redirect with utm tags. New funnel step `PAYMENT_PAGE_VIEW`. Privacy Policy updated (en/ar). New routes `POST /api/analytics/collect`, `GET /api/admin/analytics/*`. Migration `20261218100000_site_analytics` (tables `SitePageView`, `SitePageClick`, enum `SiteDevice`, enum values `AdminPermission.ANALYTICS`, `FunnelEvent.PAYMENT_PAGE_VIEW`) | Pending |
