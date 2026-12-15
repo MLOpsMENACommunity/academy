@@ -296,8 +296,8 @@ export const profileSectionSchemas = {
 /**
  * Every step can be saved with any field left empty: sign-up asks only for the name, email,
  * password and the Terms, and the rest of the profile is filled in whenever the student likes.
- * What has to be filled in is decided when they apply (see `missingForApplication`): a free
- * course needs the full profile, a paid one only the basics. A field that is filled in is still
+ * What has to be filled in is decided when they apply (see `missingForApplication`): every
+ * course needs the basics, and a free course that needs approval also 4 screening facts. A field that is filled in is still
  * checked exactly as before (phone format, LinkedIn/GitHub links, usernames, …).
  */
 const blankToNull = (v: unknown) => (v === '' || v === undefined ? null : v);
@@ -595,18 +595,18 @@ export const PROFILE_REVIEW_DAYS = 182;
 // ------------------------------------------------------------------ what applying needs
 
 /**
- * A free course needs the full profile, as before the light sign-up: every required step
- * (Core, Professional, Education, Links with LinkedIn and GitHub, Community) plus the Telegram
- * and Discord usernames.
+ * Every item applying can ask for: the Core profile plus the Telegram and Discord usernames.
+ * Applying never asks for all of them any more (see `requiredFieldsFor`); the rest stay
+ * recommended and the dashboard nudges the student to add them once they're in a course.
  */
-export const FREE_COURSE_FIELDS = [...CORE_FIELDS, 'telegramUsername', 'discordUsername'] as const;
-export type ApplicationField = (typeof FREE_COURSE_FIELDS)[number];
+export const APPLICATION_FIELDS = [...CORE_FIELDS, 'telegramUsername', 'discordUsername'] as const;
+export type ApplicationField = (typeof APPLICATION_FIELDS)[number];
 
 /**
- * A paid course needs only what processing the application and the payment uses: who they are
- * (name), how the team reaches them about the payment (phone, country), when sessions happen for
- * them (time zone), the language of the emails, and the accepted Terms (the refund policy is
- * part of them). No LinkedIn, GitHub, Telegram or Discord.
+ * What every application needs, free or paid: who they are (name), how the team reaches them
+ * (phone, country), when sessions happen for them (time zone), the language of the emails, and
+ * the accepted Terms (the refund policy is part of them). No LinkedIn, GitHub, Telegram, Discord
+ * or education: those are asked after enrolment.
  */
 export const PAID_COURSE_FIELDS = [
   'fullNameEn',
@@ -616,6 +616,18 @@ export const PAID_COURSE_FIELDS = [
   'preferredLanguage',
   'acceptedTermsAt',
 ] as const satisfies readonly ApplicationField[];
+
+/** The basics every application needs (same list as a paid course). */
+export const BASIC_APPLICATION_FIELDS = PAID_COURSE_FIELDS;
+
+/**
+ * The few facts the team screens free applicants on, asked only when the free course needs
+ * approval: current job title, years of experience, main area and years of ML experience.
+ */
+export const SCREENING_FIELDS = ['jobTitle', 'experienceYears', 'primaryArea', 'mlExperienceYears'] as const satisfies readonly ApplicationField[];
+
+/** A free course that needs approval: the basics plus the screening facts. */
+export const FREE_COURSE_FIELDS = [...BASIC_APPLICATION_FIELDS, ...SCREENING_FIELDS] as const satisfies readonly ApplicationField[];
 
 /** Which profile step each item is filled in on. */
 export const APPLICATION_FIELD_SECTION: Record<ApplicationField, (typeof REQUIRED_SECTIONS)[number]> = {
@@ -628,15 +640,19 @@ export const APPLICATION_FIELD_SECTION: Record<ApplicationField, (typeof REQUIRE
 export interface ApplicationCourseFacts {
   type: string;
   recordingsPlatform?: string | null;
+  /** Free courses that need approval also ask the screening facts. Missing = needs approval. */
+  requiresApproval?: boolean | null;
 }
 
 /**
- * The profile items applying to `course` needs. Paid courses whose recordings are shared on
- * Google Drive also need the Google account email (the payment step already refuses without it).
+ * The profile items applying to `course` needs. Every course needs the basics; a free course
+ * that needs approval also needs the screening facts, and courses whose recordings are shared on
+ * Google Drive also need the Google account email (access is granted to that account).
  */
 export function requiredFieldsFor(course: ApplicationCourseFacts): readonly ApplicationField[] {
-  if (course.type !== 'PAID') return FREE_COURSE_FIELDS;
-  return course.recordingsPlatform === 'GOOGLE_DRIVE' ? [...PAID_COURSE_FIELDS, 'googleEmail'] : PAID_COURSE_FIELDS;
+  const base: readonly ApplicationField[] =
+    course.type !== 'PAID' && course.requiresApproval !== false ? FREE_COURSE_FIELDS : BASIC_APPLICATION_FIELDS;
+  return course.recordingsPlatform === 'GOOGLE_DRIVE' ? [...base, 'googleEmail'] : base;
 }
 
 export interface MissingProfileItem {

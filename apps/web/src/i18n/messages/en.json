@@ -318,7 +318,7 @@
     "skip": "Skip for now",
     "saveContinue": "Save and continue",
     "finish": "Finish",
-    "neededForFree": "Needed for free courses",
+    "neededForFree": "Recommended: finish it once you're in a course",
     "doneTitle": "You're all set",
     "doneBody": "Your profile is saved. Add or change anything later from My profile; when you apply, the course tells you if it needs more.",
     "toCourses": "Browse courses",
@@ -337,7 +337,7 @@
     "title": "My profile",
     "completeness": "Profile {percent}% complete",
     "lastUpdated": "Last updated {date}",
-    "neededForFree": "Optional to save. Free courses need this step before you apply.",
+    "neededForFree": "Optional. Applying asks only for a few basics; you can finish this step once you're in a course.",
     "returnBanner": {
       "title": "Fill in the missing items, then continue where you left off.",
       "cta": "Continue"
@@ -421,7 +421,7 @@
     },
     "handlesBanner": {
       "title": "Add your Telegram and Discord usernames",
-      "body": "Course groups and community help happen on Telegram and Discord, so we now ask for both. Nothing changes for your current courses; you'll need them before your next application.",
+      "body": "Course groups and community help happen on Telegram and Discord, so add both and the team can add you to your course groups.",
       "cta": "Add them now"
     }
   },
@@ -589,7 +589,8 @@
     "detail": "Describe your choice: {option}",
     "verifyFirst": "Confirm your email address before applying. We sent a link to {email}.",
     "missingTitle": "Before you apply, add these to your profile",
-    "missingFreeNote": "Free courses need a complete profile: it helps the team choose participants.",
+    "missingFreeNote": "This course needs the basics and a few facts about your experience, so the team can choose participants. LinkedIn, GitHub and the rest can wait until you're in a course.",
+    "missingOpenNote": "This course needs only the basics. LinkedIn, GitHub and the rest can wait until you're in a course.",
     "missingPaidNote": "Paid courses need only the basics to process your application and payment.",
     "fillMissing": "Fill in {section}",
     "missingField": {

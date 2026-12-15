@@ -137,11 +137,14 @@ test('a speaker clicks Apply on a course, completes the profile and submits, and
     `E2E Speaker Learns ${stamp}`,
   );
 
-  // A free course needs the same full profile as a student's: the Apply page lists what is
-  // missing, step by step (LinkedIn, GitHub, Telegram, Discord…), with a way back here.
+  // A free course with approval needs the basics and 4 screening facts, like a student's: the
+  // Apply page lists what is missing, step by step, with a way back here. LinkedIn, GitHub,
+  // Telegram and Discord wait until after enrolment.
   await expect(page.getByText('Before you apply, add these to your profile')).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Fill in Links' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Fill in Community & consent' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Fill in Basics' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Fill in Work' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Fill in Links' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Fill in Community & consent' })).toHaveCount(0);
   // Onboarding walks through all of it and comes back to the course.
   await page.goto(`/en/onboarding?returnTo=${encodeURIComponent(`/en/courses/${slug}/apply`)}`);
   await expect(page.getByLabel('Full name (English)')).toHaveValue(speaker.name);
