@@ -47,6 +47,7 @@ const pairs: Record<string, readonly string[]> = {
   SavedFilterScope: shared.SAVED_FILTER_SCOPES,
   FunnelEvent: shared.FUNNEL_EVENTS,
   ReminderKind: shared.REMINDER_KINDS,
+  SiteDevice: shared.SITE_DEVICES,
   DeliveryStatus: shared.DELIVERY_STATUSES,
   EventStatus: shared.EVENT_STATUSES,
   EventSpeakerRole: shared.EVENT_SPEAKER_ROLES,

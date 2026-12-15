@@ -13,6 +13,9 @@ import { ADMIN_PERMISSIONS, LOCALES, type AdminPermission, type Role } from './e
  *   ADMISSIONS  applications, students, enrolments, invites, waiting lists
  *   SPEAKERS    speaker profiles, speaker applications, slots and bookings, assigning speakers to courses
  *   FINANCE     payments
+ *   ANALYTICS   site analytics: visitors, page views, course funnel up to the payment page, the
+ *               signed-in people behind them, click heatmaps. EXCLUSIVE: SUPER does not include
+ *               it, and only one account may hold it (a database index enforces it).
  *
  * The API is the gate (@AdminCan on every admin route, checked against the database on every
  * request); the web app only hides what an admin can't use.
@@ -24,10 +27,21 @@ export interface PermissionHolder {
   adminPermissions?: readonly AdminPermission[] | null;
 }
 
-/** True for an ADMIN with SUPER or any of `allowed`. An empty `allowed` means SUPER only. */
+/**
+ * Presets that SUPER does not include: only an account given the preset itself has it. Site
+ * analytics shows every visitor's journey, so the academy keeps it to one dedicated account.
+ */
+export const EXCLUSIVE_ADMIN_PERMISSIONS = ['ANALYTICS'] as const satisfies readonly AdminPermission[];
+const isExclusive = (p: AdminPermission) => (EXCLUSIVE_ADMIN_PERMISSIONS as readonly AdminPermission[]).includes(p);
+
+/**
+ * True for an ADMIN with SUPER or any of `allowed`. An empty `allowed` means SUPER only. When
+ * every allowed preset is exclusive (ANALYTICS), SUPER is not enough: the preset itself is needed.
+ */
 export function hasAdminPermission(user: PermissionHolder | null | undefined, allowed: readonly AdminPermission[]): boolean {
   if (!user || user.role !== 'ADMIN') return false;
   const mine = user.adminPermissions ?? [];
+  if (allowed.length && allowed.every(isExclusive)) return allowed.some((p) => mine.includes(p));
   return mine.includes('SUPER') || allowed.some((p) => mine.includes(p));
 }
 
@@ -39,6 +53,8 @@ export const ADMIN_NAV_ITEMS = [
   { key: 'students', permissions: ['ADMISSIONS'] },
   // Student analytics for outsourcing: super admins only.
   { key: 'talents', permissions: [] },
+  // Site analytics and heatmaps: only the one ANALYTICS account (not even SUPER).
+  { key: 'analytics', permissions: ['ANALYTICS'] },
   { key: 'points', permissions: ['ACADEMIC'] },
   // Cohort challenges and their review queue (they award badges and points).
   { key: 'challenges', permissions: ['ACADEMIC'] },
