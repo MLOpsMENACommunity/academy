@@ -158,6 +158,8 @@ export interface InstructorDto {
   photoUrl: string | null;
   linkedinUrl: string | null;
   githubUrl: string | null;
+  /** Admin choice: listed on /speakers even before they have a public course or session. */
+  showOnSpeakersPage: boolean;
 }
 
 /**

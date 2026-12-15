@@ -231,6 +231,22 @@ describe('admin edits students and speakers (e2e)', () => {
       await http().post(`/api/admin/instructors/${other.body.id}/delete`).set('Cookie', admin.cookie).send({ confirm: 'Other Sara' }).expect(200);
     });
 
+    it('lists a speaker on /speakers when an admin ticks "Show on the speakers page"', async () => {
+      const name = `Shown ${Date.now()}`;
+      const created = await http().post('/api/admin/instructors').set('Cookie', admin.cookie).send(profile({ name })).expect(201);
+      expect(created.body.showOnSpeakersPage).toBe(false);
+      await http().get(`/api/speakers/${created.body.slug}`).expect(404); // no public session or course yet
+      const shown = await http().put(`/api/admin/instructors/${created.body.id}`).set('Cookie', admin.cookie).send(profile({ name, slug: created.body.slug, showOnSpeakersPage: true })).expect(200);
+      expect(shown.body.showOnSpeakersPage).toBe(true);
+      expect((await http().get(`/api/speakers/${created.body.slug}`).expect(200)).body.name).toBe(name);
+      // A save that leaves the field out keeps it.
+      await http().put(`/api/admin/instructors/${created.body.id}`).set('Cookie', admin.cookie).send(profile({ name, slug: created.body.slug })).expect(200);
+      await http().get(`/api/speakers/${created.body.slug}`).expect(200);
+      await http().put(`/api/admin/instructors/${created.body.id}`).set('Cookie', admin.cookie).send(profile({ name, slug: created.body.slug, showOnSpeakersPage: false })).expect(200);
+      await http().get(`/api/speakers/${created.body.slug}`).expect(404);
+      await http().post(`/api/admin/instructors/${created.body.id}/delete`).set('Cookie', admin.cookie).send({ confirm: name }).expect(200);
+    });
+
     it('deletes a speaker profile after a typed confirmation; their sessions stay without the link', async () => {
       const created = await http().post('/api/admin/instructors').set('Cookie', admin.cookie).send(profile({ name: `Gone ${Date.now()}` })).expect(201);
       const id = created.body.id;

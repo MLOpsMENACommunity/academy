@@ -22,6 +22,7 @@ export const EMPTY_SPEAKER: InstructorInput = {
   photoUrl: '',
   linkedinUrl: '',
   githubUrl: '',
+  showOnSpeakersPage: false,
 };
 
 export function toSpeakerInput(i: InstructorDto): InstructorInput {
@@ -36,6 +37,7 @@ export function toSpeakerInput(i: InstructorDto): InstructorInput {
     photoUrl: i.photoUrl ?? '',
     linkedinUrl: i.linkedinUrl ?? '',
     githubUrl: i.githubUrl ?? '',
+    showOnSpeakersPage: i.showOnSpeakersPage,
   };
 }
 
@@ -133,6 +135,12 @@ export function InstructorForm({
           error={errors.linkedinUrl}
         />
         <TextField label={sp('github')} type="url" dir="ltr" value={v.githubUrl ?? ''} onChange={set('githubUrl')} error={errors.githubUrl} />
+        <CheckboxField
+          label={sp('showOnSpeakersPage')}
+          hint={sp('showOnSpeakersPageHint')}
+          checked={Boolean(v.showOnSpeakersPage)}
+          onChange={(x) => setV((prev) => ({ ...prev, showOnSpeakersPage: x }))}
+        />
       </div>
       <div className="flex gap-2">
         <Button type="button" size={standalone ? 'lg' : 'sm'} loading={busy} onClick={() => save()}>
