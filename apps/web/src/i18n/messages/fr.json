@@ -4850,14 +4850,6 @@
       "notReady": "Le bot ne peut pas créer de lien d’invitation dans ce groupe. Faites-en un administrateur avec « Inviter des utilisateurs », puis réessayez."
     }
   },
-  "consent": {
-    "title": "Aidez-nous à améliorer l'académie",
-    "body": "Nous aimerions utiliser Microsoft Clarity pour voir où les visiteurs cliquent et font défiler sur les pages publiques (cartes de chaleur et enregistrements anonymisés). Il dépose des cookies, il ne s'exécute donc que si vous acceptez. Le texte saisi est toujours masqué.",
-    "learnMore": "Politique de confidentialité",
-    "accept": "Accepter",
-    "decline": "Refuser",
-    "settings": "Paramètres des cookies"
-  },
   "placement": {
     "title": "Test de niveau",
     "intro": "Trouvez votre niveau dans un sujet en une dizaine de minutes, et voyez si ce que vous pensez savoir correspond à ce que vous savez vraiment.",

@@ -1,24 +1,15 @@
 /**
- * Visitor analytics (Umami + Microsoft Clarity): which pages may be measured, the visitor's
- * consent for Clarity, and the custom engagement events. Used by the web app; kept here so the
- * rules are tested in one place.
+ * Visitor analytics (Umami): which pages may be measured and the custom engagement events. Used
+ * by the web app; kept here so the rules are tested in one place.
  *
  * Privacy rules:
  * - Umami is cookieless and collects no personal data, so it runs without a consent prompt.
- * - Clarity sets cookies and records sessions, so it loads only after the visitor accepts.
- * - Neither tool runs on pages where people sign in, pay, fill in personal details, answer
- *   quizzes, or manage the academy (see ANALYTICS_EXCLUDED_ROUTES).
- * - No user id, name or email is ever sent to either tool.
+ * - It never runs on pages where people sign in, pay, fill in personal details, answer quizzes,
+ *   or manage the academy (see ANALYTICS_EXCLUDED_ROUTES).
+ * - No user id, name or email is ever sent to it.
+ * - Heatmaps come from the academy's own analytics (site-analytics.ts), which sets no cookie.
+ *   Microsoft Clarity (cookies, so a consent banner) was removed.
  */
-
-/** Where the visitor's Clarity choice is kept (localStorage: first-party, never sent to the server). */
-export const ANALYTICS_CONSENT_KEY = 'academy-analytics-consent';
-
-export type AnalyticsConsent = 'granted' | 'denied';
-
-export function parseAnalyticsConsent(raw: string | null | undefined): AnalyticsConsent | null {
-  return raw === 'granted' || raw === 'denied' ? raw : null;
-}
 
 /**
  * Pages never measured, as paths after the locale (/en, /ar). A pattern matches the path itself
@@ -70,11 +61,6 @@ export function isAnalyticsRoute(pathname: string): boolean {
     if (parts.length < pattern.length) return false;
     return pattern.every((p, i) => p === '*' || p === parts[i]);
   });
-}
-
-/** Clarity consent API v2 payload. Advertising storage is always denied: the academy runs no ads. */
-export function clarityConsentPayload(consent: AnalyticsConsent): { ad_Storage: 'denied'; analytics_Storage: AnalyticsConsent } {
-  return { ad_Storage: 'denied', analytics_Storage: consent };
 }
 
 /** Custom Umami events. Each carries only non-personal properties. */
