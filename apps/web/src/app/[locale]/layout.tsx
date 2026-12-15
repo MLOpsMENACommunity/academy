@@ -5,6 +5,7 @@ import '@fontsource/ibm-plex-sans/latin-600.css';
 import '@fontsource/ibm-plex-sans-arabic/400.css';
 import '@fontsource/ibm-plex-sans-arabic/500.css';
 import '@fontsource/ibm-plex-sans-arabic/600.css';
+import type { PublicPromoDto } from '@academy/shared';
 import type { Metadata, Viewport } from 'next';
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
@@ -15,10 +16,12 @@ import { Footer } from '@/components/layout/Footer';
 import { AuthProvider } from '@/components/auth/AuthProvider';
 import { VerifyBanner } from '@/components/auth/VerifyBanner';
 import { Header } from '@/components/layout/Header';
+import { PromoBanner } from '@/components/promo/PromoBanner';
 import { I18nProvider } from '@/i18n/client';
 import { dirOf, isLocale, locales } from '@/i18n/config';
 import { createTranslator } from '@/i18n/translator';
 import { DEFAULT_OG_IMAGE } from '@/lib/seo';
+import { serverGetOr } from '@/lib/server-api';
 import { community, indexable, siteUrl } from '@/lib/site';
 
 export function generateStaticParams() {
@@ -68,6 +71,8 @@ export default async function LocaleLayout({
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   const t = createTranslator(locale);
+  // The promotion banner while it runs (optional: no banner if the API is down).
+  const { promo } = await serverGetOr<{ promo: PublicPromoDto | null }>('/promo', { promo: null });
 
   const organization = {
     '@context': 'https://schema.org',
@@ -90,6 +95,7 @@ export default async function LocaleLayout({
         </a>
         <I18nProvider locale={locale}>
           <AuthProvider>
+            <PromoBanner promo={promo} />
             <Header locale={locale} />
             <VerifyBanner />
             <main id="main" className="flex-1">

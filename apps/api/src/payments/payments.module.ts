@@ -2,7 +2,7 @@ import { Module } from '@nestjs/common';
 import { ApplicationsModule } from '../applications/applications.module';
 import { CardPaymentsController } from './card-payments.controller';
 import { CardPaymentsService } from './card-payments.service';
-import { AdminCouponsController, MyCouponController } from './coupons.controller';
+import { AdminCouponsController, AdminSiteCouponsController, MyCouponController } from './coupons.controller';
 import { CouponsService } from './coupons.service';
 import { PaymentsController } from './payments.controller';
 import { PaymentsService } from './payments.service';
@@ -10,7 +10,7 @@ import { XpayClient } from './xpay.client';
 
 @Module({
   imports: [ApplicationsModule],
-  controllers: [PaymentsController, CardPaymentsController, MyCouponController, AdminCouponsController],
+  controllers: [PaymentsController, CardPaymentsController, MyCouponController, AdminCouponsController, AdminSiteCouponsController],
   providers: [PaymentsService, CardPaymentsService, CouponsService, XpayClient],
   exports: [PaymentsService],
 })

@@ -393,6 +393,17 @@ connections (the widget only calls its own `/api/v1/deploy/...` endpoints). Know
 allowed domains are managed in AgentSpace, not here. On phones the launcher sits above the course
 page's pinned Apply bar instead of covering it (`globals.css`, `data-mobile-cta`).
 
+### Promotion banner
+
+**Status:** Pending. Admin → Settings → **Promotion banner** (SUPER) shows a strip above the header on
+every public page for an offer such as New Year: the text in English and Arabic (up to 160 characters
+each, both required when on), an optional code with a **Copy** button, an optional link (a page of the
+site or an https:// link) and optional start and end times (the admin's local time). With an end time
+the strip counts down (days, hours, minutes, seconds). It shows only while switched on and inside its
+dates; a visitor can hide it with ×, and it comes back when the text or code changes. The editor shows a
+code link to share (see 4.5, item 16). The code itself is made in Payments → Site-wide codes or on a
+course. Public route `GET /api/promo` (cached).
+
 ## 3. Accounts
 
 ### 3.1 Sign up as a student or a speaker
@@ -666,6 +677,17 @@ Screenshots are deleted after the retention period; payment records stay.
     under a lock so two students can't take the last use. A withdrawn or rejected application gives its
     use back. Audited as `coupon.created`, `coupon.updated`, `coupon.deleted`, `coupon.applied` and
     `coupon.removed`.
+
+**Site-wide codes and code links.** Admin → Payments → **Site-wide codes** (FINANCE):
+
+15. A site-wide code works on every paid course, for example `NEWYEAR27` for New Year. It is always a
+    **percentage**, with the same maximum uses, dates, note and Active switch as a course code. The uses
+    are counted across all courses. A course's own code with the same name wins over the site-wide one.
+    Two site-wide codes can't share a name.
+16. **Code links**: any page of the site opened with `?coupon=CODE` (e.g. `/ar/courses?coupon=NEWYEAR27`)
+    remembers the code in the browser for 14 days. At the payment step the code is filled in and applied
+    once by itself; the student can still remove or change it. A wrong or expired code just shows its
+    usual message.
 
 ### 4.6 Google Drive access (paid courses)
 
@@ -1699,7 +1721,7 @@ on their first section. The sections:
 | Speakers | SPEAKERS | Profiles (photo, bio, LinkedIn, assigned courses), Applications, Availability and bookings (9) |
 | Media | CONTENT | Upload images and set course and session covers, speaker photos, recording and playlist links; no student data |
 | Team | SUPER | Admins and their presets ([ADMIN-ROLES.md](ADMIN-ROLES.md)) |
-| Settings | SUPER | Payment details, support email and WhatsApp, live link window (60 min), retention days (180), session points (5), certificate points (50), session team emails, speaker booking limit (2) and cancel window (3 days) |
+| Settings | SUPER | Promotion banner, payment details, support email and WhatsApp, live link window (60 min), retention days (180), session points (5), certificate points (50), session team emails, speaker booking limit (2) and cancel window (3 days) |
 | Audit | SUPER | Every admin action with who, when and ids (filterable) |
 
 **Course tabs** (Admin → Courses → course): Details (ACADEMIC), Questions (ACADEMIC), Applications
@@ -2036,6 +2058,7 @@ One entry per pull request in the academy repository. Newest first.
 
 | PR | Change | Status |
 |---|---|---|
+| #TBD | **New Year promotion: site-wide codes, code links and a promotion banner** ([4.5](#45-payments-paid-courses), items 15 and 16; [Promotion banner](#promotion-banner)): FINANCE makes percentage codes that work on every paid course (Admin → Payments → Site-wide codes; a course's own code wins); `?coupon=CODE` on any link fills in and applies the code at payment (kept 14 days in the browser); SUPER sets a bilingual banner above the header with the code, a Copy button, a link and a countdown to its end (Admin → Settings). New routes `GET /api/promo`, `GET/POST/PUT/DELETE /api/admin/coupons`; new setting `promoBanner`. Migration `20261219090000_site_wide_coupons` (`Coupon.courseId` becomes nullable, unique index on site-wide codes) | Pending |
 | #174 | **Site animations** ([2. Public site](#2-public-site), Motion): animated home hero (words rise in, drifting logo-colour light, live Data → Train → Deploy → Monitor diagram), a home band of real figures that count up and a moving topic strip, hover lift and sweep on catalog cards, a short pulse on the main calls to action, progress bars that grow in, staggered My roadmap plans, badges that pop in, and scroll reveal of home sections. CSS only, all off under "reduce motion". No migration | Pending |
 | #173 | **Site analytics and heatmaps** ([11](#11-the-admin-panel)): new **Admin → Analytics** for one dedicated account (new exclusive `ANALYTICS` preset: SUPER doesn't get it, and Team allows only one holder). First-party tracking of page views, visible time, scroll depth and click positions (no cookie, path only, not on staff screens, Do Not Track respected, 180-day retention); Overview (visitors, visits, time, bounce, daily chart, visit-to-payment funnel, top pages, referrers, utm campaigns, devices, languages, countries, weekday × hour grid), Courses (per-course funnel up to the payment page), People (signed-in students who reached the payment page and didn't pay, paid course viewers, their pages visited) and Heatmaps (scroll reach, most clicked, click map, and the clicks drawn over the real page). Short source links `/ig`, `/fb`, `/li`, `/yt`, `/x`, `/tt`, `/gh`, `/tg`, `/wa`, `/dc`, `/nl`, `/em`, `/web` redirect with utm tags. New funnel step `PAYMENT_PAGE_VIEW`. Privacy Policy updated (en/ar). New routes `POST /api/analytics/collect`, `GET /api/admin/analytics/*`. Migration `20261218100000_site_analytics` (tables `SitePageView`, `SitePageClick`, enum `SiteDevice`, enum values `AdminPermission.ANALYTICS`, `FunnelEvent.PAYMENT_PAGE_VIEW`) | Pending |
 | #172 | **Instructors and consultation experts** ([9.5](#95-consultations-paid-11-calls)): a data-only migration adds the speaker profiles of Omar Salah, Basem Abusaif, Radwa Khattab, Dr. Khadija Ahaidous, Ahmed Abdelaal, Fady Atia and Hossam Mohsen (EN/AR title, bio, LinkedIn; existing profiles keep their own text, blanks are filled), and sets up consultations for Sameh Amin, Aya Nasser, Omar Salah, Radwa, Hossam, Basem, Mohamed Samy and Ahmed Abdelaal: one-hour **Career coaching** (paid on the site: Sameh 4,000 EGP; Aya, Omar, Radwa, Hossam 3,000; Basem 2,500; Mohamed Samy, Ahmed 2,000) and **Company consultation** (request then invoice, USD 200/hour) for everyone, no 30-minute calls; weekly hours for Sameh (Sat and Sun 5-8 PM Dubai), Hossam (daily 4-8 PM Cairo), Aya (5-7 PM Cairo, not Tue or Thu) and Omar (Sat and Sun 2-8 PM Toronto). Every expert stays unlisted until an admin adds their meeting link and lists them. Migration `20261218090000_consultation_experts` (data only, safe to re-run) | Pending |

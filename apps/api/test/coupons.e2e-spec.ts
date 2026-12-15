@@ -135,4 +135,31 @@ describe('course coupons (e2e)', () => {
     const stranger = await createUser(app, prisma);
     await http().post(`/api/me/applications/${applicationId}/coupon`).set('Cookie', stranger.cookie).send({ code: 'MINE' }).expect(404);
   });
+
+  it('a site-wide code works on every paid course, is a percentage only, and loses to the course\'s own code', async () => {
+    const site = (body: Record<string, unknown>) => http().post('/api/admin/coupons').set('Cookie', admin.cookie).send({ discountType: 'PERCENT', value: 30, ...body });
+    const created = await site({ code: 'newyear27' }).expect(201);
+    expect(created.body).toMatchObject({ code: 'NEWYEAR27', value: 30, state: 'ACTIVE' });
+    await site({ code: 'NEWYEAR27' }).expect(409);
+    await site({ code: 'FLAT', discountType: 'AMOUNT', value: 500 }).expect(400);
+    try {
+      const { student, applicationId } = await awaitingPayment();
+      const before = await http().get(`/api/me/applications/${applicationId}/payment-instructions`).set('Cookie', student.cookie).expect(200);
+      expect(before.body.couponsAvailable).toBe(true);
+      const applied = await http().post(`/api/me/applications/${applicationId}/coupon`).set('Cookie', student.cookie).send({ code: 'NEWYEAR27' }).expect(200);
+      expect(applied.body).toEqual({ code: 'NEWYEAR27', discount: 1500 });
+
+      // A course code with the same text wins on its own course.
+      const other = await awaitingPayment();
+      await createCoupon(other.course.id, { code: 'NEWYEAR27', value: 50 }).expect(201);
+      const own = await http().post(`/api/me/applications/${other.applicationId}/coupon`).set('Cookie', other.student.cookie).send({ code: 'NEWYEAR27' }).expect(200);
+      expect(own.body.discount).toBe(2500);
+
+      const list = await http().get('/api/admin/coupons').set('Cookie', admin.cookie).expect(200);
+      expect(list.body.find((c: { id: string }) => c.id === created.body.id)).toMatchObject({ used: 1 });
+    } finally {
+      // Keep the rest of the suite free of a live site-wide code.
+      await http().put(`/api/admin/coupons/${created.body.id}`).set('Cookie', admin.cookie).send({ code: 'NEWYEAR27', discountType: 'PERCENT', value: 30, active: false }).expect(200);
+    }
+  });
 });
