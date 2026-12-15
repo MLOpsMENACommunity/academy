@@ -407,14 +407,15 @@ html[lang='ar'] {
     transform: translate(2.5rem, -2rem) scale(1.15);
   }
 }
+/* No opacity here: the words keep full contrast at every frame (axe checks the hero mid-animation). */
 @keyframes a-rise {
   from {
-    opacity: 0;
+    clip-path: inset(0 0 100% 0);
     transform: translateY(0.6em);
     filter: blur(4px);
   }
   to {
-    opacity: 1;
+    clip-path: inset(-0.3em);
     transform: none;
     filter: none;
   }
