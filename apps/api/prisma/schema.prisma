@@ -2792,8 +2792,10 @@ enum CouponDiscountType {
 /// it at the payment step; it lowers the amount due for InstaPay / Vodafone Cash and XPay alike.
 model Coupon {
   id           String             @id @default(cuid())
-  courseId     String
-  course       Course             @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  /// null = a site-wide code for every paid course (percentage only; code unique among site-wide
+  /// codes through the partial index "Coupon_site_code_key" in the migration).
+  courseId     String?
+  course       Course?            @relation(fields: [courseId], references: [id], onDelete: Cascade)
   /// Upper case, unique within the course.
   code         String
   discountType CouponDiscountType

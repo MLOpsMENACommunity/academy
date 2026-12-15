@@ -15,7 +15,7 @@ export function TopicScores({ topics, attempt }: { topics: TopicScore[]; attempt
   const overall = possible ? Math.round((earned / possible) * 1000) / 10 : 0;
   const bar = (percent: number) => (
     <span aria-hidden className="block h-1.5 w-full min-w-12 overflow-hidden rounded-full bg-muted-bg">
-      <span className="block h-full rounded-full bg-primary" style={{ width: `${Math.max(0, Math.min(100, percent))}%` }} />
+      <span className="bar-grow block h-full rounded-full bg-primary" style={{ width: `${Math.max(0, Math.min(100, percent))}%` }} />
     </span>
   );
   return (

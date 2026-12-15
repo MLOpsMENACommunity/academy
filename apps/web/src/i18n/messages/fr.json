@@ -80,7 +80,14 @@
     "freeLive": "Gratuit · en ligne en direct",
     "speakersTitle": "Apprenez auprès de praticiens",
     "speakersBody": "Des formateurs et intervenants qui font tourner ces systèmes au quotidien.",
-    "allSpeakers": "Tous les intervenants"
+    "allSpeakers": "Tous les intervenants",
+    "statsTitle": "L'académie en chiffres",
+    "statsLearners": "Apprenants inscrits",
+    "statsCourses": "Cours",
+    "statsSpeakers": "Intervenants et formateurs",
+    "statsRecordings": "Enregistrements de séances",
+    "pipelineLabel": "Le cycle de vie du ML : données, entraînement, déploiement et monitoring",
+    "topicsLabel": "Les sujets que nous enseignons"
   },
   "errors": {
     "notFoundTitle": "Page introuvable",
@@ -582,6 +589,7 @@
     "verifyFirst": "Confirmez votre adresse e-mail avant de postuler. Nous avons envoyé un lien à {email}.",
     "missingTitle": "Avant de postuler, ajoutez ceci à votre profil",
     "missingFreeNote": "Les cours gratuits demandent un profil complet : cela aide l'équipe à choisir les participants.",
+    "missingOpenNote": "Ce cours ne demande que l'essentiel. LinkedIn, GitHub et le reste peuvent attendre que vous soyez dans un cours.",
     "missingPaidNote": "Les cours payants ne demandent que l'essentiel pour traiter votre candidature et votre paiement.",
     "fillMissing": "Compléter {section}",
     "missingField": {
@@ -2678,6 +2686,10 @@
         "EXPIRED": "Expiré",
         "USED_UP": "Épuisé",
         "OFF": "Désactivé"
+      },
+      "site": {
+        "title": "Codes valables sur tout le site",
+        "intro": "Un code pour tous les cours payants, en pourcentage (par ex. NEWYEAR27 pour 30 % de réduction). Le code propre à un cours avec le même texte l'emporte sur ce cours. Les étudiants le saisissent à l'étape du paiement, ou ouvrent une page avec ?coupon=CODE (la bannière et les liens sociaux) et il est rempli pour eux."
       }
     },
     "hostedVideos": {
@@ -2744,6 +2756,21 @@
       "badType": "Ce type de fichier n'est pas accepté. Utilisez PDF, PPTX, DOCX, XLSX, CSV, TXT, MD, ZIP, IPYNB, PY, JSON, YAML ou SQL.",
       "tooBig": "Le fichier dépasse 100 Mo.",
       "confirmRemove": "Supprimer {name} ? Les étudiants ne pourront plus le télécharger."
+    },
+    "promo": {
+      "title": "Bannière de promotion",
+      "intro": "Une bande au-dessus de l'en-tête sur chaque page, pour une offre comme celle du Nouvel An. Elle ne s'affiche que si elle est activée et dans ses dates ; un code a un bouton Copier et la date de fin un compte à rebours. Créez le code lui-même dans Paiements → Codes valables sur tout le site (ou sur un cours).",
+      "enabled": "Afficher la bannière",
+      "textEn": "Texte en anglais",
+      "textAr": "Texte en arabe",
+      "textHint": "Jusqu'à 160 caractères, par ex. « New Year: 30% off every paid course ».",
+      "code": "Code à afficher",
+      "href": "Lien",
+      "hrefHint": "Une page du site comme /courses, ou un lien https://.",
+      "startsAt": "Début",
+      "endsAt": "Fin",
+      "dateHint": "Votre heure locale. Avec une fin, la bannière fait un compte à rebours.",
+      "shareLink": "Lien qui remplit le code au paiement :"
     }
   },
   "siteAnalytics": {
@@ -4946,5 +4973,14 @@
       "GAP": "Lacune",
       "OK": "À revoir"
     }
+  },
+  "promo": {
+    "label": "Offre en cours",
+    "copyCode": "Copier le code {code}",
+    "copied": "Copié !",
+    "endsIn": "Se termine dans",
+    "days": "{count, plural, one {# jour} other {# jours}}",
+    "cta": "Voir l'offre",
+    "hide": "Masquer l'offre"
   }
 }

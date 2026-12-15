@@ -3,6 +3,7 @@
 import type { AdminPaymentDto, PaymentStatus } from '@academy/shared';
 import Link from 'next/link';
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { CouponsPanel } from '@/components/admin/CouponsPanel';
 import { Pager } from '@/components/admin/Pager';
 import { Alert } from '@/components/ui/Alert';
 import { Badge } from '@/components/ui/Badge';
@@ -143,6 +144,12 @@ export default function PaymentsQueue() {
         </ul>
         {items && total !== null && <Pager page={page} pageSize={PAGE_SIZE} total={total} onPage={setPage} />}
       </div>
+      <section aria-labelledby="site-codes" className="mt-12 border-t border-line pt-8">
+        <h2 id="site-codes" className="mb-3 text-2xl">
+          {t('admin.coupons.site.title')}
+        </h2>
+        <CouponsPanel />
+      </section>
     </div>
   );
 }

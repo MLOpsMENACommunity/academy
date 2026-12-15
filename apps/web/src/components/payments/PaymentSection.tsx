@@ -22,6 +22,7 @@ import { Button } from '@/components/ui/Button';
 import { inputClass } from '@/components/ui/input';
 import { useI18n } from '@/i18n/client';
 import { api, ApiError } from '@/lib/api';
+import { claimAutoApply, storedCoupon } from '@/lib/coupon-link';
 import { errorMessage } from '@/lib/errors';
 import { currencyLabel, formatDate, formatMoney } from '@/lib/format';
 import { trackFunnel } from '@/lib/funnel';
@@ -215,11 +216,11 @@ function CouponField({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  async function run(method: 'POST' | 'DELETE') {
+  async function run(method: 'POST' | 'DELETE', value = code) {
     setBusy(true);
     setError(null);
     try {
-      await api(`/me/applications/${applicationId}/coupon`, method === 'POST' ? { method, json: { code } } : { method });
+      await api(`/me/applications/${applicationId}/coupon`, method === 'POST' ? { method, json: { code: value } } : { method });
       setCode('');
       onChange();
     } catch (err) {
@@ -230,6 +231,17 @@ function CouponField({
       setBusy(false);
     }
   }
+
+  // A code from a shared link (?coupon=…): fill it in and apply it once.
+  useEffect(() => {
+    if (applied) return;
+    const remembered = storedCoupon();
+    if (!remembered) return;
+    setCode(remembered);
+    if (claimAutoApply(applicationId, remembered)) void run('POST', remembered);
+    // Once per application and code (claimAutoApply), so `run` need not be a dependency.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [applicationId, applied]);
 
   if (applied) {
     return (

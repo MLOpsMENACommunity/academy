@@ -24,7 +24,7 @@ doesn't include it) and only one account may have it at a time.
 | `ADMISSIONS` | Admissions | Applications (review, shortlist, accept, reject, waitlist, notes, CSV), students (directory, profile, CV, notes, edit, add, delete, switch to speaker), saved views, enrol by email, waiting lists, enrolled students and Drive access, read-only course list and details | Editing courses, assessments, certificates, payments, speakers |
 | `SPEAKERS` | Speakers | Speaker profiles (create, edit, delete), who is listed for consultations (prices, link, hours), speaker applications (review, approve, reject), availability slots and bookings (generate, edit, release, cancel, create a course draft), assigning speakers to courses, switching accounts between student and speaker, inviting or linking a speaker profile's sign-in account, image upload | Students, applications, payments, courses' content |
 | `ANALYTICS` | Site analytics | **Admin → Analytics only**: visitors, page views, the course funnel up to the payment page, signed-in students who reached the payment page and didn't pay and the pages they visited, click heatmaps. Exclusive: SUPER doesn't get it, and Team refuses a second holder (`ANALYTICS_TAKEN`) | Everything else |
-| `FINANCE` | Finance | Payments (review proofs, open screenshots, approve, reject), course coupons (read-only course list and details), consultation payments (view screenshots, approve, reject), bookings (cancel) and requests (view, mark contacted or closed), the admin dashboard | Everything else |
+| `FINANCE` | Finance | Payments (review proofs, open screenshots, approve, reject), course coupons (read-only course list and details), site-wide codes, consultation payments (view screenshots, approve, reject), bookings (cancel) and requests (view, mark contacted or closed), the admin dashboard | Everything else |
 
 ### Pages by preset
 
@@ -221,6 +221,10 @@ and `GET …/challenges/:id/entries` need Manage assessments (the reads also Gra
 | Coupons | POST | `/api/admin/courses/:id/coupons` | FINANCE |
 | Coupons | PUT | `/api/admin/courses/:id/coupons/:couponId` | FINANCE |
 | Coupons | DELETE | `/api/admin/courses/:id/coupons/:couponId` | FINANCE |
+| Coupons (site-wide) | GET | `/api/admin/coupons` | FINANCE |
+| Coupons (site-wide) | POST | `/api/admin/coupons` | FINANCE |
+| Coupons (site-wide) | PUT | `/api/admin/coupons/:couponId` | FINANCE |
+| Coupons (site-wide) | DELETE | `/api/admin/coupons/:couponId` | FINANCE |
 | Consultations | GET | `/api/admin/consultations/experts` | SPEAKERS |
 | Consultations | PUT | `/api/admin/consultations/experts/:instructorId` | SPEAKERS |
 | Consultations | GET | `/api/admin/consultations/bookings` | FINANCE |

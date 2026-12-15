@@ -14,6 +14,51 @@ export const sessionTeamEmailsSchema = z
   .max(SESSION_TEAM_EMAILS_MAX, `At most ${SESSION_TEAM_EMAILS_MAX} addresses`)
   .refine((list) => new Set(list).size === list.length, 'Each address can be listed once');
 
+/**
+ * The promotion banner at the top of every public page (e.g. the New Year offer). Shown while
+ * `enabled` and inside its dates; the code (optional) gets a Copy button and the end date a
+ * countdown.
+ */
+export const PROMO_TEXT_MAX = 160;
+const promoDate = z.preprocess((v) => (v === '' || v === undefined ? null : v), z.string().datetime({ offset: true }).nullable());
+export const promoBannerSchema = z
+  .object({
+    enabled: z.boolean().default(false),
+    textEn: z.string().trim().max(PROMO_TEXT_MAX).default(''),
+    textAr: z.string().trim().max(PROMO_TEXT_MAX).default(''),
+    /** A coupon code to show (site-wide or per course); empty = none. */
+    code: z.union([z.literal(''), z.string().trim().toUpperCase().regex(/^[A-Z0-9][A-Z0-9_-]{2,31}$/, 'Use 3–32 letters, digits, - or _')]).default(''),
+    /** Where the banner leads: a path on the site (/courses) or an https link. Empty = no link. */
+    href: z.union([z.literal(''), z.string().trim().max(300).regex(/^(\/(?!\/)|https:\/\/)/, 'Use a path like /courses or an https:// link')]).default(''),
+    startsAt: promoDate.default(null),
+    endsAt: promoDate.default(null),
+  })
+  .superRefine((b, ctx) => {
+    if (b.enabled && (!b.textEn || !b.textAr)) {
+      ctx.addIssue({ code: 'custom', path: [b.textEn ? 'textAr' : 'textEn'], message: 'Write the banner in English and Arabic' });
+    }
+    if (b.startsAt && b.endsAt && new Date(b.endsAt) <= new Date(b.startsAt)) {
+      ctx.addIssue({ code: 'custom', path: ['endsAt'], message: 'The end must be after the start' });
+    }
+  });
+export type PromoBanner = z.infer<typeof promoBannerSchema>;
+
+/** What public pages get: the banner while it runs, else null. */
+export interface PublicPromoDto {
+  textEn: string;
+  textAr: string;
+  code: string;
+  href: string;
+  endsAt: string | null;
+}
+
+export function activePromo(b: PromoBanner, now: Date = new Date()): PublicPromoDto | null {
+  if (!b.enabled || !b.textEn || !b.textAr) return null;
+  if (b.startsAt && new Date(b.startsAt) > now) return null;
+  if (b.endsAt && new Date(b.endsAt) <= now) return null;
+  return { textEn: b.textEn, textAr: b.textAr, code: b.code, href: b.href, endsAt: b.endsAt };
+}
+
 /** Admin-editable platform settings (stored as one row per key in `Setting`). */
 export const settingsSchema = z.object({
   /** Empty = not offered. A payment method is shown to students only once its details are set. */
@@ -56,6 +101,8 @@ export const settingsSchema = z.object({
   speakerMaxOpenBookings: z.number().int().min(1).max(10).default(2),
   /** Speakers can cancel a booking until this many days before it starts. */
   speakerCancelDays: z.number().int().min(0).max(60).default(3),
+  /** The promotion banner (admin only here; pages read activePromo through GET /api/promo). */
+  promoBanner: promoBannerSchema.default({}),
 });
 
 export type Settings = z.infer<typeof settingsSchema>;

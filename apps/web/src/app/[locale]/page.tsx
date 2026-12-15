@@ -10,14 +10,17 @@ import { RoadmapCard } from '@/components/roadmaps/RoadmapCard';
 import { DateTile } from '@/components/sessions/SessionDate';
 import { ButtonLink } from '@/components/ui/Button';
 import { Container } from '@/components/ui/Container';
+import { CountUp } from '@/components/home/CountUp';
+import { AnimatedWords, HeroBlobs, HeroPipeline, TopicMarquee } from '@/components/home/Motion';
 import { DeletedNotice } from '@/components/profile/DeletedNotice';
 import { Arrow, IconCheck } from '@/components/ui/Icons';
-import { isLocale } from '@/i18n/config';
+import { intlLocale, isLocale } from '@/i18n/config';
 import { createTranslator } from '@/i18n/translator';
 import { LEARNING_PATHS, resolveSteps } from '@/lib/paths';
 import { getRoadmaps, localizeRoadmap } from '@/lib/roadmaps';
 import { alternates } from '@/lib/seo';
 import { serverGet, serverGetOr } from '@/lib/server-api';
+import { stagger } from '@/lib/motion';
 import { pick } from '@/lib/sessions';
 import { loadSpeakers } from '@/lib/speakers';
 
@@ -34,6 +37,9 @@ export async function generateMetadata({
 }
 
 const grid = 'grid gap-5 sm:grid-cols-2 lg:grid-cols-4';
+
+/** The moving topic strip under the hero (technical names, the same in every language). */
+const TOPICS = ['MLOps', 'LLMOps', 'Kubernetes', 'MLflow', 'RAG', 'AI agents', 'Model monitoring', 'Data engineering', 'Docker', 'CI/CD for ML', 'Feature stores', 'Vector databases'];
 
 function SeeAll({ href, children }: { href: string; children: ReactNode }) {
   return (
@@ -92,13 +98,14 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   const t = createTranslator(locale);
-  const [all, events, recordings, speakers] = await Promise.all([
+  const [all, events, recordings, speakers, speakerCount] = await Promise.all([
     // serverGet: an API failure fails the render instead of caching a home page without courses.
     serverGet<CourseSummaryDto[]>('/courses').then((c) => c ?? []),
     // The rest is optional: a section is left out rather than failing the page.
     serverGetOr<{ upcoming: PublicEventDto[] }>('/events', { upcoming: [] }).then((e) => e.upcoming),
     serverGetOr<RecordingsDto>('/recordings', { items: [], topics: [], categories: [] }).then((r) => r.items),
     loadSpeakers(6),
+    serverGetOr<{ slug: string }[]>('/speakers', []).then((s) => s.length),
   ]);
   const rank = (c: CourseSummaryDto) => (c.completed ? 2 : c.availability === 'OPEN' ? 0 : c.availability === 'UPCOMING' ? 1 : 3);
   const courses = [...all].sort((a, b) => rank(a) - rank(b)).slice(0, 4);
@@ -106,27 +113,38 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   const roadmaps = getRoadmaps().map((r) => localizeRoadmap(r, locale));
   const dates = upcomingDates(all, events, locale);
   const trust = ['home.trust1', 'home.trust2', 'home.trust3'] as const;
+  // Real figures only; a figure that is still 0 is left out.
+  const stats = [
+    { key: 'home.statsLearners', value: all.reduce((n, c) => n + (c.enrolledCount ?? 0), 0) },
+    { key: 'home.statsCourses', value: all.length },
+    { key: 'home.statsSpeakers', value: speakerCount },
+    { key: 'home.statsRecordings', value: recordings.length },
+  ].filter((s) => s.value > 0);
+  const titleWords = t('home.title').split(' ').length;
 
   return (
     <>
       <DeletedNotice />
-      <section aria-labelledby="home-title">
+      <section aria-labelledby="home-title" className="relative isolate">
+        <HeroBlobs />
         <Container className="flex flex-col gap-12 py-12 sm:py-20 lg:flex-row lg:items-center lg:gap-16 lg:py-24">
           <div className="flex min-w-0 flex-col lg:flex-[999_1_34rem] gap-5 sm:gap-6">
-            <p className="text-sm font-medium text-primary sm:text-[0.9375rem]">{t('home.eyebrow')}</p>
+            <p className="anim-word text-sm font-medium text-primary sm:text-[0.9375rem]">{t('home.eyebrow')}</p>
             <h1 id="home-title" className="max-w-3xl text-[1.875rem] leading-tight sm:text-[3.25rem] sm:leading-[1.15] sm:tracking-[-0.01em]">
-              {t('home.title')}
+              <AnimatedWords text={t('home.title')} start={1} />
             </h1>
-            <p className="max-w-xl text-lg leading-relaxed text-muted">{t('home.subtitle')}</p>
-            <div className="mt-2 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-              <ButtonLink href={`/${locale}/courses`} variant="primary" size="lg">
+            <p className="anim-word max-w-xl text-lg leading-relaxed text-muted" style={stagger(titleWords + 1)}>
+              {t('home.subtitle')}
+            </p>
+            <div className="anim-word mt-2 flex flex-col gap-3 sm:flex-row sm:flex-wrap" style={stagger(titleWords + 2)}>
+              <ButtonLink href={`/${locale}/courses`} variant="primary" size="lg" className="cta-pulse">
                 {t('home.browse')}
               </ButtonLink>
               <ButtonLink href={`/${locale}/sessions`} variant="secondary" size="lg">
                 {t('home.joinLive')}
               </ButtonLink>
             </div>
-            <ul className="mt-1 flex flex-col gap-2 text-[0.9375rem] text-body sm:flex-row sm:flex-wrap sm:gap-x-7">
+            <ul className="anim-word mt-1 flex flex-col gap-2 text-[0.9375rem] text-body sm:flex-row sm:flex-wrap sm:gap-x-7" style={stagger(titleWords + 3)}>
               {trust.map((key) => (
                 <li key={key} className="flex items-center gap-2">
                   <IconCheck size={16} className="shrink-0 text-success" />
@@ -135,8 +153,12 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
               ))}
             </ul>
           </div>
-          {dates.length > 0 && (
-            <aside aria-labelledby="home-coming" className="min-w-0 overflow-hidden lg:flex-[1_1_20rem] rounded-card border border-line">
+          <div className="flex min-w-0 flex-col gap-5 lg:flex-[1_1_20rem]">
+            <div className="rounded-card border border-line bg-card/80 p-5 backdrop-blur-sm">
+              <HeroPipeline label={t('home.pipelineLabel')} />
+            </div>
+            {dates.length > 0 && (
+            <aside aria-labelledby="home-coming" className="min-w-0 overflow-hidden rounded-card border border-line bg-card">
               <h2 id="home-coming" className="border-b border-line bg-muted-bg px-6 py-4 text-sm font-normal text-muted">
                 {t('home.comingUp')}
               </h2>
@@ -157,12 +179,33 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                 {t('home.calendar')} <Arrow />
               </Link>
             </aside>
-          )}
+            )}
+          </div>
         </Container>
       </section>
 
+      <section aria-label={stats.length > 1 ? t('home.statsTitle') : t('home.topicsLabel')} className="border-y border-line bg-card">
+        {stats.length > 1 && (
+          <Container className="pt-10">
+            <dl className="flex flex-wrap justify-center gap-x-16 gap-y-6 text-center sm:gap-x-24">
+              {stats.map((s) => (
+                <div key={s.key} className="reveal flex flex-col-reverse gap-1">
+                  <dt className="text-[0.9375rem] text-muted">{t(s.key)}</dt>
+                  <dd className="text-[2rem] leading-none font-semibold text-primary sm:text-[2.5rem]">
+                    <CountUp value={s.value} locale={intlLocale(locale)} />
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </Container>
+        )}
+        <div className="py-8">
+          <TopicMarquee label={t('home.topicsLabel')} topics={TOPICS} />
+        </div>
+      </section>
+
       <section aria-labelledby="home-explore" className="bg-muted-bg">
-        <Container className="py-14 sm:py-20 lg:py-22">
+        <Container className="reveal py-14 sm:py-20 lg:py-22">
           <SegmentedTabs
             label={t('home.exploreTitle')}
             headerStart={
@@ -288,7 +331,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
 
       {speakers.length > 0 && (
         <section aria-labelledby="home-speakers">
-          <Container className="py-14 sm:py-20 lg:py-22">
+          <Container className="reveal py-14 sm:py-20 lg:py-22">
             <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
               <div>
                 <h2 id="home-speakers" className="text-2xl sm:text-[2rem]">

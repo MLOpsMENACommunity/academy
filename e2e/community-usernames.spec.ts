@@ -57,7 +57,7 @@ test('the community step in Arabic shows both fields left to right, and checks w
   const telegram = page.getByLabel('اسم المستخدم على Telegram');
   await expect(telegram).toHaveAttribute('dir', 'ltr');
   await expect(page.getByLabel('اسم المستخدم على Discord')).toHaveAttribute('dir', 'ltr');
-  // Optional to save (free courses need them when applying), but a malformed username is refused.
+  // Optional to save (asked once in a course), but a malformed username is refused.
   await telegram.fill('ab');
   await page.getByRole('button', { name: 'حفظ' }).click();
   await expect(telegram).toHaveAttribute('aria-invalid', 'true');
@@ -65,7 +65,7 @@ test('the community step in Arabic shows both fields left to right, and checks w
 
 test('the privacy policy mentions the Telegram and Discord usernames in both languages', async ({ page }) => {
   await page.goto('/en/privacy');
-  await expect(page.getByText(/Telegram and Discord usernames are needed to apply/)).toBeVisible();
+  await expect(page.getByText(/Telegram and Discord usernames once you are in a course/)).toBeVisible();
   await page.goto('/ar/privacy');
-  await expect(page.getByText(/اسمي المستخدم على Telegram وDiscord للتقديم/)).toBeVisible();
+  await expect(page.getByText(/اسمي المستخدم على Telegram وDiscord بعد انضمامك إلى دورة/)).toBeVisible();
 });

@@ -124,6 +124,27 @@ Everything here is public, needs no account, works in English, Arabic (full righ
 layout) and French (`/fr`; text the team writes per course, session or speaker shows in English there until a French version exists), and is fast for everyone because pages are cached at the edge (an admin edit shows publicly
 within about 2–3 minutes).
 
+**Motion (animations).** **Status:** Pending. Light CSS animations, no animation library:
+
+- **Home hero:** the eyebrow, title (word by word), subtitle, buttons and trust list rise in; soft
+  logo-colour light drifts behind; a small live diagram shows data flowing Data → Train → Deploy →
+  Monitor beside the hero (above "Coming up" when there are dates).
+- **Home numbers and topics:** a band under the hero counts up real figures when it scrolls into view
+  (learners enrolled = sum of public enrolled counts, courses, speakers and instructors, session
+  recordings; a figure that is 0 is left out, the band needs at least two), and a strip of topics
+  scrolls on its own (pauses on hover or keyboard focus).
+- **Cards:** every catalog card (courses, paths, sessions, recordings) lifts slightly with a light
+  sweep on hover.
+- **Calls to action:** "Explore courses" on the home page and **Apply / Enrol** on an open course pulse
+  three times, then stay still.
+- **Progress:** progress bars (learn page, my courses, learning paths, topic scores) grow from empty on
+  load; each domain plan on **My roadmap** rises in one after another.
+- **Badges:** badges on the dashboard, Profile → Points and a challenge page pop in.
+- **Scroll reveal:** home sections rise in as they scroll into view, in browsers that support
+  scroll-driven animations (others show them at once).
+- **Reduced motion:** with the system's "reduce motion" setting, none of this runs: the page is shown
+  finished and still, and the topic strip becomes a plain wrapped list.
+
 ### 2.1 Course catalog and course pages
 
 **Status:** Live. **Who:** visitors, students. **Business use:** the shop window; the main site links
@@ -372,6 +393,17 @@ connections (the widget only calls its own `/api/v1/deploy/...` endpoints). Know
 allowed domains are managed in AgentSpace, not here. On phones the launcher sits above the course
 page's pinned Apply bar instead of covering it (`globals.css`, `data-mobile-cta`).
 
+### Promotion banner
+
+**Status:** Pending. Admin → Settings → **Promotion banner** (SUPER) shows a strip above the header on
+every public page for an offer such as New Year: the text in English and Arabic (up to 160 characters
+each, both required when on), an optional code with a **Copy** button, an optional link (a page of the
+site or an https:// link) and optional start and end times (the admin's local time). With an end time
+the strip counts down (days, hours, minutes, seconds). It shows only while switched on and inside its
+dates; a visitor can hide it with ×, and it comes back when the text or code changes. The editor shows a
+code link to share (see 4.5, item 16). The code itself is made in Payments → Site-wide codes or on a
+course. Public route `GET /api/promo` (cached).
+
 ## 3. Accounts
 
 ### 3.1 Sign up as a student or a speaker
@@ -390,7 +422,7 @@ accepts the Terms in the profile's Basics step (paid courses ask for it). One ac
   still needs from the profile, see 4.1).
 - **Speakers** land on the speaker portal (`/speaker`), their home.
   They can **also study like a student**: apply to a course (the same profile rules as a student:
-  the full profile for a free course, the basics for a paid one), withdraw, pay, be enrolled by email, use the learn page,
+  the basics, plus 4 screening facts for a free course with approval), withdraw, pay, be enrolled by email, use the learn page,
   assessments, attendance, feedback, points, leaderboards, certificates, the waiting list, the
   calendar feed and the reminder emails. Once they have a course application or enrolment, the
   header menu and the speaker portal show **My learning** (the student dashboard, `/dashboard`).
@@ -447,12 +479,13 @@ community (with consent).
 
 - **Nothing is required to save** (light sign-up): every step saves with any field left empty; what is
   filled in is still checked (phone format, LinkedIn/GitHub links, usernames…). What has to be filled
-  in is decided **when applying** (see 4.1): a **free course** needs the full profile below, a **paid
-  course** only the basics.
+  in is decided **when applying** (see 4.1): every course needs the basics, and a **free course with
+  approval** also 4 screening facts (job title, experience, main area, ML experience). The rest is asked
+  once the student is in a course (the dashboard card and the Telegram/Discord banner).
 - **Onboarding** (`/onboarding`) walks through the profile steps, and **every step can be skipped**. It is
   never forced: the dashboard and the profile show a friendly **"Complete your profile"** card with the
   completeness %, which can be hidden for the rest of the browser session ("Hide for now") and links to
-  onboarding. Steps a free course needs (marked "Needed for free courses"): Core
+  onboarding. Recommended steps (marked "Recommended: finish it once you're in a course"): Core
   (name, phone, country, city, time zone, employment, job title, experience, main area, Google email
   for course materials, preferred language, terms), Professional (ML experience, seniority), Education
   (highest degree), Links (LinkedIn and GitHub), Community (how you heard about us, the
@@ -463,7 +496,7 @@ community (with consent).
   (`?tab=<step>&returnTo=…`) it shows **Continue** back to the application.
 - **Admins** can save a student's profile with empty fields too (Admin → Students → student → Edit);
   admin lists, the student page, the CSV and application snapshots show "—" for anything not filled in.
-- **Telegram and Discord usernames** (Community step, needed for free courses): Telegram 5–32 letters, digits or `_`
+- **Telegram and Discord usernames** (Community step, asked once the student is in a course: a banner on the dashboard and profile): Telegram 5–32 letters, digits or `_`
   (a leading `@` is dropped); Discord the current lowercase username (2–32 letters, digits, `_`, `.`)
   or a legacy `name#1234`. Students who completed their profile before these were asked keep
   everything (courses, learn pages, certificates); the dashboard and profile show a banner asking for
@@ -522,8 +555,10 @@ relevant page. Times show in the viewer's own time zone; if the list can't load,
 3. Confirm your email. If the profile is missing something this course needs, the Apply page lists
    exactly which items, grouped by profile step, each step with a **Fill in …** link to the profile
    tab and a **Continue** link back to the form:
-   - **Free course:** the full profile (Core, Professional, Education, Links with LinkedIn and GitHub,
-     Community with the Telegram and Discord usernames).
+   - **Free course with approval:** the paid-course basics below plus 4 screening facts: current job
+     title, total experience, main area and ML/AI experience. No LinkedIn, GitHub, education,
+     Telegram or Discord: those are asked once the student is in a course.
+   - **Free course without approval:** the basics only (plus the Google email for Drive recordings).
    - **Paid course:** only what processing the application and the payment uses: full name, phone,
      country, time zone, preferred language and the accepted Terms; plus the **Google account email**
      when the recordings are shared on Google Drive (the payment step needs it). No LinkedIn, GitHub,
@@ -645,6 +680,17 @@ Screenshots are deleted after the retention period; payment records stay.
     under a lock so two students can't take the last use. A withdrawn or rejected application gives its
     use back. Audited as `coupon.created`, `coupon.updated`, `coupon.deleted`, `coupon.applied` and
     `coupon.removed`.
+
+**Site-wide codes and code links.** Admin → Payments → **Site-wide codes** (FINANCE):
+
+15. A site-wide code works on every paid course, for example `NEWYEAR27` for New Year. It is always a
+    **percentage**, with the same maximum uses, dates, note and Active switch as a course code. The uses
+    are counted across all courses. A course's own code with the same name wins over the site-wide one.
+    Two site-wide codes can't share a name.
+16. **Code links**: any page of the site opened with `?coupon=CODE` (e.g. `/ar/courses?coupon=NEWYEAR27`)
+    remembers the code in the browser for 14 days. At the payment step the code is filled in and applied
+    once by itself; the student can still remove or change it. A wrong or expired code just shows its
+    usual message.
 
 ### 4.6 Google Drive access (paid courses)
 
@@ -1678,7 +1724,7 @@ on their first section. The sections:
 | Speakers | SPEAKERS | Profiles (photo, bio, LinkedIn, assigned courses), Applications, Availability and bookings (9) |
 | Media | CONTENT | Upload images and set course and session covers, speaker photos, recording and playlist links; no student data |
 | Team | SUPER | Admins and their presets ([ADMIN-ROLES.md](ADMIN-ROLES.md)) |
-| Settings | SUPER | Payment details, support email and WhatsApp, live link window (60 min), retention days (180), session points (5), certificate points (50), session team emails, speaker booking limit (2) and cancel window (3 days) |
+| Settings | SUPER | Promotion banner, payment details, support email and WhatsApp, live link window (60 min), retention days (180), session points (5), certificate points (50), session team emails, speaker booking limit (2) and cancel window (3 days) |
 | Audit | SUPER | Every admin action with who, when and ids (filterable) |
 
 **Course tabs** (Admin → Courses → course): Details (ACADEMIC), Questions (ACADEMIC), Applications
@@ -2016,6 +2062,9 @@ One entry per pull request in the academy repository. Newest first.
 | PR | Change | Status |
 |---|---|---|
 | #166 | **French: a third site language** (`/fr`). Every page, the admin, teach and speaker areas, and every email (application statuses, reminders, automation messages, certificates, consultations, the Telegram bot) are in French; policies (privacy, terms, refunds, delivery, code of conduct, about, contact) too. The header switcher is now a menu with the three languages (footer and mobile menu list the other two); account, invite and team language pickers offer French. Text written per course, session, speaker or assessment (titles, descriptions, outcomes) has English and Arabic fields only, so French pages show the English version; in-app notifications and team alerts stay English/Arabic. `hreflang`, sitemap and Open Graph (`fr_FR`) include French. Migration: `Locale` enum gains `fr` (additive) | Pending |
+| #176 | **Faster applying to free courses** ([3.5](#35-onboarding-and-the-profile), [4.1](#41-applying)): a free course no longer needs the full profile. Every course needs the basics (full name, phone, country, time zone, preferred language, Terms; plus the Google email for Drive recordings); a free course with approval also needs 4 screening facts (job title, experience, main area, ML experience). LinkedIn, GitHub, education, Telegram and Discord are asked once the student is in a course (dashboard card and banner). Profile and onboarding say "Recommended" instead of "Needed for free courses"; Privacy Policy wording on Telegram/Discord updated (en/ar). No migration | Pending |
+| #175 | **New Year promotion: site-wide codes, code links and a promotion banner** ([4.5](#45-payments-paid-courses), items 15 and 16; [Promotion banner](#promotion-banner)): FINANCE makes percentage codes that work on every paid course (Admin → Payments → Site-wide codes; a course's own code wins); `?coupon=CODE` on any link fills in and applies the code at payment (kept 14 days in the browser); SUPER sets a bilingual banner above the header with the code, a Copy button, a link and a countdown to its end (Admin → Settings). New routes `GET /api/promo`, `GET/POST/PUT/DELETE /api/admin/coupons`; new setting `promoBanner`. Migration `20261219090000_site_wide_coupons` (`Coupon.courseId` becomes nullable, unique index on site-wide codes) | Pending |
+| #174 | **Site animations** ([2. Public site](#2-public-site), Motion): animated home hero (words rise in, drifting logo-colour light, live Data → Train → Deploy → Monitor diagram), a home band of real figures that count up and a moving topic strip, hover lift and sweep on catalog cards, a short pulse on the main calls to action, progress bars that grow in, staggered My roadmap plans, badges that pop in, and scroll reveal of home sections. CSS only, all off under "reduce motion". No migration | Pending |
 | #173 | **Site analytics and heatmaps** ([11](#11-the-admin-panel)): new **Admin → Analytics** for one dedicated account (new exclusive `ANALYTICS` preset: SUPER doesn't get it, and Team allows only one holder). First-party tracking of page views, visible time, scroll depth and click positions (no cookie, path only, not on staff screens, Do Not Track respected, 180-day retention); Overview (visitors, visits, time, bounce, daily chart, visit-to-payment funnel, top pages, referrers, utm campaigns, devices, languages, countries, weekday × hour grid), Courses (per-course funnel up to the payment page), People (signed-in students who reached the payment page and didn't pay, paid course viewers, their pages visited) and Heatmaps (scroll reach, most clicked, click map, and the clicks drawn over the real page). Short source links `/ig`, `/fb`, `/li`, `/yt`, `/x`, `/tt`, `/gh`, `/tg`, `/wa`, `/dc`, `/nl`, `/em`, `/web` redirect with utm tags. New funnel step `PAYMENT_PAGE_VIEW`. Privacy Policy updated (en/ar). New routes `POST /api/analytics/collect`, `GET /api/admin/analytics/*`. Migration `20261218100000_site_analytics` (tables `SitePageView`, `SitePageClick`, enum `SiteDevice`, enum values `AdminPermission.ANALYTICS`, `FunnelEvent.PAYMENT_PAGE_VIEW`) | Pending |
 | #172 | **Instructors and consultation experts** ([9.5](#95-consultations-paid-11-calls)): a data-only migration adds the speaker profiles of Omar Salah, Basem Abusaif, Radwa Khattab, Dr. Khadija Ahaidous, Ahmed Abdelaal, Fady Atia and Hossam Mohsen (EN/AR title, bio, LinkedIn; existing profiles keep their own text, blanks are filled), and sets up consultations for Sameh Amin, Aya Nasser, Omar Salah, Radwa, Hossam, Basem, Mohamed Samy and Ahmed Abdelaal: one-hour **Career coaching** (paid on the site: Sameh 4,000 EGP; Aya, Omar, Radwa, Hossam 3,000; Basem 2,500; Mohamed Samy, Ahmed 2,000) and **Company consultation** (request then invoice, USD 200/hour) for everyone, no 30-minute calls; weekly hours for Sameh (Sat and Sun 5-8 PM Dubai), Hossam (daily 4-8 PM Cairo), Aya (5-7 PM Cairo, not Tue or Thu) and Omar (Sat and Sun 2-8 PM Toronto). Every expert stays unlisted until an admin adds their meeting link and lists them. Migration `20261218090000_consultation_experts` (data only, safe to re-run) | Pending |
 | #171 | **Consultations booking page fixes** ([9.5](#95-consultations-paid-11-calls)): the day list on an expert's booking page scrolls inside the panel instead of stretching the whole page sideways (it did once an expert had more than a week of open days); the transaction reference and request phone labels no longer say "optional" twice. No migration | Pending |

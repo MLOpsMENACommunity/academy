@@ -34,7 +34,8 @@ const full: Partial<ProfileDto> = {
   discordUsername: 'layla.ml',
 };
 
-const FREE = { type: 'FREE' };
+const FREE = { type: 'FREE', requiresApproval: true };
+const FREE_OPEN = { type: 'FREE', requiresApproval: false };
 const PAID = { type: 'PAID', recordingsPlatform: 'YOUTUBE' };
 const PAID_DRIVE = { type: 'PAID', recordingsPlatform: 'GOOGLE_DRIVE' };
 
@@ -75,14 +76,26 @@ describe('every profile step saves with gaps', () => {
 });
 
 describe('what applying needs: free vs paid courses', () => {
-  it('a free course needs the full profile, LinkedIn, GitHub, Telegram and Discord included', () => {
+  it('a free course with approval needs the basics plus 4 screening facts, never LinkedIn, GitHub, Telegram, Discord or education', () => {
     expect(requiredFieldsFor(FREE)).toBe(FREE_COURSE_FIELDS);
     const missing = missingForApplication(light, FREE).map((m) => m.field);
-    expect(missing).toEqual(expect.arrayContaining(['linkedinUrl', 'githubUrl', 'telegramUsername', 'discordUsername', 'phone', 'educationLevel']));
-    expect(missing).not.toContain('fullNameEn');
+    expect(missing).toEqual(['phone', 'country', 'timezone', 'jobTitle', 'experienceYears', 'primaryArea', 'mlExperienceYears']);
+    for (const later of ['linkedinUrl', 'githubUrl', 'telegramUsername', 'discordUsername', 'educationLevel', 'city', 'seniority']) {
+      expect(missing).not.toContain(later);
+    }
+    const screened: Partial<ProfileDto> = { ...paidBasics, jobTitle: 'Data analyst', experienceYears: 'Y1_3', primaryArea: 'MLOPS', mlExperienceYears: 'Y0_1' };
+    expect(missingForApplication(screened, FREE)).toEqual([]);
+    expect(missingForApplication({ ...screened, jobTitle: null }, FREE)).toEqual([{ field: 'jobTitle', section: 'core' }]);
     expect(missingForApplication(full, FREE)).toEqual([]);
-    expect(missingForApplication({ ...full, githubUrl: null }, FREE)).toEqual([{ field: 'githubUrl', section: 'links' }]);
-    expect(missingForApplication({ ...full, discordUsername: null }, FREE)).toEqual([{ field: 'discordUsername', section: 'community' }]);
+  });
+
+  it('a free course with open enrolment needs only the basics', () => {
+    expect(requiredFieldsFor(FREE_OPEN)).toBe(PAID_COURSE_FIELDS);
+    expect(missingForApplication(paidBasics, FREE_OPEN)).toEqual([]);
+  });
+
+  it('a free course without the approval flag is treated as needing approval', () => {
+    expect(requiredFieldsFor({ type: 'FREE' })).toBe(FREE_COURSE_FIELDS);
   });
 
   it('a paid course needs only the basics: no LinkedIn, GitHub, Telegram or Discord', () => {
@@ -98,7 +111,7 @@ describe('what applying needs: free vs paid courses', () => {
   });
 
   it('a student who completed the profile before the light sign-up is ready for both', () => {
-    for (const course of [FREE, PAID, PAID_DRIVE]) expect(missingForApplication(full, course)).toEqual([]);
+    for (const course of [FREE, FREE_OPEN, PAID, PAID_DRIVE]) expect(missingForApplication(full, course)).toEqual([]);
   });
 
   it('an empty profile misses everything (no crash on null)', () => {

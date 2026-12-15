@@ -33,7 +33,7 @@ export type RegisterInput = z.infer<typeof registerSchema>;
 
 /**
  * The sign-up form: only the name, email, password and the Terms (plus student/speaker). Everything
- * else in the profile is optional until the student applies to a course (see missingForApplication).
+ * else in the profile is optional; applying asks only for what the course needs (see missingForApplication).
  */
 export const registerFormSchema = registerSchema.extend({
   fullName: z.string().trim().min(2, 'Enter your full name').max(120),
