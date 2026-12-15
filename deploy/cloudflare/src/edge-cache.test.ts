@@ -22,7 +22,7 @@ const html = (headers: Record<string, string>, status = 200) =>
 const isr = { 'cache-control': 's-maxage=60, stale-while-revalidate=31535940', 'x-nextjs-cache': 'HIT' };
 
 test('anonymous GETs of public pages are cacheable, per locale', () => {
-  for (const p of ['/en', '/ar', '/en/courses', '/ar/courses/llmops', '/en/sessions/recordings', '/en/register', '/en/courses?ref=main-site']) {
+  for (const p of ['/en', '/ar', '/fr', '/fr/courses', '/en/courses', '/ar/courses/llmops', '/en/sessions/recordings', '/en/register', '/en/courses?ref=main-site']) {
     assert.equal(cacheKind(req(p)), 'page', p);
   }
   assert.equal(cacheKind(req('/en/courses', { headers: { cookie: 'NEXT_LOCALE=ar; _ga=1' } })), 'page');
@@ -41,7 +41,7 @@ test('non-public API, non-GET, RSC/prefetch and private areas are never cached',
   assert.equal(cacheKind(req('/en/courses', { headers: { rsc: '1' } })), null);
   assert.equal(cacheKind(req('/en/courses', { headers: { 'next-router-prefetch': '1' } })), null);
   assert.equal(cacheKind(req('/en/courses?_rsc=abc')), null);
-  for (const p of ['/en/dashboard', '/ar/admin/courses', '/en/profile', '/en/onboarding', '/en/learn/x', '/en/courses/x/apply', '/en/verify-email', '/en/reset-password', '/en/waitlist/leave']) {
+  for (const p of ['/en/dashboard', '/ar/admin/courses', '/en/profile', '/en/onboarding', '/en/learn/x', '/en/courses/x/apply', '/en/verify-email', '/en/reset-password', '/en/waitlist/leave', '/fr/dashboard', '/fr/courses/x/apply']) {
     assert.equal(cacheKind(req(p)), null, p);
   }
   // No locale prefix: the middleware redirects by cookie.

@@ -516,7 +516,7 @@ export class CertificatesService implements OnModuleInit {
     reissued: boolean,
   ): Promise<void> {
     if (!e.user.deletedAt) {
-      const path = certificatePath(e.user.locale, c.serial).replace(/^\/(en|ar)/, '');
+      const path = certificatePath(e.user.locale, c.serial).replace(/^\/(en|ar|fr)/, '');
       await this.notifications
         .create(e.userId, {
           type: 'certificate.issued',

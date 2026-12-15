@@ -1,6 +1,6 @@
 'use client';
 
-import { localIsoDate, STUDY_PLAN_MINUTE_OPTIONS, studyPlanSchema, type StudyPlanDto, type StudyPlanInput, type StudyPlanItemDto } from '@academy/shared';
+import { localIsoDate, STUDY_PLAN_MINUTE_OPTIONS, studyPlanSchema, type StudyPlanDto, type StudyPlanInput, type StudyPlanItemDto, type Locale } from '@academy/shared';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { ChipGroup, SelectField, TextField } from '@/components/forms/fields';
 import { CalendarMenu } from '@/components/learn/CalendarMenu';
@@ -16,13 +16,13 @@ const HOURS = Array.from({ length: 24 }, (_, h) => h);
 const DEFAULT_PLAN = { weekdays: [0, 2, 4], minutesPerDay: 45, reminderHour: 20 as number | null };
 
 /** "Tue 18 Nov" for a 'YYYY-MM-DD' date (a calendar date: no time zone shift). */
-function formatDay(date: string, locale: 'en' | 'ar'): string {
+function formatDay(date: string, locale: Locale): string {
   const [y, m, d] = date.split('-').map(Number) as [number, number, number];
   return new Intl.DateTimeFormat(intlLocale(locale), { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(Date.UTC(y, m - 1, d)));
 }
 
 /** "20:00" / "8:00 PM" for an hour of the day. */
-function formatHour(hour: number, locale: 'en' | 'ar'): string {
+function formatHour(hour: number, locale: Locale): string {
   return new Intl.DateTimeFormat(intlLocale(locale), { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' }).format(new Date(Date.UTC(2026, 0, 1, hour)));
 }
 

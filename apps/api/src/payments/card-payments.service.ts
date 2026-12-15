@@ -125,7 +125,8 @@ export class CardPaymentsService {
       productName: locale === 'ar' ? app.course.titleAr : app.course.titleEn,
       returnUrl: `${base}?checkout=return#payment-title`,
       cancelUrl: `${base}?checkout=failed#payment-title`,
-      locale,
+      // XPay's hosted page comes in English and Arabic only: French students get it in English.
+      locale: locale === 'ar' ? 'ar' : 'en',
       externalCustomerId: user.id,
       paymentMethodTypes: this.xpay.paymentMethodTypes,
       expiresAfterMinutes: CHECKOUT_MINUTES,

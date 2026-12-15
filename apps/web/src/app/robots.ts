@@ -23,7 +23,7 @@ export default function robots(): MetadataRoute.Robots {
         allow: ['/', '/api/event-share/cards/'],
         disallow: [
           '/api/',
-          ...['admin', 'dashboard', 'profile', 'learn', 'onboarding', 'teach'].flatMap((p) => [`/en/${p}`, `/ar/${p}`]),
+          ...['admin', 'dashboard', 'profile', 'learn', 'onboarding', 'teach'].flatMap((p) => [`/en/${p}`, `/ar/${p}`, `/fr/${p}`]),
           '/*/courses/*/apply',
           '/*/courses/*/notify',
         ],

@@ -16,7 +16,7 @@ import { tokenMatches } from './access.ts';
  */
 
 /** The locales of apps/web/src/i18n/config.ts; the first is the default. */
-const LOCALES = ['en', 'ar'] as const;
+const LOCALES = ['en', 'ar', 'fr'] as const;
 /**
  * Short source links (academy.mlopsmena.com/ig, /li, …): the web middleware turns them into the
  * page with utm_source/utm_medium (SOURCE_LINKS in packages/shared/src/site-analytics.ts, which

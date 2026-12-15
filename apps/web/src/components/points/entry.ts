@@ -1,4 +1,5 @@
 import type { Locale, PointsEntryDto } from '@academy/shared';
+import { intlLocale } from '@/i18n/config';
 import type { Translate } from '@/i18n/translator';
 
 /** What a ledger line says: the source (assessment or session title), the course, or the admin's note. */
@@ -29,6 +30,6 @@ export function entryText(e: PointsEntryDto, locale: Locale, t: Translate): stri
 }
 
 export function signed(n: number, locale: Locale): string {
-  const s = new Intl.NumberFormat(locale === 'ar' ? 'ar-EG-u-nu-latn' : 'en', { signDisplay: 'exceptZero' }).format(n);
+  const s = new Intl.NumberFormat(intlLocale(locale), { signDisplay: 'exceptZero' }).format(n);
   return s;
 }

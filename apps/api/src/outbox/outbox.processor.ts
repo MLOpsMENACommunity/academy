@@ -206,7 +206,7 @@ export class OutboxProcessor implements OnApplicationBootstrap, OnModuleDestroy 
     const headers = row.lane === 'bulk' && kind && row.userId && row.courseId ? this.links.headers(kind, row.userId, row.courseId) : undefined;
     let result: SendResult;
     try {
-      result = await this.email.deliver(recipient.to, (row.locale === 'ar' ? 'ar' : 'en') as Locale, row.template as EmailTemplate, {
+      result = await this.email.deliver(recipient.to, (row.locale === 'ar' ? 'ar' : row.locale === 'fr' ? 'fr' : 'en') as Locale, row.template as EmailTemplate, {
         bulk: row.lane !== 'transactional',
         idempotencyKey: `outbox/${row.id}`,
         headers,

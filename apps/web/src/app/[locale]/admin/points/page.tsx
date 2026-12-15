@@ -9,6 +9,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { useI18n } from '@/i18n/client';
+import { intlLocale } from '@/i18n/config';
 import { api, ApiError } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
 import { formatDateTime } from '@/lib/format';
@@ -141,7 +142,7 @@ function ImportCard() {
             <Alert tone="warning">{a('fixErrors')}</Alert>
           ) : (
             <Button size="sm" className="self-start" loading={busy} onClick={() => void send(false, Boolean(preview.importedBefore))}>
-              {a(preview.importedBefore ? 'applyAgain' : 'apply', { count: preview.ok, points: new Intl.NumberFormat(locale === 'ar' ? 'ar-EG-u-nu-latn' : 'en').format(preview.totalPoints) })}
+              {a(preview.importedBefore ? 'applyAgain' : 'apply', { count: preview.ok, points: new Intl.NumberFormat(intlLocale(locale)).format(preview.totalPoints) })}
             </Button>
           )}
         </div>

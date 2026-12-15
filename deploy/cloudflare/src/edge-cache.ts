@@ -106,14 +106,14 @@ const PUBLIC_API =
 /** A private calendar feed (apps/api/src/calendar): a 43-character base64url token. */
 const FEED = /^\/api\/calendar\/[A-Za-z0-9_-]{43}\.ics$/;
 export const LOCALE_COOKIE = 'NEXT_LOCALE';
-const LOCALES = ['en', 'ar'] as const;
+const LOCALES = ['en', 'ar', 'fr'] as const;
 
 /** Next.js App Router client requests: RSC payloads differ from the HTML at the same URL. */
 const NEXT_CLIENT_HEADERS = ['rsc', 'next-router-state-tree', 'next-router-prefetch', 'next-router-segment-prefetch', 'next-action'];
 
 /** Same list as the web middleware's PROTECTED, plus the per-request auth pages. */
 const PRIVATE_PAGE =
-  /^\/(en|ar)\/(dashboard|profile|onboarding|admin|learn|verify-email|reset-password|waitlist)(\/|$)|^\/(en|ar)\/courses\/[^/]+\/apply(\/|$)/;
+  /^\/(en|ar|fr)\/(dashboard|profile|onboarding|admin|learn|verify-email|reset-password|waitlist)(\/|$)|^\/(en|ar|fr)\/courses\/[^/]+\/apply(\/|$)/;
 
 export type CacheKind = 'page' | 'asset' | 'api' | 'feed' | 'file' | 'meta';
 

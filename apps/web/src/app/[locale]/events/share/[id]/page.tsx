@@ -43,6 +43,16 @@ const COPY = {
     imageAlt: (line: string, name: string) => `${line}: ${name}`,
     limited: 'طلبات كثيرة. انتظر دقيقة وحاول مرة أخرى.',
   },
+  fr: {
+    attended: (name: string, event: string) => `${name} a participé à ${event} avec MLOps MENA`,
+    attendedWord: 'a participé à',
+    withWord: 'avec',
+    description: (event: string) => `${event}, un événement communautaire de MLOps MENA.`,
+    event: "Voir l'événement",
+    academy: "Découvrir l'académie MLOps MENA",
+    imageAlt: (line: string, name: string) => `${line} : ${name}`,
+    limited: 'Trop de requêtes. Patientez une minute puis réessayez.',
+  },
 } as const;
 
 const robots = { index: false, follow: false };

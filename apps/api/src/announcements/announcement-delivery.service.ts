@@ -1,3 +1,4 @@
+import type { Locale } from '@academy/shared';
 import { Injectable, Logger, type OnApplicationBootstrap } from '@nestjs/common';
 import { TELEGRAM_REQUEST_LINK, TELEGRAM_REQUEST_MARKER } from '@academy/shared';
 import { EmailService } from '../email/email.service';
@@ -90,7 +91,7 @@ export class AnnouncementDelivery implements OnApplicationBootstrap {
           continue;
         }
         const a = r.announcement;
-        const locale = r.user.locale === 'ar' ? 'ar' : 'en';
+        const locale = r.user.locale === 'ar' ? 'ar' : r.user.locale === 'fr' ? 'fr' : 'en';
         const ar = locale === 'ar';
         // A course's students, or a live session's registrants (exactly one is set).
         const target = (a.course ?? a.event)!;
@@ -135,7 +136,7 @@ export class AnnouncementDelivery implements OnApplicationBootstrap {
    */
   private async guestLinks(
     email: string,
-    locale: 'en' | 'ar',
+    locale: Locale,
     slug: string,
   ): Promise<{ url: string; hasAccount: boolean; courseUrl: string } | { verifiedUserId: string }> {
     const account = await this.prisma.user.findFirst({
@@ -175,7 +176,7 @@ export class AnnouncementDelivery implements OnApplicationBootstrap {
           await this.prisma.courseInterest.updateMany({ where: { id: r.id }, data: { deliveryStatus: 'SKIPPED' } });
           continue;
         }
-        const locale = r.locale === 'ar' ? 'ar' : 'en';
+        const locale = r.locale === 'ar' ? 'ar' : r.locale === 'fr' ? 'fr' : 'en';
         const ar = locale === 'ar';
         const courseTitle = ar ? course.titleAr || course.titleEn : course.titleEn;
         const subject = ar ? a.subjectAr || a.subjectEn : a.subjectEn;

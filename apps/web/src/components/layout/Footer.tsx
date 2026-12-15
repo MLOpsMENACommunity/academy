@@ -107,7 +107,7 @@ export function Footer({ locale }: { locale: Locale }) {
           <p>{t('footer.rights', { year: new Date().getFullYear() })}</p>
           <p className="mt-1">{t('footer.poweredBy')}</p>
         </div>
-        <LanguageSwitcher className="-ms-3 sm:ms-0" />
+        <LanguageSwitcher variant="inline" className="-ms-3 sm:ms-0" />
       </div>
     </footer>
   );

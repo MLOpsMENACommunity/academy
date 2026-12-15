@@ -226,7 +226,7 @@ export class EventsService {
       // One confirmation per person and session: re-registering doesn't send another.
       const first = await this.prisma.eventConfirmation.createMany({ data: [{ eventId: event.id, userId: user.id }], skipDuplicates: true });
       if (first.count) {
-        const locale: Locale = account.locale === 'ar' ? 'ar' : 'en';
+        const locale: Locale = account.locale === 'ar' ? 'ar' : account.locale === 'fr' ? 'fr' : 'en';
         void this.email
           .send(account.email, locale, { name: 'eventRegistered', ...this.mailFields(event, locale, account.profile?.timezone) })
           .catch(() => undefined);
@@ -410,7 +410,7 @@ export class EventsService {
       });
       const speaker = slot?.status === 'BOOKED' ? slot.bookedBy : null;
       if (!speaker || speaker.deletedAt) return;
-      const locale: Locale = speaker.locale === 'ar' ? 'ar' : 'en';
+      const locale: Locale = speaker.locale === 'ar' ? 'ar' : speaker.locale === 'fr' ? 'fr' : 'en';
       void this.email.send(speaker.email, locale, { name: 'speakerSessionPublished', ...this.mailFields(e, locale, speaker.profile?.timezone) }).catch(() => undefined);
       await this.notifications.create(speaker.id, {
         type: 'speaker_session_published',
@@ -437,7 +437,7 @@ export class EventsService {
       select: { user: { select: { email: true, locale: true, profile: { select: { timezone: true } } } } },
     });
     for (const { user } of regs) {
-      const locale: Locale = user.locale === 'ar' ? 'ar' : 'en';
+      const locale: Locale = user.locale === 'ar' ? 'ar' : user.locale === 'fr' ? 'fr' : 'en';
       const f = this.mailFields(e, locale, user.profile?.timezone);
       void this.email
         .send(
@@ -519,9 +519,9 @@ export function toSpeakerRef(s: Pick<SpeakerRef, 'slug' | 'name' | 'nameAr' | 't
 }
 
 /** "Sunday 18 October, 19:00 EEST" in the reader's language and time zone. */
-export function formatWhen(at: Date, locale: 'en' | 'ar', timezone?: string | null): string {
+export function formatWhen(at: Date, locale: Locale, timezone?: string | null): string {
   const timeZone = timezone && isValidTimezone(timezone) ? timezone : DEFAULT_TIMEZONE;
-  return new Intl.DateTimeFormat(locale === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB', {
+  return new Intl.DateTimeFormat(locale === 'ar' ? 'ar-EG-u-nu-latn' : locale === 'fr' ? 'fr-FR' : 'en-GB', {
     weekday: 'long',
     day: 'numeric',
     month: 'long',

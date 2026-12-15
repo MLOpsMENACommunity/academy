@@ -128,7 +128,7 @@ export class CalendarFeedService {
     const description =
       owner.locale === 'ar'
         ? 'جلسات دوراتك والجلسات المباشرة في أكاديمية MLOps MENA. هذا الرابط خاص بك، فلا تشاركه.'
-        : 'Your MLOps MENA Academy course sessions and live sessions. This link is private to you; please do not share it.';
+        : owner.locale === 'fr' ? 'Les sessions de vos cours et les sessions en direct de MLOps MENA Academy. Ce lien vous est personnel ; merci de ne pas le partager.' : 'Your MLOps MENA Academy course sessions and live sessions. This link is private to you; please do not share it.';
     return buildIcs(FEED_NAME, await this.collectEvents(owner, now), now, { refreshInterval: REFRESH_INTERVAL, description });
   }
 
@@ -213,6 +213,7 @@ export class CalendarFeedService {
       },
     });
     const ar = owner.locale === 'ar';
+    const fr = owner.locale === 'fr';
     const events: IcsEvent[] = [];
     for (const p of plans) {
       const timezone = planTimezone(p.user.profile?.timezone);
@@ -233,8 +234,8 @@ export class CalendarFeedService {
         const list = day.items.map((i) => `- ${(ar ? titles.get(i.id)?.titleAr : titles.get(i.id)?.titleEn) ?? ''} (${i.minutes} ${ar ? 'دقيقة' : 'min'})`).join('\n');
         events.push({
           uid: `study-${p.id}-${day.date}`,
-          title: ar ? `دراسة: ${courseTitle} — ${firstTitle}` : `Study: ${courseTitle} — ${firstTitle}`,
-          description: ar ? `خطة الدراسة لهذا اليوم:\n${list}\n\n${url}` : `Your study plan for this day:\n${list}\n\n${url}`,
+          title: ar ? `دراسة: ${courseTitle} — ${firstTitle}` : fr ? `Étude : ${courseTitle} — ${firstTitle}` : `Study: ${courseTitle} — ${firstTitle}`,
+          description: ar ? `خطة الدراسة لهذا اليوم:\n${list}\n\n${url}` : fr ? `Votre plan d’étude pour ce jour :\n${list}\n\n${url}` : `Your study plan for this day:\n${list}\n\n${url}`,
           url,
           start,
           durationMin: p.minutesPerDay,

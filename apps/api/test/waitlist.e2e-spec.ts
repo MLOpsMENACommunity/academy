@@ -1,3 +1,4 @@
+import type { Locale } from '@academy/shared';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
 import { AnnouncementDelivery } from '../src/announcements/announcement-delivery.service';
@@ -37,7 +38,7 @@ describe('waiting list (e2e)', () => {
   const templates = () => sendSpy.mock.calls.map((c) => (c[2] as { name: string }).name);
 
   /** An entry from before the waiting list needed an account (no userId). */
-  const guestEntry = (courseId: string, email: string, locale: 'en' | 'ar' = 'en') =>
+  const guestEntry = (courseId: string, email: string, locale: Locale = 'en') =>
     prisma.courseInterest.create({ data: { courseId, email, locale } });
 
   it('refuses visitors without an account: no row, no email', async () => {

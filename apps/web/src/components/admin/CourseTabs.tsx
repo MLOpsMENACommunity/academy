@@ -401,7 +401,7 @@ function WeeklySessions({ apiBase, nextNumber, onCreated, onCancel }: { apiBase:
         <ol className="mt-4 space-y-1 rounded-lg bg-muted-bg p-3 text-sm">
           {dates.map((d, i) => (
             <li key={d.toISOString()}>
-              {locale === 'ar' ? `الجلسة ${nextNumber + i}` : `Session ${nextNumber + i}`} · {formatDateTime(d.toISOString(), locale, Intl.DateTimeFormat().resolvedOptions().timeZone)}
+              {locale === 'ar' ? `الجلسة ${nextNumber + i}` : locale === 'fr' ? `Séance ${nextNumber + i}` : `Session ${nextNumber + i}`} · {formatDateTime(d.toISOString(), locale, Intl.DateTimeFormat().resolvedOptions().timeZone)}
             </li>
           ))}
         </ol>

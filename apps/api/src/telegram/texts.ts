@@ -1,12 +1,13 @@
 import type { Locale } from '@academy/shared';
 
 /**
- * What the bot says, in English and Arabic. Messages to someone whose account we know use their
+ * What the bot says, in English, Arabic and French. Messages to someone whose account we know use their
  * language; to an unknown Telegram user, both (English first, then Arabic). Plain text: no
  * Markdown, so course titles can't break the formatting.
  */
 type Course = { titleEn: string; titleAr: string };
-type Text = Record<Locale, string>;
+/** English and Arabic, for a Telegram user whose language we don't know yet. */
+type Text = { en: string; ar: string };
 
 const both = (t: Text) => `${t.en}\n\n${t.ar}`;
 
@@ -27,6 +28,7 @@ export const botTexts = {
   linked: (locale: Locale, approved: number): string =>
     ({
       en: `Your Telegram account is now connected to your MLOps MENA Academy account. Join your courses' Telegram groups from each course's page.${approved ? ' Your waiting requests to join your course groups were approved.' : ''}`,
+      fr: `Votre compte Telegram est maintenant connecté à votre compte MLOps MENA Academy. Rejoignez les groupes Telegram de vos cours depuis la page de chaque cours.${approved ? ' Vos demandes en attente pour rejoindre les groupes de vos cours ont été acceptées.' : ''}`,
       ar: `تم ربط حسابك على Telegram بحسابك في أكاديمية MLOps MENA. انضم إلى مجموعات Telegram لدوراتك من صفحة كل دورة.${approved ? ' وتمت الموافقة على طلباتك المعلّقة للانضمام إلى مجموعات دوراتك.' : ''}`,
     })[locale],
 
@@ -34,12 +36,14 @@ export const botTexts = {
     ({
       en: 'This Telegram account is already connected to your academy account.',
       ar: 'حساب Telegram هذا مربوط بالفعل بحسابك في الأكاديمية.',
+      fr: 'Ce compte Telegram est déjà connecté à votre compte de l’académie.',
     })[locale],
 
   /** The Telegram account is connected to another academy account: refused, never moved. */
   takenByOther: (locale: Locale): string =>
     ({
       en: 'This Telegram account is already connected to another academy account. Sign in to that account and choose "Disconnect" in Profile → Community first, then try again.',
+      fr: 'Ce compte Telegram est déjà connecté à un autre compte de l’académie. Connectez-vous d’abord à ce compte et choisissez « Déconnecter » dans Profil → Communauté, puis réessayez.',
       ar: 'حساب Telegram هذا مربوط بالفعل بحساب آخر في الأكاديمية. سجّل الدخول إلى ذلك الحساب واختر «إلغاء الربط» من الملف الشخصي ← المجتمع أولًا، ثم حاول مرة أخرى.',
     })[locale],
 
@@ -54,6 +58,7 @@ export const botTexts = {
   joinNotEnrolled: (locale: Locale, course: Course): string =>
     ({
       en: `Your request to join the group of "${course.titleEn}" is waiting: the group is for the course's enrolled students. Once you're enrolled, you'll be let in.`,
+      fr: `Votre demande pour rejoindre le groupe de « ${course.titleEn} » est en attente : le groupe est réservé aux étudiants inscrits au cours. Dès votre inscription, vous serez accepté.`,
       ar: `طلبك الانضمام إلى مجموعة «${course.titleAr}» قيد الانتظار: المجموعة للطلاب المسجّلين في الدورة. بمجرد تسجيلك في الدورة سنقبل طلبك.`,
     })[locale],
 };

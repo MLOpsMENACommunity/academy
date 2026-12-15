@@ -1,4 +1,5 @@
 import 'server-only';
+import type { Locale } from '@academy/shared';
 import fs from 'node:fs';
 import path from 'node:path';
 import matter from 'gray-matter';
@@ -228,7 +229,7 @@ export function roadmapArabic(slug: string): RoadmapArabic | null {
 }
 
 /** The original article on mlopsmena.com, in the reader's language (the canonical URL). */
-export function websiteRoadmapUrl(slug: string, locale: 'en' | 'ar'): string {
+export function websiteRoadmapUrl(slug: string, locale: Locale): string {
   return `${community.mainSite}${locale === 'ar' ? '/ar' : ''}/roadmaps/${slug}/`;
 }
 
@@ -237,7 +238,7 @@ export function websiteRoadmapUrl(slug: string, locale: 'en' | 'ar'): string {
  * tagline, level, duration, commitment, audience and phase names come from the file's
  * `ar:` block. The body (and each phase's `when`, label and anchor) stays English.
  */
-export function localizeRoadmap<T extends RoadmapMeta>(r: T, locale: 'en' | 'ar'): T {
+export function localizeRoadmap<T extends RoadmapMeta>(r: T, locale: Locale): T {
   const ar = locale === 'ar' ? roadmapArabic(r.slug) : null;
   if (!ar) return r;
   return {

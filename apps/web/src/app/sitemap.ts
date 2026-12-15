@@ -9,8 +9,8 @@ import { absoluteUrl, indexable } from '@/lib/site';
 export const dynamic = 'force-dynamic';
 
 function entry(path: string, lastModified?: Date | string, priority = 0.5): MetadataRoute.Sitemap {
-  const languages = { en: absoluteUrl(`/en${path}`), ar: absoluteUrl(`/ar${path}`) };
-  return (['en', 'ar'] as const).map((locale) => ({
+  const languages = { en: absoluteUrl(`/en${path}`), ar: absoluteUrl(`/ar${path}`), fr: absoluteUrl(`/fr${path}`) };
+  return (['en', 'ar', 'fr'] as const).map((locale) => ({
     url: absoluteUrl(`/${locale}${path}`),
     lastModified: lastModified ? new Date(lastModified) : undefined,
     priority,

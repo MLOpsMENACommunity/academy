@@ -55,7 +55,7 @@ export const ANALYTICS_EXCLUDED_ROUTES: readonly string[] = [
   '/learn/*/assessments',
 ];
 
-const LOCALE_PREFIX = /^\/(en|ar)(?=\/|$)/i;
+const LOCALE_PREFIX = /^\/(en|ar|fr)(?=\/|$)/i;
 
 function segments(path: string): string[] {
   return path.split('/').filter(Boolean);

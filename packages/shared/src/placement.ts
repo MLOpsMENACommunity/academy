@@ -50,7 +50,7 @@ export interface PlacementDomainInfo {
 
 export const PLACEMENT_DOMAIN_INFO: Record<PlacementDomain, PlacementDomainInfo> = {
   PYTHON: {
-    label: { en: 'Python', ar: 'Python' },
+    label: { en: 'Python', ar: 'Python', fr: 'Python' },
     skill: 'PYTHON',
     subtopics: [
       'Data structures',
@@ -64,7 +64,7 @@ export const PLACEMENT_DOMAIN_INFO: Record<PlacementDomain, PlacementDomainInfo>
     ],
   },
   ML_FUNDAMENTALS: {
-    label: { en: 'Machine learning fundamentals', ar: 'أساسيات تعلّم الآلة' },
+    label: { en: 'Machine learning fundamentals', ar: 'أساسيات تعلّم الآلة', fr: 'Fondamentaux du machine learning' },
     skill: 'ML_FUNDAMENTALS',
     subtopics: [
       'Problem framing',
@@ -78,7 +78,7 @@ export const PLACEMENT_DOMAIN_INFO: Record<PlacementDomain, PlacementDomainInfo>
     ],
   },
   DEEP_LEARNING: {
-    label: { en: 'Deep learning', ar: 'التعلّم العميق' },
+    label: { en: 'Deep learning', ar: 'التعلّم العميق', fr: 'Deep learning' },
     skill: 'DEEP_LEARNING',
     subtopics: [
       'Backpropagation',
@@ -90,7 +90,7 @@ export const PLACEMENT_DOMAIN_INFO: Record<PlacementDomain, PlacementDomainInfo>
     ],
   },
   NLP_LLMS: {
-    label: { en: 'NLP and LLMs', ar: 'معالجة اللغة ونماذج اللغة الكبيرة' },
+    label: { en: 'NLP and LLMs', ar: 'معالجة اللغة ونماذج اللغة الكبيرة', fr: 'NLP et LLM' },
     skill: 'LLMS_RAG',
     subtopics: [
       'Text preprocessing and tokenization',
@@ -104,7 +104,7 @@ export const PLACEMENT_DOMAIN_INFO: Record<PlacementDomain, PlacementDomainInfo>
     ],
   },
   MLOPS: {
-    label: { en: 'MLOps', ar: 'MLOps' },
+    label: { en: 'MLOps', ar: 'MLOps', fr: 'MLOps' },
     skill: 'MLOPS_TOOLING',
     subtopics: [
       'ML lifecycle',
@@ -118,7 +118,7 @@ export const PLACEMENT_DOMAIN_INFO: Record<PlacementDomain, PlacementDomainInfo>
     ],
   },
   KUBERNETES: {
-    label: { en: 'Kubernetes', ar: 'Kubernetes' },
+    label: { en: 'Kubernetes', ar: 'Kubernetes', fr: 'Kubernetes' },
     skill: 'KUBERNETES',
     subtopics: [
       'Pods and deployments',
@@ -143,11 +143,11 @@ export const PLACEMENT_LEVEL_KEYS = ['NEW', 'BEGINNER', 'JUNIOR', 'MID', 'SENIOR
 export type PlacementLevelKey = (typeof PLACEMENT_LEVEL_KEYS)[number];
 
 export const placementLevelLabels: Record<PlacementLevelKey, LocalizedText> = {
-  NEW: { en: 'New to this', ar: 'جديد في المجال' },
-  BEGINNER: { en: 'Beginner', ar: 'أساسي' },
-  JUNIOR: { en: 'Junior', ar: 'مبتدئ (Junior)' },
-  MID: { en: 'Mid-level', ar: 'متوسط الخبرة (Mid)' },
-  SENIOR: { en: 'Senior', ar: 'خبير (Senior)' },
+  NEW: { en: 'New to this', ar: 'جديد في المجال', fr: 'Débutant complet' },
+  BEGINNER: { en: 'Beginner', ar: 'أساسي', fr: 'Débutant' },
+  JUNIOR: { en: 'Junior', ar: 'مبتدئ (Junior)', fr: 'Junior' },
+  MID: { en: 'Mid-level', ar: 'متوسط الخبرة (Mid)', fr: 'Intermédiaire' },
+  SENIOR: { en: 'Senior', ar: 'خبير (Senior)', fr: 'Senior' },
 };
 
 export function placementLevelKey(level: number): PlacementLevelKey {
@@ -531,9 +531,9 @@ export const PLACEMENT_CONFIDENCES = ['SURE', 'THINK', 'GUESS'] as const;
 export type PlacementConfidence = (typeof PLACEMENT_CONFIDENCES)[number];
 
 export const placementConfidenceLabels: Record<PlacementConfidence, LocalizedText> = {
-  SURE: { en: 'I’m sure', ar: 'متأكد' },
-  THINK: { en: 'I think so', ar: 'أظن ذلك' },
-  GUESS: { en: 'I’m guessing', ar: 'أخمّن' },
+  SURE: { en: 'I’m sure', ar: 'متأكد', fr: 'J’en suis sûr' },
+  THINK: { en: 'I think so', ar: 'أظن ذلك', fr: 'Je pense' },
+  GUESS: { en: 'I’m guessing', ar: 'أخمّن', fr: 'Je devine' },
 };
 
 /** One answered question, as the rules need it. */

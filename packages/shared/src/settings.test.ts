@@ -41,7 +41,7 @@ describe('waiting list inputs', () => {
   it('takes no email: joining is for signed-in accounts only', () => {
     // An email in the body (an old client) is dropped, never stored.
     expect(courseInterestSchema.parse({ email: 'a@b.co', website: 'x', locale: 'ar' })).toEqual({ locale: 'ar' });
-    expect(courseInterestSchema.safeParse({ locale: 'fr' }).success).toBe(false);
+    expect(courseInterestSchema.safeParse({ locale: 'de' }).success).toBe(false);
   });
 
   it('only accepts well-formed leave tokens', () => {

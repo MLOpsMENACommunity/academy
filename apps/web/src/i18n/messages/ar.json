@@ -8,7 +8,6 @@
   "common": {
     "skipToContent": "انتقل إلى المحتوى الرئيسي",
     "language": "اللغة",
-    "switchTo": "English",
     "loading": "جارٍ التحميل…",
     "save": "حفظ",
     "saved": "تم الحفظ",
@@ -2846,7 +2845,8 @@
     "languages": "اللغة",
     "language": {
       "en": "الإنجليزية",
-      "ar": "العربية"
+      "ar": "العربية",
+      "fr": "الفرنسية"
     },
     "countries": "الدول",
     "unknownCountry": "غير معروفة",

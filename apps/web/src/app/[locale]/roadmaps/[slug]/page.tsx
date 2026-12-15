@@ -138,7 +138,7 @@ export default async function RoadmapPage({ params }: Props) {
       <Container className="py-10 sm:py-14">
         <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_16rem] lg:gap-14">
           <div className="min-w-0">
-            {locale === 'ar' && <p className="mb-8 max-w-[70ch] rounded-card bg-info-soft p-4 text-[0.9375rem] leading-relaxed text-body">{t('roadmaps.englishNotice')}</p>}
+            {locale !== 'en' && <p className="mb-8 max-w-[70ch] rounded-card bg-info-soft p-4 text-[0.9375rem] leading-relaxed text-body">{t('roadmaps.englishNotice')}</p>}
             {/* The body is English on both editions (as on mlopsmena.com): laid out left to right, read as English. */}
             <article dir="ltr" lang="en" className={`prose-academy prose-roadmap ${a.rule}`} dangerouslySetInnerHTML={{ __html: raw.html }} />
           </div>

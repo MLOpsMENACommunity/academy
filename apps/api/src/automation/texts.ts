@@ -1,5 +1,5 @@
 /**
- * The words automation rules send, in English and Arabic. Student messages become an in-app
+ * The words automation rules send, in English, Arabic and French (team alerts: English and Arabic). Student messages become an in-app
  * notification (title + first line) and an email (every line, the button, the team's note);
  * team alerts are in-app only. Never "today" or "tonight": an hourly job, quiet hours and
  * students' own time zones mean a message can arrive later or elsewhere.
@@ -13,6 +13,7 @@ export interface Words {
 export interface StudentText {
   en: Words;
   ar: Words;
+  fr: Words;
 }
 export interface AlertText {
   titleEn: string;
@@ -26,7 +27,7 @@ export interface CourseNames {
   ar: string;
 }
 
-const both = (en: Words, ar: Words): StudentText => ({ en, ar });
+const both = (en: Words, ar: Words, fr: Words): StudentText => ({ en, ar, fr });
 const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
 /** Arabic number words are left to the digits; the noun follows the common dual/plural forms. */
 const arCount = (n: number, one: string, two: string, few: string, many: string) => (n === 1 ? one : n === 2 ? two : n <= 10 ? `${n} ${few}` : `${n} ${many}`);
@@ -50,8 +51,16 @@ export const studentTexts = {
         ],
         cta: 'افتح الدورة',
       },
+      {
+        title: `Vous nous avez manqué dans ${c.en}`,
+        lines: [
+          `Vous n’étiez pas aux ${n} dernières sessions de ${c.en}. Pas de souci si vous avez été pris : les enregistrements et les supports sont sur la page du cours.`,
+          'Si quelque chose vous en empêche, répondez à l’équipe du cours ; elle sera ravie de vous aider à rattraper.',
+        ],
+        cta: 'Ouvrir le cours',
+      },
     ),
-  inactive: (c: CourseNames, next: { en: string | null; ar: string | null }, due: number) =>
+  inactive: (c: CourseNames, next: { en: string | null; ar: string | null; fr?: string | null }, due: number) =>
     both(
       {
         title: `Your next step in ${c.en}`,
@@ -71,6 +80,15 @@ export const studentTexts = {
         ],
         cta: 'تابع الدورة',
       },
+      {
+        title: `Votre prochaine étape dans ${c.en}`,
+        lines: [
+          `Cela fait un moment que nous ne vous avons pas vu dans ${c.en}.`,
+          ...((next.fr ?? next.en) ? [`La prochaine session est ${next.fr ?? next.en}.`] : []),
+          ...(due ? [`Vous avez ${due} ${plural(due, 'évaluation', 'évaluations')} en attente.`] : []),
+        ],
+        cta: 'Continuer le cours',
+      },
     ),
   fullAttendance: (c: CourseNames, points: number) =>
     both(
@@ -83,6 +101,11 @@ export const studentTexts = {
         title: `حضور كامل حتى الآن: +${points} نقطة`,
         lines: [`حضرت كل جلسات ${c.ar} حتى الآن. إليك ${points} نقطة إضافية. استمر!`],
         cta: 'اعرض لوحة الصدارة',
+      },
+      {
+        title: `Présence parfaite jusqu’ici : +${points} points`,
+        lines: [`Vous avez assisté à toutes les sessions de ${c.en} jusqu’ici. Voici ${points} points bonus. Continuez !`],
+        cta: 'Voir le classement',
       },
     ),
   oftenLate: (c: CourseNames) =>
@@ -103,11 +126,20 @@ export const studentTexts = {
         ],
         cta: 'اعرض الجلسات',
       },
+      {
+        title: `Ne manquez pas le début de ${c.en}`,
+        lines: [
+          `Vous n’avez suivi qu’une partie de plusieurs sessions de ${c.en}. Les premières minutes posent souvent la suite, essayez donc d’arriver à l’heure.`,
+          'Les rappels arrivent un jour et une heure avant chaque session ; le flux d’agenda les garde dans votre agenda.',
+        ],
+        cta: 'Voir les sessions',
+      },
     ),
-  dueSoon: (c: CourseNames, a: CourseNames, due: { en: string; ar: string }) =>
+  dueSoon: (c: CourseNames, a: CourseNames, due: { en: string; ar: string; fr?: string }) =>
     both(
       { title: `Due ${due.en}: ${a.en}`, lines: [`"${a.en}" in ${c.en} is due ${due.en}, and you haven't started it yet.`], cta: 'Start it' },
       { title: `موعد التسليم ${due.ar}: ${a.ar}`, lines: [`موعد تسليم «${a.ar}» في ${c.ar} هو ${due.ar}، ولم تبدأه بعد.`], cta: 'ابدأه' },
+      { title: `À rendre ${due.fr ?? due.en} : ${a.en}`, lines: [`« ${a.en} » dans ${c.en} est à rendre ${due.fr ?? due.en}, et vous ne l’avez pas encore commencé.`], cta: 'Commencer' },
     ),
   deadlineMissed: (c: CourseNames, a: CourseNames, allowLate: boolean) =>
     both(
@@ -126,6 +158,14 @@ export const studentTexts = {
           allowLate ? 'ما زال بإمكانك التسليم، وسيُسجَّل متأخرًا.' : 'لا يُقبل التسليم المتأخر لهذا التقييم. إن واجهتك ظروف، فتواصل مع فريق الدورة.',
         ],
         cta: allowLate ? 'سلّم الآن' : 'افتح الدورة',
+      },
+      {
+        title: `Échéance manquée : ${a.en}`,
+        lines: [
+          `L’échéance de « ${a.en} » dans ${c.en} est passée et nous n’avons pas reçu votre travail.`,
+          allowLate ? 'Vous pouvez encore le rendre ; il sera marqué en retard.' : 'Les rendus en retard ne sont pas acceptés pour celui-ci. Si quelque chose vous en a empêché, contactez l’équipe du cours.',
+        ],
+        cta: allowLate ? 'Rendre maintenant' : 'Ouvrir le cours',
       },
     ),
   quizFailed: (c: CourseNames, a: CourseNames, pass: number, left: number | null) =>
@@ -148,11 +188,21 @@ export const studentTexts = {
         ],
         cta: 'راجع وأعد المحاولة',
       },
+      {
+        title: `Pas encore réussi : ${a.en}`,
+        lines: [
+          `Votre score à « ${a.en} » est sous la note de passage de ${pass} %.`,
+          'Revoyez les supports et l’enregistrement de la session sur la page du cours.',
+          left === null ? 'Vous pouvez réessayer autant de fois que nécessaire.' : left > 0 ? `Il vous reste ${left} ${plural(left, 'tentative', 'tentatives')}.` : 'Il ne vous reste plus de tentatives ; l’équipe du cours peut vous aider si besoin.',
+        ],
+        cta: 'Revoir et réessayer',
+      },
     ),
   highScore: (c: CourseNames, a: CourseNames, percent: number, points: number) =>
     both(
       { title: `Great score: +${points} points`, lines: [`You scored ${percent}% on "${a.en}" in ${c.en}. Here are ${points} bonus points.`], cta: 'See your points' },
       { title: `درجة رائعة: +${points} نقطة`, lines: [`حصلت على ${percent}٪ في «${a.ar}» ضمن ${c.ar}. إليك ${points} نقطة إضافية.`], cta: 'اعرض نقاطك' },
+      { title: `Excellent score : +${points} points`, lines: [`Vous avez obtenu ${percent} % à « ${a.en} » dans ${c.en}. Voici ${points} points bonus.`], cta: 'Voir vos points' },
     ),
   mandatoryPassed: (c: CourseNames, sessions: { ok: boolean; required: number | null; percent: number }) =>
     both(
@@ -175,6 +225,16 @@ export const studentTexts = {
             : `وللحصول على الشهادة تحتاج أيضًا إلى حضور ${sessions.required}٪ من الجلسات (أنت الآن عند ${sessions.percent}٪).`,
         ],
         cta: 'افتح الدورة',
+      },
+      {
+        title: `Toutes les évaluations obligatoires réussies dans ${c.en}`,
+        lines: [
+          'Bravo : vous avez réussi toutes les évaluations nécessaires au certificat.',
+          sessions.ok
+            ? 'Vous remplissez aussi la règle de présence, le certificat est donc à vous dès que l’équipe le délivre.'
+            : `Pour le certificat, vous devez aussi assister à ${sessions.required} % des sessions (vous êtes à ${sessions.percent} %).`,
+        ],
+        cta: 'Ouvrir le cours',
       },
     ),
   certAlmost: (c: CourseNames, missing: { sessions?: { required: number; percent: number }; assessments?: number; total?: { required: number; percent: number } }) =>
@@ -203,11 +263,24 @@ export const studentTexts = {
         ],
         cta: 'اعرض ما تبقى',
       },
+      {
+        title: `À une étape de votre certificat ${c.en}`,
+        lines: [
+          'Le cours se termine bientôt et vous êtes proche du certificat.',
+          missing.sessions
+            ? `Présence : il vous faut ${missing.sessions.required} % des sessions et vous êtes à ${missing.sessions.percent} %. Assistez aux sessions restantes.`
+            : missing.total
+              ? `Score total : il vous faut ${missing.total.required} % des points du cours et vous êtes à ${missing.total.percent} %. Rendez les quiz et devoirs restants.`
+              : `Évaluations : ${missing.assessments} ${plural(missing.assessments ?? 0, 'évaluation obligatoire n’est', 'évaluations obligatoires ne sont')} pas encore réussie(s).`,
+        ],
+        cta: 'Voir ce qu’il reste',
+      },
     ),
   feedbackNudge: (c: CourseNames, s: CourseNames & { order: number }) =>
     both(
       { title: `A quick rating for session ${s.order}?`, lines: [`How was "${s.en}" in ${c.en}? One to five stars takes 10 seconds and helps the team.`], cta: 'Rate the session' },
       { title: `تقييم سريع للجلسة ${s.order}؟`, lines: [`كيف كانت «${s.ar}» في ${c.ar}؟ اختيار من نجمة إلى خمس نجوم يستغرق 10 ثوانٍ ويساعد الفريق.`], cta: 'قيّم الجلسة' },
+      { title: `Une note rapide pour la session ${s.order} ?`, lines: [`Comment était « ${s.en} » dans ${c.en} ? Une à cinq étoiles, cela prend 10 secondes et aide l’équipe.`], cta: 'Noter la session' },
     ),
   paymentReminder: (c: CourseNames, second: boolean) =>
     both(
@@ -227,8 +300,16 @@ export const studentTexts = {
         ],
         cta: 'أكمل الدفع',
       },
+      {
+        title: `Votre place dans ${c.en} attend le paiement`,
+        lines: [
+          `Vous avez été accepté à ${c.en} et votre paiement est toujours dû.`,
+          second ? 'Si quelque chose vous en empêche, contactez-nous ; nous pouvons aider.' : 'Payez avec les moyens indiqués sur la page de votre candidature pour confirmer votre place.',
+        ],
+        cta: 'Finaliser le paiement',
+      },
     ),
-  welcome: (c: CourseNames, start: { en: string | null; ar: string | null }, o: { telegram: boolean; google: string | null; drive: boolean }) =>
+  welcome: (c: CourseNames, start: { en: string | null; ar: string | null; fr?: string | null }, o: { telegram: boolean; google: string | null; drive: boolean }) =>
     both(
       {
         title: `${c.en} starts soon`,
@@ -252,6 +333,17 @@ export const studentTexts = {
         ],
         cta: 'افتح الدورة',
       },
+      {
+        title: `${c.en} commence bientôt`,
+        lines: [
+          (start.fr ?? start.en) ? `La première session est ${start.fr ?? start.en}.` : `${c.en} commence bientôt.`,
+          'Sur la page du cours : les sessions, les liens en direct (affichés avant chaque session) et la préparation éventuelle.',
+          'Ajoutez les sessions à votre agenda depuis votre tableau de bord pour n’en manquer aucune.',
+          ...(o.telegram ? ['Ajoutez votre nom d’utilisateur Telegram à votre profil pour que l’équipe vous ajoute au groupe du cours.'] : []),
+          ...(o.drive ? [o.google ? `Les enregistrements seront partagés avec votre compte Google ${o.google} : vérifiez qu’il est correct.` : 'Ajoutez l’e-mail de votre compte Google à votre profil : les enregistrements sont partagés avec lui.'] : []),
+        ],
+        cta: 'Ouvrir le cours',
+      },
     ),
   midcourse: (c: CourseNames) =>
     both(
@@ -265,6 +357,11 @@ export const studentTexts = {
         lines: [`وصلت إلى منتصف ${c.ar}. كيف تسير الأمور؟ قيّم الجلسات حتى الآن: يقرأ الفريق كل تقييم ويعدّل بقية الدورة.`],
         cta: 'قيّم الجلسات',
       },
+      {
+        title: `À mi-parcours de ${c.en}`,
+        lines: [`Vous êtes à mi-parcours de ${c.en}. Comment ça se passe ? Notez les sessions jusqu’ici : l’équipe lit chaque note et ajuste la suite du cours.`],
+        cta: 'Noter les sessions',
+      },
     ),
   wrapUp: (c: CourseNames) =>
     both(
@@ -274,6 +371,7 @@ export const studentTexts = {
         cta: 'Rate the course',
       },
       { title: `شكرًا لانضمامك إلى ${c.ar}`, lines: [`انتهت ${c.ar}. شكرًا لتعلّمك معنا.`, 'قيّم الدورة في ثوانٍ، واكتشف ما تتعلمه بعدها.'], cta: 'قيّم الدورة' },
+      { title: `Merci d’avoir suivi ${c.en}`, lines: [`${c.en} est terminé. Merci d’avoir appris avec nous.`, 'Notez le cours en quelques secondes, et découvrez quoi apprendre ensuite.'], cta: 'Noter le cours' },
     ),
   communityLinks: (c: CourseNames, links: { telegram: string; discord: string }) =>
     both(
@@ -291,6 +389,11 @@ export const studentTexts = {
         lines: ['تعرّف على زملائك وفريق الدورة:', ...(links.telegram ? [`Telegram: ${links.telegram}`] : []), ...(links.discord ? [`Discord: ${links.discord}`] : [])],
         cta: links.telegram ? 'انضم عبر Telegram' : 'انضم عبر Discord',
       },
+      {
+        title: `Rejoignez la communauté de ${c.en}`,
+        lines: ['Rencontrez vos camarades et l’équipe du cours :', ...(links.telegram ? [`Telegram : ${links.telegram}`] : []), ...(links.discord ? [`Discord : ${links.discord}`] : [])],
+        cta: links.telegram ? 'Rejoindre sur Telegram' : 'Rejoindre sur Discord',
+      },
     ),
   telegramMissing: (c: CourseNames) =>
     both(
@@ -300,6 +403,7 @@ export const studentTexts = {
         cta: 'Add it to my profile',
       },
       { title: 'أضف اسم مستخدم Telegram', lines: [`يستخدم فريق ${c.ar} تطبيق Telegram لمجموعة الدورة. أضف اسم المستخدم إلى ملفك الشخصي ليضيفوك.`], cta: 'أضفه إلى ملفي' },
+      { title: 'Ajoutez votre nom d’utilisateur Telegram', lines: [`L’équipe de ${c.en} utilise Telegram pour le groupe du cours. Ajoutez votre nom d’utilisateur à votre profil pour qu’elle puisse vous ajouter.`], cta: 'L’ajouter à mon profil' },
     ),
   studyPlanBehind: (c: CourseNames, behind: number) =>
     both(
@@ -319,6 +423,14 @@ export const studentTexts = {
         ],
         cta: 'افتح خطة دراستي',
       },
+      {
+        title: `Votre plan d’étude pour ${c.en} : ${behind} ${plural(behind, 'étape', 'étapes')} de retard`,
+        lines: [
+          `Votre plan d’étude pour ${c.en} prévoyait ${behind} ${plural(behind, 'leçon ou quiz', 'leçons et quiz')} de plus terminés à ce stade.`,
+          'Pas de problème : ouvrez le cours et reprenez le suivant, ou changez vos jours d’étude ou vos minutes par jour pour un rythme adapté à votre semaine.',
+        ],
+        cta: 'Ouvrir mon plan d’étude',
+      },
     ),
   weeklySummary: (c: CourseNames, week: number, rank: number, of: number) =>
     both(
@@ -331,6 +443,11 @@ export const studentTexts = {
         title: `أسبوعك في ${c.ar}: +${week} نقطة`,
         lines: [`حصلت الأسبوع الماضي على ${week} نقطة في ${c.ar}. ترتيبك ${rank} من ${of} في لوحة صدارة الدورة.`],
         cta: 'اعرض لوحة الصدارة',
+      },
+      {
+        title: `Votre semaine dans ${c.en} : +${week} points`,
+        lines: [`La semaine dernière, vous avez gagné ${week} ${plural(week, 'point', 'points')} dans ${c.en}. Vous êtes n° ${rank} sur ${of} au classement du cours.`],
+        cta: 'Voir le classement',
       },
     ),
 };

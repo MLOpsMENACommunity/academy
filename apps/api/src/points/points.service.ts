@@ -337,7 +337,7 @@ export class PointsService {
     const user = await this.prisma.user.findUnique({ where: { id: award.userId }, select: { email: true, locale: true, deletedAt: true } });
     if (!user || user.deletedAt) return;
     const course = award.courseId ? await this.prisma.course.findUnique({ where: { id: award.courseId }, ...courseRef }) : null;
-    const week = award.period ? { en: ` (week ${award.period})`, ar: ` (الأسبوع ${award.period})` } : { en: '', ar: '' };
+    const week = award.period ? { en: ` (week ${award.period})`, ar: ` (الأسبوع ${award.period})`, fr: ` (semaine ${award.period})` } : { en: '', ar: '', fr: '' };
     if (inApp) {
       await this.notifications.create(award.userId, {
         type: 'badge.awarded',
@@ -357,7 +357,7 @@ export class PointsService {
       {
         name: 'badgeAwarded',
         icon: badge.icon,
-        badgeName: (ar ? badge.nameAr : badge.nameEn) + (ar ? week.ar : week.en),
+        badgeName: (ar ? badge.nameAr : badge.nameEn) + week[locale],
         description: ar ? badge.descriptionAr : badge.descriptionEn,
         courseTitle: course ? (ar ? course.titleAr : course.titleEn) : null,
         url: this.email.url(locale, '/dashboard#points'),

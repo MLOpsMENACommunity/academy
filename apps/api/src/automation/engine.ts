@@ -1,3 +1,4 @@
+import type { Locale } from '@academy/shared';
 import {
   attemptsLeft,
   countedAttempt,
@@ -58,7 +59,7 @@ interface Student {
   userId: string;
   enrollmentId: string;
   enrolledAt: Date;
-  locale: 'en' | 'ar';
+  locale: Locale;
   label: string;
   timezone: string | null;
   telegram: string | null;
@@ -179,7 +180,7 @@ export class CourseData {
         userId: e.user.id,
         enrollmentId: e.id,
         enrolledAt: e.enrolledAt,
-        locale: e.user.locale === 'ar' ? 'ar' : 'en',
+        locale: e.user.locale === 'ar' ? 'ar' : e.user.locale === 'fr' ? 'fr' : 'en',
         label: e.user.profile?.fullNameEn || e.user.email,
         timezone: e.user.profile?.timezone ?? null,
         telegram: e.user.profile?.telegramUsername ?? null,
@@ -341,7 +342,7 @@ export const RULES: Record<AutomationRuleType, Rule> = {
     for (const s of students) {
       if (d.t - (lastSeen.get(s.userId) ?? 0) < days * DAY) continue;
       const due = assessments.filter((a) => a.dueAt && a.dueAt.getTime() > d.t && !a.submissions.some((x) => x.userId === s.userId && x.submittedAt)).length;
-      const when = next ? { en: formatStart(new Date(next.start), 'en', s.timezone), ar: formatStart(new Date(next.start), 'ar', s.timezone) } : { en: null, ar: null };
+      const when = next ? { en: formatStart(new Date(next.start), 'en', s.timezone), ar: formatStart(new Date(next.start), 'ar', s.timezone), fr: formatStart(new Date(next.start), 'fr', s.timezone) } : { en: null, ar: null };
       hits.push({ key: `${s.userId}:${period}`, userId: s.userId, label: s.label, message: msg(studentTexts.inactive(d.names, when, due), d.learn()) });
     }
     return { hits };
@@ -412,7 +413,7 @@ export const RULES: Record<AutomationRuleType, Rule> = {
       const started = new Set(a.submissions.map((x) => x.userId));
       for (const s of students) {
         if (started.has(s.userId)) continue;
-        const due = { en: formatDueAt(a.dueAt, 'en', s.timezone), ar: formatDueAt(a.dueAt, 'ar', s.timezone) };
+        const due = { en: formatDueAt(a.dueAt, 'en', s.timezone), ar: formatDueAt(a.dueAt, 'ar', s.timezone), fr: formatDueAt(a.dueAt, 'fr', s.timezone) };
         hits.push({
           key: `${a.id}:${s.userId}`,
           userId: s.userId,
@@ -701,7 +702,7 @@ export const RULES: Record<AutomationRuleType, Rule> = {
         message: msg(
           studentTexts.welcome(
             d.names,
-            { en: formatStart(new Date(start), 'en', s.timezone), ar: formatStart(new Date(start), 'ar', s.timezone) },
+            { en: formatStart(new Date(start), 'en', s.timezone), ar: formatStart(new Date(start), 'ar', s.timezone), fr: formatStart(new Date(start), 'fr', s.timezone) },
             { telegram: !s.telegram, google: s.googleEmail, drive },
           ),
           d.learn(),

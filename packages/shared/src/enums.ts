@@ -2,7 +2,7 @@ import { defineEnum } from './enum';
 
 // Every enum here has an identically named enum in apps/api/prisma/schema.prisma.
 
-export const LOCALES = ['en', 'ar'] as const;
+export const LOCALES = ['en', 'ar', 'fr'] as const;
 export const Locale = defineEnum(LOCALES);
 export type Locale = (typeof LOCALES)[number];
 
@@ -322,7 +322,7 @@ export const ReminderKind = defineEnum(REMINDER_KINDS);
 export type ReminderKind = (typeof REMINDER_KINDS)[number];
 
 export function isLocaleValue(v: unknown): v is Locale {
-  return v === 'en' || v === 'ar';
+  return v === 'en' || v === 'ar' || v === 'fr';
 }
 
 // ---------------------------------------------------------------- Announcements

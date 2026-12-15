@@ -313,7 +313,7 @@ export class AutomationService {
       const actions: string[] = [];
       const u = h.userId ? users.get(h.userId) : undefined;
       if (h.message && u) {
-        const locale: Locale = u.locale === 'ar' ? 'ar' : 'en';
+        const locale: Locale = u.locale === 'ar' ? 'ar' : u.locale === 'fr' ? 'fr' : 'en';
         const w = h.message.text[locale];
         const pref = u.reminderPreferences[0];
         const optedOut = h.message.optOut === 'feedback' ? pref?.feedbackEmails === false : pref?.emailReminders === false;

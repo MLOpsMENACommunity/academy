@@ -138,7 +138,7 @@ export class FeedbackPromptJobs implements ScheduledJobRunner {
 
     const path = `/learn/${s.course.slug}#session-${s.order}-feedback`;
     const messages: OutboxMessage[] = todo.map(({ user }) => {
-      const locale: Locale = user.locale === 'ar' ? 'ar' : 'en';
+      const locale: Locale = user.locale === 'ar' ? 'ar' : user.locale === 'fr' ? 'fr' : 'en';
       const ar = locale === 'ar';
       const optedOut = user.reminderPreferences[0]?.feedbackEmails === false;
       return {

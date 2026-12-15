@@ -21,6 +21,7 @@ export interface LiveEventForCalendar {
  */
 export function liveEventIcsEvent(e: LiveEventForCalendar, locale: Locale, webUrl: string): IcsEvent {
   const ar = locale === 'ar';
+  const fr = locale === 'fr';
   const title = ar ? e.titleAr || e.titleEn : e.titleEn;
   const url = `${webUrl}/${locale}/sessions/${e.slug}`;
   return {
@@ -28,7 +29,7 @@ export function liveEventIcsEvent(e: LiveEventForCalendar, locale: Locale, webUr
     title,
     description: ar
       ? `جلسة مباشرة من أكاديمية MLOps MENA. يظهر رابط الانضمام في ${url} قبل البدء بوقت قصير.`
-      : `Live session by MLOps MENA Academy. The join link appears on ${url} shortly before the start.`,
+      : fr ? `Session en direct de MLOps MENA Academy. Le lien pour rejoindre apparaît sur ${url} peu avant le début.` : `Live session by MLOps MENA Academy. The join link appears on ${url} shortly before the start.`,
     url,
     start: e.startsAt,
     durationMin: e.durationMin,

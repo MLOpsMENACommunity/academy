@@ -1,3 +1,4 @@
+import type { Locale } from './enums';
 /**
  * The "I attended …" share image of a community event: drawn in the attendee's browser from a
  * ready-made template, saved as a PNG behind an unguessable public link, and shared on LinkedIn.
@@ -33,7 +34,7 @@ export const EVENT_SHARE_ID = /^[A-Za-z0-9_-]{22}$/;
 export const isEventShareId = (id: string): boolean => EVENT_SHARE_ID.test(id);
 
 /** The public page of a share card. */
-export const eventSharePath = (locale: 'en' | 'ar', id: string) => `/${locale}/events/share/${id}`;
+export const eventSharePath = (locale: Locale, id: string) => `/${locale}/events/share/${id}`;
 /** The card's PNG, served publicly by the API. */
 export const eventShareImagePath = (id: string) => `/api/event-share/cards/${id}/image.png`;
 

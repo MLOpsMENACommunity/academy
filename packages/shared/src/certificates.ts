@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { CertificateTag, CourseResults } from './assessments';
-import type { CertificateKind } from './enums';
+import type { CertificateKind, Locale } from './enums';
+import { byLocale } from './labels';
 
 /**
  * Completion certificates: one per student per course, issued by the course team.
@@ -171,18 +172,42 @@ export function certificateEligibility(rule: Pick<CertificateRule, 'minSessionsP
 }
 
 /** The rule as one sentence, when the course team didn't write their own. */
-export function describeRule(rule: CertificateRule, locale: 'en' | 'ar'): string {
+export function describeRule(rule: CertificateRule, locale: Locale): string {
   const own = locale === 'ar' ? rule.textAr || rule.textEn : rule.textEn || rule.textAr;
   if (own) return own;
   const parts: string[] = [];
-  if (rule.requireAssessments) parts.push(locale === 'ar' ? 'اجتياز كل التقييمات المطلوبة للشهادة' : 'pass every assessment required for the certificate');
+  if (rule.requireAssessments)
+    parts.push(
+      byLocale(locale, {
+        en: 'pass every assessment required for the certificate',
+        ar: 'اجتياز كل التقييمات المطلوبة للشهادة',
+        fr: 'réussir toutes les évaluations requises pour le certificat',
+      }),
+    );
   if (rule.minTotalPercent !== null)
-    parts.push(locale === 'ar' ? `الحصول على ${rule.minTotalPercent}٪ على الأقل من مجموع درجات الدورة` : `score at least ${rule.minTotalPercent}% of the course's total points`);
+    parts.push(
+      byLocale(locale, {
+        en: `score at least ${rule.minTotalPercent}% of the course's total points`,
+        ar: `الحصول على ${rule.minTotalPercent}٪ على الأقل من مجموع درجات الدورة`,
+        fr: `obtenir au moins ${rule.minTotalPercent} % du total des points du cours`,
+      }),
+    );
   if (rule.minSessionsPercent !== null)
-    parts.push(locale === 'ar' ? `إكمال ${rule.minSessionsPercent}٪ على الأقل من الجلسات` : `complete at least ${rule.minSessionsPercent}% of the sessions`);
-  if (!parts.length) return locale === 'ar' ? 'يصدر فريق الدورة الشهادة عند إتمامها.' : 'The course team issues the certificate when you complete the course.';
-  const joined = parts.join(locale === 'ar' ? ' و' : ' and ');
-  return locale === 'ar' ? `للحصول على الشهادة: ${joined}.` : `To earn the certificate, ${joined}.`;
+    parts.push(
+      byLocale(locale, {
+        en: `complete at least ${rule.minSessionsPercent}% of the sessions`,
+        ar: `إكمال ${rule.minSessionsPercent}٪ على الأقل من الجلسات`,
+        fr: `suivre au moins ${rule.minSessionsPercent} % des sessions`,
+      }),
+    );
+  if (!parts.length)
+    return byLocale(locale, {
+      en: 'The course team issues the certificate when you complete the course.',
+      ar: 'يصدر فريق الدورة الشهادة عند إتمامها.',
+      fr: "L'équipe du cours délivre le certificat lorsque vous terminez le cours.",
+    });
+  const joined = parts.join(byLocale(locale, { en: ' and ', ar: ' و', fr: ' et ' }));
+  return byLocale(locale, { en: `To earn the certificate, ${joined}.`, ar: `للحصول على الشهادة: ${joined}.`, fr: `Pour obtenir le certificat : ${joined}.` });
 }
 
 // ------------------------------------------------------------------ admin input
@@ -350,4 +375,4 @@ export function linkedInAddUrl(c: { courseTitle: string; issuedAt: string | Date
 }
 
 /** The public verification page's path (without the site origin). */
-export const certificatePath = (locale: 'en' | 'ar', serial: string) => `/${locale}/certificates/${serial}`;
+export const certificatePath = (locale: Locale, serial: string) => `/${locale}/certificates/${serial}`;

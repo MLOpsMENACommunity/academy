@@ -4,7 +4,7 @@ import { PrismaService } from '../prisma/prisma.service';
 
 /** Course slug from a returnTo like /en/courses/<slug>/apply?ref=... */
 export function courseSlugFromPath(path: string | null | undefined): string | null {
-  const m = path?.match(/^\/(?:en|ar)\/courses\/([a-z0-9-]+)/);
+  const m = path?.match(/^\/(?:en|ar|fr)\/courses\/([a-z0-9-]+)/);
   return m?.[1] ?? null;
 }
 

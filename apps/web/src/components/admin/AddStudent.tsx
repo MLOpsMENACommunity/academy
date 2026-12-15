@@ -89,6 +89,7 @@ export function AddStudent() {
             options={[
               { value: 'en', label: 'English' },
               { value: 'ar', label: 'العربية' },
+              { value: 'fr', label: 'Français' },
             ]}
           />
           <div className="flex flex-wrap gap-2">

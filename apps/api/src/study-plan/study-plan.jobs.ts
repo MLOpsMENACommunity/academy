@@ -43,10 +43,12 @@ export function nextReminderAfter(
 }
 
 /** "Video 3 (part 2 of 3) · 45 min" / "Quiz: Week 1 · 20 min", in the student's language. */
-function itemLine(i: StudyDay['items'][number], title: StudyItemTitle | undefined, ar: boolean): string {
-  const name = (ar ? title?.titleAr : title?.titleEn) || (ar ? 'درس' : 'Lesson');
-  const label = i.kind === 'quiz' ? (ar ? `اختبار: ${name}` : `Quiz: ${name}`) : name;
-  const part = i.parts > 1 ? (ar ? ` (الجزء ${i.part} من ${i.parts})` : ` (part ${i.part} of ${i.parts})`) : '';
+function itemLine(i: StudyDay['items'][number], title: StudyItemTitle | undefined, locale: Locale): string {
+  const ar = locale === 'ar';
+  const fr = locale === 'fr';
+  const name = (ar ? title?.titleAr : title?.titleEn) || (ar ? 'درس' : fr ? 'Leçon' : 'Lesson');
+  const label = i.kind === 'quiz' ? (ar ? `اختبار: ${name}` : fr ? `Quiz : ${name}` : `Quiz: ${name}`) : name;
+  const part = i.parts > 1 ? (ar ? ` (الجزء ${i.part} من ${i.parts})` : fr ? ` (partie ${i.part} sur ${i.parts})` : ` (part ${i.part} of ${i.parts})`) : '';
   return `${label}${part} · ${ar ? `${i.minutes} دقيقة` : `${i.minutes} min`}`;
 }
 
@@ -166,7 +168,7 @@ export class StudyPlanJobs implements ScheduledJobRunner {
     if (!ready.length) return 0;
 
     const messages: OutboxMessage[] = ready.map((p) => {
-      const locale: Locale = p.user.locale === 'ar' ? 'ar' : 'en';
+      const locale: Locale = p.user.locale === 'ar' ? 'ar' : p.user.locale === 'fr' ? 'fr' : 'en';
       const ar = locale === 'ar';
       return {
         userId: p.userId,
@@ -180,7 +182,7 @@ export class StudyPlanJobs implements ScheduledJobRunner {
           name: 'studyPlanReminder',
           courseTitle: ar ? p.course.titleAr || p.course.titleEn : p.course.titleEn,
           minutes: p.day.minutes,
-          items: p.day.items.map((i) => itemLine(i, titles.get(i.id), ar)),
+          items: p.day.items.map((i) => itemLine(i, titles.get(i.id), locale)),
           url: `${this.env.WEB_URL}/${locale}/learn/${p.course.slug}#study-plan`,
           unsubscribeUrl: this.links.pageUrl(locale, 'reminders', p.userId, courseId),
         },
@@ -200,8 +202,8 @@ export class StudyPlanJobs implements ScheduledJobRunner {
               type: 'study-plan.reminder',
               titleEn: `Study day: ${p.course.titleEn}`,
               titleAr: `يوم دراسة: ${p.course.titleAr || p.course.titleEn}`,
-              bodyEn: `Today's plan (${p.day.minutes} min): ${itemLine(first, t, false)}${more ? ` and ${more} more` : ''}.`,
-              bodyAr: `خطة اليوم (${p.day.minutes} دقيقة): ${itemLine(first, t, true)}${more ? ` و${more} غيره` : ''}.`,
+              bodyEn: `Today's plan (${p.day.minutes} min): ${itemLine(first, t, 'en')}${more ? ` and ${more} more` : ''}.`,
+              bodyAr: `خطة اليوم (${p.day.minutes} دقيقة): ${itemLine(first, t, 'ar')}${more ? ` و${more} غيره` : ''}.`,
               link: `/learn/${p.course.slug}#study-plan`,
             };
           }),

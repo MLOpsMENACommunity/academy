@@ -1,3 +1,4 @@
+import type { Locale } from '@academy/shared';
 import {
   ConflictException,
   ForbiddenException,
@@ -443,12 +444,12 @@ export class ApplicationWorkflow {
 }
 
 /** "on Sunday 18 October, 19:00 EEST" in the student's language and time zone (Cairo if unknown). */
-export function formatStart(at: Date | null, locale: 'en' | 'ar', timezone: string | null | undefined): string | null {
+export function formatStart(at: Date | null, locale: Locale, timezone: string | null | undefined): string | null {
   // Nothing to announce for a course that already started (late enrolment).
   if (!at || at.getTime() < Date.now()) return null;
   const timeZone = timezone && isValidTimezone(timezone) ? timezone : DEFAULT_TIMEZONE;
   try {
-    const when = new Intl.DateTimeFormat(locale === 'ar' ? 'ar-EG' : 'en-GB', {
+    const when = new Intl.DateTimeFormat(locale === 'ar' ? 'ar-EG' : locale === 'fr' ? 'fr-FR' : 'en-GB', {
       weekday: 'long',
       day: 'numeric',
       month: 'long',
@@ -457,7 +458,7 @@ export function formatStart(at: Date | null, locale: 'en' | 'ar', timezone: stri
       timeZone,
       timeZoneName: 'short',
     }).format(at);
-    return locale === 'ar' ? `يوم ${when}` : `on ${when}`;
+    return locale === 'ar' ? `يوم ${when}` : locale === 'fr' ? `le ${when}` : `on ${when}`;
   } catch {
     return null;
   }

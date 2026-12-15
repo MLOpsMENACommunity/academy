@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { EVENT_CATEGORIES, type CourseAvailability, type EventCategory, type EventSpeakerRole, type EventStatus } from './enums';
+import { EVENT_CATEGORIES, type CourseAvailability, type EventCategory, type EventSpeakerRole, type EventStatus, type Locale } from './enums';
 import type { Localized } from './labels';
 
 // ------------------------------------------------------------------ topics
@@ -23,22 +23,22 @@ export const topicsSchema = z
  * as typed (tags are short and mostly tool names, which stay English in Arabic).
  */
 export const TOPIC_LABELS: Record<string, Localized> = {
-  python: { en: 'Python', ar: 'Python' },
-  fastapi: { en: 'FastAPI', ar: 'FastAPI' },
-  docker: { en: 'Docker', ar: 'Docker' },
-  kubernetes: { en: 'Kubernetes', ar: 'Kubernetes' },
-  'ci-cd': { en: 'CI/CD', ar: 'CI/CD' },
-  'experiment-tracking': { en: 'Experiment tracking', ar: 'تتبّع التجارب' },
-  'model-serving': { en: 'Model serving', ar: 'خدمة النماذج' },
-  deployment: { en: 'Deployment strategies', ar: 'استراتيجيات النشر' },
-  observability: { en: 'Observability', ar: 'المراقبة' },
-  'model-optimization': { en: 'Model optimization', ar: 'تحسين النماذج' },
-  llmops: { en: 'LLMOps', ar: 'LLMOps' },
-  'on-prem': { en: 'On-prem', ar: 'البنية المحلية (On-prem)' },
-  mlops: { en: 'MLOps', ar: 'MLOps' },
+  python: { en: 'Python', ar: 'Python', fr: 'Python' },
+  fastapi: { en: 'FastAPI', ar: 'FastAPI', fr: 'FastAPI' },
+  docker: { en: 'Docker', ar: 'Docker', fr: 'Docker' },
+  kubernetes: { en: 'Kubernetes', ar: 'Kubernetes', fr: 'Kubernetes' },
+  'ci-cd': { en: 'CI/CD', ar: 'CI/CD', fr: 'CI/CD' },
+  'experiment-tracking': { en: 'Experiment tracking', ar: 'تتبّع التجارب', fr: 'Suivi des expériences' },
+  'model-serving': { en: 'Model serving', ar: 'خدمة النماذج', fr: 'Service de modèles' },
+  deployment: { en: 'Deployment strategies', ar: 'استراتيجيات النشر', fr: 'Stratégies de déploiement' },
+  observability: { en: 'Observability', ar: 'المراقبة', fr: 'Observabilité' },
+  'model-optimization': { en: 'Model optimization', ar: 'تحسين النماذج', fr: 'Optimisation des modèles' },
+  llmops: { en: 'LLMOps', ar: 'LLMOps', fr: 'LLMOps' },
+  'on-prem': { en: 'On-prem', ar: 'البنية المحلية (On-prem)', fr: 'Sur site (on-prem)' },
+  mlops: { en: 'MLOps', ar: 'MLOps', fr: 'MLOps' },
 };
 
-export function topicLabel(tag: string, locale: 'en' | 'ar'): string {
+export function topicLabel(tag: string, locale: Locale): string {
   return TOPIC_LABELS[tag]?.[locale] ?? tag;
 }
 

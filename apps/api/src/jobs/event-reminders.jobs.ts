@@ -53,7 +53,7 @@ export class EventReminderJobs {
             if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') continue;
             throw err;
           }
-          const locale = user.locale === 'ar' ? 'ar' : 'en';
+          const locale = user.locale === 'ar' ? 'ar' : user.locale === 'fr' ? 'fr' : 'en';
           const ok = await this.email.send(
             user.email,
             locale,

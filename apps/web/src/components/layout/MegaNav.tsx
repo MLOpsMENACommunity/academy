@@ -161,7 +161,7 @@ export function MegaNav({ data }: { data: MenuData }) {
                 aria-controls={expanded ? `${baseId}-${s.id}` : undefined}
                 onClick={() => setOpen(expanded ? null : s.id)}
                 onKeyDown={(e) => onTriggerKey(e, s.id)}
-                className={`inline-flex min-h-10 items-center gap-1.5 rounded-lg px-3 transition-colors hover:bg-hover-bg hover:text-fg ${
+                className={`inline-flex min-h-10 items-center whitespace-nowrap gap-1.5 rounded-lg px-2.5 transition-colors hover:bg-hover-bg hover:text-fg ${
                   expanded ? 'bg-hover-bg text-fg' : 'text-body'
                 }`}
               >
@@ -172,10 +172,10 @@ export function MegaNav({ data }: { data: MenuData }) {
           );
         })}
         <li>
-          <ConsultationsLink className="inline-flex min-h-10 items-center gap-2 rounded-lg px-3 text-body transition-colors hover:bg-hover-bg hover:text-fg aria-[current=page]:text-fg aria-[current=page]:font-medium" />
+          <ConsultationsLink className="inline-flex min-h-10 items-center gap-2 rounded-lg px-2.5 text-body transition-colors hover:bg-hover-bg hover:text-fg aria-[current=page]:text-fg aria-[current=page]:font-medium" />
         </li>
         <li>
-          <WhatsNewLink className="inline-flex min-h-10 items-center gap-2 rounded-lg px-3 text-body transition-colors hover:bg-hover-bg hover:text-fg aria-[current=page]:text-fg aria-[current=page]:font-medium" />
+          <WhatsNewLink className="inline-flex min-h-10 items-center gap-2 rounded-lg px-2.5 text-body transition-colors hover:bg-hover-bg hover:text-fg aria-[current=page]:text-fg aria-[current=page]:font-medium" />
         </li>
       </ul>
 

@@ -1,3 +1,4 @@
+import type { Locale } from './enums';
 /**
  * ISO 3166-1 alpha-2 codes. Names are rendered at runtime with
  * `Intl.DisplayNames`, so English and Arabic come from the platform, not from
@@ -25,7 +26,7 @@ export const ALL_COUNTRIES = [
 ] as const;
 export type CountryCode = (typeof ALL_COUNTRIES)[number];
 
-export function countryName(code: string, locale: 'en' | 'ar'): string {
+export function countryName(code: string, locale: Locale): string {
   try {
     return new Intl.DisplayNames([locale], { type: 'region' }).of(code) ?? code;
   } catch {

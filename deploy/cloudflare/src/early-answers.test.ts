@@ -70,7 +70,8 @@ test('paths without a locale redirect like the web middleware', () => {
   assert.deepEqual(to('/'), [307, '/en', 'private, no-store']);
   assert.deepEqual(to('/courses/llmops?ref=main-site'), [307, '/en/courses/llmops?ref=main-site', 'private, no-store']);
   assert.deepEqual(to('/', { headers: { cookie: 'NEXT_LOCALE=ar' } }), [307, '/ar', 'private, no-store']);
-  assert.deepEqual(to('/sessions', { headers: { cookie: 'NEXT_LOCALE=fr' } }), [307, '/en/sessions', 'private, no-store']);
+  assert.deepEqual(to('/sessions', { headers: { cookie: 'NEXT_LOCALE=fr' } }), [307, '/fr/sessions', 'private, no-store']);
+  assert.deepEqual(to('/sessions', { headers: { cookie: 'NEXT_LOCALE=de' } }), [307, '/en/sessions', 'private, no-store']);
   assert.deepEqual(to('/', { method: 'HEAD' }), [307, '/en', 'private, no-store']);
   assert.equal(localeRedirect(req('/'))?.headers.get('vary'), 'Cookie');
 });

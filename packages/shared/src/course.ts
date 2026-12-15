@@ -13,11 +13,12 @@ import {
   type CourseStatus,
   type CourseType,
   type DeliveryPlatform,
+  type Locale,
   type QuestionType,
   type RecordingsPlatform,
 } from './enums';
 import type { FaqItem, Included, LocalizedList, LocalizedText, OutlineModule, QuestionOption } from './course-content';
-import { audienceLevelLabels } from './labels';
+import { audienceLevelLabels, byLocale } from './labels';
 import type { PublicStaffGroupDto } from './course-staff';
 
 // ------------------------------------------------------------------ levels
@@ -55,13 +56,13 @@ export function levelsOf(c: CourseLevelsOf): AudienceLevel[] {
   return c.level ? levelsFromLegacy(c.level) : [];
 }
 
-const ALL_LEVELS_LABEL = { en: 'All levels', ar: 'جميع المستويات' } as const;
+const ALL_LEVELS_LABEL = { en: 'All levels', ar: 'جميع المستويات', fr: 'Tous niveaux' } as const;
 
 /**
  * "Junior · Mid", or, for a course that moves people up a level (`levelProgression`),
  * "Mid to Senior · Senior to Lead". No levels: "All levels".
  */
-export function courseLevelsText(c: CourseLevelsOf, locale: 'en' | 'ar'): string {
+export function courseLevelsText(c: CourseLevelsOf, locale: Locale): string {
   const ls = levelsOf(c);
   if (ls.length === 0) return ALL_LEVELS_LABEL[locale];
   const label = (l: AudienceLevel) => audienceLevelLabels[l][locale];
@@ -69,7 +70,7 @@ export function courseLevelsText(c: CourseLevelsOf, locale: 'en' | 'ar'): string
     .map((l) => {
       const next = AUDIENCE_LEVELS[AUDIENCE_LEVELS.indexOf(l) + 1];
       if (!c.levelProgression || !next) return label(l);
-      return locale === 'ar' ? `من ${label(l)} إلى ${label(next)}` : `${label(l)} to ${label(next)}`;
+      return byLocale(locale, { en: `${label(l)} to ${label(next)}`, ar: `من ${label(l)} إلى ${label(next)}`, fr: `${label(l)} vers ${label(next)}` });
     })
     .join(' · ');
 }

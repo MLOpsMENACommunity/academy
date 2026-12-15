@@ -10,6 +10,7 @@ import { buttonClass } from '@/components/ui/Button';
 import { Container } from '@/components/ui/Container';
 import { PageSpinner } from '@/components/ui/Spinner';
 import { useI18n } from '@/i18n/client';
+import { contentLocale } from '@/lib/sessions';
 import { api, ApiError } from '@/lib/api';
 import { ApplyCta } from './ApplyCta';
 import { priceLabel } from './CourseCard';
@@ -82,7 +83,7 @@ export function PrivateCourse({ slug }: { slug: string }) {
   if (state.kind !== 'ok') return null;
   const c = state.course;
   const price = priceLabel(c, locale);
-  const outcomes = c.learningOutcomes[locale] ?? [];
+  const outcomes = c.learningOutcomes[contentLocale(locale)] ?? [];
   const longDescription = pick(locale, c.longDescriptionEn, c.longDescriptionAr).trim();
 
   return (

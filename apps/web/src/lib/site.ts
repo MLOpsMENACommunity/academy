@@ -1,3 +1,4 @@
+import type { Locale } from '@academy/shared';
 export const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000').replace(/\/$/, '');
 
 /**
@@ -19,7 +20,7 @@ export const community = {
 };
 
 /** The community blog on mlopsmena.com, in the reader's language. */
-export const blogUrl = (locale: 'en' | 'ar') => `${community.mainSite}${locale === 'ar' ? '/ar' : ''}/articles`;
+export const blogUrl = (locale: Locale) => `${community.mainSite}${locale === 'ar' ? '/ar' : ''}/articles`;
 
 /** Absolute URL for a locale-prefixed path. */
 export function absoluteUrl(path: string): string {

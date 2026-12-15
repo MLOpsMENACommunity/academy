@@ -1148,7 +1148,7 @@ export class ConsultationsService {
 
   private calendarTitle(b: Booking, role: 'student' | 'expert', locale: Locale): string {
     const other = this.otherName(b, role, locale);
-    return locale === 'ar' ? `مكالمة مع ${other} (MLOps MENA)` : `Call with ${other} (MLOps MENA)`;
+    return locale === 'ar' ? `مكالمة مع ${other} (MLOps MENA)` : locale === 'fr' ? `Appel avec ${other} (MLOps MENA)` : `Call with ${other} (MLOps MENA)`;
   }
 
   /** To the student about their payment: received, approved (book a time) or rejected (why). */

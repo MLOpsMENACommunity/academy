@@ -55,6 +55,7 @@ export interface CertificateEmailProps {
  */
 export function CertificateEmail(p: CertificateEmailProps) {
   const ar = p.locale === 'ar';
+  const fr = p.locale === 'fr';
   const dir = ar ? 'rtl' : 'ltr';
   const align = ar ? 'right' : 'left';
   const font = ar
@@ -63,10 +64,10 @@ export function CertificateEmail(p: CertificateEmailProps) {
   const kind = p.attendance
     ? ar
       ? 'شهادة حضور'
-      : 'Certificate of Attendance'
+      : fr ? 'Certificat de présence' : 'Certificate of Attendance'
     : ar
       ? 'شهادة إتمام'
-      : 'Certificate of Completion';
+      : fr ? 'Certificat de réussite' : 'Certificate of Completion';
   const text = {
     color: c.body,
     fontSize: 15,
@@ -126,7 +127,7 @@ export function CertificateEmail(p: CertificateEmailProps) {
                 textAlign: align,
               }}
             >
-              {ar ? 'مبروك!' : 'Congratulations!'}
+              {ar ? 'مبروك!' : fr ? 'Félicitations !' : 'Congratulations!'}
             </Text>
             <Heading
               as="h1"
@@ -141,19 +142,19 @@ export function CertificateEmail(p: CertificateEmailProps) {
               {p.heading ?? (p.attendance
                 ? ar
                   ? `أتممت ${p.courseTitle}`
-                  : `You've completed ${p.courseTitle}`
+                  : fr ? `Vous avez terminé ${p.courseTitle}` : `You've completed ${p.courseTitle}`
                 : ar
                   ? `شهادتك في ${p.courseTitle} جاهزة`
-                  : `Your certificate for ${p.courseTitle} is ready`)}
+                  : fr ? `Votre certificat pour ${p.courseTitle} est prêt` : `Your certificate for ${p.courseTitle} is ready`)}
             </Heading>
             <Text style={text}>
               {p.intro ?? (p.attendance
                 ? ar
                   ? `مبروك يا ${p.holderName}! أنهيت كل الدروس المطلوبة في ${p.courseTitle} ونجحت في اختباراتها، وشهادة الحضور الخاصة بك جاهزة.`
-                  : `Congratulations, ${p.holderName}! You've finished every required lesson in ${p.courseTitle} and passed its quizzes. Your Certificate of Attendance is ready.`
+                  : fr ? `Félicitations, ${p.holderName} ! Vous avez terminé toutes les leçons obligatoires de ${p.courseTitle} et réussi ses quiz. Votre certificat de présence est prêt.` : `Congratulations, ${p.holderName}! You've finished every required lesson in ${p.courseTitle} and passed its quizzes. Your Certificate of Attendance is ready.`
                 : ar
                   ? `مبروك يا ${p.holderName}! أصدر فريق الدورة شهادة إتمامك لدورة ${p.courseTitle}.`
-                  : `Congratulations, ${p.holderName}! The course team has issued your Certificate of Completion for ${p.courseTitle}.`)}
+                  : fr ? `Félicitations, ${p.holderName} ! L’équipe du cours vous a délivré votre certificat de réussite pour ${p.courseTitle}.` : `Congratulations, ${p.holderName}! The course team has issued your Certificate of Completion for ${p.courseTitle}.`)}
             </Text>
           </Section>
 
@@ -179,7 +180,7 @@ export function CertificateEmail(p: CertificateEmailProps) {
                     textAlign: 'center',
                   }}
                 >
-                  {ar ? 'مُنحت إلى' : 'Awarded to'}
+                  {ar ? 'مُنحت إلى' : fr ? 'Décerné à' : 'Awarded to'}
                 </Text>
                 <Text
                   style={{
@@ -201,7 +202,7 @@ export function CertificateEmail(p: CertificateEmailProps) {
                     textAlign: 'center',
                   }}
                 >
-                  {ar ? 'في دورة' : 'for'}
+                  {ar ? 'في دورة' : fr ? 'pour' : 'for'}
                 </Text>
                 <Text
                   style={{
@@ -222,7 +223,7 @@ export function CertificateEmail(p: CertificateEmailProps) {
                     style={{ width: '50%', verticalAlign: 'top', textAlign: align, paddingTop: 14 }}
                   >
                     <Text style={{ ...label, textAlign: align }}>
-                      {ar ? 'تاريخ الإصدار' : 'Issued on'}
+                      {ar ? 'تاريخ الإصدار' : fr ? 'Délivré le' : 'Issued on'}
                     </Text>
                     <Text
                       style={{
@@ -240,7 +241,7 @@ export function CertificateEmail(p: CertificateEmailProps) {
                     style={{ width: '50%', verticalAlign: 'top', textAlign: align, paddingTop: 14 }}
                   >
                     <Text style={{ ...label, textAlign: align }}>
-                      {ar ? 'رقم الشهادة' : 'Certificate ID'}
+                      {ar ? 'رقم الشهادة' : fr ? 'Identifiant du certificat' : 'Certificate ID'}
                     </Text>
                     <Text
                       style={{
@@ -275,7 +276,7 @@ export function CertificateEmail(p: CertificateEmailProps) {
                 margin: '0 6px 10px',
               }}
             >
-              {ar ? 'نزّل شهادتك' : 'Download your certificate'}
+              {ar ? 'نزّل شهادتك' : fr ? 'Télécharger votre certificat' : 'Download your certificate'}
             </Button>
             <Button
               href={p.linkedInUrl}
@@ -289,7 +290,7 @@ export function CertificateEmail(p: CertificateEmailProps) {
                 margin: '0 6px 10px',
               }}
             >
-              {ar ? 'أضفها إلى LinkedIn' : 'Add it to LinkedIn'}
+              {ar ? 'أضفها إلى LinkedIn' : fr ? 'L’ajouter à LinkedIn' : 'Add it to LinkedIn'}
             </Button>
           </Section>
 
@@ -297,9 +298,9 @@ export function CertificateEmail(p: CertificateEmailProps) {
             <Text style={text}>
               {ar
                 ? 'يمكن لأي شخص التأكد من صحة شهادتك بمسح رمز QR عليها، أو عبر '
-                : "Anyone can confirm it's genuine by scanning the QR code on the certificate, or at "}
+                : fr ? 'Chacun peut vérifier son authenticité en scannant le QR code du certificat, ou sur ' : "Anyone can confirm it's genuine by scanning the QR code on the certificate, or at "}
               <Link href={p.verifyUrl} style={{ color: c.primary, textDecoration: 'underline' }}>
-                {ar ? 'صفحة التحقق' : 'its verification page'}
+                {ar ? 'صفحة التحقق' : fr ? 'sa page de vérification' : 'its verification page'}
               </Link>
               .
             </Text>
@@ -321,15 +322,15 @@ export function CertificateEmail(p: CertificateEmailProps) {
               <Text style={{ ...text, margin: 0 }}>
                 {ar
                   ? 'شاركها على LinkedIn وأشِر إلى MLOps MENA Community لنحتفل معك.'
-                  : 'Share it on LinkedIn and tag MLOps MENA Community, so we can celebrate with you.'}
+                  : fr ? 'Partagez-le sur LinkedIn et identifiez MLOps MENA Community, pour que nous puissions fêter ça avec vous.' : 'Share it on LinkedIn and tag MLOps MENA Community, so we can celebrate with you.'}
                 {p.testimonialUrl && (
                   <>
-                    {ar ? ' وإن أفادتك الدورة، ' : ' And if the course helped you, '}
+                    {ar ? ' وإن أفادتك الدورة، ' : fr ? ' Et si le cours vous a aidé, ' : ' And if the course helped you, '}
                     <Link
                       href={p.testimonialUrl}
                       style={{ color: c.primary, fontWeight: 600, textDecoration: 'underline' }}
                     >
-                      {ar ? 'اكتب لنا رأيك في سطور قليلة' : 'tell us in a short testimonial'}
+                      {ar ? 'اكتب لنا رأيك في سطور قليلة' : fr ? 'dites-le-nous dans un court témoignage' : 'tell us in a short testimonial'}
                     </Link>
                     .
                   </>

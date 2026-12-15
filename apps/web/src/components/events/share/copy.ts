@@ -1,4 +1,4 @@
-/** The share panel's words, English and Arabic (the image itself is English). */
+/** The share panel's words, English, Arabic and French (the image itself is English). */
 export const SHARE_COPY = {
   en: {
     heading: 'Share that you attended',
@@ -41,6 +41,27 @@ export const SHARE_COPY = {
     popupBlocked: 'منع المتصفح فتح التبويب الجديد.',
     openLinkedIn: 'افتح لينكدإن',
     error: 'حدث خطأ. حاول مرة أخرى.',
+  },
+  fr: {
+    heading: 'Partagez votre participation',
+    intro: 'Votre image est prête. Téléchargez-la ou partagez-la sur LinkedIn depuis votre propre compte.',
+    landscape: 'Lien LinkedIn',
+    square: 'Publication carrée',
+    previewLabel: 'Aperçu de votre image de partage',
+    downloadSquare: "Télécharger l'image carrée",
+    downloadLandscape: "Télécharger l'image paysage",
+    shareLinkedIn: 'Partager sur LinkedIn',
+    sharing: 'Préparation…',
+    tip: "Astuce : publier directement l'image téléchargée sur LinkedIn touche plus de monde que partager un lien.",
+    noPhoto: 'Vous voulez votre photo dans le cercle ? Ajoutez-en une depuis vos informations d’enregistrement dans le panneau « Vous avez participé » de cette page.',
+    publicPage: 'Votre page publique',
+    publicPageNote: 'Toute personne disposant de ce lien peut voir votre image, votre nom et votre titre.',
+    deletePage: 'Supprimer la page publique',
+    deleteConfirm: 'Supprimer votre page de partage publique et son image ? Les publications LinkedIn qui y renvoient n’afficheront plus l’image.',
+    deleted: 'Votre page publique et son image ont été supprimées.',
+    popupBlocked: 'Votre navigateur a bloqué le nouvel onglet.',
+    openLinkedIn: 'Ouvrir LinkedIn',
+    error: 'Une erreur est survenue. Veuillez réessayer.',
   },
 } as const;
 

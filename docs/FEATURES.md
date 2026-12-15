@@ -120,8 +120,8 @@ per-student "Award or adjust points" box sits on the student page, which needs A
 
 ## 2. Public site
 
-Everything here is public, needs no account, works in English and Arabic (full right-to-left
-layout), and is fast for everyone because pages are cached at the edge (an admin edit shows publicly
+Everything here is public, needs no account, works in English, Arabic (full right-to-left
+layout) and French (`/fr`; text the team writes per course, session or speaker shows in English there until a French version exists), and is fast for everyone because pages are cached at the edge (an admin edit shows publicly
 within about 2–3 minutes).
 
 **Motion (animations).** **Status:** Pending. Light CSS animations, no animation library:
@@ -516,7 +516,7 @@ community (with consent).
 
 **Status:** Live. Profile → Account:
 
-- **Language** (English/Arabic) for the site and emails.
+- **Language** (English/Arabic/French) for the site and emails.
 - **Calendar** subscription link (see 2.6).
 - **Download my data:** a JSON export of everything the academy holds about you (profile,
   applications, payments, enrolments, certificates, points and badges, invites, speaker application
@@ -2061,6 +2061,7 @@ One entry per pull request in the academy repository. Newest first.
 
 | PR | Change | Status |
 |---|---|---|
+| #166 | **French: a third site language** (`/fr`). Every page, the admin, teach and speaker areas, and every email (application statuses, reminders, automation messages, certificates, consultations, the Telegram bot) are in French; policies (privacy, terms, refunds, delivery, code of conduct, about, contact) too. The header switcher is now a menu with the three languages (footer and mobile menu list the other two); account, invite and team language pickers offer French. Text written per course, session, speaker or assessment (titles, descriptions, outcomes) has English and Arabic fields only, so French pages show the English version; in-app notifications and team alerts stay English/Arabic. `hreflang`, sitemap and Open Graph (`fr_FR`) include French. Migration: `Locale` enum gains `fr` (additive) | Pending |
 | #176 | **Faster applying to free courses** ([3.5](#35-onboarding-and-the-profile), [4.1](#41-applying)): a free course no longer needs the full profile. Every course needs the basics (full name, phone, country, time zone, preferred language, Terms; plus the Google email for Drive recordings); a free course with approval also needs 4 screening facts (job title, experience, main area, ML experience). LinkedIn, GitHub, education, Telegram and Discord are asked once the student is in a course (dashboard card and banner). Profile and onboarding say "Recommended" instead of "Needed for free courses"; Privacy Policy wording on Telegram/Discord updated (en/ar). No migration | Pending |
 | #175 | **New Year promotion: site-wide codes, code links and a promotion banner** ([4.5](#45-payments-paid-courses), items 15 and 16; [Promotion banner](#promotion-banner)): FINANCE makes percentage codes that work on every paid course (Admin → Payments → Site-wide codes; a course's own code wins); `?coupon=CODE` on any link fills in and applies the code at payment (kept 14 days in the browser); SUPER sets a bilingual banner above the header with the code, a Copy button, a link and a countdown to its end (Admin → Settings). New routes `GET /api/promo`, `GET/POST/PUT/DELETE /api/admin/coupons`; new setting `promoBanner`. Migration `20261219090000_site_wide_coupons` (`Coupon.courseId` becomes nullable, unique index on site-wide codes) | Pending |
 | #174 | **Site animations** ([2. Public site](#2-public-site), Motion): animated home hero (words rise in, drifting logo-colour light, live Data → Train → Deploy → Monitor diagram), a home band of real figures that count up and a moving topic strip, hover lift and sweep on catalog cards, a short pulse on the main calls to action, progress bars that grow in, staggered My roadmap plans, badges that pop in, and scroll reveal of home sections. CSS only, all off under "reduce motion". No migration | Pending |
