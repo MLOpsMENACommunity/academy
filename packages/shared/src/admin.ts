@@ -367,6 +367,10 @@ export const instructorInputSchema = z.object({
   githubUrl: optionalUrl,
   /** Listed on /speakers even before they have a public course or session. Left out: unchanged (false when new). */
   showOnSpeakersPage: z.boolean().optional(),
+  /** Place on the home page and /speakers (1 = first). Empty: after the ordered ones. Left out: unchanged. */
+  featuredOrder: z
+    .union([z.number().int().min(1).max(999), z.literal('').transform(() => null), z.null()])
+    .optional(),
 });
 export type InstructorInput = z.infer<typeof instructorInputSchema>;
 

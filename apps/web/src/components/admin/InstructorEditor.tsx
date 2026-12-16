@@ -23,6 +23,7 @@ export const EMPTY_SPEAKER: InstructorInput = {
   linkedinUrl: '',
   githubUrl: '',
   showOnSpeakersPage: false,
+  featuredOrder: null,
 };
 
 export function toSpeakerInput(i: InstructorDto): InstructorInput {
@@ -38,6 +39,7 @@ export function toSpeakerInput(i: InstructorDto): InstructorInput {
     linkedinUrl: i.linkedinUrl ?? '',
     githubUrl: i.githubUrl ?? '',
     showOnSpeakersPage: i.showOnSpeakersPage,
+    featuredOrder: i.featuredOrder,
   };
 }
 
@@ -140,6 +142,18 @@ export function InstructorForm({
           hint={sp('showOnSpeakersPageHint')}
           checked={Boolean(v.showOnSpeakersPage)}
           onChange={(x) => setV((prev) => ({ ...prev, showOnSpeakersPage: x }))}
+        />
+        <TextField
+          label={sp('featuredOrder')}
+          hint={sp('featuredOrderHint')}
+          type="number"
+          inputMode="numeric"
+          min={1}
+          max={999}
+          dir="ltr"
+          value={v.featuredOrder == null ? '' : String(v.featuredOrder)}
+          onChange={(x) => setV((prev) => ({ ...prev, featuredOrder: x.trim() === '' ? null : Number(x) }))}
+          error={errors.featuredOrder}
         />
       </div>
       <div className="flex gap-2">
