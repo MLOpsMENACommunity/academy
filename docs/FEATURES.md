@@ -1586,6 +1586,8 @@ confirmed email, SPEAKERS admins (who is listed) and FINANCE admins (payments an
 **Business use:** paid 1:1 calls with senior engineers, paid by InstaPay or a mobile wallet and
 checked by hand until Paymob arrives. **Pay first, then book.**
 
+0. **Order of the experts list** (`/consultations`): by the speaker's **Order on the home page**
+   (Admin → Speakers; 1 first), then by name for those without one.
 1. **Listing an expert** (Admin → Consultations → Experts, SPEAKERS): on a speaker profile with a
    public page, set the prices (EGP, from 1, for 30 and/or 60 minutes), a fixed Meet or Zoom link,
    the time zone, weekly hours (on the hour or half hour), minimum notice (default 24 h, at least 3 h)
@@ -2062,6 +2064,7 @@ One entry per pull request in the academy repository. Newest first.
 
 | PR | Change | Status |
 |---|---|---|
+| #182 | **Experts list order** ([9.5](#95-consultations-paid-11-calls)): `/consultations` lists experts by their speaker's Order on the home page (1 first), then by name, so senior experts come first. No migration | Pending |
 | #181 | **Order on the home page** ([2.4](#24-speakers)): a number on each speaker in Admin → Speakers puts the most senior instructors first on the home page and /speakers; the home page now shows 8 speakers (4 per row). Migration `20261221090000_speaker_featured_order` adds `Instructor.featuredOrder` | Pending |
 | #180 | **Show on the speakers page** ([2.4](#24-speakers)): a switch on each speaker in Admin → Speakers lists them on /speakers (and gives them a page) before they have a public course or session. Off by default. Migration `20261220110000_speaker_show_on_page` adds `Instructor.showOnSpeakersPage` | Pending |
 | #179 | **Microsoft Clarity and the cookie banner removed** ([13](#13-privacy-and-data)): the site no longer loads Clarity, so the "Accept/Decline" banner and the footer's **Cookie settings** link are gone. Heatmaps come from the first-party **Admin → Analytics** (#173); Umami (cookieless) stays. Privacy Policy (en/ar/fr) no longer mentions Clarity and says only essential cookies are used; CSP no longer allows `*.clarity.ms` or `c.bing.com`; the `NEXT_PUBLIC_CLARITY_ID` build argument is gone. No migration | Pending |
