@@ -160,6 +160,8 @@ export interface InstructorDto {
   githubUrl: string | null;
   /** Admin choice: listed on /speakers even before they have a public course or session. */
   showOnSpeakersPage: boolean;
+  /** Place on the home page and /speakers (1 = first); null = after the ordered ones. */
+  featuredOrder: number | null;
 }
 
 /**

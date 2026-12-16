@@ -247,6 +247,20 @@ describe('admin edits students and speakers (e2e)', () => {
       await http().post(`/api/admin/instructors/${created.body.id}/delete`).set('Cookie', admin.cookie).send({ confirm: name }).expect(200);
     });
 
+    it('keeps an admin "Order on the home page" and shows it on the public speaker', async () => {
+      const name = `Ordered ${Date.now()}`;
+      const created = await http().post('/api/admin/instructors').set('Cookie', admin.cookie).send(profile({ name, showOnSpeakersPage: true, featuredOrder: 2 })).expect(201);
+      expect(created.body.featuredOrder).toBe(2);
+      expect((await http().get(`/api/speakers/${created.body.slug}`).expect(200)).body.featuredOrder).toBe(2);
+      // Left out: unchanged. Empty: cleared. Zero is refused.
+      await http().put(`/api/admin/instructors/${created.body.id}`).set('Cookie', admin.cookie).send(profile({ name, slug: created.body.slug })).expect(200);
+      expect((await http().get(`/api/admin/instructors/${created.body.id}`).set('Cookie', admin.cookie).expect(200)).body.featuredOrder).toBe(2);
+      await http().put(`/api/admin/instructors/${created.body.id}`).set('Cookie', admin.cookie).send(profile({ name, slug: created.body.slug, featuredOrder: 0 })).expect(400);
+      const cleared = await http().put(`/api/admin/instructors/${created.body.id}`).set('Cookie', admin.cookie).send(profile({ name, slug: created.body.slug, featuredOrder: '' })).expect(200);
+      expect(cleared.body.featuredOrder).toBeNull();
+      await http().post(`/api/admin/instructors/${created.body.id}/delete`).set('Cookie', admin.cookie).send({ confirm: name }).expect(200);
+    });
+
     it('deletes a speaker profile after a typed confirmation; their sessions stay without the link', async () => {
       const created = await http().post('/api/admin/instructors').set('Cookie', admin.cookie).send(profile({ name: `Gone ${Date.now()}` })).expect(201);
       const id = created.body.id;

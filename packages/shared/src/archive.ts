@@ -186,6 +186,8 @@ export interface PublicSpeakerDto {
   photoUrl: string | null;
   linkedinUrl: string | null;
   githubUrl: string | null;
+  /** Admin's place for them on the home page and /speakers (1 = first); null = after the ordered ones. */
+  featuredOrder: number | null;
   /** Newest first. */
   events: SpeakerEventDto[];
   courses: SpeakerCourseDto[];

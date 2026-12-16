@@ -255,6 +255,7 @@ export class ArchiveService {
       photoUrl: s.photoUrl,
       linkedinUrl: s.linkedinUrl,
       githubUrl: s.githubUrl,
+      featuredOrder: s.featuredOrder,
       // Sessions they gave, and those they hosted or joined as a guest, newest first.
       events: [
         ...s.events.map((e) => ({ e, role: null })),

@@ -1606,6 +1606,8 @@
         "github": "URL GitHub",
         "showOnSpeakersPage": "Afficher sur la page des intervenants",
         "showOnSpeakersPageHint": "Les affiche sur /speakers dès maintenant, même sans cours ni session publics. Laissez décoché pour les profils incomplets.",
+        "featuredOrder": "Ordre sur la page d'accueil",
+        "featuredOrderHint": "1 apparaît en premier sur l'accueil et sur /speakers. Laissez vide pour l'afficher après les intervenants classés (les plus actifs d'abord). L'accueil en montre 8.",
         "photoHint": "Un lien https://, ou une image de ce site comme /speakers/name.webp (400 px ou moins).",
         "bioHint": "Facultatif pour un intervenant ponctuel : la page affiche alors son nom, son titre et ses sessions."
       },

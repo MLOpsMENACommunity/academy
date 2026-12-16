@@ -39,6 +39,7 @@ export function toInstructorDto(i: Instructor): InstructorDto {
     linkedinUrl: i.linkedinUrl,
     githubUrl: i.githubUrl,
     showOnSpeakersPage: i.showOnSpeakersPage,
+    featuredOrder: i.featuredOrder,
   };
 }
 
