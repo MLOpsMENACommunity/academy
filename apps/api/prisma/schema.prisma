@@ -28,6 +28,9 @@ enum Role {
 enum AdminPermission {
   SUPER
   ACADEMIC
+  /// Creates and edits courses (details, sessions, lessons, quizzes) without seeing any people
+  /// in them: no applications, students, waiting lists, grades or payments.
+  COURSE_BUILDER
   CONTENT
   ADMISSIONS
   SPEAKERS

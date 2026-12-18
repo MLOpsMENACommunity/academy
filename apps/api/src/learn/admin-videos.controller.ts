@@ -16,7 +16,7 @@ import { AdminVideosService } from './admin-videos.service';
 /** Admin: lesson videos the academy hosts in its private storage (the course's Sessions tab). */
 @ApiTags('admin')
 @Roles('ADMIN')
-@AdminCan('ACADEMIC')
+@AdminCan('ACADEMIC', 'COURSE_BUILDER')
 @Controller('admin/courses/:id/videos')
 export class AdminVideosController {
   constructor(private readonly videos: AdminVideosService) {}

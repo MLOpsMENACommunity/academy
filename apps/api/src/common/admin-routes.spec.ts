@@ -131,10 +131,52 @@ describe('admin routes', () => {
   });
 
   it('keeps the full course, session and speaker editors away from the content preset', () => {
-    expect(presets('PUT', 'admin/courses/:id')).toEqual(['ACADEMIC']);
-    expect(presets('PUT', 'admin/courses/:id/sessions/:sessionId')).toEqual(['ACADEMIC']);
+    expect(presets('PUT', 'admin/courses/:id')).toEqual(['ACADEMIC', 'COURSE_BUILDER']);
+    expect(presets('PUT', 'admin/courses/:id/sessions/:sessionId')).toEqual(['ACADEMIC', 'COURSE_BUILDER']);
     expect(presets('PUT', 'admin/events/:id')).toEqual(['ACADEMIC']);
     expect(presets('PUT', 'admin/instructors/:id')).toEqual(['SPEAKERS']);
+  });
+
+  it('opens only course building to the course-builder preset: no people, grades or payments', () => {
+    const builder = routes.filter((r) => r.adminCan?.includes('COURSE_BUILDER')).map((r) => `${r.method} ${r.path}`);
+    expect(builder.sort()).toEqual(
+      [
+        'GET admin/courses',
+        'POST admin/courses',
+        'GET admin/courses/:id',
+        'PUT admin/courses/:id',
+        'PUT admin/courses/:id/questions',
+        'POST admin/courses/:id/sessions',
+        'POST admin/courses/:id/sessions/bulk',
+        'POST admin/courses/:id/duplicate',
+        'PUT admin/courses/:id/sessions/order',
+        'PUT admin/courses/:id/sessions/:sessionId',
+        'DELETE admin/courses/:id/sessions/:sessionId',
+        'GET admin/instructors',
+        'GET admin/courses/:id/assessments',
+        'POST admin/courses/:id/assessments',
+        'POST admin/courses/:id/assessments/import',
+        'PUT admin/courses/:id/assessments/order',
+        'GET admin/assessments/:id',
+        'PUT admin/assessments/:id',
+        'DELETE admin/assessments/:id',
+        'GET admin/courses/:id/checkpoints',
+        'PUT admin/courses/:id/checkpoints',
+        'DELETE admin/courses/:id/checkpoints/:sessionId',
+        'GET admin/courses/:id/sessions/:sessionId/files',
+        'POST admin/courses/:id/sessions/:sessionId/files/upload',
+        'POST admin/courses/:id/sessions/:sessionId/files/discard',
+        'POST admin/courses/:id/sessions/:sessionId/files',
+        'DELETE admin/courses/:id/sessions/:sessionId/files/:fileId',
+        'GET admin/courses/:id/videos',
+        'POST admin/courses/:id/videos/:sessionId/upload',
+        'PUT admin/courses/:id/videos/:sessionId',
+        'DELETE admin/courses/:id/videos/:sessionId',
+        'POST admin/media/upload',
+        // Any admin may try the student application flow on their own account.
+        'POST applications',
+      ].sort(),
+    );
   });
 
   it('gives payments to finance, and students and applications to admissions', () => {

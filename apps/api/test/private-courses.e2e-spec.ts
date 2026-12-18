@@ -112,4 +112,22 @@ describe('private courses (e2e)', () => {
     expect(staff.body.visibleToEmails).toBeUndefined();
     expect(staff.body.private).toBe(true);
   });
+
+  it('a course builder edits the course but never sees or changes who a private course is shared with', async () => {
+    const builder = await createUser(app, prisma, { role: 'ADMIN', adminPermissions: ['COURSE_BUILDER'], prefix: 'builder' });
+    const before = (await prisma.course.findUniqueOrThrow({ where: { id: course.id } })).visibleToEmails;
+    const one = await http().get(`/api/admin/courses/${course.id}`).set('Cookie', builder.cookie).expect(200);
+    expect(one.body.visibleToEmails).toEqual([]);
+    const { id: _id, slug, instructors: _i, questions: _q, sessions: _s, enrolledCount: _e, seatsLeft: _l, createdAt: _c, updatedAt: _u, ...rest } = one.body;
+    const input = Object.fromEntries(Object.entries({ ...rest, slug }).filter(([, v]) => v !== null));
+    const saved = await http().put(`/api/admin/courses/${course.id}`).set('Cookie', builder.cookie).send({ ...input, titleEn: 'Renamed by the builder', shortDescriptionEn: 'A short English description', shortDescriptionAr: 'وصف قصير بالعربية للكورس' });
+    expect(saved.status).toBe(200);
+    expect(saved.body.titleEn).toBe('Renamed by the builder');
+    expect(saved.body.visibleToEmails).toEqual([]);
+    expect((await prisma.course.findUniqueOrThrow({ where: { id: course.id } })).visibleToEmails).toEqual(before);
+    // No people: applications, enrolments and the waiting list stay closed.
+    await http().get('/api/admin/applications').set('Cookie', builder.cookie).expect(403);
+    await http().get(`/api/admin/courses/${course.id}/enrollments`).set('Cookie', builder.cookie).expect(403);
+    await http().get(`/api/admin/courses/${course.id}/waitlist`).set('Cookie', builder.cookie).expect(403);
+  });
 });

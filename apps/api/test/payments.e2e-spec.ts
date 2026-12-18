@@ -94,6 +94,23 @@ describe('payments (e2e)', () => {
     expect(view.body.student.googleEmail).toMatch(/^g\./);
   });
 
+  it('shows what was paid only to finance and super admins, never to admissions or academic', async () => {
+    const { student, admin, applicationId } = await awaitingPayment();
+    await submit(student.cookie, applicationId, proof(`MO-${Date.now()}`), png(`mo${Date.now()}`)).expect(201);
+    const admissions = await createUser(app, prisma, { role: 'ADMIN', adminPermissions: ['ADMISSIONS', 'ACADEMIC'], prefix: 'adm' });
+    const finance = await createUser(app, prisma, { role: 'ADMIN', adminPermissions: ['FINANCE', 'ADMISSIONS'], prefix: 'fin' });
+    // The application's status is still there for admissions; the payment records are not.
+    const seen = await http().get(`/api/admin/applications/${applicationId}`).set('Cookie', admissions.cookie).expect(200);
+    expect(seen.body.status).toBe('PAYMENT_SUBMITTED');
+    expect(seen.body.payments).toEqual([]);
+    for (const who of [finance, admin]) {
+      const full = await http().get(`/api/admin/applications/${applicationId}`).set('Cookie', who.cookie).expect(200);
+      expect(full.body.payments).toHaveLength(1);
+    }
+    expect((await http().get('/api/admin/dashboard').set('Cookie', admissions.cookie).expect(200)).body.pendingPayments).toBeNull();
+    expect(typeof (await http().get('/api/admin/dashboard').set('Cookie', finance.cookie).expect(200)).body.pendingPayments).toBe('number');
+  });
+
   it('only lets admins view screenshots, through short-lived audited links', async () => {
     const { student, admin, applicationId } = await awaitingPayment();
     const p = await submit(student.cookie, applicationId, proof(`SS-${Date.now()}`), png(`ss${Date.now()}`)).expect(201);

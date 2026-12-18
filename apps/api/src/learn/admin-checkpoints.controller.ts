@@ -9,7 +9,7 @@ import { AdminCheckpointsService } from './admin-checkpoints.service';
 /** Admin: the questions that pause a self-paced course's videos (the course's Sessions tab). */
 @ApiTags('admin')
 @Roles('ADMIN')
-@AdminCan('ACADEMIC')
+@AdminCan('ACADEMIC', 'COURSE_BUILDER')
 @Controller('admin/courses/:id/checkpoints')
 export class AdminCheckpointsController {
   constructor(private readonly checkpoints: AdminCheckpointsService) {}

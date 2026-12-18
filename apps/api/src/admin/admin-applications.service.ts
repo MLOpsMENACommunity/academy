@@ -113,8 +113,11 @@ export class AdminApplicationsService {
     return new Map(rows.map((r) => [r.courseId, r._count._all]));
   }
 
-  /** `viewerId`: the admin looking. Their own application offers no status changes (someone else decides). */
-  async detail(id: string, viewerId?: string) {
+  /**
+   * `viewerId`: the admin looking. Their own application offers no status changes (someone else decides).
+   * `payments`: include the payment records (amounts, receipts, coupon): FINANCE and SUPER only.
+   */
+  async detail(id: string, viewerId?: string, opts: { payments?: boolean } = {}) {
     const a = await this.prisma.application.findUnique({
       where: { id },
       include: {
@@ -158,7 +161,7 @@ export class AdminApplicationsService {
         createdAt: h.createdAt.toISOString(),
       })),
       notes: a.notes.map((n) => ({ id: n.id, body: n.body, author: n.author?.email ?? null, createdAt: n.createdAt.toISOString() })),
-      payments: await Promise.all(a.payments.map((p) => this.payments.adminGet(p.id))),
+      payments: opts.payments ? await Promise.all(a.payments.map((p) => this.payments.adminGet(p.id))) : [],
       ownApplication: viewerId === a.userId,
       availableEvents:
         viewerId === a.userId

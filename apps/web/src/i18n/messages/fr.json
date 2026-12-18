@@ -2265,6 +2265,10 @@
         "label": "Sessions et pédagogie",
         "description": "Les cours et leurs sessions, les sessions en direct, les évaluations et la notation, les points et badges, les certificats, les annonces et retours des cours."
       },
+      "COURSE_BUILDER": {
+        "label": "Conception de cours",
+        "description": "Créer et modifier des cours : détails, séances et leçons, vidéos et fichiers, quiz et devoirs. Ne voit personne : ni candidatures, ni étudiants, ni listes d'attente, ni notes, ni paiements."
+      },
       "CONTENT": {
         "label": "Réseaux sociaux et contenu",
         "description": "Images, enregistrements et liens vidéo : couvertures des cours et sessions, photos des intervenants. Aucune donnée étudiante."
@@ -2279,7 +2283,7 @@
       },
       "FINANCE": {
         "label": "Finance",
-        "description": "Paiements."
+        "description": "Paiements, montants, reçus et coupons. Seuls la finance et les super admins voient ce que chacun a payé."
       },
       "ANALYTICS": {
         "label": "Statistiques du site",

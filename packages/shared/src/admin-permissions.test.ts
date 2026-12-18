@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addAdminSchema, adminNavFor, adminSectionOf, COURSE_TAB_PERMISSIONS, hasAdminPermission, updateAdminSchema } from './admin-permissions';
+import { addAdminSchema, adminNavFor, adminSectionOf, canSeePayments, COURSE_TAB_PERMISSIONS, hasAdminPermission, seesCourseStudents, updateAdminSchema } from './admin-permissions';
 import { eventInputSchema } from './events';
 import { isMediaPath, mediaCourseSchema, mediaEventSchema, optionalImageUrlSchema } from './media';
 
@@ -47,6 +47,26 @@ describe('admin nav', () => {
     expect(adminNavFor(admin('SUPER', 'ANALYTICS'))).toContain('analytics');
     expect(adminNavFor(admin())).toEqual([]);
     expect(adminNavFor({ role: 'STUDENT' })).toEqual([]);
+  });
+
+  it('a course builder gets only Courses, and only the tabs without people', () => {
+    expect(adminNavFor(admin('COURSE_BUILDER'))).toEqual(['courses']);
+    const tabs = Object.entries(COURSE_TAB_PERMISSIONS)
+      .filter(([, p]) => hasAdminPermission(admin('COURSE_BUILDER'), p))
+      .map(([k]) => k);
+    expect(tabs).toEqual(['details', 'questions', 'sessions', 'assessments']);
+    expect(seesCourseStudents(admin('COURSE_BUILDER'))).toBe(false);
+    expect(seesCourseStudents(admin('ADMISSIONS'))).toBe(true);
+    expect(seesCourseStudents(admin('SUPER'))).toBe(true);
+  });
+
+  it('only FINANCE and SUPER see money', () => {
+    expect(canSeePayments(admin('SUPER'))).toBe(true);
+    expect(canSeePayments(admin('FINANCE'))).toBe(true);
+    for (const p of ['ACADEMIC', 'ADMISSIONS', 'COURSE_BUILDER', 'CONTENT', 'SPEAKERS', 'ANALYTICS', 'TEAM_PAYMENTS'] as const) {
+      expect(canSeePayments(admin(p))).toBe(false);
+    }
+    expect(canSeePayments(admin('ACADEMIC', 'ADMISSIONS'))).toBe(false);
   });
 
   it('finds the section of an admin path', () => {

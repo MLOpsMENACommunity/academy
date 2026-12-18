@@ -5,6 +5,8 @@ import {
   adminNoteSchema,
   applicationFilterSchema,
   bulkTransitionSchema,
+  canSeePayments,
+  seesCourseStudents,
   courseInputSchema,
   driveAccessSchema,
   instructorInputSchema,
@@ -80,8 +82,8 @@ export class AdminController {
 
   @Get('dashboard')
   @AdminCan('ADMISSIONS', 'ACADEMIC', 'FINANCE')
-  dashboard() {
-    return this.misc.dashboard();
+  dashboard(@CurrentUser() user: AuthUser) {
+    return this.misc.dashboard({ payments: canSeePayments(user) });
   }
 
   /**
@@ -115,7 +117,7 @@ export class AdminController {
   @Get('applications/:id')
   @AdminCan('ADMISSIONS')
   application(@CurrentUser() user: AuthUser, @Param('id') id: string) {
-    return this.applications.detail(id, user.id);
+    return this.applications.detail(id, user.id, { payments: canSeePayments(user) });
   }
 
   @Post('applications/bulk')
@@ -178,27 +180,27 @@ export class AdminController {
   // ------------------------------------------------------------------ courses
 
   @Get('courses')
-  @AdminCan('ACADEMIC', 'ADMISSIONS', 'FINANCE')
+  @AdminCan('ACADEMIC', 'ADMISSIONS', 'FINANCE', 'COURSE_BUILDER')
   listCourses() {
     return this.courses.list();
   }
 
   @Post('courses')
-  @AdminCan('ACADEMIC')
+  @AdminCan('ACADEMIC', 'COURSE_BUILDER')
   createCourse(@CurrentUser() user: AuthUser, @Body(new ZodPipe(courseInputSchema)) body: CourseInput) {
     return this.courses.create(body, user);
   }
 
   @Get('courses/:id')
-  @AdminCan('ACADEMIC', 'ADMISSIONS', 'FINANCE')
-  course(@Param('id') id: string) {
-    return this.courses.get(id);
+  @AdminCan('ACADEMIC', 'ADMISSIONS', 'FINANCE', 'COURSE_BUILDER')
+  course(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+    return this.courses.get(id, { audience: seesCourseStudents(user) });
   }
 
   @Put('courses/:id')
-  @AdminCan('ACADEMIC')
+  @AdminCan('ACADEMIC', 'COURSE_BUILDER')
   updateCourse(@CurrentUser() user: AuthUser, @Param('id') id: string, @Body(new ZodPipe(courseInputSchema)) body: CourseInput) {
-    return this.courses.update(id, body, user);
+    return seesCourseStudents(user) ? this.courses.update(id, body, user) : this.courses.updateAsBuilder(id, body, user);
   }
 
   @Delete('courses/:id')
@@ -216,37 +218,37 @@ export class AdminController {
   }
 
   @Put('courses/:id/questions')
-  @AdminCan('ACADEMIC')
+  @AdminCan('ACADEMIC', 'COURSE_BUILDER')
   questions(@CurrentUser() user: AuthUser, @Param('id') id: string, @Body(new ZodPipe(questionsInputSchema)) body: z.infer<typeof questionsInputSchema>) {
     return this.courses.setQuestions(id, body.questions, user);
   }
 
   @Post('courses/:id/sessions')
-  @AdminCan('ACADEMIC')
+  @AdminCan('ACADEMIC', 'COURSE_BUILDER')
   createSession(@CurrentUser() user: AuthUser, @Param('id') id: string, @Body(new ZodPipe(sessionInputSchema)) body: SessionInput) {
     return this.courses.createSession(id, body, user);
   }
 
   @Post('courses/:id/sessions/bulk')
-  @AdminCan('ACADEMIC')
+  @AdminCan('ACADEMIC', 'COURSE_BUILDER')
   createSessions(@CurrentUser() user: AuthUser, @Param('id') id: string, @Body(new ZodPipe(sessionsBulkSchema)) body: z.infer<typeof sessionsBulkSchema>) {
     return this.courses.createSessions(id, body.sessions, user);
   }
 
   @Post('courses/:id/duplicate')
-  @AdminCan('ACADEMIC')
+  @AdminCan('ACADEMIC', 'COURSE_BUILDER')
   duplicate(@CurrentUser() user: AuthUser, @Param('id') id: string, @Body(new ZodPipe(duplicateCourseSchema)) body: z.infer<typeof duplicateCourseSchema>) {
     return this.courses.duplicate(id, body, user);
   }
 
   @Put('courses/:id/sessions/order')
-  @AdminCan('ACADEMIC')
+  @AdminCan('ACADEMIC', 'COURSE_BUILDER')
   reorder(@Param('id') id: string, @Body(new ZodPipe(sessionOrderSchema)) body: { ids: string[] }) {
     return this.courses.reorderSessions(id, body.ids);
   }
 
   @Put('courses/:id/sessions/:sessionId')
-  @AdminCan('ACADEMIC')
+  @AdminCan('ACADEMIC', 'COURSE_BUILDER')
   updateSession(
     @CurrentUser() user: AuthUser,
     @Param('id') id: string,
@@ -257,7 +259,7 @@ export class AdminController {
   }
 
   @Delete('courses/:id/sessions/:sessionId')
-  @AdminCan('ACADEMIC')
+  @AdminCan('ACADEMIC', 'COURSE_BUILDER')
   @HttpCode(204)
   async deleteSession(@CurrentUser() user: AuthUser, @Param('id') id: string, @Param('sessionId') sessionId: string) {
     await this.courses.deleteSession(id, sessionId, user);
@@ -346,7 +348,7 @@ export class AdminController {
   }
 
   @Get('instructors')
-  @AdminCan('ACADEMIC', 'SPEAKERS')
+  @AdminCan('ACADEMIC', 'SPEAKERS', 'COURSE_BUILDER')
   instructors() {
     return this.courses.instructors();
   }

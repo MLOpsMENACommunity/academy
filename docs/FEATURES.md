@@ -111,6 +111,11 @@ on, when their role there has the permission (see [9.4](#94-course-staff-and-the
 | Admin dashboard (funnel and counts) | | | | ✓ | ✓ | | ✓ | | ✓ |
 | Team, Settings, Audit log | | | | ✓ | | | | | |
 
+**Course builder** (`COURSE_BUILDER`, PR #184): Admin → Courses only, to create and edit courses (details, questions,
+sessions and lessons, videos, files, in-video questions, quizzes and assignments). No people: no applications, students,
+waiting lists, grades or payments ([ADMIN-ROLES.md](ADMIN-ROLES.md#1-the-presets)). **Payments** (amounts, receipts,
+coupons) are FINANCE and SUPER only: ADMISSIONS sees an application's status, not the payment records.
+
 ¹ An admin can try the student flow on their own account. ² Award through the points CSV import; the
 per-student "Award or adjust points" box sits on the student page, which needs ADMISSIONS too (see
 [ADMIN-ROLES.md](ADMIN-ROLES.md#known-gaps)). ³ Course staff with per-course roles (PR #70) replaced
@@ -2086,6 +2091,7 @@ One entry per pull request in the academy repository. Newest first.
 
 | PR | Change | Status |
 |---|---|---|
+| #184 | **Course builder preset and payments for finance only** ([1](#1-who-can-do-what)): new `COURSE_BUILDER` admin preset (Admin → Courses: Details, Questions, Sessions, Assessments; create, edit, duplicate; quizzes without grading; private-course email list hidden and kept). Admins without FINANCE or SUPER no longer get payment records in an application's detail, nor the pending-payments count on the dashboard; a course builder sees no application or enrolled numbers. Migration: `AdminPermission` gains `COURSE_BUILDER` (additive) (en/ar/fr) | Pending |
 | #182 | **Experts list order** ([9.5](#95-consultations-paid-11-calls)): `/consultations` lists experts by their speaker's Order on the home page (1 first), then by name, so senior experts come first. No migration | Pending |
 | #178 | **Team payment details** ([11](#11-the-admin-panel)): new **Admin → Team payments** for admins with the new exclusive `TEAM_PAYMENTS` preset (SUPER doesn't get it). The community team's InstaPay, bank and Vodafone Cash details, encrypted with AES-256-GCM (`TEAM_DATA_KEY`, new optional env; page off without it); list without the details, **Show details** logged in the audit log every time, add, edit, delete, and import from the team directory spreadsheet (read in the browser). New routes `GET/POST /api/admin/team-payments`, `GET/PUT/DELETE /api/admin/team-payments/:id`, `POST /api/admin/team-payments/import`. Migration `20261223090000_team_payments` (table `TeamPaymentDetail`, enum value `AdminPermission.TEAM_PAYMENTS`) | Pending |
 | #183 | **WhatsApp on the waiting list** ([4.8](#48-waiting-list-notify-me)): **Notify me** asks the student for their WhatsApp number (still needs an account with a confirmed email); Admin → Waiting list and its CSV show it, and the data export includes it. Migration `20261222090000_waitlist_whatsapp` (`CourseInterest.whatsapp`, nullable) | Pending |

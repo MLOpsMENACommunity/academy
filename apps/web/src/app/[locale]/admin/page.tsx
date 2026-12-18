@@ -22,7 +22,8 @@ import { api } from '@/lib/api';
 
 interface Dashboard {
   courseCount: number;
-  pendingPayments: number;
+  /** Null for admins who don't handle money (only FINANCE and SUPER see it). */
+  pendingPayments: number | null;
   newApplications7d: number;
   courses: {
     id: string;
@@ -55,15 +56,15 @@ export default function AdminHome() {
       <h1 className="text-3xl">{t('admin.nav.dashboard')}</h1>
       {error && <Alert tone="danger" className="mt-4">{t('errors.generic')}</Alert>}
       <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <Card>
-          <p className="text-sm text-muted">{t('admin.dashboard.pendingPayments')}</p>
-          <p className="mt-1 text-4xl font-semibold text-fg">{d?.pendingPayments ?? '–'}</p>
-          {can('FINANCE') && (
+        {can('FINANCE') && (
+          <Card>
+            <p className="text-sm text-muted">{t('admin.dashboard.pendingPayments')}</p>
+            <p className="mt-1 text-4xl font-semibold text-fg">{d?.pendingPayments ?? '–'}</p>
             <Link href={`/${locale}/admin/payments`} className={buttonClass('primary', 'sm', 'mt-4')}>
               {t('admin.nav.payments')}
             </Link>
-          )}
-        </Card>
+          </Card>
+        )}
         <Card>
           <p className="text-sm text-muted">{t('admin.dashboard.newApplications')}</p>
           <p className="mt-1 text-4xl font-semibold text-fg">{d?.newApplications7d ?? '–'}</p>
