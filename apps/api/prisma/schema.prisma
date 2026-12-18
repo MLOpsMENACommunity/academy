@@ -34,6 +34,9 @@ enum AdminPermission {
   FINANCE
   /// Site analytics (Admin → Analytics). Exclusive: SUPER does not include it; one account at most.
   ANALYTICS
+  /// Community team payment details (Admin → Team payments), stored encrypted. Exclusive: SUPER
+  /// does not include it; any number of admins may hold it.
+  TEAM_PAYMENTS
 }
 
 enum EmploymentStatus {
@@ -407,6 +410,7 @@ model User {
   reminderPreferences         ReminderPreference[]
   savedFilters                SavedFilter[]
   auditLogs                   AuditLog[]                 @relation("AuditActor")
+  teamPaymentUpdates          TeamPaymentDetail[]        @relation("TeamPaymentUpdatedBy")
   reviewedPayments            Payment[]                  @relation("PaymentReviewer")
   adminNotesWritten           AdminNote[]                @relation("AdminNoteAuthor")
   adminNotesAbout             AdminNote[]                @relation("AdminNoteSubject")
@@ -1483,6 +1487,23 @@ model Setting {
   key       String   @id
   value     Json
   updatedAt DateTime @updatedAt
+}
+
+/// Admin → Team payments: a community team member's payment details, for paying or reimbursing
+/// volunteers. The three details are AES-256-GCM ciphertext (key TEAM_DATA_KEY, never in the
+/// database); only admins with TEAM_PAYMENTS read them, and every read is in the audit log.
+model TeamPaymentDetail {
+  id           String   @id @default(cuid())
+  /// Work (@mlopsmena.com) address, lower case: the key a re-import updates by.
+  email        String   @unique
+  name         String
+  instapay     String?
+  bank         String?
+  vodafoneCash String?
+  updatedById  String?
+  updatedBy    User?    @relation("TeamPaymentUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 }
 
 model AuditLog {

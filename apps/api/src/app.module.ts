@@ -29,6 +29,7 @@ import { CoursesModule } from './courses/courses.module';
 import { EmailModule } from './email/email.module';
 import { FunnelModule } from './funnel/funnel.module';
 import { SiteAnalyticsModule } from './site-analytics/site-analytics.module';
+import { TeamPaymentsModule } from './team-payments/team-payments.module';
 import { HealthController } from './health/health.controller';
 import { InvitesModule } from './invites/invites.module';
 import { JobsModule } from './jobs/jobs.module';
@@ -75,6 +76,7 @@ import { WaitlistModule } from './waitlist/waitlist.module';
     StorageModule,
     FunnelModule,
     SiteAnalyticsModule,
+    TeamPaymentsModule,
     NotificationsModule,
     SettingsModule,
     AuthModule,

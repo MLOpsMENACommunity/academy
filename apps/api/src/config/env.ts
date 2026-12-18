@@ -19,6 +19,17 @@ function validQuotas(raw: string): boolean {
   }
 }
 
+/** A 32-byte key written as 64 hex characters or as base64; null when it is neither. */
+export function decodeKey(raw: string): Buffer | null {
+  const v = raw.trim();
+  if (/^[0-9a-fA-F]{64}$/.test(v)) return Buffer.from(v, 'hex');
+  if (/^[A-Za-z0-9+/_-]{43}={0,1}$/.test(v)) {
+    const b = Buffer.from(v.replace(/-/g, '+').replace(/_/g, '/'), 'base64');
+    if (b.length === 32) return b;
+  }
+  return null;
+}
+
 const bool = z
   .enum(['true', 'false', '1', '0'])
   .transform((v) => v === 'true' || v === '1');
@@ -145,6 +156,18 @@ const envSchema = z.object({
     .string()
     .default('card,fawry')
     .refine((v) => v.split(',').every((m) => ['card', 'fawry', 'apple_pay'].includes(m.trim())), 'use card, fawry and/or apple_pay'),
+
+  // ---- Team payment details (team-payments/, OPERATIONS.md "Team payment details").
+  /**
+   * 32-byte key (64 hex characters, or base64) that encrypts the team's payment details. Unset
+   * turns Admin → Team payments off. Losing or changing it makes stored details unreadable, so
+   * keep a copy outside the server (a password manager). Generate: openssl rand -hex 32
+   */
+  TEAM_DATA_KEY: z
+    .string()
+    .trim()
+    .refine((v) => decodeKey(v) !== null, 'must be 32 bytes: 64 hex characters or base64 (openssl rand -hex 32)')
+    .optional(),
 
   // ---- Capacity (see DEPLOY.md, "Capacity and caching"). Sized for one ¼-vCPU, 1 GiB container.
   /** Prisma's pgbouncer mode, for a PgBouncer older than 1.21 or without prepared statements (Neon's pooler needs neither; see prisma/database-url.ts). Local only: on Cloudflare add pgbouncer=true to DATABASE_URL instead. */

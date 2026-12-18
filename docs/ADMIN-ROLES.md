@@ -10,11 +10,12 @@ permission guard works is in [ENGINEERING.md](ENGINEERING.md#5-authentication-an
 > admins can only be created through the database or by the seed. Everything below describes the
 > behaviour once PR #59 is in production.
 
-## 1. The six presets
+## 1. The presets
 
 An admin account has **one or more** presets. They add up: an admin with ACADEMIC and ADMISSIONS can
-use both sets of pages. `SUPER` can do everything except site analytics: `ANALYTICS` is exclusive (SUPER
-doesn't include it) and only one account may have it at a time.
+use both sets of pages. `SUPER` can do everything except site analytics and team payment details:
+`ANALYTICS` is exclusive (SUPER doesn't include it) and only one account may have it at a time;
+`TEAM_PAYMENTS` is exclusive too (SUPER doesn't include it), but any number of admins may have it.
 
 | Preset | In the app | Can use | Can't use |
 |---|---|---|---|
@@ -24,6 +25,7 @@ doesn't include it) and only one account may have it at a time.
 | `ADMISSIONS` | Admissions | Applications (review, shortlist, accept, reject, waitlist, notes, CSV), students (directory, profile, CV, notes, edit, add, delete, switch to speaker), saved views, enrol by email, waiting lists, enrolled students and Drive access, read-only course list and details | Editing courses, assessments, certificates, payments, speakers |
 | `SPEAKERS` | Speakers | Speaker profiles (create, edit, delete), who is listed for consultations (prices, link, hours), speaker applications (review, approve, reject), availability slots and bookings (generate, edit, release, cancel, create a course draft), assigning speakers to courses, switching accounts between student and speaker, inviting or linking a speaker profile's sign-in account, image upload | Students, applications, payments, courses' content |
 | `ANALYTICS` | Site analytics | **Admin → Analytics only**: visitors, page views, the course funnel up to the payment page, signed-in students who reached the payment page and didn't pay and the pages they visited, click heatmaps. Exclusive: SUPER doesn't get it, and Team refuses a second holder (`ANALYTICS_TAKEN`) | Everything else |
+| `TEAM_PAYMENTS` | Team payment details | **Admin → Team payments only**: the community team's InstaPay, bank and Vodafone Cash details, stored encrypted; every opening of a person's details is in the audit log. Exclusive: SUPER doesn't get it; give it by name to each admin who pays the team | Everything else |
 | `FINANCE` | Finance | Payments (review proofs, open screenshots, approve, reject), course coupons (read-only course list and details), site-wide codes, consultation payments (view screenshots, approve, reject), bookings (cancel) and requests (view, mark contacted or closed), the admin dashboard | Everything else |
 
 ### Pages by preset
@@ -48,6 +50,7 @@ doesn't include it) and only one account may have it at a time.
 | Settings | ✓ | | | | | |
 | Audit | ✓ | | | | | |
 | Analytics (site analytics, heatmaps) | only with `ANALYTICS` too | | | | | |
+| Team payments | only with `TEAM_PAYMENTS` too | | | | | |
 | Email usage per provider (`GET /api/admin/email-usage`, API only) | ✓ | | | | | |
 
 ### Course tabs by preset
@@ -96,6 +99,7 @@ Each person gets their own account. Give the smallest set of presets that covers
 | A speakers mailbox (optional) | `SPEAKERS` | Reviews speaker applications, publishes availability, manages bookings |
 | A finance mailbox (optional) | `FINANCE` | Verifies InstaPay / Vodafone Cash payments |
 | A dedicated analytics account | `ANALYTICS` only | Reads Admin → Analytics. The only account that can; give it no other preset |
+| Board members who pay the team | their presets + `TEAM_PAYMENTS` | Read and edit the team's payment details in Admin → Team payments |
 
 ## 3. Create an admin (Admin → Team)
 
@@ -211,6 +215,7 @@ and `GET …/challenges/:id/entries` need Manage assessments (the reads also Gra
 | Team, settings, audit | PUT | `/api/admin/settings` | SUPER only |
 | Dashboard | GET | `/api/admin/dashboard` | ADMISSIONS, ACADEMIC, FINANCE |
 | Site analytics | GET | `/api/admin/analytics/overview`, `courses`, `people`, `people/:id`, `heatmap` | ANALYTICS only (not SUPER) |
+| Team payments | GET, POST, PUT, DELETE | `/api/admin/team-payments`, `:id`, `import` | TEAM_PAYMENTS only (not SUPER) |
 | Payments | GET | `/api/admin/payments` | FINANCE |
 | Payments | GET | `/api/admin/payments-count` | FINANCE |
 | Payments | GET | `/api/admin/payments/:id` | FINANCE |
