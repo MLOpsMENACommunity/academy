@@ -5,7 +5,12 @@ import { PageSpinner } from '@/components/ui/Spinner';
 
 export const metadata: Metadata = { robots: { index: false } };
 
-/** The interest form ("Notify me") on its own page: from the phone bar and older sign-up links. */
+/**
+ * "Notify me" for someone who wasn't signed in: like /apply, this is the returnTo of sign-up
+ * and sign-in (kept through onboarding and the email confirmation link), and joins the
+ * waiting list (after asking for their WhatsApp number) once they are back with a confirmed account.
+ * The phone bar's button opens it too.
+ */
 export default function NotifyPage() {
   return (
     <Suspense fallback={<PageSpinner />}>

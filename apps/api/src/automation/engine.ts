@@ -644,7 +644,7 @@ export const RULES: Record<AutomationRuleType, Rule> = {
     if (free <= 0) return { hits: [] };
     const [waitlisted, interested] = await Promise.all([
       d.prisma.application.count({ where: { courseId: d.course.id, status: 'WAITLISTED', user: { deletedAt: null } } }),
-      d.prisma.courseInterest.count({ where: { courseId: d.course.id, notifiedAt: null, confirmedAt: { not: null } } }),
+      d.prisma.courseInterest.count({ where: { courseId: d.course.id, notifiedAt: null } }),
     ]);
     const waiting = waitlisted + interested;
     if (!waiting) return { hits: [] };

@@ -37,12 +37,12 @@ describe('waiting list (e2e)', () => {
   }
   const templates = () => sendSpy.mock.calls.map((c) => (c[2] as { name: string }).name);
 
-  /** A confirmed entry without an account (no userId): from the interest form, or from before joining needed one. */
+  /** An entry from before the waiting list needed an account (no userId). */
   const guestEntry = (courseId: string, email: string, locale: Locale = 'en') =>
-    prisma.courseInterest.create({ data: { courseId, email, locale, confirmedAt: new Date() } });
+    prisma.courseInterest.create({ data: { courseId, email, locale } });
   const WA = { whatsapp: '+201001234567' };
 
-  it('the one-click join is for accounts only: visitors use the interest form', async () => {
+  it('refuses visitors without an account: no row, no email', async () => {
     const course = await comingSoon();
     const email = uniqueEmail('wl');
     await http().post(`/api/courses/${course.slug}/interest`).set('X-Forwarded-For', ip()).send({ email, locale: 'ar' }).expect(401);
@@ -51,73 +51,24 @@ describe('waiting list (e2e)', () => {
     expect(sendSpy).not.toHaveBeenCalled();
   });
 
-  it('lets a visitor join with name, email and WhatsApp; they count only once the emailed link is confirmed', async () => {
-    const course = await comingSoon();
-    const email = uniqueEmail('form');
-    const form = { name: 'Mona Ali', email: email.toUpperCase(), whatsapp: '01001234567', locale: 'ar' };
-    await http().post(`/api/courses/${course.slug}/interest/guest`).set('X-Forwarded-For', ip()).send(form).expect(200, { checkEmail: true });
-    const row = await prisma.courseInterest.findFirstOrThrow({ where: { courseId: course.id, email } });
-    expect(row).toMatchObject({ name: 'Mona Ali', whatsapp: '+201001234567', locale: 'ar', userId: null, confirmedAt: null });
-    expect(templates()).toEqual(['waitlistConfirm']);
-    const confirmUrl = (sendSpy.mock.calls[0]![2] as { confirmUrl: string }).confirmUrl;
-    const token = decodeURIComponent(confirmUrl.split('token=')[1]!);
-
-    // Not confirmed yet: not counted as waiting, and the admin sees it as unconfirmed.
-    const admin = await createUser(app, prisma, { role: 'ADMIN', prefix: 'admin' });
-    const before = await http().get(`/api/admin/courses/${course.id}/waitlist`).set('Cookie', admin.cookie).expect(200);
-    expect(before.body).toMatchObject({ count: 1, waiting: 0 });
-    expect(before.body.entries[0]).toMatchObject({ name: 'Mona Ali', whatsapp: '+201001234567', confirmed: false, student: false });
-
-    // A leave token can't confirm, and a GET alone confirms nothing.
-    await http().post('/api/waitlist/confirm').send({ token: links.token(row.id) }).expect(400);
-    const peek = await http().get(`/api/waitlist/confirm?token=${encodeURIComponent(token)}`).expect(200);
-    expect(peek.body).toMatchObject({ confirmed: false, course: { slug: course.slug } });
-    await http().post('/api/waitlist/confirm').send({ token }).expect(200);
-    await http().post('/api/waitlist/confirm').send({ token }).expect(200);
-    const after = await http().get(`/api/admin/courses/${course.id}/waitlist`).set('Cookie', admin.cookie).expect(200);
-    expect(after.body).toMatchObject({ count: 1, waiting: 1 });
-    const csv = await http().get(`/api/admin/courses/${course.id}/waitlist/export.csv`).set('Cookie', admin.cookie).expect(200);
-    expect(csv.text).toContain('+201001234567');
-    expect(csv.text).toContain('Mona Ali');
-
-    // Confirmed: a second form with the same address can't change it, and sends nothing.
-    sendSpy.mockClear();
-    await http().post(`/api/courses/${course.slug}/interest/guest`).set('X-Forwarded-For', ip()).send({ ...form, name: 'Someone else', whatsapp: '+966501234567' }).expect(200, { checkEmail: true });
-    expect(await prisma.courseInterest.findUniqueOrThrow({ where: { id: row.id } })).toMatchObject({ name: 'Mona Ali', whatsapp: '+201001234567' });
-    expect(sendSpy).not.toHaveBeenCalled();
-  });
-
-  it('sends the confirm link again at most once a day, ignores bots, and refuses private or unknown courses', async () => {
-    const course = await comingSoon();
-    const email = uniqueEmail('form');
-    const form = { name: 'Omar', email, whatsapp: '+201001234567' };
-    await http().post(`/api/courses/${course.slug}/interest/guest`).set('X-Forwarded-For', ip()).send(form).expect(200);
-    await http().post(`/api/courses/${course.slug}/interest/guest`).set('X-Forwarded-For', ip()).send({ ...form, whatsapp: '+201112223333' }).expect(200);
-    expect(templates()).toEqual(['waitlistConfirm']);
-    // Unconfirmed: the newer number is kept.
-    expect((await prisma.courseInterest.findFirstOrThrow({ where: { courseId: course.id, email } })).whatsapp).toBe('+201112223333');
-
-    // Honeypot filled in: looks fine, stores nothing.
-    const bot = uniqueEmail('bot');
-    await http().post(`/api/courses/${course.slug}/interest/guest`).set('X-Forwarded-For', ip()).send({ ...form, email: bot, website: 'http://spam' }).expect(200, { checkEmail: true });
-    expect(await prisma.courseInterest.count({ where: { email: bot } })).toBe(0);
-
-    await http().post(`/api/courses/${course.slug}/interest/guest`).set('X-Forwarded-For', ip()).send({ ...form, whatsapp: '12' }).expect(400);
-    await http().post('/api/courses/no-such-course/interest/guest').set('X-Forwarded-For', ip()).send(form).expect(404);
-    const priv = await comingSoon();
-    await prisma.course.update({ where: { id: priv.id }, data: { visibleToEmails: [email] } });
-    await http().post(`/api/courses/${priv.slug}/interest/guest`).set('X-Forwarded-For', ip()).send(form).expect(404);
-  });
-
-  it('an account joining confirms a visitor entry for its own address and keeps its WhatsApp', async () => {
+  it('stores the WhatsApp number (Egyptian local format accepted), keeps it current on joining again, and shows it to admins', async () => {
     const course = await comingSoon();
     const student = await createUser(app, prisma);
-    await http().post(`/api/courses/${course.slug}/interest/guest`).set('X-Forwarded-For', ip()).send({ name: 'Me', email: student.email, whatsapp: '+201001234567' }).expect(200);
-    await http().post(`/api/courses/${course.slug}/interest`).set('Cookie', student.cookie).send({ whatsapp: '+201112223333' }).expect(200);
+    await http().post(`/api/courses/${course.slug}/interest`).set('Cookie', student.cookie).send({ whatsapp: '010 0123 4567' }).expect(200);
     const row = await prisma.courseInterest.findFirstOrThrow({ where: { courseId: course.id, email: student.email } });
-    expect(row.userId).toBe(student.id);
-    expect(row.whatsapp).toBe('+201112223333');
-    expect(row.confirmedAt).not.toBeNull();
+    expect(row.whatsapp).toBe('+201001234567');
+    await http().post(`/api/courses/${course.slug}/interest`).set('Cookie', student.cookie).send({ whatsapp: '+966501234567' }).expect(200);
+    expect((await prisma.courseInterest.findUniqueOrThrow({ where: { id: row.id } })).whatsapp).toBe('+966501234567');
+    // No number, or not a number: refused.
+    await http().post(`/api/courses/${course.slug}/interest`).set('Cookie', student.cookie).send({}).expect(400);
+    await http().post(`/api/courses/${course.slug}/interest`).set('Cookie', student.cookie).send({ whatsapp: '12' }).expect(400);
+
+    const admin = await createUser(app, prisma, { role: 'ADMIN', prefix: 'admin' });
+    const list = await http().get(`/api/admin/courses/${course.id}/waitlist`).set('Cookie', admin.cookie).expect(200);
+    expect(list.body.entries).toEqual([expect.objectContaining({ email: student.email, whatsapp: '+966501234567' })]);
+    const csv = await http().get(`/api/admin/courses/${course.id}/waitlist/export.csv`).set('Cookie', admin.cookie).expect(200);
+    expect(csv.text).toContain('"WhatsApp"');
+    expect(csv.text).toContain('+966501234567');
   });
 
   it('refuses an account whose email is not confirmed yet, like applying', async () => {

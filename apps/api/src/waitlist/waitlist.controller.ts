@@ -3,11 +3,9 @@ import { ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import {
   courseInterestSchema,
-  guestInterestSchema,
   waitlistNotifySchema,
   waitlistTokenSchema,
   type CourseInterestInput,
-  type GuestInterestInput,
   type WaitlistNotifyInput,
 } from '@academy/shared';
 import type { Response } from 'express';
@@ -19,9 +17,8 @@ import { WaitlistService } from './waitlist.service';
 type TokenBody = z.infer<typeof waitlistTokenSchema>;
 
 /**
- * "Notify me when this course opens" (the interest form). Accounts with a confirmed email join
- * at once; visitors give a name, email and WhatsApp and confirm the email through a link.
- * Leaving also works through the signed link in every email.
+ * "Notify me when this course opens". Joining needs a signed-in account with a confirmed
+ * email (like applying); leaving also works through the signed link in every email.
  */
 @ApiTags('waitlist')
 @Controller()
@@ -34,15 +31,6 @@ export class WaitlistController {
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
   join(@Param('slug') slug: string, @Body(new ZodPipe(courseInterestSchema)) body: CourseInterestInput, @CurrentUser() user: AuthUser) {
     return this.waitlist.join(slug, body, user);
-  }
-
-  /** The interest form for visitors: name, email and WhatsApp; counts once the emailed link is opened. */
-  @Public()
-  @Post('courses/:slug/interest/guest')
-  @HttpCode(200)
-  @Throttle({ default: { limit: 5, ttl: 60_000 } })
-  joinAsGuest(@Param('slug') slug: string, @Body(new ZodPipe(guestInterestSchema)) body: GuestInterestInput) {
-    return this.waitlist.joinAsGuest(slug, body);
   }
 
   @Delete('courses/:slug/interest')
@@ -59,23 +47,6 @@ export class WaitlistController {
   @Throttle({ default: { limit: 30, ttl: 60_000 } })
   peek(@Query(new ZodPipe(waitlistTokenSchema)) q: TokenBody) {
     return this.waitlist.peek(q.token);
-  }
-
-  /** What a confirm link is for. Doesn't change anything: mail scanners open links. */
-  @Public()
-  @Get('waitlist/confirm')
-  @Header('Cache-Control', 'private, no-store')
-  @Throttle({ default: { limit: 30, ttl: 60_000 } })
-  peekConfirm(@Query(new ZodPipe(waitlistTokenSchema)) q: TokenBody) {
-    return this.waitlist.peekConfirm(q.token);
-  }
-
-  @Public()
-  @Post('waitlist/confirm')
-  @HttpCode(200)
-  @Throttle({ default: { limit: 10, ttl: 60_000 } })
-  confirm(@Body(new ZodPipe(waitlistTokenSchema)) body: TokenBody) {
-    return this.waitlist.confirm(body.token);
   }
 
   @Public()

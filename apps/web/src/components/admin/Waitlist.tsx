@@ -201,7 +201,7 @@ export function Waitlist({ courseId, status, titleEn, titleAr, apiBase }: { cour
                   <p className="font-medium text-fg" dir="ltr">
                     {e.email}
                   </p>
-                  <p className="text-xs text-muted">{e.name ?? (e.student ? w('student') : w('visitor'))}</p>
+                  <p className="text-xs text-muted">{e.student ? (e.name ?? w('student')) : w('visitor')}</p>
                 </td>
                 <td className="p-3 whitespace-nowrap">
                   {e.whatsapp ? (
@@ -221,8 +221,6 @@ export function Waitlist({ courseId, status, titleEn, titleAr, apiBase }: { cour
                     <Badge tone="info">{w('sendingOne')}</Badge>
                   ) : e.delivery === 'FAILED' ? (
                     <Badge tone="danger">{w('failed')}</Badge>
-                  ) : !e.confirmed ? (
-                    <Badge tone="warning">{w('unconfirmed')}</Badge>
                   ) : (
                     <Badge>{w('waitingOne')}</Badge>
                   )}

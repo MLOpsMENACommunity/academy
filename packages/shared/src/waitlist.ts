@@ -3,8 +3,8 @@ import { LOCALES, type Locale } from './enums';
 import { normalizePhone } from './profile';
 
 /**
- * WhatsApp number on the interest form: international format, or an Egyptian mobile typed
- * the local way (01001234567 → +201001234567); most of our students are in Egypt.
+ * WhatsApp number given when joining the waiting list: international format, or an Egyptian
+ * mobile typed the local way (01001234567 → +201001234567); most of our students are in Egypt.
  */
 export const whatsappSchema = z
   .string()
@@ -26,35 +26,9 @@ export type CourseInterestInput = z.infer<typeof courseInterestSchema>;
 /** The signed link in every waiting-list email: `<id>.<signature>`. */
 export const waitlistTokenSchema = z.object({ token: z.string().regex(/^[a-z0-9]{10,40}\.[\w-]{20,64}$/) });
 
-/**
- * The interest form for visitors without an account: name, email and WhatsApp. The entry
- * counts once they confirm the email through the link we send. `website` is a honeypot
- * (hidden from people): bots fill it, and the request is then quietly ignored.
- */
-export const guestInterestSchema = z.object({
-  name: z.string().trim().min(2).max(100),
-  email: z.string().trim().toLowerCase().email().max(254),
-  whatsapp: whatsappSchema,
-  locale: z.enum(LOCALES).optional(),
-  website: z.string().max(200).optional(),
-});
-export type GuestInterestInput = z.infer<typeof guestInterestSchema>;
-
 export interface CourseInterestResult {
   /** Always true: joining twice is not an error. */
   joined: true;
-}
-
-/** Visitors: the same answer whether or not the address was already on the list. */
-export interface GuestInterestResult {
-  /** Always true: a confirmation link is (or was already) on its way. */
-  checkEmail: true;
-}
-
-/** What a confirm link is for, and whether it is confirmed now. */
-export interface WaitlistConfirmResult {
-  confirmed: boolean;
-  course: { slug: string; titleEn: string; titleAr: string } | null;
 }
 
 export interface WaitlistLeaveResult {
@@ -69,8 +43,6 @@ export interface WaitlistEntryDto {
   email: string;
   name: string | null;
   whatsapp: string | null;
-  /** False while a visitor hasn't opened the confirmation link: they aren't told when it opens. */
-  confirmed: boolean;
   /**
    * Linked to an academy account. False only for entries from before the waiting list
    * needed an account ("No account"); they are linked when someone confirms that email.

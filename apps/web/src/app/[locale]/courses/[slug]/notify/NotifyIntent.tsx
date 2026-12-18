@@ -2,18 +2,19 @@
 
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
+import { RequireAuth } from '@/components/auth/RequireAuth';
 import { invalidateCourseStatus } from '@/components/course/ApplyCta';
 import { NotifyForm } from '@/components/course/NotifyMe';
 import { buttonClass } from '@/components/ui/Button';
 import { Container } from '@/components/ui/Container';
 import { useI18n } from '@/i18n/client';
 
-/**
- * The interest form on its own page (from the phone bar, and older sign-up links). Signed-in
- * students go back to the course page once they are on the list; visitors are asked to
- * confirm their email.
- */
 export function NotifyIntent() {
+  return <RequireAuth>{() => <Inner />}</RequireAuth>;
+}
+
+/** Asks for the WhatsApp number, joins the waiting list, then goes back to the course page. */
+function Inner() {
   const { locale, t } = useI18n();
   const router = useRouter();
   const { slug } = useParams<{ slug: string }>();

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { configuredPaymentMethods, paymentsConfigured } from './payment';
 import { DEFAULT_SETTINGS, publicContact, realValue, settingsSchema, whatsappUrl } from './settings';
-import { courseInterestSchema, guestInterestSchema, waitlistTokenSchema } from './waitlist';
+import { courseInterestSchema, waitlistTokenSchema } from './waitlist';
 
 describe('settings defaults', () => {
   it('ship no placeholders: everything that needs a real value starts empty', () => {
@@ -45,16 +45,9 @@ describe('waiting list inputs', () => {
     expect(courseInterestSchema.safeParse({ locale: 'de', whatsapp: '+201001234567' }).success).toBe(false);
   });
 
-  it('visitors give a name, an email and a WhatsApp number', () => {
-    expect(guestInterestSchema.parse({ name: ' Mona ', email: ' Mona@Example.com ', whatsapp: '+966 50 123 4567' })).toEqual({
-      name: 'Mona',
-      email: 'mona@example.com',
-      whatsapp: '+966501234567',
-    });
-    expect(guestInterestSchema.safeParse({ name: 'Mona', email: 'nope', whatsapp: '+201001234567' }).success).toBe(false);
-    expect(guestInterestSchema.safeParse({ name: 'Mona', email: 'm@e.co', whatsapp: '123' }).success).toBe(false);
-    // An Egyptian mobile typed the local way.
-    expect(guestInterestSchema.parse({ name: 'Mona', email: 'm@e.co', whatsapp: '010 0123 4567' }).whatsapp).toBe('+201001234567');
+  it('accepts an Egyptian mobile typed the local way', () => {
+    expect(courseInterestSchema.parse({ whatsapp: '010 0123 4567' }).whatsapp).toBe('+201001234567');
+    expect(courseInterestSchema.safeParse({ whatsapp: '123' }).success).toBe(false);
   });
 
   it('only accepts well-formed leave tokens', () => {

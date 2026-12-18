@@ -111,7 +111,7 @@ test("the waiting list's joined state loads after the page and is never in its H
   const page = await student.newPage();
   await page.goto(path);
   const side = page.locator('aside');
-  // Signed in: the form only asks for WhatsApp; joining is immediate, and the joined state comes back on the next visit (from my-status).
+  // Signed in: the button asks for WhatsApp, then joins; the joined state comes back on the next visit (from my-status).
   await side.getByRole('button', { name: 'Notify me when it opens' }).click();
   await side.getByLabel('WhatsApp number').fill('+201001234567');
   await side.getByRole('button', { name: 'Join the waiting list' }).click();
@@ -131,8 +131,8 @@ test("the waiting list's joined state loads after the page and is never in its H
   expect(html).not.toContain(email);
   const visitor = await anon.newPage();
   await visitor.goto(path);
-  // Visitors get the same button (it opens the interest form, no account needed).
-  await expect(visitor.locator('aside').getByRole('button', { name: 'Notify me when it opens' })).toBeVisible();
+  // Visitors get a link to sign up first (no email box: the waiting list needs an account).
+  await expect(visitor.locator('aside').getByRole('link', { name: 'Notify me when it opens' })).toBeVisible();
   await expect(visitor.getByText("You're on the waiting list")).toHaveCount(0);
 
   await student.close();
