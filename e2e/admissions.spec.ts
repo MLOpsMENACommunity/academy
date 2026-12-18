@@ -150,7 +150,7 @@ test('the course page stops offering "Apply now" when the deadline passes, witho
   // The page stays open past the deadline: the button turns into the waiting list.
   await expect(apply).toBeHidden({ timeout: 45_000 });
   await expect(page.getByText('Applications closed').first()).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Notify me when it opens' }).first()).toBeVisible();
+  await expect(page.locator('aside').getByRole('button', { name: 'Notify me when it opens' })).toBeVisible();
 });
 
 test('a payment under review links to its application, and Arabic digits are accepted in the proof', async ({ page }) => {
