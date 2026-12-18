@@ -1594,6 +1594,8 @@ confirmed email, SPEAKERS admins (who is listed) and FINANCE admins (payments an
 **Business use:** paid 1:1 calls with senior engineers, paid by InstaPay or a mobile wallet and
 checked by hand until Paymob arrives. **Pay first, then book.**
 
+0. **Order of the experts list** (`/consultations`): by the speaker's **Order on the home page**
+   (Admin → Speakers; 1 first), then by name for those without one.
 1. **Listing an expert** (Admin → Consultations → Experts, SPEAKERS): on a speaker profile with a
    public page, set the prices (EGP, from 1, for 30 and/or 60 minutes), a fixed Meet or Zoom link,
    the time zone, weekly hours (on the hour or half hour), minimum notice (default 24 h, at least 3 h)
@@ -2090,6 +2092,7 @@ One entry per pull request in the academy repository. Newest first.
 | PR | Change | Status |
 |---|---|---|
 | #184 | **Course builder preset and payments for finance only** ([1](#1-who-can-do-what)): new `COURSE_BUILDER` admin preset (Admin → Courses: Details, Questions, Sessions, Assessments; create, edit, duplicate; quizzes without grading; private-course email list hidden and kept). Admins without FINANCE or SUPER no longer get payment records in an application's detail, nor the pending-payments count on the dashboard; a course builder sees no application or enrolled numbers. Migration: `AdminPermission` gains `COURSE_BUILDER` (additive) (en/ar/fr) | Pending |
+| #182 | **Experts list order** ([9.5](#95-consultations-paid-11-calls)): `/consultations` lists experts by their speaker's Order on the home page (1 first), then by name, so senior experts come first. No migration | Pending |
 | #178 | **Team payment details** ([11](#11-the-admin-panel)): new **Admin → Team payments** for admins with the new exclusive `TEAM_PAYMENTS` preset (SUPER doesn't get it). The community team's InstaPay, bank and Vodafone Cash details, encrypted with AES-256-GCM (`TEAM_DATA_KEY`, new optional env; page off without it); list without the details, **Show details** logged in the audit log every time, add, edit, delete, and import from the team directory spreadsheet (read in the browser). New routes `GET/POST /api/admin/team-payments`, `GET/PUT/DELETE /api/admin/team-payments/:id`, `POST /api/admin/team-payments/import`. Migration `20261223090000_team_payments` (table `TeamPaymentDetail`, enum value `AdminPermission.TEAM_PAYMENTS`) | Pending |
 | #183 | **WhatsApp on the waiting list** ([4.8](#48-waiting-list-notify-me)): **Notify me** asks the student for their WhatsApp number (still needs an account with a confirmed email); Admin → Waiting list and its CSV show it, and the data export includes it. Migration `20261222090000_waitlist_whatsapp` (`CourseInterest.whatsapp`, nullable) | Pending |
 | #181 | **Order on the home page** ([2.4](#24-speakers)): a number on each speaker in Admin → Speakers puts the most senior instructors first on the home page and /speakers; the home page now shows 8 speakers (4 per row). Migration `20261221090000_speaker_featured_order` adds `Instructor.featuredOrder` | Pending |
