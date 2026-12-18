@@ -108,11 +108,13 @@ test("the waiting list's joined state loads after the page and is never in its H
   const verified = await student.request.post('/api/auth/verify-email', { headers: JSON_HEADERS, data: { token: decodeURIComponent(token!) } });
   expect(verified.ok(), 'verify email').toBeTruthy();
 
-  // Signed in: one click joins, and the joined state comes back on the next visit (from my-status).
   const page = await student.newPage();
   await page.goto(path);
   const side = page.locator('aside');
+  // Signed in: the button asks for WhatsApp, then joins; the joined state comes back on the next visit (from my-status).
   await side.getByRole('button', { name: 'Notify me when it opens' }).click();
+  await side.getByLabel('WhatsApp number').fill('+201001234567');
+  await side.getByRole('button', { name: 'Join the waiting list' }).click();
   await expect(side.getByText("You're on the waiting list")).toBeVisible();
   await page.reload();
   await expect(side.getByText("You're on the waiting list")).toBeVisible();

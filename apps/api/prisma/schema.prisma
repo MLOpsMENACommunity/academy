@@ -1953,6 +1953,8 @@ model CourseInterest {
   user           User?           @relation(fields: [userId], references: [id], onDelete: SetNull)
   /// Lower-cased. For signed-in students, their account email at the time they joined.
   email          String
+  /// WhatsApp number given when joining (E.164, e.g. +201001234567). Null for older entries.
+  whatsapp       String?
   locale         Locale          @default(en)
   createdAt      DateTime        @default(now())
   /// When the "the course is open" email was sent to this person.

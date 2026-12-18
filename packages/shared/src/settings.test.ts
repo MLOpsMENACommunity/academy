@@ -38,10 +38,16 @@ describe('public contact', () => {
 });
 
 describe('waiting list inputs', () => {
-  it('takes no email: joining is for signed-in accounts only', () => {
-    // An email in the body (an old client) is dropped, never stored.
-    expect(courseInterestSchema.parse({ email: 'a@b.co', website: 'x', locale: 'ar' })).toEqual({ locale: 'ar' });
-    expect(courseInterestSchema.safeParse({ locale: 'de' }).success).toBe(false);
+  it('takes no email from accounts (the account email is used), and needs a WhatsApp number', () => {
+    // An email in the body is dropped, never stored.
+    expect(courseInterestSchema.parse({ email: 'a@b.co', website: 'x', locale: 'ar', whatsapp: '+20 100 123 4567' })).toEqual({ locale: 'ar', whatsapp: '+201001234567' });
+    expect(courseInterestSchema.safeParse({ locale: 'ar' }).success).toBe(false);
+    expect(courseInterestSchema.safeParse({ locale: 'de', whatsapp: '+201001234567' }).success).toBe(false);
+  });
+
+  it('accepts an Egyptian mobile typed the local way', () => {
+    expect(courseInterestSchema.parse({ whatsapp: '010 0123 4567' }).whatsapp).toBe('+201001234567');
+    expect(courseInterestSchema.safeParse({ whatsapp: '123' }).success).toBe(false);
   });
 
   it('only accepts well-formed leave tokens', () => {
