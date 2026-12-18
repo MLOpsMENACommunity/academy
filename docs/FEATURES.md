@@ -1730,6 +1730,7 @@ on their first section. The sections:
 | Speakers | SPEAKERS | Profiles (photo, bio, LinkedIn, assigned courses), Applications, Availability and bookings (9) |
 | Media | CONTENT | Upload images and set course and session covers, speaker photos, recording and playlist links; no student data |
 | Team | SUPER | Admins and their presets ([ADMIN-ROLES.md](ADMIN-ROLES.md)) |
+| Team payments | TEAM_PAYMENTS only (not SUPER) | The community team's payment details, encrypted (below) |
 | Settings | SUPER | Promotion banner, payment details, support email and WhatsApp, live link window (60 min), retention days (180), session points (5), certificate points (50), session team emails, speaker booking limit (2) and cancel window (3 days) |
 | Audit | SUPER | Every admin action with who, when and ids (filterable) |
 
@@ -1760,6 +1761,24 @@ Team with only "Site analytics" ticked. Four tabs, each for the last 24 hours, 7
   scroll (share of views reaching each 10%), the most clicked links and buttons, a small click map, and
   **Open on the page**, which opens the real page with `#academy-heatmap` and draws the clicks and the
   75/50/25% scroll lines over it (the data comes from the admin API, so nobody else sees it).
+
+**Team payments** (Admin → Team payments, the **TEAM_PAYMENTS** preset only). **Status:** Pending.
+The community team's InstaPay, bank and Vodafone Cash details, for paying or reimbursing volunteers.
+They used to sit in the internal site's repository; they now live only here.
+- **Who:** admins given TEAM_PAYMENTS in Team. The preset is exclusive (SUPER does not include it);
+  any number of admins may have it.
+- **Stored encrypted:** the API encrypts each detail (AES-256-GCM) with `TEAM_DATA_KEY`, which is
+  only in the server's environment, never in the database or a backup of it. The person's email is
+  bound into each value, so a value copied to another row doesn't decrypt. If the key is missing the
+  page says so and nothing can be saved or shown; if it changes, old details show as unreadable and
+  must be entered again.
+- **List:** name, work email, which details are on file (never the details), last update; search.
+- **Show details:** decrypts one person's details, with Copy buttons. Every opening is written to the
+  audit log (`team_payment.viewed`, who and when, never the values). Edit and delete are logged too.
+- **Import:** pick the team directory spreadsheet (first sheet, header found by its titles: Name, MLOps
+  MENA Email, InstaPay Account, Bank Name, Vodafone Cash) or a CSV. The file is read in the browser;
+  people with no detail are skipped, rows with no or a bad email or a repeated email are listed. People
+  already on the list are updated by email.
 
 **Short source links**, to share on each channel so the dashboard knows where visitors came from
 (apps like Instagram often hide the referrer): `academy.mlopsmena.com/<code>` opens the home page in the
@@ -2065,6 +2084,7 @@ One entry per pull request in the academy repository. Newest first.
 
 | PR | Change | Status |
 |---|---|---|
+| #178 | **Team payment details** ([11](#11-the-admin-panel)): new **Admin → Team payments** for admins with the new exclusive `TEAM_PAYMENTS` preset (SUPER doesn't get it). The community team's InstaPay, bank and Vodafone Cash details, encrypted with AES-256-GCM (`TEAM_DATA_KEY`, new optional env; page off without it); list without the details, **Show details** logged in the audit log every time, add, edit, delete, and import from the team directory spreadsheet (read in the browser). New routes `GET/POST /api/admin/team-payments`, `GET/PUT/DELETE /api/admin/team-payments/:id`, `POST /api/admin/team-payments/import`. Migration `20261223090000_team_payments` (table `TeamPaymentDetail`, enum value `AdminPermission.TEAM_PAYMENTS`) | Pending |
 | #183 | **WhatsApp on the waiting list** ([4.8](#48-waiting-list-notify-me)): **Notify me** asks the student for their WhatsApp number (still needs an account with a confirmed email); Admin → Waiting list and its CSV show it, and the data export includes it. Migration `20261222090000_waitlist_whatsapp` (`CourseInterest.whatsapp`, nullable) | Pending |
 | #181 | **Order on the home page** ([2.4](#24-speakers)): a number on each speaker in Admin → Speakers puts the most senior instructors first on the home page and /speakers; the home page now shows 8 speakers (4 per row). Migration `20261221090000_speaker_featured_order` adds `Instructor.featuredOrder` | Pending |
 | #180 | **Show on the speakers page** ([2.4](#24-speakers)): a switch on each speaker in Admin → Speakers lists them on /speakers (and gives them a page) before they have a public course or session. Off by default. Migration `20261220110000_speaker_show_on_page` adds `Instructor.showOnSpeakersPage` | Pending |
