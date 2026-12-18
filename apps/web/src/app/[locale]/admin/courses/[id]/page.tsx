@@ -1,6 +1,6 @@
 'use client';
 
-import { COURSE_TAB_PERMISSIONS, courseStatusLabels, hasAdminPermission, PUBLIC_COURSE_STATUSES, type WaitlistDto } from '@academy/shared';
+import { COURSE_TAB_PERMISSIONS, courseStatusLabels, hasAdminPermission, PUBLIC_COURSE_STATUSES, seesCourseStudents, type WaitlistDto } from '@academy/shared';
 import Link from 'next/link';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState, type KeyboardEvent } from 'react';
@@ -43,6 +43,8 @@ function CourseEditor() {
   // Only the tabs this admin's presets cover (the API checks the same on every request).
   const tabs = TABS.filter((k) => hasAdminPermission(user, COURSE_TAB_PERMISSIONS[k]));
   const academic = hasAdminPermission(user, ['ACADEMIC']);
+  // A course builder creates and edits courses (details, sessions, quizzes) and sees no students.
+  const builder = hasAdminPermission(user, ['ACADEMIC', 'COURSE_BUILDER']);
   const admissions = hasAdminPermission(user, ['ADMISSIONS']);
   const asked = search.get('tab') ?? '';
   const tab: Tab = (tabs as readonly string[]).includes(asked) ? (asked as Tab) : (tabs[0] ?? 'details');
@@ -103,9 +105,10 @@ function CourseEditor() {
             {t('admin.courses.viewPublic')} ↗
           </a>
         )}
-        {academic && (
+        {builder && (
         <div className="ms-auto flex items-start gap-2">
           <DuplicateCourse courseId={course.id} slug={course.slug} titleEn={course.titleEn} />
+          {academic && (
           <DeleteCourse
             courseId={course.id}
             title={course.titleEn}
@@ -114,13 +117,16 @@ function CourseEditor() {
             // Back to the list either way: the open Details form still holds the old status.
             onDone={() => router.push(`/${locale}/admin/courses`)}
           />
+          )}
         </div>
         )}
       </div>
       {/* Always the number for admins, even when the course hides it publicly. */}
-      <p className="mt-1 text-sm font-semibold text-muted tabular-nums" data-testid="enrolled-total">
-        {enrolledTotal(course, locale)}
-      </p>
+      {tabs.includes('enrolled') && (
+        <p className="mt-1 text-sm font-semibold text-muted tabular-nums" data-testid="enrolled-total">
+          {enrolledTotal(course, locale)}
+        </p>
+      )}
 
       {course.source === 'import' && <p className="mt-2 max-w-2xl text-sm text-muted">{t('admin.courses.importedHint')}</p>}
       {course.source === 'speaker-booking' && course.status === 'DRAFT' && (
@@ -167,7 +173,7 @@ function CourseEditor() {
       <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="mt-5">
         {tab === 'details' && (
           <>
-            <CourseForm initial={toForm(course)} courseId={course.id} onSaved={refresh} />
+            <CourseForm initial={toForm(course)} courseId={course.id} onSaved={refresh} hideAudience={!seesCourseStudents(user)} />
             {academic && <CourseTelegram courseId={course.id} />}
           </>
         )}
@@ -196,6 +202,7 @@ function CourseEditor() {
             sessions={course.sessions}
             certRequireAssessments={course.certRequireAssessments}
             certificatesHref={tabs.includes('certificates') ? `/${locale}/admin/courses/${id}?tab=certificates` : undefined}
+            canGrade={academic}
           />
         )}
         {tab === 'leaderboard' && <CourseLeaderboard courseId={course.id} />}

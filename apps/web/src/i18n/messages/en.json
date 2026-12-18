@@ -2265,6 +2265,10 @@
         "label": "Sessions and academics",
         "description": "Courses and their sessions, live sessions, assessments and grading, points and badges, certificates, course announcements and feedback."
       },
+      "COURSE_BUILDER": {
+        "label": "Course builder",
+        "description": "Create and edit courses: details, sessions and lessons, videos and files, quizzes and assignments. Sees no people: no applications, students, waiting lists, grades or payments."
+      },
       "CONTENT": {
         "label": "Social media and content",
         "description": "Images, recordings and video links: course and session covers, speaker photos. No student data."
@@ -2279,7 +2283,7 @@
       },
       "FINANCE": {
         "label": "Finance",
-        "description": "Payments."
+        "description": "Payments, amounts, receipts and coupons. Only Finance and super admins see what anyone paid."
       },
       "ANALYTICS": {
         "label": "Site analytics",

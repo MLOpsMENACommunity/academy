@@ -16,8 +16,11 @@ export class AdminMiscService {
     private readonly catalog: CoursesService,
   ) {}
 
-  /** Counts per course by status, pending payments, new applications this week, funnel per course. */
-  async dashboard() {
+  /**
+   * Counts per course by status, pending payments, new applications this week, funnel per course.
+   * `payments`: include the pending-payments count (FINANCE and SUPER only); null otherwise.
+   */
+  async dashboard(opts: { payments?: boolean } = {}) {
     const weekAgo = new Date(Date.now() - 7 * 86_400_000);
     const active = { status: { not: 'ARCHIVED' as const } };
     const [courseCount, courses, pendingPayments, newApplications] = await Promise.all([
@@ -28,7 +31,7 @@ export class AdminMiscService {
         take: DASHBOARD_COURSES,
         select: { id: true, slug: true, titleEn: true, titleAr: true, type: true, status: true, capacity: true },
       }),
-      this.prisma.payment.count({ where: { status: 'PENDING_REVIEW' } }),
+      opts.payments ? this.prisma.payment.count({ where: { status: 'PENDING_REVIEW' } }) : Promise.resolve(null),
       this.prisma.application.count({ where: { createdAt: { gte: weekAgo } } }),
     ]);
     // Breakdowns only for the courses shown, so the cost doesn't grow with history.

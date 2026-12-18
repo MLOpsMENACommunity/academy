@@ -57,7 +57,7 @@ export class AdminMediaController {
 
   /** Also used by the course, live session and speaker editors (their image fields). */
   @Post('upload')
-  @AdminCan('CONTENT', 'ACADEMIC', 'SPEAKERS')
+  @AdminCan('CONTENT', 'ACADEMIC', 'SPEAKERS', 'COURSE_BUILDER')
   @Throttle({ default: { limit: 30, ttl: 60_000 } })
   @ApiConsumes('multipart/form-data')
   @UseInterceptors(FileInterceptor('file', { limits: { fileSize: MEDIA_MAX_BYTES, files: 1, fields: 1 } }))
