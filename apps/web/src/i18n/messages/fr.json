@@ -1413,7 +1413,8 @@
         "failed": "Échec de l’e-mail",
         "waitingOne": "En attente",
         "openPrompt": "Le cours est ouvert et {count, plural, one {# personne sur sa liste d’attente n’a} other {# personnes sur sa liste d’attente n’ont}} pas encore été prévenue(s).",
-        "openPromptAction": "Prévenir la liste d’attente"
+        "openPromptAction": "Prévenir la liste d’attente",
+        "whatsapp": "WhatsApp"
       },
       "applications": "Candidatures",
       "apps": {
@@ -3531,7 +3532,7 @@
     "cta": "Me prévenir à l'ouverture",
     "headingCompleted": "Cette promotion est terminée",
     "noteGuest": "Créez un compte gratuit sur l'académie (ou connectez-vous) et nous vous ajouterons. Nous vous écrirons une seule fois, à l'ouverture.",
-    "noteUser": "Un clic : nous écrirons une seule fois à l'adresse de votre compte, à l'ouverture.",
+    "noteUser": "Nous écrirons une seule fois à l'adresse de votre compte, à l'ouverture, et pourrons vous contacter sur WhatsApp.",
     "verifyFirstTitle": "Confirmez d'abord votre e-mail",
     "verifyFirst": "La liste d'attente nécessite une adresse e-mail confirmée. Ouvrez le lien que nous avons envoyé à {email} ; si vous vous êtes inscrit depuis ce cours, il vous y ramène et vous ajoute. Sinon, revenez ici une fois l'adresse confirmée.",
     "joined": "Vous êtes sur la liste d'attente",
@@ -3545,7 +3546,12 @@
     "left": "C'est fait. Vous n'êtes plus sur cette liste d'attente.",
     "invalidLink": "Ce lien n'est pas valide. Copiez le lien complet depuis l'e-mail et réessayez.",
     "backToCourse": "Retour au cours",
-    "browse": "Parcourir les cours"
+    "browse": "Parcourir les cours",
+    "formTitle": "Rejoindre la liste d'attente",
+    "formIntro": "Indiquez votre numéro WhatsApp et nous vous préviendrons dès l'ouverture des candidatures.",
+    "whatsapp": "Numéro WhatsApp",
+    "whatsappHint": "Avec l'indicatif du pays, par ex. +201001234567. En Égypte, vous pouvez aussi taper 01001234567.",
+    "submit": "Rejoindre la liste d'attente"
   },
   "events": {
     "title": "Événements",

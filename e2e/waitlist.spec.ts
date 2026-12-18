@@ -91,18 +91,22 @@ test('a signed-out visitor creates an account, confirms the email and is on the 
   const before = await (await admin.get(`/api/admin/courses/${courseId}/waitlist`)).json();
   expect(before.count).toBe(0);
 
-  // Confirm the email from the inbox: the link brings them back to the course, and adds them.
+  // Confirm the email from the inbox: the link brings them back to the notify page.
   const html = await latestEmail(page.request, email);
   const link = html.match(/href="([^"]*\/verify-email\?token=[^"]+)"/)?.[1];
   expect(link, 'verification link').toBeTruthy();
   await page.goto(link!.replace(/&amp;/g, '&'));
   await expect(page.getByText('Your email is confirmed.')).toBeVisible();
   await page.getByRole('link', { name: 'Continue' }).click();
+  // Back on the notify page: it asks for WhatsApp (an Egyptian mobile typed the local way), then adds them.
+  await page.waitForURL(new RegExp(`/en/courses/${slug}/notify`));
+  await page.getByLabel('WhatsApp number').fill('010 0123 4567');
+  await page.getByRole('button', { name: 'Join the waiting list' }).click();
   await page.waitForURL(new RegExp(`/en/courses/${slug}$`));
   await expect(page.locator('div.sticky.bottom-0').getByText("You're on the waiting list")).toBeVisible();
 
   const list = await (await admin.get(`/api/admin/courses/${courseId}/waitlist`)).json();
-  expect(list.entries).toEqual([expect.objectContaining({ email, student: true })]);
+  expect(list.entries).toEqual([expect.objectContaining({ email, student: true, whatsapp: '+201001234567' })]);
 
   // The confirmation email has a link to leave, which works without signing in.
   // It is queued after the join: wait until it is the newest email (the confirmation link came first).
