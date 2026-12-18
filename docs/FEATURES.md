@@ -233,7 +233,10 @@ roadmaps in the CMS, never in the academy; `pnpm roadmaps:sync --check` reports 
 **Status:** Live. **Who:** everyone. **Use:** credit for the people who teach; a reason to become a
 speaker.
 
-`/speakers` lists every instructor and live-session speaker; `/speakers/<slug>` shows photo, title,
+`/speakers` lists every instructor and live-session speaker with a public course or session, plus
+anyone an admin ticked **Show on the speakers page** (Admin → Speakers → edit). Speakers with an
+**Order on the home page** number come first (1 first), on the home page (8 speakers) and on
+`/speakers`; the rest follow, most active first. `/speakers/<slug>` shows photo, title,
 bio, LinkedIn/GitHub, their courses and sessions (upcoming and past, with recordings). The page links
 to the speaker portal sign-up ("I'm a speaker"). Old slugs redirect to the new one. Speaker records
 come from Admin → Speakers, the speaker portal (approved applications) and the archive import of the
@@ -2030,15 +2033,13 @@ same email is never sent twice.
 - **Rights:** download your data, delete your account (3.6); admins can turn consents off, never on.
 - **Visitor analytics** (production only): **Umami Cloud** (EU, cookieless, no consent needed) counts
   page views (path only, no query string) and four events: course card click, catalog filters used
-  (fixed options, never free text), Apply/Enrol click, lesson video started (YouTube id). **Microsoft
-  Clarity** (heatmaps, anonymised recordings, sets cookies) runs only after the visitor clicks
-  **Accept** in a bilingual banner (Decline is the same size; "Cookie settings" in the footer reopens
-  it; the choice is kept in localStorage). Neither runs on admin, teach, speaker, sign-in, password,
-  profile, dashboard, onboarding, apply/notify, expert pages with the booking forms and bookings,
-  event check-in, event share images, certificates, contact, unsubscribe, waitlist or quiz pages
-  (`ANALYTICS_EXCLUDED_ROUTES` in `packages/shared/src/analytics.ts`); on a client-side move to one,
-  Clarity is stopped and the page masked, and declining later stops it at once. No name, email or user id is sent. Retention: Umami 6 months,
-  Clarity 30 days. Only essential cookies otherwise (session, language).
+  (fixed options, never free text), Apply/Enrol click, lesson video started (YouTube id). It does not
+  run on admin, teach, speaker, sign-in, password, profile, dashboard, onboarding, apply/notify, expert
+  pages with the booking forms and bookings, event check-in, event share images, certificates, contact,
+  unsubscribe, waitlist or quiz pages (`ANALYTICS_EXCLUDED_ROUTES` in `packages/shared/src/analytics.ts`).
+  No name, email or user id is sent. Retention: 6 months. Heatmaps come from the first-party **Site
+  analytics** below; Microsoft Clarity and its cookie banner were removed, so there is no cookie banner.
+  Only essential cookies are used (session, language).
 - **Site analytics** (first party, Admin → Analytics, one account only): page views, time, scroll and
   click positions in our own database, linked to the account when signed in; no cookie; not on staff
   screens or secret links; click text dropped on personal pages; Do Not Track / GPC respected; in "download my
@@ -2080,7 +2081,10 @@ One entry per pull request in the academy repository. Newest first.
 
 | PR | Change | Status |
 |---|---|---|
-| #178 | **Team payment details** ([11](#11-the-admin-panel)): new **Admin → Team payments** for admins with the new exclusive `TEAM_PAYMENTS` preset (SUPER doesn't get it). The community team's InstaPay, bank and Vodafone Cash details, encrypted with AES-256-GCM (`TEAM_DATA_KEY`, new optional env; page off without it); list without the details, **Show details** logged in the audit log every time, add, edit, delete, and import from the team directory spreadsheet (read in the browser). New routes `GET/POST /api/admin/team-payments`, `GET/PUT/DELETE /api/admin/team-payments/:id`, `POST /api/admin/team-payments/import`. Migration `20261221090000_team_payments` (table `TeamPaymentDetail`, enum value `AdminPermission.TEAM_PAYMENTS`) | Pending |
+| #178 | **Team payment details** ([11](#11-the-admin-panel)): new **Admin → Team payments** for admins with the new exclusive `TEAM_PAYMENTS` preset (SUPER doesn't get it). The community team's InstaPay, bank and Vodafone Cash details, encrypted with AES-256-GCM (`TEAM_DATA_KEY`, new optional env; page off without it); list without the details, **Show details** logged in the audit log every time, add, edit, delete, and import from the team directory spreadsheet (read in the browser). New routes `GET/POST /api/admin/team-payments`, `GET/PUT/DELETE /api/admin/team-payments/:id`, `POST /api/admin/team-payments/import`. Migration `20261222090000_team_payments` (table `TeamPaymentDetail`, enum value `AdminPermission.TEAM_PAYMENTS`) | Pending |
+| #181 | **Order on the home page** ([2.4](#24-speakers)): a number on each speaker in Admin → Speakers puts the most senior instructors first on the home page and /speakers; the home page now shows 8 speakers (4 per row). Migration `20261221090000_speaker_featured_order` adds `Instructor.featuredOrder` | Pending |
+| #180 | **Show on the speakers page** ([2.4](#24-speakers)): a switch on each speaker in Admin → Speakers lists them on /speakers (and gives them a page) before they have a public course or session. Off by default. Migration `20261220110000_speaker_show_on_page` adds `Instructor.showOnSpeakersPage` | Pending |
+| #179 | **Microsoft Clarity and the cookie banner removed** ([13](#13-privacy-and-data)): the site no longer loads Clarity, so the "Accept/Decline" banner and the footer's **Cookie settings** link are gone. Heatmaps come from the first-party **Admin → Analytics** (#173); Umami (cookieless) stays. Privacy Policy (en/ar/fr) no longer mentions Clarity and says only essential cookies are used; CSP no longer allows `*.clarity.ms` or `c.bing.com`; the `NEXT_PUBLIC_CLARITY_ID` build argument is gone. No migration | Pending |
 | #177 | **Basem Abusaif's consultation hours** ([9.5](#95-consultations-paid-11-calls)): Saturday and Sunday 6-10 PM, Monday to Friday 9-11 PM, Cairo time. Data-only migration `20261220090000_basem_consultation_hours` | Pending |
 | #166 | **French: a third site language** (`/fr`). Every page, the admin, teach and speaker areas, and every email (application statuses, reminders, automation messages, certificates, consultations, the Telegram bot) are in French; policies (privacy, terms, refunds, delivery, code of conduct, about, contact) too. The header switcher is now a menu with the three languages (footer and mobile menu list the other two); account, invite and team language pickers offer French. Text written per course, session, speaker or assessment (titles, descriptions, outcomes) has English and Arabic fields only, so French pages show the English version; in-app notifications and team alerts stay English/Arabic. `hreflang`, sitemap and Open Graph (`fr_FR`) include French. Migration: `Locale` enum gains `fr` (additive) | Pending |
 | #176 | **Faster applying to free courses** ([3.5](#35-onboarding-and-the-profile), [4.1](#41-applying)): a free course no longer needs the full profile. Every course needs the basics (full name, phone, country, time zone, preferred language, Terms; plus the Google email for Drive recordings); a free course with approval also needs 4 screening facts (job title, experience, main area, ML experience). LinkedIn, GitHub, education, Telegram and Discord are asked once the student is in a course (dashboard card and banner). Profile and onboarding say "Recommended" instead of "Needed for free courses"; Privacy Policy wording on Telegram/Discord updated (en/ar). No migration | Pending |

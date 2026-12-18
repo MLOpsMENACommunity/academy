@@ -205,11 +205,12 @@ export class ArchiveService {
     return out.sort((a, b) => b.item.startsAt.localeCompare(a.item.startsAt) || a.item.id.localeCompare(b.item.id));
   }
 
-  /** Speakers with something public to show (a published session or a public course). */
+  /** Speakers with something public to show (a published session or a public course), or listed by an admin. */
   private publicSpeaker(): Prisma.InstructorWhereInput {
     return {
       slug: { not: null },
       OR: [
+        { showOnSpeakersPage: true },
         { events: { some: { status: { in: ['PUBLISHED', 'CANCELLED'] } } } },
         { coSpeaking: { some: { event: { status: { in: ['PUBLISHED', 'CANCELLED'] } } } } },
         { courses: { some: { course: { status: { in: [...PUBLIC_COURSE_STATUSES] }, ...PUBLIC_LISTING } } } },
@@ -254,6 +255,7 @@ export class ArchiveService {
       photoUrl: s.photoUrl,
       linkedinUrl: s.linkedinUrl,
       githubUrl: s.githubUrl,
+      featuredOrder: s.featuredOrder,
       // Sessions they gave, and those they hosted or joined as a guest, newest first.
       events: [
         ...s.events.map((e) => ({ e, role: null })),

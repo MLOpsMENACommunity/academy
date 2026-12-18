@@ -104,7 +104,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
     // The rest is optional: a section is left out rather than failing the page.
     serverGetOr<{ upcoming: PublicEventDto[] }>('/events', { upcoming: [] }).then((e) => e.upcoming),
     serverGetOr<RecordingsDto>('/recordings', { items: [], topics: [], categories: [] }).then((r) => r.items),
-    loadSpeakers(6),
+    loadSpeakers(8),
     serverGetOr<{ slug: string }[]>('/speakers', []).then((s) => s.length),
   ]);
   const rank = (c: CourseSummaryDto) => (c.completed ? 2 : c.availability === 'OPEN' ? 0 : c.availability === 'UPCOMING' ? 1 : 3);
@@ -341,7 +341,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
               </div>
               <SeeAll href={`/${locale}/speakers`}>{t('home.allSpeakers')}</SeeAll>
             </div>
-            <ul className="mt-8 grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 lg:grid-cols-6 lg:gap-5">
+            <ul className="mt-8 grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-4 lg:gap-5">
               {speakers.map((s, i) => (
                 <li key={s.slug} className="flex">
                   <SpeakerTile speaker={s} locale={locale} index={i} />

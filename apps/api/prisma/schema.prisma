@@ -618,6 +618,10 @@ model Instructor {
   photoUrl      String?
   linkedinUrl   String?
   githubUrl     String?
+  /// Admin → Speakers "Show on the speakers page": listed on /speakers even with no public course or session yet.
+  showOnSpeakersPage Boolean @default(false)
+  /// Admin → Speakers "Order on the home page": 1 comes first; null = after the ordered ones (most active first).
+  featuredOrder Int?
   /// "import" when created by prisma/import-archive.ts; null when created by an admin or the seed.
   source        String?
   /// Hash of the imported entry: an unchanged entry is skipped on the next import.

@@ -1607,6 +1607,10 @@
         "titleHint": "Optional: leave empty when you don't know it (the page then shows the name only).",
         "linkedinHint": "Required. Their linkedin.com profile; tracking parameters such as ?utm_source=… are removed when saved.",
         "github": "GitHub URL",
+        "showOnSpeakersPage": "Show on the speakers page",
+        "showOnSpeakersPageHint": "Lists them on /speakers now, even before they have a public course or session. Leave off for invited or unfinished profiles.",
+        "featuredOrder": "Order on the home page",
+        "featuredOrderHint": "1 shows first on the home page and on /speakers. Leave empty to list them after the ordered speakers (most active first). The home page shows 8.",
         "photoHint": "An https:// link, or an image on this site such as /speakers/name.webp (400px or smaller).",
         "bioHint": "Optional for a one-off speaker: the page then shows their name, title and sessions."
       },
@@ -4892,14 +4896,6 @@
       "cleared": "Removed. The old join link no longer works; nobody was removed from the group.",
       "notReady": "The bot can't make an invite link in that group. Make it an admin with \"Invite users\", then try again."
     }
-  },
-  "consent": {
-    "title": "Help us improve the academy",
-    "body": "We'd like to use Microsoft Clarity to see which parts of public pages people click and scroll (heatmaps and anonymised recordings). It sets cookies, so it only runs if you accept. Typed text is always hidden.",
-    "learnMore": "Privacy Policy",
-    "accept": "Accept",
-    "decline": "Decline",
-    "settings": "Cookie settings"
   },
   "placement": {
     "title": "Placement test",
