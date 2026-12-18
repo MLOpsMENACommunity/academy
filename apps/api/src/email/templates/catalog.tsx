@@ -85,6 +85,8 @@ export type EmailTemplate =
   | { name: 'announcement'; courseTitle: string; subject: string; body: string; url: string; from?: string | null; session?: boolean; profile?: boolean }
   /** Waiting list ("Notify me"): may go to people without an account, so every one has a leave link. */
   | { name: 'waitlistJoined'; courseTitle: string; courseUrl: string; leaveUrl: string }
+  /** A visitor filled in the interest form: confirm the address to stay on the list. */
+  | { name: 'waitlistConfirm'; courseTitle: string; confirmUrl: string; leaveUrl: string }
   | { name: 'waitlistOpen'; courseTitle: string; subject: string; body: string; url: string; leaveUrl: string }
   /**
    * "The course is open" to an entry without an account (joined before the waiting list needed one).
@@ -763,6 +765,31 @@ export function buildEmail(t: EmailTemplate, locale: Locale): Built {
             ]}
             cta={{ label: ar ? 'صفحة الدورة' : fr ? 'Voir le cours' : 'View the course', url: t.courseUrl }}
             note={ar ? `غيّرت رأيك؟ غادر القائمة: ${t.leaveUrl}` : fr ? `Vous avez changé d’avis ? Quittez la liste : ${t.leaveUrl}` : `Changed your mind? Leave the list: ${t.leaveUrl}`}
+          />
+        ),
+      };
+    }
+    case 'waitlistConfirm': {
+      const subject = ar ? `أكّد بريدك لقائمة انتظار ${t.courseTitle}` : fr ? `Confirmez votre e-mail pour la liste d’attente : ${t.courseTitle}` : `Confirm your email for the ${t.courseTitle} waiting list`;
+      return {
+        subject,
+        element: (
+          <Layout
+            locale={locale}
+            footer={waitlistFooter(t.courseTitle, t.leaveUrl, locale)}
+            preview={subject}
+            heading={ar ? 'خطوة أخيرة: أكّد بريدك' : fr ? 'Dernière étape : confirmez votre e-mail' : 'One last step: confirm your email'}
+            paragraphs={[
+              ar
+                ? `شكرًا لاهتمامك بـ ${t.courseTitle}. اضغط الزر لتأكيد بريدك، وسنراسلك مرة واحدة عند فتح باب التسجيل.`
+                : fr
+                  ? `Merci de votre intérêt pour ${t.courseTitle}. Cliquez sur le bouton pour confirmer votre e-mail : nous vous écrirons une fois, quand les candidatures ouvriront.`
+                  : `Thanks for your interest in ${t.courseTitle}. Press the button to confirm your email, and we'll write to you once when applications open.`,
+              ar
+                ? 'لم تطلب ذلك؟ تجاهل هذه الرسالة ولن نراسلك مرة أخرى.'
+                : fr ? 'Ce n’était pas vous ? Ignorez ce message : nous ne vous écrirons plus.' : "Didn't ask for this? Ignore this email and we won't write again.",
+            ]}
+            cta={{ label: ar ? 'تأكيد البريد' : fr ? 'Confirmer mon e-mail' : 'Confirm my email', url: t.confirmUrl }}
           />
         ),
       };

@@ -4,7 +4,10 @@ import {
   PUBLIC_COURSE_STATUSES,
   toCsv,
   type CourseInterestInput,
+  type GuestInterestInput,
+  type GuestInterestResult,
   type Locale,
+  type WaitlistConfirmResult,
   type WaitlistDto,
   type WaitlistLeaveResult,
   type WaitlistNotifyInput,
@@ -22,16 +25,22 @@ import { assertCourseVisible } from '../courses/course-visibility';
 
 const CONFIRMATION_WINDOW_MS = 24 * 60 * 60 * 1000;
 
-/** Not told yet and not in the middle of being told (a failed send can be retried by notifying again). */
+/**
+ * Not told yet and not in the middle of being told (a failed send can be retried by notifying
+ * again). Visitors count once they have confirmed their email.
+ */
 const WAITING = {
   notifiedAt: null,
+  confirmedAt: { not: null },
   OR: [{ deliveryStatus: null }, { deliveryStatus: { in: ['FAILED', 'SKIPPED'] } }],
 } satisfies Prisma.CourseInterestWhereInput;
 
 /**
- * The waiting list ("Notify me"): people who want to hear when a course opens.
- * Joining needs a signed-in account with a confirmed email; older entries made without an
- * account ("guests") are kept, linked to an account when someone confirms that address
+ * The waiting list ("Notify me", the interest form): people who want to hear when a course
+ * opens, with their WhatsApp number. Signed-in accounts with a confirmed email join at once.
+ * Visitors without an account ("guests") give a name, email and WhatsApp, and count once they
+ * open the confirmation link we email them (so nobody can put someone else's address on a
+ * list). Guest entries are linked to an account when someone confirms that address
  * (claimGuestEntries), and told about the opening with a sign-up link instead.
  * Joining is idempotent (one row per course and email) and only the first join sends
  * a confirmation, so the endpoint can't be used to flood someone's inbox. Every email
@@ -77,13 +86,24 @@ export class WaitlistService {
     const userId = session.id;
     const locale: Locale = input.locale ?? user.locale;
 
+    const whatsapp = input.whatsapp;
+    const now = new Date();
+
     let created: { id: string } | null = null;
     try {
-      created = await this.prisma.courseInterest.create({ data: { courseId: course.id, email, userId, locale }, select: { id: true } });
+      created = await this.prisma.courseInterest.create({
+        data: { courseId: course.id, email, userId, locale, whatsapp, confirmedAt: now },
+        select: { id: true },
+      });
     } catch (err) {
       if (!(err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002')) throw err;
-      // Already on the list (from before it needed an account): link it to this account (never unlink).
-      await this.prisma.courseInterest.updateMany({ where: { courseId: course.id, email, userId: null }, data: { userId } });
+      // Already on the list (theirs, or a visitor entry for this address, which their confirmed
+      // account email proves is theirs): link it to this account (never unlink) and keep the number current.
+      await this.prisma.courseInterest.updateMany({
+        where: { courseId: course.id, email, OR: [{ userId: null }, { userId }] },
+        data: { userId, whatsapp },
+      });
+      await this.prisma.courseInterest.updateMany({ where: { courseId: course.id, email, userId, confirmedAt: null }, data: { confirmedAt: now } });
     }
 
     // One confirmation per address per day across all courses: joining many courses at once
@@ -110,6 +130,86 @@ export class WaitlistService {
         .catch(() => undefined);
     }
     return { joined: true };
+  }
+
+  /**
+   * The interest form for visitors without an account. The entry waits for the emailed
+   * confirmation link. The answer is the same whether or not the address was on the list
+   * already, so the form can't be used to find out who is.
+   */
+  async joinAsGuest(slug: string, input: GuestInterestInput): Promise<GuestInterestResult> {
+    // Honeypot filled in: a bot. Look like it worked.
+    if (input.website) return { checkEmail: true };
+    const course = await this.prisma.course.findFirst({
+      // Private courses are only for the accounts on their list.
+      where: { slug, status: { in: [...PUBLIC_COURSE_STATUSES] }, visibleToEmails: { isEmpty: true } },
+      select: { id: true, slug: true, titleEn: true, titleAr: true },
+    });
+    if (!course) throw new NotFoundException('Course not found');
+    const { email, name, whatsapp } = input;
+    const locale: Locale = input.locale ?? 'en';
+    const now = new Date();
+
+    let entry: { id: string; locale: Locale } | null = null;
+    try {
+      entry = await this.prisma.courseInterest.create({
+        data: { courseId: course.id, email, name, whatsapp, locale, confirmSentAt: now },
+        select: { id: true, locale: true },
+      });
+    } catch (err) {
+      if (!(err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002')) throw err;
+      const existing = await this.prisma.courseInterest.findUnique({
+        where: { courseId_email: { courseId: course.id, email } },
+        select: { id: true, userId: true, confirmedAt: true, confirmSentAt: true },
+      });
+      // Confirmed or an account's: nothing a visitor may change.
+      if (!existing || existing.userId || existing.confirmedAt) return { checkEmail: true };
+      // Not confirmed yet: take the newer details, and send the link again at most once a day.
+      const resend = !existing.confirmSentAt || now.getTime() - existing.confirmSentAt.getTime() > CONFIRMATION_WINDOW_MS;
+      await this.prisma.courseInterest.update({
+        where: { id: existing.id },
+        data: { name, whatsapp, locale, ...(resend ? { confirmSentAt: now } : {}) },
+      });
+      if (!resend) return { checkEmail: true };
+      entry = { id: existing.id, locale };
+    }
+
+    const ar = entry.locale === 'ar';
+    void this.email
+      .send(
+        email,
+        entry.locale,
+        {
+          name: 'waitlistConfirm',
+          courseTitle: ar ? course.titleAr || course.titleEn : course.titleEn,
+          confirmUrl: this.links.confirmUrl(entry.locale, entry.id),
+          leaveUrl: this.links.leaveUrl(entry.locale, entry.id),
+        },
+        { bulk: true },
+      )
+      .catch(() => undefined);
+    return { checkEmail: true };
+  }
+
+  private async byConfirmToken(token: string) {
+    const id = this.links.verifyConfirm(token);
+    if (!id) throw new BadRequestException({ code: 'INVALID_LINK', message: 'This link is not valid' });
+    return this.prisma.courseInterest.findUnique({ where: { id }, include: { course: { select: { slug: true, titleEn: true, titleAr: true } } } });
+  }
+
+  /** What a confirm link is for, without confirming (link scanners only ever GET). */
+  async peekConfirm(token: string): Promise<WaitlistConfirmResult> {
+    const row = await this.byConfirmToken(token);
+    return { confirmed: Boolean(row?.confirmedAt), course: row?.course ?? null };
+  }
+
+  /** Confirming through the link in the email. Using it twice is fine. */
+  async confirm(token: string): Promise<WaitlistConfirmResult> {
+    const row = await this.byConfirmToken(token);
+    // Left the list since: nothing to confirm.
+    if (!row) return { confirmed: false, course: null };
+    if (!row.confirmedAt) await this.prisma.courseInterest.updateMany({ where: { id: row.id, confirmedAt: null }, data: { confirmedAt: new Date() } });
+    return { confirmed: true, course: row.course };
   }
 
   /** Signed-in students leave from the course page. */
@@ -195,7 +295,9 @@ export class WaitlistService {
       entries: rows.map((r) => ({
         id: r.id,
         email: r.email,
-        name: r.user?.profile?.fullNameEn ?? null,
+        name: r.user?.profile?.fullNameEn ?? r.name ?? null,
+        whatsapp: r.whatsapp,
+        confirmed: Boolean(r.confirmedAt),
         student: Boolean(r.userId),
         locale: r.locale,
         joinedAt: r.createdAt.toISOString(),
@@ -210,8 +312,17 @@ export class WaitlistService {
     const rows = await this.rows(courseId, EXPORT_LIMIT + 1);
     await this.audit.log({ actorId: admin.id, action: 'waitlist.exported', entityType: 'Course', entityId: courseId, metadata: { count: rows.length } });
     return toCsv(
-      ['Email', 'Name', 'Has account', 'Language', 'Joined at', 'Notified at'],
-      capRows(rows, (r) => [r.email, r.user?.profile?.fullNameEn ?? '', Boolean(r.userId), r.locale, r.createdAt.toISOString(), r.notifiedAt?.toISOString() ?? '']),
+      ['Email', 'Name', 'WhatsApp', 'Has account', 'Email confirmed', 'Language', 'Joined at', 'Notified at'],
+      capRows(rows, (r) => [
+        r.email,
+        r.user?.profile?.fullNameEn ?? r.name ?? '',
+        r.whatsapp ?? '',
+        Boolean(r.userId),
+        Boolean(r.confirmedAt),
+        r.locale,
+        r.createdAt.toISOString(),
+        r.notifiedAt?.toISOString() ?? '',
+      ]),
     );
   }
 

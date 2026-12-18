@@ -55,6 +55,7 @@ export const EMAIL_TEMPLATE_PRIORITY = {
   speakerReviewed: 'normal',
   speakerSessionPublished: 'normal',
   studyPlanReminder: 'normal',
+  waitlistConfirm: 'normal',
   waitlistJoined: 'normal',
   waitlistOpen: 'normal',
   waitlistOpenGuest: 'normal',

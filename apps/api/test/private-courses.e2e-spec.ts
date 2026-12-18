@@ -91,7 +91,7 @@ describe('private courses (e2e)', () => {
   it('refuses applying and the waiting list to non-listed accounts, and lets a listed one apply', async () => {
     const answers = { [course.questionId]: true };
     await http().post('/api/applications').set('Cookie', other.cookie).send({ courseSlug: course.slug, answers }).expect(404);
-    await http().post(`/api/courses/${course.slug}/interest`).set('Cookie', other.cookie).send({}).expect(404);
+    await http().post(`/api/courses/${course.slug}/interest`).set('Cookie', other.cookie).send({ whatsapp: '+201001234567' }).expect(404);
     expect(await prisma.application.count({ where: { courseId: course.id, userId: other.id } })).toBe(0);
     expect(await prisma.courseInterest.count({ where: { courseId: course.id } })).toBe(0);
 

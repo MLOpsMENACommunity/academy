@@ -1953,8 +1953,17 @@ model CourseInterest {
   user           User?           @relation(fields: [userId], references: [id], onDelete: SetNull)
   /// Lower-cased. For signed-in students, their account email at the time they joined.
   email          String
+  /// Given on the interest form by visitors without an account (accounts use their profile name).
+  name           String?
+  /// WhatsApp number from the interest form (E.164, e.g. +201001234567).
+  whatsapp       String?
   locale         Locale          @default(en)
   createdAt      DateTime        @default(now())
+  /// When the address was confirmed: at once for accounts with a confirmed email, through the
+  /// emailed link for visitors. Only confirmed entries are told when the course opens.
+  confirmedAt    DateTime?
+  /// Last "confirm your email" sent to a visitor (at most one a day per entry).
+  confirmSentAt  DateTime?
   /// When the "the course is open" email was sent to this person.
   notifiedAt     DateTime?
   /// The announcement that notified (or is notifying) this person, with its delivery state.

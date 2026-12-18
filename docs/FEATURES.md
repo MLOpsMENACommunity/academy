@@ -74,7 +74,7 @@ on, when their role there has the permission (see [9.4](#94-course-staff-and-the
 | Browse courses, paths, roadmaps, speakers, sessions, recordings | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Verify a certificate | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Register for a free live session | | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Join a course waiting list | ✓ (account needed once #62 ships) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Join a course waiting list | ✓ (interest form: name, email, WhatsApp; email confirmed by link) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Apply to a course, pay, learn | | ✓ | ✓ | ✓¹ | ✓¹ | ✓¹ | ✓¹ | ✓¹ | ✓¹ |
 | Take quizzes, submit work, see own grades, points, certificates | | own | own | own¹ | own¹ | own¹ | own¹ | own¹ | own¹ |
 | Rate and review a finished course (5.2) | | own | own | own¹ | own¹ | own¹ | own¹ | own¹ | own¹ |
@@ -179,7 +179,7 @@ each course card here (`/courses/<slug>?ref=main-site`, see [INTEGRATION.md](../
 | Status | Public? | What visitors can do |
 |---|---|---|
 | Draft | No | Nothing (admins only) |
-| Coming soon | Yes | Read the page, **Notify me** (waiting list); unknown details show "Will be announced soon" |
+| Coming soon | Yes | Read the page, **Notify me** (waiting list / interest form, no account needed); unknown details show "Will be announced soon" |
 | Open | Yes | **Apply** (or **Enrol** when no approval is needed); shows "Opening soon" until "applications open at" |
 | Closed | Yes | Read; no new applications |
 | Completed | Yes | A past cohort: syllabus, instructors and recordings stay public, no applications |
@@ -745,14 +745,22 @@ The list shows status, who invited, last emailed; **Resend** (once a minute, at 
 
 **Status:** Live.
 
-- On a Coming soon (or not yet open) course, **Notify me** adds a signed-in student to the waiting
-  list. One confirmation email; every email has a one-click leave link.
-- Joining needs an account with a confirmed email (PR #62). Signed-out visitors are sent to
-  register and come back to `/courses/<slug>/notify`, which adds them. Existing guest entries are kept,
-  linked to an account when one proves the address, and get a "create your academy account to apply"
-  email when the course opens. Leaving still works without signing in.
-- **Admin** (ADMISSIONS): Admin → Courses → course → **Waiting list**: entries, CSV export, remove an
-  entry, and **Notify everyone** with a message when the course opens (in-app notification for
+- On a Coming soon (or not yet open) course, **Notify me** opens the interest form (on the phone
+  bar it opens `/courses/<slug>/notify`). Everyone gives a **WhatsApp number** (international
+  format; an Egyptian mobile can be typed as 01…).
+- **Signed-in students** with a confirmed email join at once with their account email (one
+  confirmation email; every email has a one-click leave link). An unconfirmed account is asked to
+  confirm its email first.
+- **Visitors** need no account: name, email and WhatsApp. We email a **Confirm my email** link
+  (`/waitlist/confirm`, confirming takes a click, so mail scanners can't); until then the entry shows
+  "Email not confirmed" and is not told when the course opens. Sending the form again for an
+  unconfirmed address updates the details and re-sends the link at most once a day; a confirmed
+  entry can't be changed from the form, and the answer is the same either way. A hidden honeypot
+  field drops bots. Private courses don't take visitors. Visitor entries are linked to an account
+  when someone confirms that address, and get a "create your academy account to apply" email when
+  the course opens.
+- **Admin** (ADMISSIONS): Admin → Courses → course → **Waiting list**: entries with name and WhatsApp
+  (a link to chat), CSV export (with WhatsApp and "Email confirmed"), remove an entry, and **Notify everyone** with a message when the course opens (in-app notification for
   accounts, `waitlistOpen` email on the bulk lane; each person is told once). Notifying is refused
   unless applications are actually open (status Open, opening date reached, deadline not passed).
 
@@ -2062,6 +2070,7 @@ One entry per pull request in the academy repository. Newest first.
 
 | PR | Change | Status |
 |---|---|---|
+| #183 | **Interest form for coming-soon courses** ([4.8](#48-waiting-list-notify-me)): **Notify me** no longer needs an account. Visitors leave name, email and WhatsApp and confirm their email by link; signed-in students add their WhatsApp. Admin → Waiting list and its CSV show the name and WhatsApp, and unconfirmed visitors. New routes `POST /api/courses/:slug/interest/guest`, `GET/POST /api/waitlist/confirm`; new email `waitlistConfirm`. Migration `20261222090000_waitlist_interest_form` (`CourseInterest.name`, `whatsapp`, `confirmedAt`, `confirmSentAt`; existing entries marked confirmed) | Pending |
 | #181 | **Order on the home page** ([2.4](#24-speakers)): a number on each speaker in Admin → Speakers puts the most senior instructors first on the home page and /speakers; the home page now shows 8 speakers (4 per row). Migration `20261221090000_speaker_featured_order` adds `Instructor.featuredOrder` | Pending |
 | #180 | **Show on the speakers page** ([2.4](#24-speakers)): a switch on each speaker in Admin → Speakers lists them on /speakers (and gives them a page) before they have a public course or session. Off by default. Migration `20261220110000_speaker_show_on_page` adds `Instructor.showOnSpeakersPage` | Pending |
 | #179 | **Microsoft Clarity and the cookie banner removed** ([13](#13-privacy-and-data)): the site no longer loads Clarity, so the "Accept/Decline" banner and the footer's **Cookie settings** link are gone. Heatmaps come from the first-party **Admin → Analytics** (#173); Umami (cookieless) stays. Privacy Policy (en/ar/fr) no longer mentions Clarity and says only essential cookies are used; CSP no longer allows `*.clarity.ms` or `c.bing.com`; the `NEXT_PUBLIC_CLARITY_ID` build argument is gone. No migration | Pending |

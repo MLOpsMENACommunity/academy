@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { configuredPaymentMethods, paymentsConfigured } from './payment';
 import { DEFAULT_SETTINGS, publicContact, realValue, settingsSchema, whatsappUrl } from './settings';
-import { courseInterestSchema, waitlistTokenSchema } from './waitlist';
+import { courseInterestSchema, guestInterestSchema, waitlistTokenSchema } from './waitlist';
 
 describe('settings defaults', () => {
   it('ship no placeholders: everything that needs a real value starts empty', () => {
@@ -38,10 +38,23 @@ describe('public contact', () => {
 });
 
 describe('waiting list inputs', () => {
-  it('takes no email: joining is for signed-in accounts only', () => {
-    // An email in the body (an old client) is dropped, never stored.
-    expect(courseInterestSchema.parse({ email: 'a@b.co', website: 'x', locale: 'ar' })).toEqual({ locale: 'ar' });
-    expect(courseInterestSchema.safeParse({ locale: 'de' }).success).toBe(false);
+  it('takes no email from accounts (the account email is used), and needs a WhatsApp number', () => {
+    // An email in the body is dropped, never stored.
+    expect(courseInterestSchema.parse({ email: 'a@b.co', website: 'x', locale: 'ar', whatsapp: '+20 100 123 4567' })).toEqual({ locale: 'ar', whatsapp: '+201001234567' });
+    expect(courseInterestSchema.safeParse({ locale: 'ar' }).success).toBe(false);
+    expect(courseInterestSchema.safeParse({ locale: 'de', whatsapp: '+201001234567' }).success).toBe(false);
+  });
+
+  it('visitors give a name, an email and a WhatsApp number', () => {
+    expect(guestInterestSchema.parse({ name: ' Mona ', email: ' Mona@Example.com ', whatsapp: '+966 50 123 4567' })).toEqual({
+      name: 'Mona',
+      email: 'mona@example.com',
+      whatsapp: '+966501234567',
+    });
+    expect(guestInterestSchema.safeParse({ name: 'Mona', email: 'nope', whatsapp: '+201001234567' }).success).toBe(false);
+    expect(guestInterestSchema.safeParse({ name: 'Mona', email: 'm@e.co', whatsapp: '123' }).success).toBe(false);
+    // An Egyptian mobile typed the local way.
+    expect(guestInterestSchema.parse({ name: 'Mona', email: 'm@e.co', whatsapp: '010 0123 4567' }).whatsapp).toBe('+201001234567');
   });
 
   it('only accepts well-formed leave tokens', () => {
