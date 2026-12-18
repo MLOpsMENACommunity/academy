@@ -1410,7 +1410,8 @@
         "failed": "Email failed",
         "waitingOne": "Waiting",
         "openPrompt": "The course is open and {count, plural, one {# person on its waiting list hasn’t} other {# people on its waiting list haven’t}} been told yet.",
-        "openPromptAction": "Notify the waiting list"
+        "openPromptAction": "Notify the waiting list",
+        "whatsapp": "WhatsApp"
       },
       "applications": "Applications",
       "apps": {
@@ -3486,7 +3487,7 @@
     "cta": "Notify me when it opens",
     "headingCompleted": "This cohort has ended",
     "noteGuest": "Create a free academy account (or log in) and we'll add you. We'll email you once when it opens.",
-    "noteUser": "One click: we'll email your account address once when it opens.",
+    "noteUser": "We'll email your account address once when it opens, and may message you on WhatsApp.",
     "verifyFirstTitle": "Confirm your email first",
     "verifyFirst": "The waiting list needs a confirmed email address. Open the link we sent to {email}; if you signed up from this course, it brings you back and adds you. Otherwise, come back here once it's confirmed.",
     "joined": "You're on the waiting list",
@@ -3500,7 +3501,12 @@
     "left": "Done. You're no longer on this waiting list.",
     "invalidLink": "This link isn't valid. Copy the whole link from the email and try again.",
     "backToCourse": "Back to the course",
-    "browse": "Browse courses"
+    "browse": "Browse courses",
+    "formTitle": "Join the waiting list",
+    "formIntro": "Add your WhatsApp number and we'll tell you as soon as applications open.",
+    "whatsapp": "WhatsApp number",
+    "whatsappHint": "With country code, e.g. +201001234567. In Egypt you can also type 01001234567.",
+    "submit": "Join the waiting list"
   },
   "events": {
     "title": "Events",

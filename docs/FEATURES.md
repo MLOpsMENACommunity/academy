@@ -745,13 +745,16 @@ The list shows status, who invited, last emailed; **Resend** (once a minute, at 
 
 **Status:** Live.
 
-- On a Coming soon (or not yet open) course, **Notify me** adds a signed-in student to the waiting
-  list. One confirmation email; every email has a one-click leave link.
+- On a Coming soon (or not yet open) course, **Notify me** asks a signed-in student for their
+  **WhatsApp number** (international format; an Egyptian mobile can be typed as 01…) and adds them
+  to the waiting list (on the phone bar it opens `/courses/<slug>/notify`). Joining again updates
+  the number. One confirmation email; every email has a one-click leave link.
 - Joining needs an account with a confirmed email (PR #62). Signed-out visitors are sent to
   register and come back to `/courses/<slug>/notify`, which adds them. Existing guest entries are kept,
   linked to an account when one proves the address, and get a "create your academy account to apply"
   email when the course opens. Leaving still works without signing in.
-- **Admin** (ADMISSIONS): Admin → Courses → course → **Waiting list**: entries, CSV export, remove an
+- **Admin** (ADMISSIONS): Admin → Courses → course → **Waiting list**: entries with WhatsApp (a link
+  to chat), CSV export (with WhatsApp), remove an
   entry, and **Notify everyone** with a message when the course opens (in-app notification for
   accounts, `waitlistOpen` email on the bulk lane; each person is told once). Notifying is refused
   unless applications are actually open (status Open, opening date reached, deadline not passed).
@@ -2065,6 +2068,7 @@ One entry per pull request in the academy repository. Newest first.
 | PR | Change | Status |
 |---|---|---|
 | #182 | **Experts list order** ([9.5](#95-consultations-paid-11-calls)): `/consultations` lists experts by their speaker's Order on the home page (1 first), then by name, so senior experts come first. No migration | Pending |
+| #183 | **WhatsApp on the waiting list** ([4.8](#48-waiting-list-notify-me)): **Notify me** asks the student for their WhatsApp number (still needs an account with a confirmed email); Admin → Waiting list and its CSV show it, and the data export includes it. Migration `20261222090000_waitlist_whatsapp` (`CourseInterest.whatsapp`, nullable) | Pending |
 | #181 | **Order on the home page** ([2.4](#24-speakers)): a number on each speaker in Admin → Speakers puts the most senior instructors first on the home page and /speakers; the home page now shows 8 speakers (4 per row). Migration `20261221090000_speaker_featured_order` adds `Instructor.featuredOrder` | Pending |
 | #180 | **Show on the speakers page** ([2.4](#24-speakers)): a switch on each speaker in Admin → Speakers lists them on /speakers (and gives them a page) before they have a public course or session. Off by default. Migration `20261220110000_speaker_show_on_page` adds `Instructor.showOnSpeakersPage` | Pending |
 | #179 | **Microsoft Clarity and the cookie banner removed** ([13](#13-privacy-and-data)): the site no longer loads Clarity, so the "Accept/Decline" banner and the footer's **Cookie settings** link are gone. Heatmaps come from the first-party **Admin → Analytics** (#173); Umami (cookieless) stays. Privacy Policy (en/ar/fr) no longer mentions Clarity and says only essential cookies are used; CSP no longer allows `*.clarity.ms` or `c.bing.com`; the `NEXT_PUBLIC_CLARITY_ID` build argument is gone. No migration | Pending |
