@@ -61,7 +61,7 @@ export default async function CatalogPage({ params }: Props) {
         <PrivateCatalogCourses />
         <CatalogCount />
         {courses.length > 0 && (
-          <ul className="mt-5 grid gap-5 sm:gap-7 md:grid-cols-2">
+          <ul className="mt-5 grid gap-5 sm:gap-6 md:grid-cols-2 lg:grid-cols-3">
             {courses.map((c, i) => (
               <CatalogItem key={c.id} course={facets[i]!}>
                 <CourseCard course={c} locale={locale} />

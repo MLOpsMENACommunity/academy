@@ -159,3 +159,16 @@ export const IconLinkedIn = (p: P) => (
     <path d="M8 10v7M8 7v.01M12 17v-4a2 2 0 0 1 4 0v4M12 10v7" />
   </Svg>
 );
+
+export const IconLevel = (p: P) => (
+  <Svg {...p}>
+    <path d="M4 20v-6M10 20V9M16 20V4M22 20H2" />
+  </Svg>
+);
+
+export const IconLanguage = (p: P) => (
+  <Svg {...p}>
+    <path d="M3 5h12M9 3v2M5 9c1.5 4 4.5 6.5 8 8M13 5c-1 5-4.5 9-9 11" />
+    <path d="m14 21 4-9 4 9M15.5 18h5" />
+  </Svg>
+);

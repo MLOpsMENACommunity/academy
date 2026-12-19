@@ -486,6 +486,8 @@
   },
   "catalog": {
     "taughtBy": "With {names}",
+    "with": "With",
+    "instructorsSoon": "Instructors announced soon",
     "title": "Courses",
     "metaDescription": "Live, cohort-based courses on MLOps, LLMOps, Kubernetes and AI engineering, taught by practitioners from the MENA region.",
     "subtitle": "Live cohorts taught by practitioners. Free community courses and paid deep-dives, in Arabic and English.",
@@ -572,7 +574,6 @@
     "sessionsCount": "{count, plural, one {# session} other {# sessions}}",
     "minutes": "{count} min",
     "share": "Share",
-    "paidNote": "You pay after you apply, by InstaPay or Vodafone Cash. See the {refund}.",
     "fit": "Is this course for you?",
     "breadcrumbLabel": "Breadcrumb",
     "priceTba": "Price to be announced",

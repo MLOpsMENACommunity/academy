@@ -555,6 +555,18 @@ html[lang='ar'] {
     transform: translateX(-120%) skewX(-20deg);
     pointer-events: none;
   }
+  /* Course card banner (CourseCard): a faint dot grid, and speaker photos that fade into the colour. */
+  .course-banner-dots {
+    background-image: radial-gradient(circle at 1px 1px, rgb(255 255 255 / 0.9) 1.2px, transparent 0);
+    background-size: 16px 16px;
+    opacity: 0.18;
+  }
+  .course-banner-photo {
+    mask-image: linear-gradient(to left, #000 55%, transparent);
+  }
+  [dir='rtl'] .course-banner-photo {
+    mask-image: linear-gradient(to right, #000 55%, transparent);
+  }
   .marquee {
     overflow: hidden;
     mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);

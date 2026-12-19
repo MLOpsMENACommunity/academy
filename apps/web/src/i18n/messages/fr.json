@@ -486,6 +486,8 @@
   },
   "catalog": {
     "taughtBy": "Avec {names}",
+    "with": "Avec",
+    "instructorsSoon": "Formateurs annoncés bientôt",
     "title": "Cours",
     "metaDescription": "Des cours en direct et en promotions sur le MLOps, le LLMOps, Kubernetes et l'ingénierie IA, donnés par des praticiens de la région MENA.",
     "subtitle": "Des promotions en direct animées par des praticiens. Des cours communautaires gratuits et des formations approfondies payantes, en arabe et en anglais.",
@@ -572,7 +574,6 @@
     "sessionsCount": "{count, plural, one {# session} other {# sessions}}",
     "minutes": "{count} min",
     "share": "Partager",
-    "paidNote": "Vous payez après avoir postulé, par InstaPay ou Vodafone Cash. Voir la {refund}.",
     "fit": "Ce cours est-il fait pour vous ?",
     "breadcrumbLabel": "Fil d'Ariane",
     "priceTba": "Prix à annoncer",
