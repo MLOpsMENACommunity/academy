@@ -7,7 +7,9 @@ import type {
   LivePollDto,
   Locale,
 } from '@academy/shared';
+import * as React from 'react';
 import { useEffect, useRef, useState } from 'react';
+import { LogoLoader } from '@/components/ui/LogoLoader';
 import { useI18n } from '@/i18n/client';
 import { intlLocale } from '@/i18n/config';
 
@@ -38,19 +40,117 @@ export const tileStyle = (i: number) => {
   } as React.CSSProperties;
 };
 
-/** The dark glass arena every game screen sits in (full width, under the site header). */
+type GameTheme = 'light' | 'dark';
+const THEME_KEY = 'academy.gameTheme';
+const THEME_EVENT = 'academy:game-theme';
+
+/** The player's pick (sun/moon switch), else null: follow the device's light/dark setting. */
+export function useGameTheme(): [GameTheme | null, (t: GameTheme) => void] {
+  const [theme, setTheme] = React.useState<GameTheme | null>(null);
+  React.useEffect(() => {
+    const read = () => {
+      const v = window.localStorage.getItem(THEME_KEY);
+      setTheme(v === 'light' || v === 'dark' ? v : null);
+    };
+    read();
+    window.addEventListener(THEME_EVENT, read);
+    return () => window.removeEventListener(THEME_EVENT, read);
+  }, []);
+  const choose = React.useCallback((t: GameTheme) => {
+    window.localStorage.setItem(THEME_KEY, t);
+    window.dispatchEvent(new Event(THEME_EVENT));
+  }, []);
+  return [theme, choose];
+}
+
+/** Sun/moon switch: Daylight (light) or Midnight Studio (dark). */
+export function ThemeSwitch() {
+  const { t } = useI18n();
+  const [theme, choose] = useGameTheme();
+  const [deviceDark, setDeviceDark] = React.useState(true);
+  React.useEffect(() => {
+    const m = window.matchMedia('(prefers-color-scheme: dark)');
+    setDeviceDark(m.matches);
+    const on = () => setDeviceDark(m.matches);
+    m.addEventListener('change', on);
+    return () => m.removeEventListener('change', on);
+  }, []);
+  const dark = theme ? theme === 'dark' : deviceDark;
+  return (
+    <button
+      type="button"
+      onClick={() => choose(dark ? 'light' : 'dark')}
+      aria-label={dark ? t('games.theme.toLight') : t('games.theme.toDark')}
+      title={dark ? t('games.theme.toLight') : t('games.theme.toDark')}
+      className="g-theme-switch glass grid size-11 place-items-center rounded-full"
+      data-dark={dark || undefined}
+    >
+      <span key={dark ? 'd' : 'l'} aria-hidden className="g-theme-icon">
+        {dark ? '🌙' : '☀️'}
+      </span>
+    </button>
+  );
+}
+
+/** The arena every game screen sits in (full width, under the site header), light or dark. */
 export function GameStage({
   children,
   className = '',
+  noSwitch,
 }: {
   children: React.ReactNode;
   className?: string;
+  noSwitch?: boolean;
 }) {
+  const [theme] = useGameTheme();
   return (
-    <div className={`game-stage min-h-[calc(100dvh-4rem)] ${className}`}>
+    <div
+      className={`game-stage min-h-[calc(100dvh-4rem)] ${className}`}
+      data-g-theme={theme ?? undefined}
+    >
       <span className="game-blob" aria-hidden />
+      <span className="game-dust" aria-hidden />
+      {!noSwitch && (
+        <div className="fixed bottom-4 start-4 z-40 sm:bottom-6 sm:start-6">
+          <ThemeSwitch />
+        </div>
+      )}
       {children}
     </div>
+  );
+}
+
+/** A game screen that is still loading: the logo light runs along the ∞, with a short rotating line. */
+export function GameLoading() {
+  const { t } = useI18n();
+  const lines = [t('games.loading.shuffle'), t('games.loading.warm'), t('games.loading.ready')];
+  const [i, setI] = React.useState(0);
+  React.useEffect(() => {
+    const id = window.setInterval(() => setI((n) => (n + 1) % lines.length), 1400);
+    return () => window.clearInterval(id);
+  }, [lines.length]);
+  return (
+    <GameStage noSwitch>
+      <div role="status" className="grid min-h-[60vh] place-items-center px-4">
+        <div className="flex flex-col items-center gap-5">
+          <span className="g-loader-halo">
+            <LogoLoader className="w-36 sm:w-44" />
+          </span>
+          <p key={i} className="g-rise text-soft text-sm font-medium">
+            {lines[i]}
+          </p>
+          <span className="flex gap-2" aria-hidden>
+            {[0, 1, 2].map((d) => (
+              <span
+                key={d}
+                className="g-dot size-2 rounded-full"
+                style={{ animationDelay: `${d * 160}ms` }}
+              />
+            ))}
+          </span>
+        </div>
+      </div>
+    </GameStage>
   );
 }
 
@@ -134,21 +234,21 @@ export function Countdown({
       <span
         role="timer"
         aria-label={t('games.secondsLeft', { seconds })}
-        className={`relative grid shrink-0 place-items-center rounded-full font-extrabold text-white tabular-nums ${big ? 'size-24 text-4xl' : 'size-16 text-2xl'} ${urgent ? 'g-urgent' : ''}`}
+        className={`relative grid shrink-0 place-items-center rounded-full font-extrabold g-fg tabular-nums ${big ? 'size-24 text-4xl' : 'size-16 text-2xl'} ${urgent ? 'g-urgent' : ''}`}
         style={{
           background: `conic-gradient(${colour} ${share * 360}deg, rgb(255 255 255 / 0.12) 0deg)`,
           boxShadow: `0 0 28px ${colour}66`,
         }}
       >
         <span
-          className={`glass grid place-items-center rounded-full bg-[#0e1626]/80 ${big ? 'size-20' : 'size-13'}`}
+          className={`glass grid place-items-center rounded-full g-timer ${big ? 'size-20' : 'size-13'}`}
         >
           <span key={seconds} className="g-tick inline-block">
             {seconds}
           </span>
         </span>
       </span>
-      <span className="h-3 w-full overflow-hidden rounded-full bg-white/12" aria-hidden>
+      <span className="h-3 w-full overflow-hidden rounded-full g-tint" aria-hidden>
         <span
           className="block h-full rounded-full transition-[width] duration-100 ease-linear motion-reduce:transition-none"
           style={{
@@ -203,7 +303,7 @@ export function AnswerTiles({
             >
               <span
                 aria-hidden
-                className="grid size-10 shrink-0 place-items-center rounded-xl bg-white/20 text-xl shadow-inner"
+                className="grid size-10 shrink-0 place-items-center rounded-xl g-tint text-xl shadow-inner"
               >
                 {look.shape}
               </span>
@@ -215,7 +315,7 @@ export function AnswerTiles({
               {selected && !mark && (
                 <span
                   aria-hidden
-                  className={`ms-auto grid size-8 shrink-0 place-items-center rounded-lg border-2 border-white text-lg ${ticked ? 'bg-white text-[#111a2b]' : 'bg-white/10'}`}
+                  className={`ms-auto grid size-8 shrink-0 place-items-center rounded-lg border-2 g-box text-lg ${ticked ? 'g-box-on' : 'g-tint'}`}
                 >
                   {ticked ? '✓' : ''}
                 </span>
@@ -223,7 +323,7 @@ export function AnswerTiles({
               {mark === 'right' && (
                 <span
                   aria-label={t('games.rightAnswer')}
-                  className="g-pop ms-auto grid size-9 shrink-0 place-items-center rounded-full bg-white text-xl text-[#174f20]"
+                  className="g-pop ms-auto grid size-9 shrink-0 place-items-center rounded-full g-check text-xl"
                 >
                   ✓
                 </span>
@@ -251,7 +351,7 @@ export function GameBoard({
   const fmt = new Intl.NumberFormat(intlLocale(locale));
   return (
     <section className="glass rounded-3xl p-5 sm:p-6">
-      <h2 className="flex items-center gap-2 text-lg text-white">
+      <h2 className="flex items-center gap-2 text-lg g-fg">
         <span aria-hidden className="g-float-idle inline-block">
           {icon}
         </span>
@@ -264,7 +364,7 @@ export function GameBoard({
           {rows.map((r, i) => (
             <li
               key={`${r.rank}-${i}`}
-              className={`g-pop flex items-center gap-3 rounded-xl px-3 py-2 text-sm ${r.me ? 'bg-[#16c6d8]/25 font-bold ring-1 ring-[#16c6d8]/70' : 'bg-white/6'}`}
+              className={`g-pop flex items-center gap-3 rounded-xl px-3 py-2 text-sm ${r.me ? 'g-me font-bold' : 'g-tint'}`}
               style={{ animationDelay: `${i * 60}ms` }}
             >
               <span className="w-8 shrink-0 text-center text-base tabular-nums">
@@ -318,7 +418,7 @@ export function Podium({ rows }: { rows: { rank: number; name: string; score: nu
             <bdi className="max-w-full truncate text-center font-bold">{r.name}</bdi>
             <span className="text-soft text-sm tabular-nums">{fmt.format(r.score)}</span>
             <span
-              className={`g-podium-bar relative w-full overflow-hidden rounded-t-2xl border border-white/30 ${heights[i]}`}
+              className={`g-podium-bar relative w-full overflow-hidden rounded-t-2xl border g-line ${heights[i]}`}
               style={{ background: bars[i], '--delay': `${delays[i]}s` } as React.CSSProperties}
             >
               <span className="absolute inset-x-0 top-2 text-center text-2xl font-black text-[#111a2b]/70">
@@ -347,7 +447,7 @@ export function TeamBadge({ team }: { team: number }) {
   const look = TEAMS[team % TEAMS.length]!;
   return (
     <span
-      className="inline-flex items-center gap-1.5 rounded-full border border-white/30 px-3 py-1 text-sm font-semibold text-white"
+      className="inline-flex items-center gap-1.5 rounded-full border g-line px-3 py-1 text-sm font-semibold g-fg"
       style={{ background: look.colour }}
     >
       <span aria-hidden>{look.emoji}</span>
@@ -363,7 +463,7 @@ export function TeamBoard({ rows }: { rows: { team: number; score: number; playe
   const max = Math.max(1, ...rows.map((r) => r.score));
   return (
     <section className="glass rounded-3xl p-5">
-      <h2 className="text-lg text-white">{t('games.teams.title')}</h2>
+      <h2 className="text-lg g-fg">{t('games.teams.title')}</h2>
       <ol className="mt-3 space-y-3">
         {rows.map((r, i) => {
           const look = TEAMS[r.team % TEAMS.length]!;
@@ -379,7 +479,7 @@ export function TeamBoard({ rows }: { rows: { team: number; score: number; playe
                 </span>
                 <span className="tabular-nums">{fmt.format(r.score)}</span>
               </div>
-              <span className="mt-1 block h-4 overflow-hidden rounded-full bg-white/10">
+              <span className="mt-1 block h-4 overflow-hidden rounded-full g-tint">
                 <span
                   className="g-grow block h-full rounded-full"
                   style={{ width: `${(r.score / max) * 100}%`, background: look.colour }}
@@ -421,7 +521,7 @@ export function PollResults({
                 </span>
                 <span className="tabular-nums">{Math.round((n / total) * 100)}%</span>
               </div>
-              <span className="mt-1 block h-5 overflow-hidden rounded-full bg-white/10">
+              <span className="mt-1 block h-5 overflow-hidden rounded-full g-tint">
                 <span
                   className="block h-full rounded-full transition-[width] duration-500 motion-reduce:transition-none"
                   style={{ width: `${(n / total) * 100}%`, background: look.tint }}
@@ -458,7 +558,7 @@ export function PollResults({
             <button
               type="button"
               onClick={() => onHide(w.word)}
-              className="text-soft ms-1 align-super text-xs hover:text-white"
+              className="text-soft ms-1 align-super text-xs g-hover-fg"
               aria-label={t('games.poll.hide', { word: w.word })}
             >
               ✕

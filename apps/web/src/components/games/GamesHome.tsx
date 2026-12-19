@@ -8,12 +8,11 @@ import { RequireAuth } from '@/components/auth/RequireAuth';
 import { Alert } from '@/components/ui/Alert';
 import { Button } from '@/components/ui/Button';
 import { Container } from '@/components/ui/Container';
-import { PageSpinner } from '@/components/ui/Spinner';
 import { useI18n } from '@/i18n/client';
 import { intlLocale } from '@/i18n/config';
 import { api, ApiError } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
-import { GameBoard, GameStage } from './game-ui';
+import { GameBoard, GameLoading, GameStage } from './game-ui';
 import { JoinForm } from './JoinGame';
 
 /** /learn/{slug}/games: the course's quiz games (speed round, daily challenge, join a live game) and their boards. */
@@ -64,7 +63,7 @@ function Home({ slug }: { slug: string }) {
         </Container>
       </GameStage>
     ) : (
-      <PageSpinner />
+      <GameLoading />
     );
   const title = locale === 'ar' ? data.course.titleAr || data.course.titleEn : data.course.titleEn;
   const daily = data.daily;
@@ -83,13 +82,16 @@ function Home({ slug }: { slug: string }) {
             </span>
             {title}
           </Link>
-          <Link href={`/${locale}/leaderboard`} className="text-soft inline-flex min-h-11 items-center gap-1.5 text-sm hover:underline">
+          <Link
+            href={`/${locale}/leaderboard`}
+            className="text-soft inline-flex min-h-11 items-center gap-1.5 text-sm hover:underline"
+          >
             <span aria-hidden>🏆</span>
             {t('academyBoard.link')}
           </Link>
         </div>
         <div className="relative">
-          <h1 className="g-rise mt-1 text-[2rem] text-white sm:text-[2.75rem]">
+          <h1 className="g-rise mt-1 text-[2rem] g-fg sm:text-[2.75rem]">
             {t('games.title')}{' '}
             <span aria-hidden className="g-float-idle inline-block">
               🎮
@@ -107,9 +109,9 @@ function Home({ slug }: { slug: string }) {
               points: fmt.format(data.pointsToday),
               cap: fmt.format(data.pointsCap),
             })}
-            <span className="h-2 w-24 overflow-hidden rounded-full bg-white/15" aria-hidden>
+            <span className="h-2 w-24 overflow-hidden rounded-full g-tint" aria-hidden>
               <span
-                className="block h-full rounded-full bg-gradient-to-r from-[#16c6d8] via-[#72b97b] to-[#ff9912]"
+                className="g-shimmer block h-full rounded-full bg-gradient-to-r from-[#16c6d8] via-[#72b97b] to-[#ff9912]"
                 style={{
                   width: `${Math.min(100, (data.pointsToday / Math.max(1, data.pointsCap)) * 100)}%`,
                 }}
@@ -134,13 +136,8 @@ function Home({ slug }: { slug: string }) {
                 {t('games.previewOnly')}
               </Alert>
             )}
-            <CupBanner
-              cup={cup}
-              canPlay={data.canPlay}
-              busy={busy}
-              onPlay={() => play('CUP')}
-            />
-            <div className="mt-6 grid gap-5 lg:grid-cols-3">
+            <CupBanner cup={cup} canPlay={data.canPlay} busy={busy} onPlay={() => play('CUP')} />
+            <div className="g-stagger mt-6 grid gap-5 lg:grid-cols-3">
               <GameCard
                 icon="⚡"
                 glow="#16c6d8"
@@ -186,7 +183,7 @@ function Home({ slug }: { slug: string }) {
                 ]}
               >
                 {daily.round?.finished ? (
-                  <p className="rounded-xl bg-white/15 px-4 py-3 text-center font-semibold">
+                  <p className="rounded-xl g-tint px-4 py-3 text-center font-semibold">
                     {t('games.daily.comeBack')}
                   </p>
                 ) : (
@@ -247,15 +244,20 @@ function CupBanner({
 }) {
   const { locale, t } = useI18n();
   const fmt = new Intl.NumberFormat(intlLocale(locale));
-  const day = new Intl.DateTimeFormat(intlLocale(locale), { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }).format(
-    new Date(`${cup.dayKey}T12:00:00Z`),
-  );
+  const day = new Intl.DateTimeFormat(intlLocale(locale), {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    timeZone: 'UTC',
+  }).format(new Date(`${cup.dayKey}T12:00:00Z`));
   const done = cup.round?.finished;
   return (
     <section
       aria-labelledby="friday-cup"
       className="glass-strong glass-sheen g-pop relative mt-6 overflow-hidden rounded-3xl p-6 sm:p-8"
-      style={{ boxShadow: 'inset 0 1px 0 rgb(255 255 255 / 0.3), 0 22px 60px rgb(255 190 60 / 0.25)' }}
+      style={{
+        boxShadow: 'inset 0 1px 0 rgb(255 255 255 / 0.3), 0 22px 60px rgb(255 190 60 / 0.25)',
+      }}
     >
       <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
         <div className="flex-1">
@@ -263,15 +265,18 @@ function CupBanner({
             <span
               aria-hidden
               className="g-float-idle grid size-16 place-items-center rounded-2xl text-4xl"
-              style={{ background: 'linear-gradient(135deg, #ffd166, #ff9912)', boxShadow: '0 10px 30px rgb(255 153 18 / 0.45)' }}
+              style={{
+                background: 'linear-gradient(135deg, #ffd166, #ff9912)',
+                boxShadow: '0 10px 30px rgb(255 153 18 / 0.45)',
+              }}
             >
               🏆
             </span>
             <div>
-              <h2 id="friday-cup" className="text-2xl text-white">
+              <h2 id="friday-cup" className="text-2xl g-fg">
                 {t('games.cup.title')}
               </h2>
-              <p className="text-sm font-semibold text-[#ffe08a]">
+              <p className="text-sm font-semibold g-gold">
                 {cup.open ? t('games.cup.onNow') : t('games.cup.next', { day })}
               </p>
             </div>
@@ -282,30 +287,54 @@ function CupBanner({
           <ul className="mt-4 flex flex-wrap gap-2 text-sm" aria-label={t('games.cup.prizes')}>
             {cup.prizes.map((p, i) => (
               <li key={i} className="glass rounded-full px-3 py-1.5 font-semibold">
-                <span aria-hidden>{['🥇', '🥈', '🥉'][i]}</span> {t('games.cup.prize', { place: i + 1, points: p })}
+                <span aria-hidden>{['🥇', '🥈', '🥉'][i]}</span>{' '}
+                {t('games.cup.prize', { place: i + 1, points: p })}
               </li>
             ))}
           </ul>
           <div className="mt-6 max-w-sm">
             {!cup.open ? (
-              <p className="rounded-xl bg-white/15 px-4 py-3 text-center font-semibold">{t('games.cup.closed')}</p>
+              <p className="rounded-xl g-tint px-4 py-3 text-center font-semibold">
+                {t('games.cup.closed')}
+              </p>
             ) : done ? (
-              <p className="rounded-xl bg-white/15 px-4 py-3 text-center font-semibold">
-                {t('games.cup.played', { score: fmt.format(cup.round!.score), right: cup.round!.correctCount, total: cup.questions })}
+              <p className="rounded-xl g-tint px-4 py-3 text-center font-semibold">
+                {t('games.cup.played', {
+                  score: fmt.format(cup.round!.score),
+                  right: cup.round!.correctCount,
+                  total: cup.questions,
+                })}
               </p>
             ) : (
-              <Button size="lg" className="w-full" onClick={onPlay} loading={busy === 'CUP'} disabled={!canPlay || busy !== null}>
+              <Button
+                size="lg"
+                className="w-full"
+                onClick={onPlay}
+                loading={busy === 'CUP'}
+                disabled={!canPlay || busy !== null}
+              >
                 {cup.round ? t('games.continue') : t('games.cup.play')}
               </Button>
             )}
           </div>
         </div>
         <div className="flex w-full flex-col gap-4 lg:w-96">
-          {cup.open && <GameBoard title={t('games.cup.board')} rows={cup.board} empty={t('games.cup.boardEmpty')} icon="🏆" />}
+          {cup.open && (
+            <GameBoard
+              title={t('games.cup.board')}
+              rows={cup.board}
+              empty={t('games.cup.boardEmpty')}
+              icon="🏆"
+            />
+          )}
           {cup.last && (
             <GameBoard
               title={t('games.cup.lastWinners', {
-                day: new Intl.DateTimeFormat(intlLocale(locale), { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(`${cup.last.dayKey}T12:00:00Z`)),
+                day: new Intl.DateTimeFormat(intlLocale(locale), {
+                  day: 'numeric',
+                  month: 'long',
+                  timeZone: 'UTC',
+                }).format(new Date(`${cup.last.dayKey}T12:00:00Z`)),
               })}
               rows={cup.last.board}
               empty=""
@@ -335,7 +364,7 @@ function GameCard({
 }) {
   return (
     <section
-      className="glass glass-sheen g-pop group flex flex-col gap-4 rounded-3xl p-6 transition-transform duration-300 hover:-translate-y-1.5 motion-reduce:transition-none"
+      className="glass glass-sheen group flex flex-col gap-4 rounded-3xl p-6 transition-transform duration-300 hover:-translate-y-1.5 motion-reduce:transition-none"
       style={{ boxShadow: `inset 0 1px 0 rgb(255 255 255 / 0.25), 0 18px 50px ${glow}33` }}
     >
       <div className="flex items-center gap-3">
@@ -349,7 +378,7 @@ function GameCard({
         >
           {icon}
         </span>
-        <h2 className="text-xl text-white">{title}</h2>
+        <h2 className="text-xl g-fg">{title}</h2>
       </div>
       <p className="text-soft">{text}</p>
       <ul className="space-y-1.5 text-sm">

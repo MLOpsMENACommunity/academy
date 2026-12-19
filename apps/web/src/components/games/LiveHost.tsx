@@ -19,21 +19,22 @@ import { useEffect, useRef, useState } from 'react';
 import { RequireAuth } from '@/components/auth/RequireAuth';
 import { Alert } from '@/components/ui/Alert';
 import { Button, buttonClass } from '@/components/ui/Button';
-import { PageSpinner } from '@/components/ui/Spinner';
 import { useI18n } from '@/i18n/client';
 import { intlLocale } from '@/i18n/config';
 import { api } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
+import { LoadingLine } from '@/components/ui/LogoLoader';
 import { useFx } from './fx';
 import {
   AnswerTiles,
   Countdown,
+  GameLoading,
   GameStage,
-  localText,
-  PollResults,
-  TeamBoard,
-  TEAMS,
   Podium,
+  PollResults,
+  TEAMS,
+  TeamBoard,
+  localText,
   questionText,
   tile,
   tileStyle,
@@ -83,7 +84,12 @@ export function LiveGameLauncher({ courseId }: { courseId: string }) {
     }
   };
 
-  if (pool === null) return error ? <Alert tone="danger">{error}</Alert> : <PageSpinner />;
+  if (pool === null)
+    return error ? (
+      <Alert tone="danger">{error}</Alert>
+    ) : (
+      <LoadingLine>{t('common.loading')}</LoadingLine>
+    );
   const ready = pool >= GAME_MIN_QUESTIONS;
   return (
     <div className="max-w-2xl space-y-5">
@@ -244,7 +250,7 @@ function Host({ courseId, gameId }: { courseId: string; gameId: string }) {
     else if (state.status === 'ENDED') fire('win');
   }, [moment, state, fire]);
 
-  if (!state) return <PageSpinner />;
+  if (!state) return <GameLoading />;
   const joinUrl = `${origin}/${locale}/play?pin=${state.pin}`;
   const title = localText(locale, state.course.titleEn, state.course.titleAr);
   const q = state.question;
@@ -347,14 +353,14 @@ function Host({ courseId, gameId }: { courseId: string; gameId: string }) {
               <button
                 type="button"
                 onClick={() => void navigator.clipboard?.writeText(joinUrl)}
-                className="mt-6 rounded-full bg-white/15 px-4 py-2 text-sm font-semibold hover:bg-white/25"
+                className="mt-6 rounded-full g-tint px-4 py-2 text-sm font-semibold g-tint-hover"
               >
                 🔗 {t('games.host.copyLink')}
               </button>
             </section>
             <section className="glass flex flex-col rounded-3xl p-6">
               <div className="flex items-center justify-between gap-3">
-                <h1 className="text-2xl text-white">
+                <h1 className="text-2xl g-fg">
                   {t('games.host.players', { count: state.players })}
                 </h1>
                 <Button
@@ -378,7 +384,7 @@ function Host({ courseId, gameId }: { courseId: string; gameId: string }) {
                   {state.names.map((n, i) => (
                     <li
                       key={`${n.name}-${i}`}
-                      className="g-pop rounded-full border border-white/30 px-4 py-1.5 font-semibold text-white"
+                      className="g-pop rounded-full border g-line px-4 py-1.5 font-semibold g-fg"
                       style={{
                         background:
                           n.team !== null ? TEAMS[n.team % TEAMS.length]!.colour : tile(i).tint,
@@ -410,7 +416,7 @@ function Host({ courseId, gameId }: { courseId: string; gameId: string }) {
             </div>
             <h1
               key={state.index}
-              className="glass glass-sheen g-pop mt-3 rounded-3xl p-6 text-center text-2xl leading-relaxed text-white sm:text-3xl"
+              className="glass glass-sheen g-pop mt-3 rounded-3xl p-6 text-center text-2xl leading-relaxed g-fg sm:text-3xl"
               dir="auto"
             >
               {questionText(locale, q)}
@@ -496,7 +502,7 @@ function Host({ courseId, gameId }: { courseId: string; gameId: string }) {
 
         {state.status === 'ENDED' && (
           <div className="mt-8 text-center">
-            <h1 className="g-rise text-3xl text-white sm:text-5xl">🏆 {t('games.host.winners')}</h1>
+            <h1 className="g-rise text-3xl g-fg sm:text-5xl">🏆 {t('games.host.winners')}</h1>
             <div className="mt-10">
               <Podium rows={state.board} />
             </div>
@@ -578,7 +584,7 @@ function PollComposer({
   const filled = options.map((o) => o.trim()).filter(Boolean);
   const ready = prompt.trim() && (kind === 'WORDS' || filled.length >= 2);
   const field =
-    'min-h-11 w-full rounded-xl border border-white/30 bg-white px-3 text-fg focus:border-[#16c6d8] focus:outline-none';
+    'min-h-11 w-full rounded-xl border g-line bg-white px-3 text-fg focus:border-[#16c6d8] focus:outline-none';
   return (
     <form
       className="glass g-pop mt-4 max-w-2xl space-y-3 rounded-3xl p-5"
@@ -592,7 +598,7 @@ function PollComposer({
         );
       }}
     >
-      <h2 className="text-lg text-white">
+      <h2 className="text-lg g-fg">
         {kind === 'POLL' ? `📊 ${t('games.poll.newPoll')}` : `☁️ ${t('games.poll.newCloud')}`}
       </h2>
       <label className="block text-sm">
@@ -624,7 +630,7 @@ function PollComposer({
             <button
               type="button"
               onClick={() => setOptions((x) => [...x, ''])}
-              className="text-sm font-semibold text-[#7fe3ee] hover:underline"
+              className="text-sm font-semibold g-accent hover:underline"
             >
               + {t('games.poll.addOption')}
             </button>
@@ -664,7 +670,7 @@ function PollPanel({
           {t('games.poll.answered', { count: poll.answered })}
         </p>
       </div>
-      <h1 className="mt-3 text-2xl leading-relaxed text-white sm:text-4xl" dir="auto">
+      <h1 className="mt-3 text-2xl leading-relaxed g-fg sm:text-4xl" dir="auto">
         {poll.prompt}
       </h1>
       <div className="mt-8 min-h-40">
@@ -692,14 +698,14 @@ function Report({ rows }: { rows: LiveReportRowDto[] }) {
   const { locale, t } = useI18n();
   return (
     <section className="glass mx-auto mt-10 max-w-3xl rounded-3xl p-5 text-start sm:p-6">
-      <h2 className="text-xl text-white">🔍 {t('games.report.title')}</h2>
+      <h2 className="text-xl g-fg">🔍 {t('games.report.title')}</h2>
       <p className="text-soft mt-1 text-sm">{t('games.report.intro')}</p>
       <ol className="mt-4 space-y-3">
         {rows.map((r) => {
           const share = r.answered ? Math.round((r.right / r.answered) * 100) : 0;
           const tone = share < 50 ? '#ff8a8a' : share < 75 ? '#ffd166' : '#7ee28d';
           return (
-            <li key={r.index} className="rounded-2xl bg-white/6 p-4">
+            <li key={r.index} className="rounded-2xl g-tint p-4">
               <div className="flex items-start justify-between gap-4">
                 <p className="font-semibold" dir="auto">
                   <span className="text-soft me-2 tabular-nums">Q{r.index + 1}</span>
@@ -709,7 +715,7 @@ function Report({ rows }: { rows: LiveReportRowDto[] }) {
                   {share}%
                 </span>
               </div>
-              <span className="mt-2 block h-2 overflow-hidden rounded-full bg-white/10">
+              <span className="mt-2 block h-2 overflow-hidden rounded-full g-tint">
                 <span
                   className="block h-full rounded-full"
                   style={{ width: `${share}%`, background: tone }}
@@ -721,7 +727,7 @@ function Report({ rows }: { rows: LiveReportRowDto[] }) {
                   <>
                     {' · '}
                     {t('games.report.topWrong', { count: r.topWrong.count })}{' '}
-                    <q dir="auto" className="text-white">
+                    <q dir="auto" className="g-fg">
                       {localText(locale, r.topWrong.labelEn, r.topWrong.labelAr)}
                     </q>
                   </>

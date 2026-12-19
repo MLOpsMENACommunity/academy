@@ -5334,6 +5334,15 @@
       "board": "Classement de ce vendredi",
       "boardEmpty": "Personne n'a encore joué. Soyez le premier !",
       "lastWinners": "Gagnants du {day}"
+    },
+    "theme": {
+      "toLight": "Passer à l'apparence claire",
+      "toDark": "Passer à l'apparence sombre"
+    },
+    "loading": {
+      "shuffle": "On mélange les questions…",
+      "warm": "On prépare le chrono…",
+      "ready": "Presque prêt…"
     }
   },
   "share": {

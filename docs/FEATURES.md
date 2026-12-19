@@ -1579,6 +1579,10 @@ staff: `GET /api/teach/courses/:courseId/live-games/pool`, `POST …/live-games`
 
 ---
 
+#### Light and dark look
+
+Game screens come in two looks (Aya's picks from the design canvas): **Daylight** (light, warm cream, white cards) and **Midnight Studio** (dark, calm). They follow the device's light/dark setting; a sun/moon switch at the bottom corner overrides it and is remembered on that device. Calm motion in both: drifting dust, slow colour blobs, cards rising one after another, a light running along progress bars, and the logo loader (#206) with rotating lines while a game loads. Reduced motion turns all of it off; text never fades.
+
 #### Friday Cup
 
 - Once a week, on Friday (Cairo day, 00:00–23:59), every student of the course plays the same 15 questions, 20 seconds each, one try (the "Friday Cup" banner at the top of the games page; `POST /api/learn/{slug}/games/cup`, 409 `GAMES_CUP_CLOSED` on other days).

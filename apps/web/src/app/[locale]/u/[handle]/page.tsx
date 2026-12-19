@@ -16,7 +16,13 @@ type Props = { params: Promise<{ locale: string; handle: string }> };
 /** A student's public page. Always fresh (turning it off works at once); kept out of search. */
 export const dynamic = 'force-dynamic';
 
-const LINK_ICONS: Record<PublicLinkKind, string> = { linkedin: 'in', github: '⌥', website: '🌐', kaggle: 'k', huggingface: '🤗' };
+const LINK_ICONS: Record<PublicLinkKind, string> = {
+  linkedin: 'in',
+  github: '⌥',
+  website: '🌐',
+  kaggle: 'k',
+  huggingface: '🤗',
+};
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale, handle } = await params;
@@ -27,7 +33,17 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!p) return { title: t('publicPage.page.gone'), robots };
   const title = t('publicPage.page.metaTitle', { name: p.name });
   const description = p.headline || t('publicPage.page.metaDescription', { name: p.name });
-  return { title, description, robots, openGraph: { title, description, type: 'profile', url: absoluteUrl(publicProfilePath(locale, p.handle)) } };
+  return {
+    title,
+    description,
+    robots,
+    openGraph: {
+      title,
+      description,
+      type: 'profile',
+      url: absoluteUrl(publicProfilePath(locale, p.handle)),
+    },
+  };
 }
 
 export default async function PublicProfilePage({ params }: Props) {
@@ -66,14 +82,26 @@ export default async function PublicProfilePage({ params }: Props) {
     <Container>
       <div className="mx-auto flex max-w-3xl flex-col gap-6 py-8 sm:py-12">
         <article className="overflow-hidden rounded-card border border-line bg-card">
-          <div aria-hidden className="h-28 bg-[linear-gradient(110deg,#0f8fa0_0%,#33b37a_40%,#f4b63f_75%,#ff9912_100%)] sm:h-36" />
+          <div
+            aria-hidden
+            className="h-28 bg-[linear-gradient(110deg,#0f8fa0_0%,#33b37a_40%,#f4b63f_75%,#ff9912_100%)] sm:h-36"
+          />
           <div className="px-5 pb-6 sm:px-8">
             <div className="-mt-14">
               {p.photo ? (
                 // eslint-disable-next-line @next/next/no-img-element -- served by the API, only while the page is public
-                <img src={`/api/u/${p.handle}/photo?v=${p.photo}`} alt={t('publicPage.page.photoAlt', { name: p.name })} width={112} height={112} className="size-28 rounded-full border-4 border-card bg-card object-cover" />
+                <img
+                  src={`/api/u/${p.handle}/photo?v=${p.photo}`}
+                  alt={t('publicPage.page.photoAlt', { name: p.name })}
+                  width={112}
+                  height={112}
+                  className="size-28 rounded-full border-4 border-card bg-card object-cover"
+                />
               ) : (
-                <span aria-hidden className="grid size-28 place-items-center rounded-full border-4 border-card bg-primary-soft text-3xl font-semibold text-primary">
+                <span
+                  aria-hidden
+                  className="grid size-28 place-items-center rounded-full border-4 border-card bg-primary-soft text-3xl font-semibold text-primary"
+                >
                   {initials}
                 </span>
               )}
@@ -92,7 +120,12 @@ export default async function PublicProfilePage({ params }: Props) {
               <ul className="mt-5 flex flex-wrap gap-2" aria-label={t('publicPage.page.links')}>
                 {p.links.map((l) => (
                   <li key={l.kind}>
-                    <a href={l.url} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex min-h-10 items-center gap-2 rounded-full border border-line-button px-4 text-sm font-medium text-fg hover:bg-hover-bg">
+                    <a
+                      href={l.url}
+                      target="_blank"
+                      rel="noopener noreferrer nofollow"
+                      className="inline-flex min-h-10 items-center gap-2 rounded-full border border-line-button px-4 text-sm font-medium text-fg hover:bg-hover-bg"
+                    >
                       <span aria-hidden className="text-xs font-bold text-primary">
                         {LINK_ICONS[l.kind]}
                       </span>
@@ -112,23 +145,33 @@ export default async function PublicProfilePage({ params }: Props) {
                 {stats.map((s) => (
                   <div key={s.label} className="rounded-xl bg-muted-bg px-3 py-3 text-center">
                     <dt className="text-xs text-muted">{s.label}</dt>
-                    <dd className="text-2xl font-semibold tabular-nums text-fg">{nf.format(s.n)}</dd>
+                    <dd className="text-2xl font-semibold tabular-nums text-fg">
+                      {nf.format(s.n)}
+                    </dd>
                   </div>
                 ))}
               </dl>
             )}
-            <p className="mt-4 text-xs text-muted">{t('publicPage.page.memberSince', { date: formatDate(p.memberSince, locale) })}</p>
+            <p className="mt-4 text-xs text-muted">
+              {t('publicPage.page.memberSince', { date: formatDate(p.memberSince, locale) })}
+            </p>
           </div>
         </article>
 
         {p.certificates && p.certificates.length > 0 && (
-          <section aria-labelledby="pp-certs" className="rounded-card border border-line bg-card p-5 sm:p-8">
+          <section
+            aria-labelledby="pp-certs"
+            className="rounded-card border border-line bg-card p-5 sm:p-8"
+          >
             <h2 id="pp-certs" className="text-xl">
               {t('publicPage.page.certificates')}
             </h2>
             <ul className="mt-4 flex flex-col gap-3">
               {p.certificates.map((c) => (
-                <li key={c.serial} className="flex flex-wrap items-center gap-3 rounded-xl border border-line-soft p-4">
+                <li
+                  key={c.serial}
+                  className="flex flex-wrap items-center gap-3 rounded-xl border border-line-soft p-4"
+                >
                   <span aria-hidden className="text-2xl">
                     🎓
                   </span>
@@ -141,7 +184,10 @@ export default async function PublicProfilePage({ params }: Props) {
                       {c.grade ? ` · ${c.grade}` : ''}
                     </span>
                   </span>
-                  <Link href={`/${locale}/certificates/${c.serial}`} className="text-sm font-medium text-primary hover:underline">
+                  <Link
+                    href={`/${locale}/certificates/${c.serial}`}
+                    className="text-sm font-medium text-primary hover:underline"
+                  >
                     {t('publicPage.page.verify')}
                   </Link>
                 </li>
@@ -151,16 +197,24 @@ export default async function PublicProfilePage({ params }: Props) {
         )}
 
         {p.badges && p.badges.length > 0 && (
-          <section aria-labelledby="pp-badges" className="rounded-card border border-line bg-card p-5 sm:p-8">
+          <section
+            aria-labelledby="pp-badges"
+            className="rounded-card border border-line bg-card p-5 sm:p-8"
+          >
             <h2 id="pp-badges" className="text-xl">
               {t('publicPage.page.badges')}
             </h2>
             <ul className="mt-4 grid gap-3 sm:grid-cols-2 md:grid-cols-3">
               {p.badges.map((b, i) => (
-                <li key={i} className="flex items-center gap-3 rounded-xl border border-line-soft p-3">
+                <li
+                  key={i}
+                  className="flex items-center gap-3 rounded-xl border border-line-soft p-3"
+                >
                   <BadgeIcon icon={b.icon} name={badgeName(b, locale)} />
                   <span className="min-w-0 text-sm">
-                    <span className="block truncate font-medium text-fg">{badgeName(b, locale)}</span>
+                    <span className="block truncate font-medium text-fg">
+                      {badgeName(b, locale)}
+                    </span>
                     <span className="text-xs text-muted">{formatDate(b.awardedAt, locale)}</span>
                   </span>
                 </li>

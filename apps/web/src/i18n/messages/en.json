@@ -5334,6 +5334,15 @@
       "board": "This Friday's board",
       "boardEmpty": "No one has played yet. Be the first!",
       "lastWinners": "Winners of {day}"
+    },
+    "theme": {
+      "toLight": "Switch to the light look",
+      "toDark": "Switch to the dark look"
+    },
+    "loading": {
+      "shuffle": "Shuffling the questions…",
+      "warm": "Warming up the timer…",
+      "ready": "Almost ready…"
     }
   },
   "share": {

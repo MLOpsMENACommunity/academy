@@ -6,7 +6,6 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { RequireAuth } from '@/components/auth/RequireAuth';
 import { Alert } from '@/components/ui/Alert';
 import { Button, buttonClass } from '@/components/ui/Button';
-import { PageSpinner } from '@/components/ui/Spinner';
 import { useI18n } from '@/i18n/client';
 import { intlLocale } from '@/i18n/config';
 import { api, ApiError } from '@/lib/api';
@@ -15,15 +14,16 @@ import { ShareResult } from '@/components/share/ShareResult';
 import { useFx } from './fx';
 import {
   AnswerTiles,
-  Countdown,
   CountUp,
+  Countdown,
+  GameLoading,
   GameStage,
-  PollResults,
   Podium,
-  questionText,
+  PollResults,
+  TEAMS,
   TeamBadge,
   TeamBoard,
-  TEAMS,
+  questionText,
   tile,
   tileStyle,
   useCountdown,
@@ -130,7 +130,7 @@ function Player({ gameId }: { gameId: string }) {
       </Shell>
     );
   }
-  if (!state || !me) return <PageSpinner />;
+  if (!state || !me) return <GameLoading />;
 
   const answer = me.answer && me.answer.index === state.index ? me.answer : null;
   const header = (
@@ -167,7 +167,7 @@ function Player({ gameId }: { gameId: string }) {
           <p className="text-soft text-sm font-semibold">
             {poll.kind === 'POLL' ? `📊 ${t('games.poll.poll')}` : `☁️ ${t('games.poll.cloud')}`}
           </p>
-          <h1 className="mt-2 text-xl leading-relaxed text-white" dir="auto">
+          <h1 className="mt-2 text-xl leading-relaxed g-fg" dir="auto">
             {poll.prompt}
           </h1>
           {canAnswer && poll.kind === 'POLL' && (
@@ -181,10 +181,7 @@ function Player({ gameId }: { gameId: string }) {
                     style={tileStyle(i)}
                     className="game-tile flex min-h-16 w-full items-center gap-3 rounded-2xl px-4 text-start text-lg font-bold"
                   >
-                    <span
-                      aria-hidden
-                      className="grid size-9 place-items-center rounded-xl bg-white/20"
-                    >
+                    <span aria-hidden className="grid size-9 place-items-center rounded-xl g-tint">
                       {tile(i).shape}
                     </span>
                     <span className="relative" dir="auto">
@@ -211,7 +208,7 @@ function Player({ gameId }: { gameId: string }) {
                   onChange={(e) => setPollText(e.target.value)}
                   dir="auto"
                   autoComplete="off"
-                  className="min-h-14 w-full rounded-xl border-2 border-white/30 bg-white px-4 text-lg font-semibold text-fg focus:border-[#16c6d8] focus:outline-none"
+                  className="min-h-14 w-full rounded-xl border-2 g-line bg-white px-4 text-lg font-semibold text-fg focus:border-[#16c6d8] focus:outline-none"
                 />
               </label>
               <Button
@@ -260,7 +257,7 @@ function Player({ gameId }: { gameId: string }) {
             height={160}
             className="g-float-idle mx-auto drop-shadow-[0_12px_24px_rgb(0_0_0/0.4)]"
           />
-          <h1 className="g-rise mt-6 text-3xl text-white">{t('games.player.youreIn')}</h1>
+          <h1 className="g-rise mt-6 text-3xl g-fg">{t('games.player.youreIn')}</h1>
           <p className="text-soft mt-2">{t('games.player.seeName', { name: me.name })}</p>
           {me.team !== null && (
             <p className="g-pop mt-5">
@@ -282,11 +279,11 @@ function Player({ gameId }: { gameId: string }) {
       <Shell fx={fx}>
         {header}
         <div className="mt-8 text-center">
-          <h1 className="g-rise text-3xl text-white">{t('games.player.gameOver')}</h1>
+          <h1 className="g-rise text-3xl g-fg">{t('games.player.gameOver')}</h1>
           <p className="mt-3 text-xl">
             {t('games.player.finalRank', { rank: me.rank, players: state.players })}
           </p>
-          <p className="mt-2 text-5xl font-black text-[#ffe08a] tabular-nums">
+          <p className="mt-2 text-5xl font-black g-gold tabular-nums">
             <CountUp value={me.score} start={0} ms={1400} />
           </p>
           <p className="text-soft mt-1 text-sm">
@@ -309,7 +306,10 @@ function Player({ gameId }: { gameId: string }) {
               caption={t('share.caption.live', {
                 rank: me.rank,
                 players: state.players,
-                course: locale === 'ar' ? state.course.titleAr || state.course.titleEn : state.course.titleEn,
+                course:
+                  locale === 'ar'
+                    ? state.course.titleAr || state.course.titleEn
+                    : state.course.titleEn,
               })}
             />
           </div>
@@ -331,9 +331,7 @@ function Player({ gameId }: { gameId: string }) {
     return (
       <GameStage>
         {fx}
-        <div
-          className={`min-h-[calc(100dvh-4rem)] px-4 py-6 ${right ? 'bg-[#2f8a3c]/35' : 'bg-[#b4232f]/30'}`}
-        >
+        <div className={`min-h-[calc(100dvh-4rem)] px-4 py-6 ${right ? 'g-good-bg' : 'g-bad-bg'}`}>
           <div className="mx-auto max-w-md">
             <div className="flex items-center justify-between gap-3 text-sm font-semibold">
               <bdi className="truncate">{me.name}</bdi>
@@ -344,15 +342,15 @@ function Player({ gameId }: { gameId: string }) {
             <div role="status" className="glass g-pop mt-12 rounded-3xl p-8 text-center">
               <p
                 aria-hidden
-                className={`mx-auto grid size-24 place-items-center rounded-full text-6xl font-black ${right ? 'bg-[#7ee28d] text-[#174f20]' : 'bg-white/20'}`}
+                className={`mx-auto grid size-24 place-items-center rounded-full text-6xl font-black ${right ? 'g-check' : 'g-tint'}`}
               >
                 {right ? '✓' : answer ? '✗' : '⏰'}
               </p>
-              <h1 className="mt-5 text-4xl text-white">
+              <h1 className="mt-5 text-4xl g-fg">
                 {right ? t('games.correct') : answer ? t('games.wrong') : t('games.timeUp')}
               </h1>
               {right && (
-                <p className="g-pop mt-3 text-4xl font-black text-[#ffe08a] tabular-nums" dir="ltr">
+                <p className="g-pop mt-3 text-4xl font-black g-gold tabular-nums" dir="ltr">
                   +{fmt.format(answer?.points ?? 0)}
                 </p>
               )}
@@ -364,7 +362,7 @@ function Player({ gameId }: { gameId: string }) {
                   {t('games.streakNow', { count: me.streak })}
                 </p>
               )}
-              <p className="mt-8 inline-block rounded-full bg-black/25 px-5 py-2 text-lg font-semibold">
+              <p className="mt-8 inline-block rounded-full g-tint px-5 py-2 text-lg font-semibold">
                 {t('games.player.rankNow', { rank: me.rank })}
               </p>
             </div>
@@ -384,7 +382,7 @@ function Player({ gameId }: { gameId: string }) {
     <Shell fx={fx}>
       {header}
       {lost && (
-        <p role="status" className="mt-2 text-xs text-[#ffd18a]">
+        <p role="status" className="mt-2 text-xs g-gold">
           {t('games.reconnecting')}
         </p>
       )}
@@ -392,7 +390,7 @@ function Player({ gameId }: { gameId: string }) {
         <>
           <h1
             key={state.index}
-            className="glass g-pop mt-5 rounded-3xl p-5 text-lg leading-relaxed font-semibold text-white sm:text-xl"
+            className="glass g-pop mt-5 rounded-3xl p-5 text-lg leading-relaxed font-semibold g-fg sm:text-xl"
             dir="auto"
           >
             {questionText(locale, q)}

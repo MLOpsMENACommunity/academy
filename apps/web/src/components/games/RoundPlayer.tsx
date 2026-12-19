@@ -8,7 +8,6 @@ import { RequireAuth } from '@/components/auth/RequireAuth';
 import { Alert } from '@/components/ui/Alert';
 import { Button, buttonClass } from '@/components/ui/Button';
 import { Container } from '@/components/ui/Container';
-import { PageSpinner } from '@/components/ui/Spinner';
 import { useI18n } from '@/i18n/client';
 import { intlLocale } from '@/i18n/config';
 import { api } from '@/lib/api';
@@ -17,8 +16,9 @@ import { ShareResult } from '@/components/share/ShareResult';
 import { useFx } from './fx';
 import {
   AnswerTiles,
-  Countdown,
   CountUp,
+  Countdown,
+  GameLoading,
   GameStage,
   localText,
   questionText,
@@ -125,8 +125,14 @@ function Round({ slug, roundId }: { slug: string; roundId: string }) {
       </GameStage>
     );
   }
-  if (!round) return <PageSpinner />;
-  const modeTitle = t(round.mode === 'DAILY' ? 'games.daily.title' : round.mode === 'CUP' ? 'games.cup.title' : 'games.speed.title');
+  if (!round) return <GameLoading />;
+  const modeTitle = t(
+    round.mode === 'DAILY'
+      ? 'games.daily.title'
+      : round.mode === 'CUP'
+        ? 'games.cup.title'
+        : 'games.speed.title',
+  );
 
   // ------------------------------------------------------------------ finished
   if (round.finished && !result) {
@@ -141,10 +147,8 @@ function Round({ slug, roundId }: { slug: string; roundId: string }) {
               {perfect ? '🏆' : round.correctCount >= round.total / 2 ? '🎉' : '💪'}
             </span>
           </p>
-          <h1 className="g-rise mt-4 text-3xl text-white sm:text-4xl">
-            {t('games.finished.title')}
-          </h1>
-          <p className="mt-3 text-6xl font-black text-[#ffe08a] tabular-nums drop-shadow-[0_6px_24px_rgb(255_200_80/0.45)]">
+          <h1 className="g-rise mt-4 text-3xl g-fg sm:text-4xl">{t('games.finished.title')}</h1>
+          <p className="mt-3 text-6xl font-black g-gold tabular-nums drop-shadow-[0_6px_24px_rgb(255_200_80/0.45)]">
             <CountUp value={round.score} start={0} ms={1400} />
           </p>
           <dl className="mx-auto mt-8 grid max-w-sm grid-cols-2 gap-3 text-sm">
@@ -176,7 +180,10 @@ function Round({ slug, roundId }: { slug: string; roundId: string }) {
           </div>
           {round.correctCount < round.total && (
             <p className="mt-6">
-              <Link href={`/${locale}/profile?tab=review`} className="font-semibold text-[#9fdde6] underline">
+              <Link
+                href={`/${locale}/profile?tab=review`}
+                className="font-semibold g-accent underline"
+              >
                 {t('review.fromResult')}
               </Link>
             </p>
@@ -232,10 +239,7 @@ function Round({ slug, roundId }: { slug: string; roundId: string }) {
               })}
             </span>
             {round.streak > 1 && (
-              <span
-                key={round.streak}
-                className="g-pop glass rounded-full px-3 py-1 text-[#ffd18a]"
-              >
+              <span key={round.streak} className="g-pop glass rounded-full px-3 py-1 g-gold">
                 <span aria-hidden className="g-flame">
                   🔥
                 </span>{' '}
@@ -247,9 +251,9 @@ function Round({ slug, roundId }: { slug: string; roundId: string }) {
             </span>
           </span>
         </div>
-        <div className="mt-3 h-2 overflow-hidden rounded-full bg-white/12" aria-hidden>
+        <div className="mt-3 h-2 overflow-hidden rounded-full g-tint" aria-hidden>
           <span
-            className="block h-full rounded-full bg-gradient-to-r from-[#16c6d8] via-[#72b97b] to-[#ff9912] transition-[width] duration-500 motion-reduce:transition-none"
+            className="g-shimmer block h-full rounded-full bg-gradient-to-r from-[#16c6d8] via-[#72b97b] to-[#ff9912] transition-[width] duration-500 motion-reduce:transition-none"
             style={{ width: `${(round.index / round.total) * 100}%` }}
           />
         </div>
@@ -258,7 +262,7 @@ function Round({ slug, roundId }: { slug: string; roundId: string }) {
           <>
             <h1
               key={round.index}
-              className="glass glass-sheen g-pop mt-6 rounded-3xl p-5 text-xl leading-relaxed font-semibold text-white sm:p-7 sm:text-2xl"
+              className="glass glass-sheen g-pop mt-6 rounded-3xl p-5 text-xl leading-relaxed font-semibold g-fg sm:p-7 sm:text-2xl"
               dir="auto"
             >
               {questionText(locale, q)}
@@ -305,9 +309,9 @@ function Round({ slug, roundId }: { slug: string; roundId: string }) {
         {result && (
           <div
             role="status"
-            className={`glass g-pop mt-6 rounded-3xl border-2 p-5 sm:p-6 ${result.correct ? 'border-[#7ee28d]/80 bg-[#174f20]/60' : 'border-[#ff8a8a]/70 bg-[#7d1a1a]/55'}`}
+            className={`glass g-pop mt-6 rounded-3xl border-2 p-5 sm:p-6 ${result.correct ? 'g-good' : 'g-bad'}`}
           >
-            <p className="text-2xl font-bold text-white">
+            <p className="text-2xl font-bold g-fg">
               {result.correct
                 ? `✓ ${t('games.correct')}`
                 : picked?.[0] === 'none'
@@ -330,7 +334,7 @@ function Round({ slug, roundId }: { slug: string; roundId: string }) {
               </p>
             )}
             {(result.explanationEn || result.explanationAr) && (
-              <p className="mt-3 text-white/95" dir="auto">
+              <p className="mt-3 g-fg" dir="auto">
                 {localText(locale, result.explanationEn ?? '', result.explanationAr)}
               </p>
             )}

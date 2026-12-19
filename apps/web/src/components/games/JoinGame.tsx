@@ -28,7 +28,7 @@ export function JoinGame() {
               height={150}
               className="g-float-idle drop-shadow-[0_12px_24px_rgb(0_0_0/0.4)]"
             />
-            <h1 className="g-rise text-3xl text-white sm:text-4xl">{t('games.join.title')}</h1>
+            <h1 className="g-rise text-3xl g-fg sm:text-4xl">{t('games.join.title')}</h1>
             <p className="text-soft">{t('games.join.intro')}</p>
             <div className="glass w-full rounded-3xl p-5">
               <JoinForm initialPin={(search.get('pin') ?? '').replace(/\D/g, '').slice(0, 6)} />

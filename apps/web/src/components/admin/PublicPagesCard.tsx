@@ -49,7 +49,11 @@ export function PublicPagesCard() {
     <Card>
       <h2 className="text-xl">{t('admin.publicPages.title')}</h2>
       <p className="mt-1 max-w-3xl text-sm text-muted">{t('admin.publicPages.intro')}</p>
-      {error && <Alert tone="danger" className="mt-4">{error}</Alert>}
+      {error && (
+        <Alert tone="danger" className="mt-4">
+          {error}
+        </Alert>
+      )}
       {!rows ? (
         <p className="mt-4 text-muted">{t('admin.common.loading')}</p>
       ) : rows.length === 0 ? (
@@ -61,15 +65,32 @@ export function PublicPagesCard() {
               <span className="min-w-0 flex-1">
                 <span className="block font-medium text-fg">
                   <bdi>{r.name ?? r.email}</bdi>{' '}
-                  <a href={publicProfilePath(locale, r.handle)} target="_blank" rel="noreferrer" className="text-sm font-normal text-primary hover:underline" dir="ltr">
+                  <a
+                    href={publicProfilePath(locale, r.handle)}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-sm font-normal text-primary hover:underline"
+                    dir="ltr"
+                  >
                     /u/{r.handle}
                   </a>
                 </span>
                 <span className="text-xs text-muted">
-                  {r.hidden ? t('admin.publicPages.hidden') : r.enabled ? t('admin.publicPages.live') : t('admin.publicPages.off')} · {formatDateTime(r.updatedAt, locale)}
+                  {r.hidden
+                    ? t('admin.publicPages.hidden')
+                    : r.enabled
+                      ? t('admin.publicPages.live')
+                      : t('admin.publicPages.off')}{' '}
+                  · {formatDateTime(r.updatedAt, locale)}
                 </span>
               </span>
-              <Button type="button" size="sm" variant={r.hidden ? 'secondary' : 'danger'} loading={busy === r.userId} onClick={() => void hide(r, !r.hidden)}>
+              <Button
+                type="button"
+                size="sm"
+                variant={r.hidden ? 'secondary' : 'danger'}
+                loading={busy === r.userId}
+                onClick={() => void hide(r, !r.hidden)}
+              >
                 {r.hidden ? t('admin.publicPages.restore') : t('admin.publicPages.takeDown')}
               </Button>
             </li>
