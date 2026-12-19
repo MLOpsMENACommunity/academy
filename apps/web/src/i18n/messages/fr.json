@@ -4608,7 +4608,9 @@
         "COUPON_NO_DISCOUNT": "Ce code ne donne pas de réduction sur cette séance."
       },
       "bookSub": "Choisissez une séance et un créneau : vous voyez le prix avant de payer.",
-      "linkedin": "LinkedIn"
+      "linkedin": "LinkedIn",
+      "progress": "Progression de la réservation",
+      "progressText": "Étape {step} sur {total}"
     },
     "mine": {
       "title": "Mes consultations",

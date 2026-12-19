@@ -4608,7 +4608,9 @@
         "COUPON_NO_DISCOUNT": "This code gives no discount on this session."
       },
       "bookSub": "Pick a session and a time: you see the price before you pay.",
-      "linkedin": "LinkedIn"
+      "linkedin": "LinkedIn",
+      "progress": "Booking progress",
+      "progressText": "Step {step} of {total}"
     },
     "mine": {
       "title": "My consultations",

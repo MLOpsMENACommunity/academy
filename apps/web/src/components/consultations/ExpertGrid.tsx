@@ -2,7 +2,7 @@
 
 import { profileLines, type ConsultantCardDto } from '@academy/shared';
 import Link from 'next/link';
-import { useId, useMemo, useState, type ReactNode } from 'react';
+import { useId, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import { buttonClass } from '@/components/ui/Button';
 import { IconBriefcase, IconClock, IconGraduation, IconSearch } from '@/components/ui/Icons';
 import { useI18n } from '@/i18n/client';
@@ -116,7 +116,7 @@ export function ExpertGrid({ experts }: { experts: ConsultantCardDto[] }) {
           </button>
         </div>
       ) : (
-        <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        <ul key={filter} className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {shown.map((e, i) => (
             <ExpertCard key={e.slug} expert={e} index={i} />
           ))}
@@ -145,11 +145,16 @@ function ExpertCard({ expert: e, index }: { expert: ConsultantCardDto; index: nu
   const sessions = e.offerings.map((o) => pick(locale, o.nameEn, o.nameAr));
 
   return (
-    <li className="flex flex-col overflow-hidden rounded-2xl border border-line bg-card shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg motion-reduce:transition-none motion-reduce:hover:translate-y-0">
+    <li
+      style={{ '--i': index % FIRST } as CSSProperties}
+      className="group card-lift card-shine cons-card-in relative flex flex-col overflow-hidden rounded-2xl border border-line bg-card shadow-sm hover:border-primary/40"
+    >
       <div aria-hidden className={`h-24 ${BANDS[index % BANDS.length]}`} />
       <div className="-mt-14 flex flex-1 flex-col px-5 pb-5 sm:px-6 sm:pb-6">
         <div className="flex flex-col items-center text-center">
-          <ExpertAvatar name={name} photoUrl={e.photoUrl} index={index} size="xl" />
+          <span className="cons-avatar relative z-10 rounded-full">
+            <ExpertAvatar name={name} photoUrl={e.photoUrl} index={index} size="xl" />
+          </span>
           <h2 className="mt-3 text-[1.1875rem] leading-snug font-semibold text-fg">
             <Link href={href} className="hover:text-primary">
               {name}
@@ -209,8 +214,11 @@ function ExpertCard({ expert: e, index }: { expert: ConsultantCardDto; index: nu
               <Link href={href} className={buttonClass('secondary', 'md', 'w-full px-3')} aria-label={`${t('consultations.viewProfile')}: ${name}`}>
                 {t('consultations.viewProfile')}
               </Link>
-              <Link href={`${href}#book`} className={buttonClass('accent', 'md', 'w-full px-3')} aria-label={t('consultations.bookWith', { name })}>
+              <Link href={`${href}#book`} className={buttonClass('accent', 'md', 'group/cta w-full px-3')} aria-label={t('consultations.bookWith', { name })}>
                 {t('consultations.bookCta')}
+                <span aria-hidden className="cons-arrow inline-block rtl:-scale-x-100">
+                  →
+                </span>
               </Link>
             </div>
           </div>

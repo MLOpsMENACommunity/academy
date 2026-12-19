@@ -1,5 +1,6 @@
 import type { ConsultantCardDto } from '@academy/shared';
 import type { Metadata } from 'next';
+import type { CSSProperties } from 'react';
 import { notFound } from 'next/navigation';
 import { ExpertGrid } from '@/components/consultations/ExpertGrid';
 import { ExpertPortalCard } from '@/components/consultations/ExpertPortal';
@@ -38,11 +39,20 @@ export default async function ConsultationsPage({ params }: Props) {
   return (
     <>
       <section className="relative overflow-hidden border-b border-line bg-muted-bg">
-        <div aria-hidden className="pointer-events-none absolute -top-24 -end-24 size-80 rounded-full bg-logo-cyan-soft blur-3xl" />
-        <div aria-hidden className="pointer-events-none absolute -bottom-32 start-1/3 size-72 rounded-full bg-logo-orange-soft blur-3xl" />
+        <div aria-hidden className="hero-blob -top-24 -end-24 size-80 bg-logo-cyan" />
+        <div aria-hidden className="hero-blob -bottom-32 start-1/3 size-72 bg-logo-orange [animation-delay:-6s]" />
         <Container className="relative grid gap-8 py-10 sm:py-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] lg:items-center">
           <div>
-            <h1 className="text-[2rem] sm:text-[2.75rem]">{t('consultations.title')}</h1>
+            <h1 className="text-[2rem] sm:text-[2.75rem]">
+              {t('consultations.title')
+                .split(' ')
+                .map((w, i) => (
+                  <span key={i} className="anim-word" style={{ '--i': i } as CSSProperties}>
+                    {i > 0 && '\u00a0'}
+                    {w}
+                  </span>
+                ))}
+            </h1>
             <p className="mt-3 max-w-2xl text-lg leading-relaxed text-muted">{t('consultations.intro')}</p>
             <MyBookingsLink className="mt-5 inline-flex" />
           </div>
@@ -51,7 +61,7 @@ export default async function ConsultationsPage({ params }: Props) {
             <ol className="mt-4 flex flex-col gap-4">
               {[1, 2, 3].map((n) => (
                 <li key={n} className="flex gap-3">
-                  <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-full bg-primary text-sm font-semibold text-white">
+                  <span aria-hidden style={{ '--i': n + 2 } as CSSProperties} className="cons-card-in grid size-8 shrink-0 place-items-center rounded-full bg-primary text-sm font-semibold text-white">
                     {n}
                   </span>
                   <span className="pt-1 text-[0.9375rem] leading-snug text-body">{t(`consultations.how${n}`)}</span>

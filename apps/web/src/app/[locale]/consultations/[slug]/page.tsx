@@ -1,6 +1,7 @@
 import { profileLines, type ConsultantDetailDto } from '@academy/shared';
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import type { CSSProperties } from 'react';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { BookingPanel } from '@/components/consultations/BookingPanel';
 import { ExpertAvatar, expertName } from '@/components/consultations/shared';
@@ -62,9 +63,18 @@ export default async function ExpertPage({ params }: Props) {
         </div>
         <Container className="relative pb-8">
           <div className="-mt-14 flex flex-col items-center gap-5 text-center sm:-mt-16 sm:flex-row sm:items-end sm:text-start">
-            <ExpertAvatar name={name} photoUrl={e.photoUrl} size="hero" />
+            <span className="badge-pop rounded-full">
+              <ExpertAvatar name={name} photoUrl={e.photoUrl} size="hero" />
+            </span>
             <div className="min-w-0 flex-1 sm:pb-1">
-              <h1 className="text-[1.75rem] sm:text-[2.25rem]">{name}</h1>
+              <h1 className="text-[1.75rem] sm:text-[2.25rem]">
+                {name.split(' ').map((w, i) => (
+                  <span key={i} className="anim-word" style={{ '--i': i } as CSSProperties}>
+                    {i > 0 && '\u00a0'}
+                    {w}
+                  </span>
+                ))}
+              </h1>
               <p className="mt-1 text-[1.0625rem] text-muted">{pick(locale, e.titleEn, e.titleAr)}</p>
               {sessions.length > 0 && (
                 <ul aria-label={t('consultations.sessions')} className="mt-3 flex flex-wrap justify-center gap-2 sm:justify-start">
@@ -84,7 +94,7 @@ export default async function ExpertPage({ params }: Props) {
                   {t('consultations.expert.linkedin')}
                 </a>
               )}
-              <a href="#book" className={buttonClass('accent', 'md', 'lg:hidden')}>
+              <a href="#book" className={buttonClass('accent', 'md', 'cta-pulse lg:hidden')}>
                 {t('consultations.bookCta')}
               </a>
             </div>
@@ -96,7 +106,7 @@ export default async function ExpertPage({ params }: Props) {
         <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">
           <div className="flex min-w-0 flex-col gap-8">
             {helps.length > 0 && (
-              <section aria-labelledby="helps" className="rounded-2xl border border-primary/25 bg-primary-soft/50 p-5 sm:p-6">
+              <section aria-labelledby="helps" style={{ '--i': 0 } as CSSProperties} className="cons-card-in rounded-2xl border border-primary/25 bg-primary-soft/50 p-5 sm:p-6">
                 <h2 id="helps" className="text-[1.25rem]">
                   {t('consultations.helpsWith')}
                 </h2>
@@ -114,7 +124,7 @@ export default async function ExpertPage({ params }: Props) {
             )}
 
             {experience.length > 0 && (
-              <section aria-labelledby="experience">
+              <section aria-labelledby="experience" style={{ '--i': 2 } as CSSProperties} className="cons-card-in">
                 <h2 id="experience" className="flex items-center gap-2 text-[1.25rem]">
                   <span className="text-primary">
                     <IconBriefcase size={20} />
@@ -133,7 +143,7 @@ export default async function ExpertPage({ params }: Props) {
             )}
 
             {education.length > 0 && (
-              <section aria-labelledby="education">
+              <section aria-labelledby="education" style={{ '--i': 3 } as CSSProperties} className="cons-card-in">
                 <h2 id="education" className="flex items-center gap-2 text-[1.25rem]">
                   <span className="text-primary">
                     <IconGraduation size={20} />

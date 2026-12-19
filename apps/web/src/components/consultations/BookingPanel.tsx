@@ -11,12 +11,12 @@ import {
 } from '@academy/shared';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useAuth } from '@/components/auth/AuthProvider';
 import { TextAreaField, TextField } from '@/components/forms/fields';
 import { Alert } from '@/components/ui/Alert';
 import { Button, buttonClass } from '@/components/ui/Button';
-import { IconClock } from '@/components/ui/Icons';
+import { IconCheck, IconClock } from '@/components/ui/Icons';
 import { useI18n } from '@/i18n/client';
 import type { Translate } from '@/i18n/translator';
 import { api, ApiError } from '@/lib/api';
@@ -77,6 +77,26 @@ export function BookingPanel({ expert }: { expert: ConsultantDetailDto }) {
   const [error, setError] = useState<string | null>(null);
   const [tz, setTz] = useState('UTC');
   const price = choice?.priceEgp ?? null;
+  // Where the visitor is in the journey (the bar under the panel's title): 1 session, 2 time, 3 price and pay.
+  const step = !choice ? 1 : isRequest ? 3 : slot ? 3 : 2;
+  const stepRef = useRef<HTMLDivElement>(null);
+  const lastStep = useRef(step);
+
+  // On phones, a step that opens below the fold scrolls into view, so the journey keeps moving.
+  useEffect(() => {
+    if (step <= lastStep.current) {
+      lastStep.current = step;
+      return;
+    }
+    lastStep.current = step;
+    // On wide screens the panel is sticky beside the profile: scrolling the page would only move the profile.
+    if (window.matchMedia('(min-width: 64rem)').matches) return;
+    const el = stepRef.current?.querySelector<HTMLElement>(`[data-step="${step}"]`);
+    if (!el) return;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const { top, bottom } = el.getBoundingClientRect();
+    if (top > window.innerHeight * 0.7 || bottom < 0) el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+  }, [step]);
 
   // Back from signing in: the session and time picked before.
   useEffect(() => {
@@ -169,11 +189,22 @@ export function BookingPanel({ expert }: { expert: ConsultantDetailDto }) {
       <div className="bg-linear-to-br from-primary to-primary-hover px-5 py-4 text-white sm:px-6">
         <h2 className="text-[1.25rem] text-white">{t('consultations.expert.bookTitle')}</h2>
         <p className="mt-0.5 text-[0.875rem] text-white/85">{t('consultations.expert.bookSub')}</p>
+        <div
+          role="progressbar"
+          aria-label={t('consultations.expert.progress')}
+          aria-valuemin={1}
+          aria-valuemax={3}
+          aria-valuenow={step}
+          aria-valuetext={t('consultations.expert.progressText', { step, total: 3 })}
+          className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/25"
+        >
+          <div className="cons-progress h-full origin-left rounded-full bg-cta rtl:origin-right" style={{ transform: `scaleX(${step / 3})` }} />
+        </div>
       </div>
-      <div className="flex min-w-0 flex-col gap-6 px-5 pb-5 sm:px-6 sm:pb-6">
+      <div ref={stepRef} className="flex min-w-0 flex-col gap-6 px-5 pb-5 sm:px-6 sm:pb-6">
 
       {/* 1. The session */}
-      <section aria-labelledby="step-session" className="flex flex-col gap-3">
+      <section data-step="1" aria-labelledby="step-session" className="flex flex-col gap-3">
         <StepTitle id="step-session" n={1} done={Boolean(choice)} title={t('consultations.expert.stepSession')} />
         <div className="flex flex-col gap-2">
           {choices.map((c) => {
@@ -207,7 +238,7 @@ export function BookingPanel({ expert }: { expert: ConsultantDetailDto }) {
       </section>
 
       {choice && isRequest && choice.offering && (
-        <section aria-labelledby="step-request" className="flex min-w-0 flex-col gap-3 border-t border-line pt-5">
+        <section data-step="3" aria-labelledby="step-request" className="cons-step-in flex min-w-0 scroll-mt-4 flex-col gap-3 border-t border-line pt-5">
           <StepTitle id="step-request" n={2} done={false} title={t('consultations.expert.stepPrice')} />
           <p className="text-[0.9375rem] text-body">{t('consultations.expert.price', { price: offeringPrice(choice.offering, locale), min: duration })}</p>
           <RequestForm key={choice.offering.id} expert={expert} offering={choice.offering} signedIn={Boolean(user)} authLoading={authLoading} here={returnTo} />
@@ -216,7 +247,7 @@ export function BookingPanel({ expert }: { expert: ConsultantDetailDto }) {
 
       {/* 2. The day and time */}
       {choice && !isRequest && (
-        <section aria-labelledby="step-time" className="flex min-w-0 flex-col gap-3 border-t border-line pt-5">
+        <section data-step="2" key={choice.key} aria-labelledby="step-time" className="cons-step-in flex min-w-0 scroll-mt-4 flex-col gap-3 border-t border-line pt-5">
           <StepTitle id="step-time" n={2} done={Boolean(slot)} title={t('consultations.expert.stepTime')} />
           <SlotPicker
             url={`/consultations/experts/${expert.slug}/slots?duration=${duration}`}
@@ -231,7 +262,7 @@ export function BookingPanel({ expert }: { expert: ConsultantDetailDto }) {
 
       {/* 3. The price and paying */}
       {choice && !isRequest && slot && price !== null && (
-        <section aria-labelledby="step-pay" className="flex min-w-0 flex-col gap-4 border-t border-line pt-5">
+        <section data-step="3" aria-labelledby="step-pay" className="cons-step-in flex min-w-0 scroll-mt-4 flex-col gap-4 border-t border-line pt-5">
           <StepTitle id="step-pay" n={3} done={false} title={t('consultations.expert.stepPrice')} />
           <dl className="flex flex-col gap-2 rounded-xl bg-muted-bg p-4 text-[0.9375rem]">
             <div className="flex justify-between gap-3">
@@ -369,8 +400,14 @@ export function BookingPanel({ expert }: { expert: ConsultantDetailDto }) {
 function StepTitle({ id, n, done, title }: { id: string; n: number; done: boolean; title: string }) {
   return (
     <h3 id={id} className="flex items-center gap-3 font-semibold text-fg">
-      <span aria-hidden className={`grid size-7 shrink-0 place-items-center rounded-full text-sm ${done ? 'bg-primary text-white' : 'bg-primary-soft text-primary'}`}>
-        {done ? '✓' : n}
+      <span aria-hidden className={`grid size-7 shrink-0 place-items-center rounded-full text-sm transition-colors ${done ? 'bg-primary text-white' : 'bg-primary-soft text-primary'}`}>
+        {done ? (
+          <span key="done" className="badge-pop">
+            <IconCheck size={15} strokeWidth={2.6} />
+          </span>
+        ) : (
+          n
+        )}
       </span>
       {title}
     </h3>

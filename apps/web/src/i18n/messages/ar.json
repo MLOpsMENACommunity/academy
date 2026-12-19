@@ -4608,7 +4608,9 @@
         "COUPON_NO_DISCOUNT": "هذا الكود لا يعطي خصمًا على هذه الجلسة."
       },
       "bookSub": "اختر الجلسة والموعد، وسترى السعر قبل الدفع.",
-      "linkedin": "LinkedIn"
+      "linkedin": "LinkedIn",
+      "progress": "تقدّم الحجز",
+      "progressText": "الخطوة {step} من {total}"
     },
     "mine": {
       "title": "استشاراتي",
