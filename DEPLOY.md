@@ -88,7 +88,7 @@ Nothing deploys from a branch.
 
 It tags the current `main` commit with the next tag of the day (`vYYYY.MM.DD-N`, Cairo date;
 if `main` is already tagged it reuses that tag) and starts **Release to production** on it
-with `target=vps` and `ci=merged-prs`. With `ci=merged-prs`, CI is not run again when every
+with `target=vps` and `ci=merged-prs` (also the default for a manual release). With `ci=merged-prs`, CI is not run again when every
 commit `main` gained since the last GitHub Release is a pull request (merge or squash) whose
 own CI passed, a commit with its own passing CI run, or a docs-only change. If any commit
 doesn't qualify, CI runs on the tag as usual. The deploy still waits for the `production`
