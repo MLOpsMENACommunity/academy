@@ -74,6 +74,16 @@ export const waitlistNotifySchema = z.object({
 });
 export type WaitlistNotifyInput = z.infer<typeof waitlistNotifySchema>;
 
+/** Move a course's whole waiting list to another course (e.g. an old course replaced by a new one). */
+export const waitlistMoveSchema = z.object({ toCourseId: z.string().trim().min(1).max(64) });
+export type WaitlistMoveInput = z.infer<typeof waitlistMoveSchema>;
+export interface WaitlistMoveResultDto {
+  /** Entries moved to the other course. */
+  moved: number;
+  /** Entries whose email was already on the other course's list (removed here, kept there). */
+  alreadyThere: number;
+}
+
 /** One-click unsubscribe links (feedback emails or course reminders): `<f|r>.<userId>.<courseId>.<signature>`. */
 export const emailOptOutTokenSchema = z.object({ token: z.string().max(200).regex(/^[fr]\.[\w-]{1,64}\.[\w-]{1,64}\.[\w-]{20,64}$/) });
 

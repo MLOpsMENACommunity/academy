@@ -3,9 +3,11 @@ import { ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import {
   courseInterestSchema,
+  waitlistMoveSchema,
   waitlistNotifySchema,
   waitlistTokenSchema,
   type CourseInterestInput,
+  type WaitlistMoveInput,
   type WaitlistNotifyInput,
 } from '@academy/shared';
 import type { Response } from 'express';
@@ -87,6 +89,14 @@ export class AdminWaitlistController {
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
   notify(@CurrentUser() user: AuthUser, @Param('id') id: string, @Body(new ZodPipe(waitlistNotifySchema)) body: WaitlistNotifyInput) {
     return this.waitlist.notify(id, body, user);
+  }
+
+  /** Moves the whole list to another course (e.g. an old course replaced by a new one). */
+  @Post('move')
+  @HttpCode(200)
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  move(@CurrentUser() user: AuthUser, @Param('id') id: string, @Body(new ZodPipe(waitlistMoveSchema)) body: WaitlistMoveInput) {
+    return this.waitlist.move(id, body.toCourseId, user);
   }
 
   @Delete(':entryId')
