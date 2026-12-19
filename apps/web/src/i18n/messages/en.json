@@ -1049,6 +1049,9 @@
         "available": "available",
         "requires": "Needs",
         "show": "Show them",
+        "shown": "Shown below",
+        "fitting": "Showing who fits {role} ({count}).",
+        "clear": "Clear",
         "bands": {
           "junior": "Junior",
           "mid": "Mid",
