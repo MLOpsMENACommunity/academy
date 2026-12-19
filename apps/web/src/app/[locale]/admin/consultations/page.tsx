@@ -15,6 +15,7 @@ import {
 } from '@academy/shared';
 import { useEffect, useState } from 'react';
 import { useAuth } from '@/components/auth/AuthProvider';
+import { CouponsPanel } from '@/components/admin/CouponsPanel';
 import { ConsultantSettingsForm, EMPTY_SETTINGS } from '@/components/consultations/ConsultantSettingsForm';
 import { egp, expertName, offeringPrice, StatusBadge, whenLabel } from '@/components/consultations/shared';
 import { SelectField, TextField } from '@/components/forms/fields';
@@ -29,14 +30,14 @@ import { errorMessage } from '@/lib/errors';
 import { viewerTimezone } from '@/lib/format';
 import { pick } from '@/lib/sessions';
 
-type Tab = 'bookings' | 'requests' | 'experts';
+type Tab = 'bookings' | 'requests' | 'coupons' | 'experts';
 
 /** Admin → Consultations: bookings and payments (FINANCE), who is listed and how (SPEAKERS). */
 export default function AdminConsultationsPage() {
   const { t } = useI18n();
   const { user } = useAuth();
   const tabs: Tab[] = [
-    ...(hasAdminPermission(user, ['FINANCE']) ? (['bookings', 'requests'] as const) : []),
+    ...(hasAdminPermission(user, ['FINANCE']) ? (['bookings', 'requests', 'coupons'] as const) : []),
     ...(hasAdminPermission(user, ['SPEAKERS']) ? (['experts'] as const) : []),
   ];
   const [tab, setTab] = useState<Tab | null>(null);
@@ -65,7 +66,9 @@ export default function AdminConsultationsPage() {
           ))}
         </div>
       )}
-      <div role="tabpanel">{shown === 'bookings' ? <Bookings /> : shown === 'requests' ? <Requests /> : <Experts />}</div>
+      <div role="tabpanel">
+        {shown === 'bookings' ? <Bookings /> : shown === 'requests' ? <Requests /> : shown === 'coupons' ? <CouponsPanel consultations /> : <Experts />}
+      </div>
     </div>
   );
 }
@@ -230,6 +233,14 @@ function Bookings() {
                   {b.transactionRef && <span dir="ltr"> · {b.transactionRef}</span>} · {t('consultations.admin.submitted', { time: whenLabel(b.createdAt, locale, tz) })}
                 </p>
                 {b.startsAt && <p className="text-[0.875rem] text-muted">{t('consultations.admin.callAt', { time: whenLabel(b.startsAt, locale, tz) })}</p>}
+                {b.status === 'PAYMENT_REVIEW' && b.requestedStartsAt && (
+                  <p className="text-[0.875rem] text-muted">{t('consultations.admin.heldAt', { time: whenLabel(b.requestedStartsAt, locale, tz) })}</p>
+                )}
+                {b.couponCode && (
+                  <p className="text-[0.875rem] text-muted">
+                    {t('consultations.admin.promo', { code: b.couponCode, discount: egp(b.discountEgp, locale) })}
+                  </p>
+                )}
                 {b.status === 'PAID' && <p className="text-[0.875rem] text-muted">{t('consultations.admin.waitingForTime')}</p>}
                 {b.sameProofAs.length > 0 && <Alert tone="warning">{t('consultations.admin.sameProof', { refs: b.sameProofAs.join(', ') })}</Alert>}
                 {b.status === 'CANCELLED' && <Badge tone="warning">{t('consultations.admin.refundDue')}</Badge>}

@@ -102,6 +102,17 @@ export function BookingView({ id }: { id: string }) {
           {CONSULTATION_WALLET_LABELS[b.method][locale]}
           {b.transactionRef && <span dir="ltr"> · {b.transactionRef}</span>}
         </dd>
+        {b.couponCode && (
+          <>
+            <dt className="text-muted">{t('consultations.booking.promo')}</dt>
+            <dd className="text-body">
+              <span dir="ltr" className="font-mono">
+                {b.couponCode}
+              </span>{' '}
+              · −{egp(b.discountEgp, locale)}
+            </dd>
+          </>
+        )}
         {b.note && (
           <>
             <dt className="text-muted">{t('consultations.booking.note')}</dt>
@@ -110,7 +121,11 @@ export function BookingView({ id }: { id: string }) {
         )}
       </dl>
 
-      {b.status === 'PAYMENT_REVIEW' && <Alert tone="info" title={t('consultations.booking.reviewTitle')}>{t('consultations.booking.reviewBody')}</Alert>}
+      {b.status === 'PAYMENT_REVIEW' && (
+        <Alert tone="info" title={t('consultations.booking.reviewTitle')}>
+          {b.requestedStartsAt ? t('consultations.booking.reviewHeld', { time: whenLabel(b.requestedStartsAt, locale, tz) }) : t('consultations.booking.reviewBody')}
+        </Alert>
+      )}
 
       {b.status === 'REJECTED' && (
         <Alert tone="warning" title={t('consultations.booking.rejectedTitle')}>

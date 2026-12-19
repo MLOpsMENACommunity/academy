@@ -1,6 +1,6 @@
 'use client';
 
-import { CONSULTATION_MAX_OFFERINGS, DEFAULT_TIMEZONE, minutesOf, type AvailabilityWindow, type ConsultantSettingsBody, type ConsultantSettingsDto, type ConsultationOfferingDto } from '@academy/shared';
+import { CONSULTATION_MAX_OFFERINGS, CONSULTATION_OFFERING_DURATIONS, DEFAULT_TIMEZONE, minutesOf, type AvailabilityWindow, type ConsultantSettingsBody, type ConsultantSettingsDto, type ConsultationOfferingDto, type ConsultationOfferingDuration } from '@academy/shared';
 import { useState } from 'react';
 import { CheckboxField, SelectField, TextAreaField, TextField } from '@/components/forms/fields';
 import { Alert } from '@/components/ui/Alert';
@@ -42,6 +42,13 @@ export const EMPTY_SETTINGS: ConsultantSettingsDto = {
   horizonDays: 30,
   availability: [],
   offerings: [],
+  helpsWithEn: '',
+  helpsWithAr: '',
+  experienceEn: '',
+  experienceAr: '',
+  educationEn: '',
+  educationAr: '',
+  listOrder: null,
 };
 
 /** A new offering ('' id: created on save). */
@@ -94,9 +101,9 @@ export function ConsultantSettingsForm({
     setBusy(true);
     setError(null);
     setFieldErrors({});
-    const { enabled, ...rest } = s;
+    const { enabled, listOrder, ...rest } = s;
     const offerings = rest.offerings.map(({ id, ...o }) => (id ? { id, ...o } : o));
-    const body = { ...rest, offerings, price30Egp: priceValue(p30), price60Egp: priceValue(p60), ...(withEnabled ? { enabled } : {}) };
+    const body = { ...rest, offerings, price30Egp: priceValue(p30), price60Egp: priceValue(p60), ...(withEnabled ? { enabled, listOrder } : {}) };
     try {
       const next = await onSave(body);
       setS(next);
@@ -133,8 +140,38 @@ export function ConsultantSettingsForm({
       }}
     >
       {withEnabled && (
-        <CheckboxField label={t('consultations.settings.enabled')} hint={t('consultations.settings.enabledHint')} checked={s.enabled} onChange={(v) => set('enabled', v)} />
+        <>
+          <CheckboxField label={t('consultations.settings.enabled')} hint={t('consultations.settings.enabledHint')} checked={s.enabled} onChange={(v) => set('enabled', v)} />
+          <TextField
+            label={t('consultations.settings.listOrder')}
+            hint={t('consultations.settings.listOrderHint')}
+            inputMode="numeric"
+            value={s.listOrder === null ? '' : String(s.listOrder)}
+            onChange={(v) => {
+              const digits = v.replace(/\D/g, '').slice(0, 3);
+              set('listOrder', digits ? Number(digits) : null);
+            }}
+            error={fieldErrors.listOrder}
+          />
+        </>
       )}
+      {(['experience', 'education', 'helpsWith'] as const).map((f) => (
+        <div key={f} className="grid gap-4 sm:grid-cols-2">
+          {(['En', 'Ar'] as const).map((lang) => (
+            <TextAreaField
+              key={lang}
+              label={t(`consultations.settings.${f}${lang}`)}
+              hint={t(`consultations.settings.${f}Hint`)}
+              dir={lang === 'Ar' ? 'rtl' : undefined}
+              value={s[`${f}${lang}`]}
+              onChange={(v) => set(`${f}${lang}`, v)}
+              error={fieldErrors[`${f}${lang}`]}
+              maxLength={1000}
+              rows={4}
+            />
+          ))}
+        </div>
+      ))}
       <div className="grid gap-4 sm:grid-cols-2">
         <TextField
           label={t('consultations.settings.price30')}
@@ -193,8 +230,8 @@ export function ConsultantSettingsForm({
               <SelectField
                 label={t('consultations.settings.offeringLength')}
                 value={String(o.durationMin)}
-                onChange={(v) => v && setOffering(i, { durationMin: Number(v) as 30 | 60 })}
-                options={[30, 60].map((m) => ({ value: String(m), label: t('consultations.minutes', { min: m }) }))}
+                onChange={(v) => v && setOffering(i, { durationMin: Number(v) as ConsultationOfferingDuration })}
+                options={CONSULTATION_OFFERING_DURATIONS.map((m) => ({ value: String(m), label: t('consultations.minutes', { min: m }) }))}
               />
               <TextField
                 label={t('consultations.settings.offeringPrice')}
