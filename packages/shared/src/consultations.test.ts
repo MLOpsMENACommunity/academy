@@ -99,12 +99,22 @@ describe('reschedule (no refunds for paid calls)', () => {
 
 describe('consultationPaymentMethods', () => {
   it('offers only the wallets whose number is set, in a fixed order', () => {
-    const none = { instapayHandle: '', instapayName: '', vodafoneCashNumber: '', vodafoneCashName: '', orangeCashNumber: '', orangeCashName: '', etisalatCashNumber: '', etisalatCashName: '' };
+    const none = { instapayHandle: '', instapayName: '', instapayLink: '', vodafoneCashNumber: '', vodafoneCashName: '', orangeCashNumber: '', orangeCashName: '', etisalatCashNumber: '', etisalatCashName: '' };
     expect(consultationPaymentMethods(none)).toEqual([]);
     expect(consultationPaymentMethods({ ...none, etisalatCashNumber: '01100000000', instapayHandle: 'academy@instapay', instapayName: 'MLOps MENA' })).toEqual([
-      { kind: 'INSTAPAY', handle: 'academy@instapay', name: 'MLOps MENA' },
-      { kind: 'ETISALAT_CASH', handle: '01100000000', name: '' },
+      { kind: 'INSTAPAY', handle: 'academy@instapay', name: 'MLOps MENA', link: '', qr: null },
+      { kind: 'ETISALAT_CASH', handle: '01100000000', name: '', link: '', qr: null },
     ]);
+  });
+
+  it('adds the InstaPay link and its QR to InstaPay only, and drops a link that is not InstaPay', () => {
+    const s = { instapayHandle: 'academy@instapay', instapayName: '', instapayLink: 'https://ipn.eg/S/academy/instapay/AbC123', vodafoneCashNumber: '01000000000', vodafoneCashName: '', orangeCashNumber: '', orangeCashName: '', etisalatCashNumber: '', etisalatCashName: '' };
+    const [ip, vf] = consultationPaymentMethods(s, (link) => `qr:${link}`);
+    expect(ip).toMatchObject({ kind: 'INSTAPAY', link: s.instapayLink, qr: `qr:${s.instapayLink}` });
+    expect(vf).toMatchObject({ kind: 'VODAFONE_CASH', link: '', qr: null });
+    expect(consultationPaymentMethods({ ...s, instapayLink: 'https://evil.example/pay' }, () => 'qr')[0]).toMatchObject({ link: '', qr: null });
+    // The link pasted in the address field (how live Settings were filled) works the same way.
+    expect(consultationPaymentMethods({ ...s, instapayLink: '', instapayHandle: s.instapayLink }, (l) => `qr:${l}`)[0]).toMatchObject({ handle: s.instapayLink, link: s.instapayLink, qr: `qr:${s.instapayLink}` });
   });
 });
 

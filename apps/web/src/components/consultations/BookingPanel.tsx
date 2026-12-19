@@ -14,6 +14,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useAuth } from '@/components/auth/AuthProvider';
 import { TextAreaField, TextField } from '@/components/forms/fields';
+import { InstapayLink } from '@/components/payments/InstapayLink';
 import { Alert } from '@/components/ui/Alert';
 import { Button, buttonClass } from '@/components/ui/Button';
 import { IconCheck, IconClock } from '@/components/ui/Icons';
@@ -351,14 +352,18 @@ export function BookingPanel({ expert }: { expert: ConsultantDetailDto }) {
                       <li key={m.kind}>
                         <label className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 ${method === m.kind ? 'border-primary bg-primary-soft' : 'border-line'}`}>
                           <input type="radio" name="method" className="mt-1" checked={method === m.kind} onChange={() => setMethod(m.kind)} />
-                          <span>
+                          <span className="min-w-0 flex-1">
                             <span className="block font-medium text-fg">{CONSULTATION_WALLET_LABELS[m.kind][locale]}</span>
-                            <span dir="ltr" className="block text-body tabular-nums select-all">
-                              {m.handle}
-                            </span>
-                            {m.name && <span className="block text-[0.8125rem] text-muted">{t('consultations.booking.payName', { name: m.name })}</span>}
+                            {/* A payment link in the address field is the button below, not a long line of text. */}
+                            {m.handle !== m.link && (
+                              <span dir="ltr" className="block break-all text-body tabular-nums select-all">
+                                {m.handle}
+                              </span>
+                            )}
+                            {m.name && <span className="block break-words text-[0.8125rem] text-muted">{t('consultations.booking.payName', { name: m.name })}</span>}
                           </span>
                         </label>
+                        <InstapayLink link={m.link} qr={method === m.kind ? m.qr : null} className="mt-2 ps-3" />
                       </li>
                     ))}
                   </ul>
