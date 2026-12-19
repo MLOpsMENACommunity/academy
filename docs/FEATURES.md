@@ -46,8 +46,10 @@ When a release reaches staging, change its "Merged" entries to "Staging"; when i
 6. [Assessments](#6-assessments-quizzes-labs-assignments)
    - [Placement test](#61-placement-test)
 7. [Certificates](#7-certificates)
+   - [What to learn next](#72-what-to-learn-next)
 8. [Points, badges and leaderboards](#8-points-badges-and-leaderboards)
    - [Cohort challenges](#81-cohort-challenges)
+   - [Learning streak](#82-learning-streak)
 9. [The speaker portal](#9-the-speaker-portal)
    - [Consultations](#95-consultations-paid-11-calls)
 10. [Live sessions (admin side)](#10-live-sessions-admin-side)
@@ -216,6 +218,14 @@ each course card here (`/courses/<slug>?ref=main-site`, see [INTEGRATION.md](../
   can't change it). API: `GET /api/courses/:slug/private` (`{ private: true }` or 404, uncached: says
   only that a private course exists), `GET /api/me/private-courses`; a private course's
   `GET /api/courses/:slug` answer is `private, no-store`.
+- **Free sample lessons** (Pending, this PR): the course team ticks **Free sample lesson** on a lesson
+  (Admin → Courses → Sessions). A public course then shows **Try a free lesson** on its page, and anyone,
+  signed in or not, can watch or read it at `/courses/<slug>/lessons/<order>`, which ends with a call to
+  enrol (**Enrol for free** or **See the full course**) and the course's other free lessons. Only YouTube
+  videos and reading lessons can be samples (videos the academy hosts privately, Drive links and private
+  courses never are); the lesson's files, quizzes and checkpoint questions stay enrolled-only, and a
+  sample counts for nothing until the student enrols. API: `GET /api/courses/:slug/lessons/:order/preview`
+  (public, 404 for any lesson that isn't a sample); `freePreview` on each session of the course page.
 - **Prices** show in Egyptian pounds unambiguously: "EGP 5,000" in English, "5,000 جنيه مصري" in Arabic.
 - **Tracking:** `ref` and UTM parameters are kept through sign-up and stored on the application.
 - **Current courses:** *AI Architecture Design* (free, Open, 6 live sessions on Sundays from 18 Oct
@@ -1403,6 +1413,20 @@ language, and sees the score per criterion and the feedback on the event page. A
 makes the attendee eligible for the Certificate of Completion (sent by the team from Certificates).
 Audited.
 
+### 7.2 What to learn next
+
+**Status:** Pending (this PR). **Who:** students with a course certificate. **Use:** keep learning after a
+course instead of stopping at the certificate.
+
+- **Where:** on the dashboard, under **My certificates**, for the latest valid course certificate.
+- **What it suggests:** up to three courses: first the next course in each learning path that holds the
+  finished course, then courses that share a topic with it, at the same level or above (most shared
+  topics first). Courses the student already applied to, is enrolled in or finished are left out, and so
+  are past cohorts and closed courses (coming-soon courses stay in). A link to the personal roadmap
+  (/my-roadmap) is always shown.
+- **How:** pure rules in `packages/shared/src/whats-next.ts`, from public course facts and the learning
+  paths in `apps/web/src/lib/paths.ts`; no new data and no AI.
+
 ---
 
 ## 8. Points, badges and leaderboards
@@ -1500,6 +1524,24 @@ exist) and the names of the finishers **who chose to be shown**. Each challenge 
 ---
 
 **Community bot feed** (Merged): the Telegram community bot reads quiz submissions, practical tasks and attendance from the academy and sends the team a daily, weekly or monthly leaderboard of Telegram usernames and scores. It reads only the account id, Telegram username, course and timestamps, for enrolled students whose accounts still exist. The Telegram username stays with the team: it is shown in the group only for members who linked their account and did not opt out. Scores and rules live in the bot (`MLOpsMENACommunity/community-bot`), and academy points are unchanged. Off until `BOT_API_TOKEN` is set.
+
+### 8.2 Learning streak
+
+**Status:** Pending (this PR). **Who:** every signed-in student. **Use:** a reason to learn a little
+every day, like a daily streak in a language app.
+
+- **What counts:** a day (Cairo time) counts when the student completes a lesson, submits a quiz,
+  lab or assignment, attends a live session (Present or Partial in the attendance) or plays a quiz game.
+  Nothing new is stored: the streak is worked out from those records each time it is shown.
+- **Freeze:** one missed day a week (Sunday to Saturday) is covered for free and keeps the streak
+  without adding to it; a second missed day in the same week ends it. Freezes are never sold.
+- **Where:** the **Learning streak** card on the dashboard: the number of days, today's status, the
+  last 7 days (learned, covered by a freeze, missed, today) and whether this week's freeze is free.
+- **Badges:** *7-day streak* 🔥, *30-day streak* ⚡ and *100-day streak* 🌟, each once per student
+  (automatic, awarded when the card is loaded with that streak).
+- **API:** `GET /api/me/streak`. Rules: `packages/shared/src/streak.ts`.
+
+---
 
 ## 9. The speaker portal
 
@@ -2179,6 +2221,9 @@ One entry per pull request in the academy repository. Newest first.
 | PR | Change | Status |
 |---|---|---|
 | #209 | **Speakers ask to offer consultations and run them themselves** ([9.5](#95-consultations-paid-11-calls)): a speaker asks from `/consultations/expert` (card on `/speaker`); SPEAKERS admins approve or deny with a reason in Admin → Consultations → Experts (in-app notices only, no emails). Approved experts show or hide themselves on `/consultations` and make their own promo codes (their calls only, up to 20); admins see which codes the expert made. New `GET/POST /api/consultations/expert/application`, `PUT /api/consultations/expert/listing`, `GET/POST/PUT/DELETE /api/consultations/expert/coupons`, `POST /api/admin/consultations/experts/:instructorId/decision`. Migration `20261230090000_consultant_applications` (status, request and decision columns on `ConsultantProfile`, existing experts approved; `createdByExpert` on `ConsultationCoupon`) (en/ar/fr) | Pending |
+| #205 | **Free sample lessons** ([2.1](#21-course-catalog-and-course-pages)): a lesson marked **Free sample lesson** in Admin → Courses → Sessions (YouTube or reading only) shows under **Try a free lesson** on the course page and opens for anyone at `/courses/<slug>/lessons/<order>`, ending with a call to enrol. New public `GET /api/courses/:slug/lessons/:order/preview`. Migration `20261229090000_free_preview_lessons` (`CourseSession.freePreview`, default false) (en/ar/fr) | Pending |
+| #205 | **What to learn next** ([7.2](#72-what-to-learn-next)): under My certificates on the dashboard, up to three courses to take after the latest course certificate (the next one in its learning path, then courses with the same topics at the same level or above), plus a link to the personal roadmap. Rules in `packages/shared/src/whats-next.ts`. No migration (en/ar/fr) | Pending |
+| #205 | **Learning streak** ([8.2](#82-learning-streak)): a dashboard card with the days in a row the student learned (a lesson, quiz, assignment, live session or game, in Cairo days), the last 7 days, and one free freeze a week that covers a missed day. Badges at 7, 30 and 100 days. New `GET /api/me/streak`. Migration `20261228090000_learning_streak` (inserts the three badges only; the streak is worked out from existing records) (en/ar/fr) | Pending |
 | #208 | **InstaPay link and QR code** ([4.5](#45-payments-paid-courses), [9.5](#95-consultations-paid-11-calls)): new Admin → Settings → Payment details field **InstaPay payment link** (SUPER; only https links on `ipn.eg` / `instapay.eg`). When set, the course payment step and the consultation payment step show **Open in InstaPay** and a QR code generated from the link by the API (`instapayLink`, `instapayQr` on the payment instructions; `link`, `qr` on consultation InstaPay methods). No migration (stored as a new Setting key) (en/ar/fr) | Pending |
 | #204 | **Book a consultation on speaker pages** ([2.4](#24-speakers)): a speaker who is listed on /consultations gets a **Book a consultation** box right under their bio on `/speakers/<slug>`, opening their consultations page. `GET /api/speakers/:slug` returns `consultations: boolean`. No migration (en/ar/fr) | Pending |
 | #203 | **Team payments on the internal site** ([11](#11-the-admin-panel)): new server-to-server `POST /api/internal/team-payments/lookup` (new optional env `TEAM_LOOKUP_TOKEN`; off without it) so the internal site's Board sees a member's payment details on their profile; each lookup is in the audit log with who looked. No migration | Pending |

@@ -1,4 +1,5 @@
 import {
+  canPreviewLesson,
   isReadingLesson,
   courseAvailability,
   type CourseRatingDto,
@@ -164,6 +165,8 @@ export function toCourseDetail(
         module: s.module,
         reading: Boolean(c.selfPaced) && isReadingLesson(s),
         recordingUrl: publicRecording(c, s, now),
+        // A private course has no free samples (the fixture-built courses in specs may lack the list).
+        freePreview: !(c.visibleToEmails ?? []).length && canPreviewLesson(s),
       })),
     screeningQuestions: [...(c.screeningQuestions ?? [])]
       .sort((a, b) => a.order - b.order)

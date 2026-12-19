@@ -1,5 +1,8 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import {
+  canPreviewLesson,
+  isReadingLesson,
+  type LessonPreviewDto,
   courseAvailability,
   courseRating,
   type CourseRatingDto,
@@ -120,6 +123,36 @@ export class CoursesService {
     return {
       course: toCourseDetail(course, seats.get(course.id) ?? NO_SEATS, new Date(), staff, ratings.get(course.id) ?? null),
       private: course.visibleToEmails.length > 0,
+    };
+  }
+
+  /**
+   * A free sample lesson (FEATURES.md 2.1): public courses only (a private course has none), and
+   * only lessons the course team marked free that are a YouTube video or a reading. Nothing personal.
+   */
+  async lessonPreview(slug: string, order: number): Promise<LessonPreviewDto> {
+    const course = await this.prisma.course.findFirst({
+      where: { slug, status: { in: [...PUBLIC_COURSE_STATUSES] }, ...PUBLIC_LISTING },
+      select: { slug: true, titleEn: true, titleAr: true, type: true, sessions: { where: { freePreview: true }, orderBy: { order: 'asc' } } },
+    });
+    const lessons = (course?.sessions ?? []).filter((s) => canPreviewLesson(s));
+    const lesson = lessons.find((s) => s.order === order);
+    if (!course || !lesson) throw new NotFoundException('Lesson not found');
+    const reading = isReadingLesson(lesson);
+    return {
+      courseSlug: course.slug,
+      courseTitleEn: course.titleEn,
+      courseTitleAr: course.titleAr,
+      free: course.type === 'FREE',
+      order: lesson.order,
+      titleEn: lesson.titleEn,
+      titleAr: lesson.titleAr,
+      descriptionEn: lesson.descriptionEn,
+      descriptionAr: lesson.descriptionAr,
+      videoUrl: reading ? null : lesson.recordingUrl,
+      readingEn: reading ? lesson.readingEn : null,
+      readingAr: reading ? lesson.readingAr : null,
+      others: lessons.filter((s) => s.order !== order).map((s) => ({ order: s.order, titleEn: s.titleEn, titleAr: s.titleAr })),
     };
   }
 
