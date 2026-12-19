@@ -171,7 +171,18 @@ each course card here (`/courses/<slug>?ref=main-site`, see [INTEGRATION.md](../
 - **Catalog** (`/courses`): every course that isn't a draft or archived. Filters: level (Junior, Mid,
   Senior, Lead), price (free/paid), language, status. Filters run in the browser and live in the URL,
   so a filtered view can be shared. A filter applies as soon as it changes (the Apply button is only
-  there before the page is interactive). Each card names the course's instructors ("With …").
+  there before the page is interactive). Three cards per row on wide screens.
+- **Course card** (catalog, home, "Courses for you"): a coloured banner on top with the status
+  ("Start any time", "Opening soon", "Applications closed"…) and the price, and the instructors'
+  names ("With …", Arabic names on the Arabic site). The banner shows, in this order: the course's
+  **Cover image** (Admin → Courses → {course}, or Admin → Media); otherwise the instructors' speaker
+  photos (Admin → Speakers), up to four, side by side across the banner with a gap between them, blended into
+  the course colour; otherwise the course colour and a line icon picked from its topics. Each course
+  keeps its own colour (one hue, picked from its slug). Under the banner: title, a two-line
+  description, the facts as plain text with small icons (level, duration or "Self-paced",
+  language, start date, enrolled count), then seats left or the rating and the call to action.
+  A closed course's banner is muted. The public API's course summary has `cardInstructors`
+  (name, Arabic name, photo) for this.
 - **Course page** (`/courses/<slug>`): outline, schedule in the visitor's own time zone, instructors
   (linked to their speaker pages), price, seats left, who it's for and not for, prerequisites,
   "Before the course starts", what's included, FAQ, and the certificate rule.
@@ -2259,6 +2270,7 @@ One entry per pull request in the academy repository. Newest first.
 
 | PR | Change | Status |
 |---|---|---|
+| #217 | **Course cards redesigned** ([2.1](#21-course-catalog-and-course-pages)): a coloured banner with the status, the price and the instructors' names, showing the course's cover image, or else the instructors' speaker photos side by side (up to four), or else the course colour and a topic icon; facts as plain text with icons; three cards per row on `/courses`. Public course summary gains `cardInstructors` (name, Arabic name, photo). The course page no longer shows "You pay after you apply, by InstaPay or Vodafone Cash. See the Refund & Cancellation Policy." No migration (en/ar/fr) | Pending |
 | #215 | **No self-withdraw on paid courses** ([4.2](#42-application-statuses)): the Withdraw section is gone from paid course applications and `POST /api/me/applications/:id/withdraw` answers `409 PAID_NO_WITHDRAW`; the refund policy now says to write to the team. Admins can still withdraw. No migration (en/ar/fr) | Pending |
 | #215 | **Move a waiting list to another course** ([4.8](#48-waiting-list-notify-me)): Admin → course → Waiting list → **Move this list to another course** (admins only). New `POST /api/admin/courses/:id/waitlist/move`. No migration (en/ar/fr) | Pending |
 | #213 | **No payments on Coming soon or Closed courses; tappable InstaPay link** ([4.5](#45-payments-paid-courses)): accepted applicants of a course that is not Open no longer see the payment box and the API refuses their transfer proof, coupon or online checkout (`409 PAYMENTS_PAUSED`; `paymentsPaused` on the payment instructions). An InstaPay handle that is a payment link shows as a link instead of Copy. No migration (en/ar/fr) | Pending |

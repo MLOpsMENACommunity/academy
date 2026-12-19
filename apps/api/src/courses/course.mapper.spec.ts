@@ -70,4 +70,17 @@ describe('public course mapper', () => {
     expect(toCourseSummary({ ...course, status: 'COMPLETED' } as never, { taken: 1, enrolled: 1 }, now).seatsLeft).toBeNull();
     expect(toCourseSummary({ ...course, capacity: null } as never, { taken: 1, enrolled: 1 }, now)).toMatchObject({ seatsLeft: null, enrolledCount: 1 });
   });
+
+  it('gives the card each instructor in order with only the public name, Arabic name and photo', () => {
+    const now = new Date();
+    const person = (id: string, order: number, photoUrl: string | null) => ({
+      order,
+      instructor: { id, slug: id, name: `N ${id}`, nameAr: id === 'a' ? 'ع' : null, photoUrl, bioEn: 'private?', linkedinUrl: 'https://linkedin.com/in/x', userId: 'u-secret' },
+    });
+    const course = { slug: 'k', status: 'OPEN', capacity: null, levels: [], topics: [], instructors: [person('b', 1, null), person('a', 0, '/speakers/a.webp')] };
+    expect(toCourseSummary(course as never, NO_SEATS, now).cardInstructors).toEqual([
+      { name: 'N a', nameAr: 'ع', photoUrl: '/speakers/a.webp' },
+      { name: 'N b', nameAr: null, photoUrl: null },
+    ]);
+  });
 });

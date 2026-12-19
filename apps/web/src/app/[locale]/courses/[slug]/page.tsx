@@ -760,16 +760,6 @@ export default async function CoursePage({ params }: Props) {
             </Section>
           )}
 
-          {/* Payment terms are part of the price, which a coming-soon course hasn't set. */}
-          {c.type === 'PAID' && !comingSoon && (
-            <p className="text-[0.9375rem] text-muted">
-              {t('course.paidNote', { refund: '\u0000' }).split('\u0000')[0]}
-              <Link href={`/${locale}/refund-policy`} className="text-primary underline underline-offset-4">
-                {t('footer.refund')}
-              </Link>
-              {t('course.paidNote', { refund: '\u0000' }).split('\u0000')[1]}
-            </p>
-          )}
         </div>
 
         {/* Desktop: sticky side card. Phones: a bar pinned to the bottom (one primary CTA, always reachable). */}
