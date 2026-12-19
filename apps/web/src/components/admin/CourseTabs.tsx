@@ -30,6 +30,7 @@ import { fromLocalInput, ListEditor, toLocalInput } from './CourseForm';
 import { LessonFilesPanel } from './LessonFilesPanel';
 import { MarkdownField } from './MarkdownField';
 import { TopicsField } from './TopicsField';
+import { LoadingLine } from '@/components/ui/LogoLoader';
 
 // ------------------------------------------------------------------ screening questions
 
@@ -165,6 +166,8 @@ export interface SessionRow {
   recordingUrl: string | null;
   assignmentUrl: string | null;
   optional: boolean;
+  /** A free sample lesson anyone can open from the course page (YouTube or reading only). */
+  freePreview: boolean;
   /** Outline module (1-based); null: none. */
   module: number | null;
   /** A video the academy hosts (set by its own upload, never by this form). */
@@ -189,6 +192,7 @@ const EMPTY_SESSION: SessionDraft = {
   recordingUrl: null,
   assignmentUrl: null,
   optional: false,
+  freePreview: false,
   module: null,
   readingEn: null,
   readingAr: null,
@@ -301,6 +305,7 @@ function SessionForm({
         </div>
       )}
       <CheckboxField label={c(reading ? 'readingOptional' : 'sessionOptional')} checked={s.optional} onChange={set('optional')} />
+      <CheckboxField label={c('freePreview')} checked={s.freePreview ?? false} onChange={set('freePreview')} />
       <ListEditor<Material>
         title={c('materials')}
         items={s.materials}
@@ -517,6 +522,7 @@ export function SessionsEditor({
                       {s.recordingUrl && <Badge tone="success">{t('admin.courses.badgeRecording')}</Badge>}
                       {s.readingEn && !s.recordingUrl && !s.videoKey && <Badge tone="success">{t('admin.courses.badgeReading')}</Badge>}
                       {s.optional && <Badge>{t('admin.courses.badgeOptional')}</Badge>}
+                      {s.freePreview && <Badge tone="accent">{t('admin.courses.badgeFreePreview')}</Badge>}
                       {s.module !== null && modules[s.module - 1] && <Badge tone="info">{t('course.module', { n: s.module })}</Badge>}
                       {s.assignmentUrl && <Badge tone="accent">{t('admin.courses.badgeAssignment')}</Badge>}
                       {s.materials.length > 0 && <Badge>{t('admin.courses.badgeMaterials', { count: s.materials.length })}</Badge>}
@@ -832,7 +838,7 @@ export function FeedbackPanel({ courseId, apiBase }: { courseId: string; apiBase
       .catch(() => setError(true));
   }, [courseId, apiBase]);
   if (error) return <Alert tone="danger">{t('errors.generic')}</Alert>;
-  if (!data) return <p className="text-muted">{t('admin.common.loading')}</p>;
+  if (!data) return <LoadingLine>{t('admin.common.loading')}</LoadingLine>;
 
   const block = (title: string, s: FeedbackSummary, key: string) => (
     <Card key={key}>

@@ -96,6 +96,7 @@ export class AccountService {
       where: { id: userId },
       include: {
         profile: { include: { skills: true } },
+        publicProfile: true,
         applications: {
           include: {
             course: { select: { slug: true, titleEn: true } },
@@ -147,6 +148,17 @@ export class AccountService {
           select: { domain: true, startedAt: true, finishedAt: true, resultLevel: true, score: true, selfRating: true, timedOut: true, items: true, pageLeftCount: true, copyCount: true },
           orderBy: { startedAt: 'asc' },
         },
+        // Quiz games: finished solo rounds, live game results and poll answers (a round still
+        // running is left out: it is the student's open game).
+        gameRounds: {
+          where: { finishedAt: { not: null } },
+          select: { mode: true, dayKey: true, score: true, correctCount: true, bestStreak: true, answers: true, startedAt: true, finishedAt: true, course: { select: { slug: true } } },
+          orderBy: { startedAt: 'asc' },
+        },
+        liveGamePlays: { select: { team: true, score: true, correct: true, joinedAt: true, game: { select: { createdAt: true, course: { select: { slug: true } } } } } },
+        livePollAnswers: { select: { option: true, word: true, at: true } },
+        shareCards: { select: { id: true, kind: true, titleEn: true, courseTitleEn: true, score: true, createdAt: true, revokedAt: true } },
+        reviewDone: { select: { questionId: true, at: true } },
         sessionFeedback: true,
         testimonials: { select: { courseId: true, body: true, rating: true, status: true, consentAt: true, createdAt: true } },
         challengeEntries: {
@@ -219,6 +231,9 @@ export class AccountService {
             gradedAt: true,
             feedback: true,
             rubricNotes: true,
+            pageLeftCount: true,
+            copyCount: true,
+            screenshotCount: true,
             assessment: { select: { titleEn: true, type: true, course: { select: { slug: true } } } },
           },
           orderBy: { createdAt: 'asc' },
@@ -228,7 +243,7 @@ export class AccountService {
     // Waiting lists joined from this account, or with this address before signing in.
     const waitingLists = await this.prisma.courseInterest.findMany({
       where: { OR: [{ userId }, { email: user.email.toLowerCase() }] },
-      select: { email: true, locale: true, createdAt: true, notifiedAt: true, course: { select: { slug: true, titleEn: true } } },
+      select: { email: true, whatsapp: true, locale: true, createdAt: true, notifiedAt: true, course: { select: { slug: true, titleEn: true } } },
       orderBy: { createdAt: 'asc' },
     });
     // "Enrol by email": invites sent to this address, and the one this account enrolled through.
@@ -376,6 +391,15 @@ export class AccountService {
       // Possible-cheating signals the course team sees (left the page, tried to copy a question).
       integritySignals: user.integrityEvents.map((e) => ({ course: e.course.slug, session: e.session?.order ?? null, kind: e.kind, at: e.createdAt })),
       placementTests: user.placementAttempts,
+      quizGames: {
+        rounds: user.gameRounds.map(({ course, ...r }) => ({ course: course.slug, ...r })),
+        liveGames: user.liveGamePlays.map(({ game, ...p }) => ({ course: game.course.slug, playedAt: game.createdAt, ...p })),
+        pollAnswers: user.livePollAnswers,
+      },
+      // Results they shared (the public page's id, and when they stopped sharing).
+      sharedResults: user.shareCards,
+      // Questions they ticked "Got it" on in their review cards.
+      reviewTicks: user.reviewDone,
       feedback: user.sessionFeedback,
       testimonials: user.testimonials,
       // Links, notes, the review's outcome and feedback (the reviewer stays the team).
@@ -424,6 +448,10 @@ export class AccountService {
       attendance: attendance.map((a) => ({ course: a.session.course, session: `${a.session.order}. ${a.session.titleEn}`, status: a.status, minutes: a.minutes, percent: a.percent, updatedAt: a.updatedAt })),
       badges: badges.map((b) => ({ badge: b.badge, course: b.course, week: b.period, reason: b.reason, awardedAt: b.awardedAt })),
       leaderboards: leaderboards.map((l) => ({ course: l.course, shownOnLeaderboard: l.optedIn, changedAt: l.updatedAt })),
+      shownOnAcademyLeaderboard: Boolean(user.profile?.showOnAcademyBoard),
+      publicPage: user.publicProfile
+        ? (({ userId: _u, photoKey, hiddenById: _h, ...p }) => ({ ...p, hasPhoto: Boolean(photoKey), page: this.email.url(user.locale, `/u/${p.handle}`) }))(user.publicProfile)
+        : null,
       eventShareImages: eventShareCards.map((c) => ({
         event: c.attendance.event,
         page: this.email.url(user.locale, `/events/share/${c.id}`),
@@ -542,6 +570,13 @@ export class AccountService {
     await this.prisma.sitePageView.deleteMany({ where: { userId } });
     // Off every leaderboard at once (boards also skip deleted accounts).
     await this.prisma.leaderboardOptIn.deleteMany({ where: { userId } });
+    await this.prisma.profile.updateMany({ where: { userId }, data: { showOnAcademyBoard: false } });
+    // Their public page goes at once, with its photo.
+    const page = await this.prisma.publicProfile.findUnique({ where: { userId }, select: { photoKey: true } });
+    if (page) {
+      await this.prisma.publicProfile.delete({ where: { userId } });
+      if (page.photoKey) await this.profiles.safeDelete(page.photoKey);
+    }
     // Off every waiting list: nobody should email a deleted account about new courses.
     await this.prisma.courseInterest.deleteMany({ where: { OR: [{ userId }, { email: user.email.toLowerCase() }] } });
     // Invites to this address that were never used: nobody should be enrolled or emailed with it now.
@@ -677,6 +712,14 @@ export class AccountService {
       this.prisma.leaderboardOptIn.deleteMany({ where: { userId } }),
       // Challenge entries (links, notes, feedback) go with the points and badges they earned; finisher counts never included deleted accounts.
       this.prisma.challengeEntry.deleteMany({ where: { userId } }),
+      // Quiz games: their rounds, and their name, scores and answers in live games.
+      this.prisma.gameRound.deleteMany({ where: { userId } }),
+      this.prisma.liveGameAnswer.deleteMany({ where: { userId } }),
+      this.prisma.liveGamePlayer.deleteMany({ where: { userId } }),
+      this.prisma.livePollAnswer.deleteMany({ where: { userId } }),
+      // Shared results are public pages: they go with the account.
+      this.prisma.shareCard.deleteMany({ where: { userId } }),
+      this.prisma.reviewDone.deleteMany({ where: { userId } }),
       // Certificates stay on record (serial, course, dates: the public page says "no longer
       // available"); the printed name and the PDF go.
       this.prisma.certificate.updateMany({ where: { enrollment: { userId } }, data: { nameOnCertificate: '', nameOnCertificateAr: null, pdfKey: null, revokeReason: null } }),

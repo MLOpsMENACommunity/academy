@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { configuredPaymentMethods, paymentsConfigured } from './payment';
-import { DEFAULT_SETTINGS, publicContact, realValue, settingsSchema, whatsappUrl } from './settings';
+import { DEFAULT_SETTINGS, instapayLinkOf, isInstapayLink, publicContact, realValue, settingsSchema, whatsappUrl } from './settings';
 import { courseInterestSchema, waitlistTokenSchema } from './waitlist';
 
 describe('settings defaults', () => {
@@ -38,14 +38,46 @@ describe('public contact', () => {
 });
 
 describe('waiting list inputs', () => {
-  it('takes no email: joining is for signed-in accounts only', () => {
-    // An email in the body (an old client) is dropped, never stored.
-    expect(courseInterestSchema.parse({ email: 'a@b.co', website: 'x', locale: 'ar' })).toEqual({ locale: 'ar' });
-    expect(courseInterestSchema.safeParse({ locale: 'de' }).success).toBe(false);
+  it('takes no email from accounts (the account email is used), and needs a WhatsApp number', () => {
+    // An email in the body is dropped, never stored.
+    expect(courseInterestSchema.parse({ email: 'a@b.co', website: 'x', locale: 'ar', whatsapp: '+20 100 123 4567' })).toEqual({ locale: 'ar', whatsapp: '+201001234567' });
+    expect(courseInterestSchema.safeParse({ locale: 'ar' }).success).toBe(false);
+    expect(courseInterestSchema.safeParse({ locale: 'de', whatsapp: '+201001234567' }).success).toBe(false);
+  });
+
+  it('accepts an Egyptian mobile typed the local way', () => {
+    expect(courseInterestSchema.parse({ whatsapp: '010 0123 4567' }).whatsapp).toBe('+201001234567');
+    expect(courseInterestSchema.safeParse({ whatsapp: '123' }).success).toBe(false);
   });
 
   it('only accepts well-formed leave tokens', () => {
     expect(waitlistTokenSchema.safeParse({ token: 'cm1abcdefghij.' + 'a'.repeat(43) }).success).toBe(true);
     expect(waitlistTokenSchema.safeParse({ token: 'garbage' }).success).toBe(false);
+  });
+});
+
+describe('InstaPay payment link', () => {
+  it('accepts only https links on InstaPay domains', () => {
+    expect(isInstapayLink('https://ipn.eg/S/academy/instapay/AbC123')).toBe(true);
+    expect(isInstapayLink('https://www.instapay.eg/pay')).toBe(true);
+    expect(isInstapayLink('http://ipn.eg/S/academy/instapay/AbC123')).toBe(false);
+    expect(isInstapayLink('https://ipn.eg.evil.example/x')).toBe(false);
+    expect(isInstapayLink('https://notipn.eg/x')).toBe(false);
+    expect(isInstapayLink('https://user:pw@ipn.eg/x')).toBe(false);
+    expect(isInstapayLink('javascript:alert(1)')).toBe(false);
+  });
+  it('is optional in Settings and validated when set', () => {
+    expect(DEFAULT_SETTINGS.instapayLink).toBe('');
+    expect(settingsSchema.shape.instapayLink.safeParse('').success).toBe(true);
+    expect(settingsSchema.shape.instapayLink.safeParse(' https://ipn.eg/S/a/instapay/x ').data).toBe('https://ipn.eg/S/a/instapay/x');
+    expect(settingsSchema.shape.instapayLink.safeParse('https://example.com').success).toBe(false);
+  });
+  it('shows only a valid link', () => {
+    expect(instapayLinkOf({ instapayLink: 'https://ipn.eg/S/a/instapay/x' })).toBe('https://ipn.eg/S/a/instapay/x');
+    expect(instapayLinkOf({ instapayLink: 'https://example.com' })).toBe('');
+    expect(instapayLinkOf({})).toBe('');
+    // A link pasted in the address field still becomes a button and a QR.
+    expect(instapayLinkOf({ instapayLink: '', instapayHandle: 'https://ipn.eg/S/a/instapay/x' })).toBe('https://ipn.eg/S/a/instapay/x');
+    expect(instapayLinkOf({ instapayLink: '', instapayHandle: 'a@instapay' })).toBe('');
   });
 });

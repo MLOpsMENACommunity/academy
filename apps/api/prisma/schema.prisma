@@ -28,12 +28,18 @@ enum Role {
 enum AdminPermission {
   SUPER
   ACADEMIC
+  /// Creates and edits courses (details, sessions, lessons, quizzes) without seeing any people
+  /// in them: no applications, students, waiting lists, grades or payments.
+  COURSE_BUILDER
   CONTENT
   ADMISSIONS
   SPEAKERS
   FINANCE
   /// Site analytics (Admin → Analytics). Exclusive: SUPER does not include it; one account at most.
   ANALYTICS
+  /// Community team payment details (Admin → Team payments), stored encrypted. Exclusive: SUPER
+  /// does not include it; any number of admins may hold it.
+  TEAM_PAYMENTS
 }
 
 enum EmploymentStatus {
@@ -398,8 +404,15 @@ model User {
   badges                      UserBadge[]                @relation("BadgeHolder")
   badgesAwarded               UserBadge[]                @relation("BadgeAwarder")
   leaderboardOptIns           LeaderboardOptIn[]
+  publicProfile               PublicProfile?
   challengesCreated           Challenge[]                @relation("ChallengeCreator")
   challengeEntries            ChallengeEntry[]           @relation("ChallengeEntrant")
+  gameRounds                  GameRound[]
+  liveGamesHosted             LiveGame[]                 @relation("LiveGameHost")
+  liveGamePlays               LiveGamePlayer[]
+  livePollAnswers             LivePollAnswer[]
+  reviewDone                  ReviewDone[]
+  shareCards                  ShareCard[]
   challengeEntriesReviewed    ChallengeEntry[]           @relation("ChallengeReviewer")
   certificatesIssued          Certificate[]              @relation("CertificateIssuer")
   earlierCertificates         ExternalCertificate[]      @relation("ExternalCertificateHolder")
@@ -407,6 +420,7 @@ model User {
   reminderPreferences         ReminderPreference[]
   savedFilters                SavedFilter[]
   auditLogs                   AuditLog[]                 @relation("AuditActor")
+  teamPaymentUpdates          TeamPaymentDetail[]        @relation("TeamPaymentUpdatedBy")
   reviewedPayments            Payment[]                  @relation("PaymentReviewer")
   adminNotesWritten           AdminNote[]                @relation("AdminNoteAuthor")
   adminNotesAbout             AdminNote[]                @relation("AdminNoteSubject")
@@ -535,6 +549,9 @@ model Profile {
   preferredTimes   SessionTime[]
   preferredFormat  LearningFormat?
 
+  /// Named on the academy-wide leaderboard (all courses). Off until the student turns it on.
+  showOnAcademyBoard Boolean @default(false)
+
   // ---- Links & portfolio
   linkedinUrl    String?
   githubUrl      String?
@@ -599,34 +616,34 @@ model SkillRating {
 
 /// A course instructor or a live-session speaker (one person, one public page at /speakers/{slug}).
 model Instructor {
-  id            String   @id @default(cuid())
+  id                 String   @id @default(cuid())
   /// Public page /speakers/{slug}. Null only for rows created before speaker pages existed.
-  slug          String?  @unique
+  slug               String?  @unique
   /// Former slugs: their pages redirect to the current one.
-  previousSlugs String[] @default([])
-  name          String
-  nameAr        String?
-  titleEn       String
-  titleAr       String?
-  bioEn         String
-  bioAr         String?
+  previousSlugs      String[] @default([])
+  name               String
+  nameAr             String?
+  titleEn            String
+  titleAr            String?
+  bioEn              String
+  bioAr              String?
   /// http(s) URL or a site path under /speakers/.
-  photoUrl      String?
-  linkedinUrl   String?
-  githubUrl     String?
+  photoUrl           String?
+  linkedinUrl        String?
+  githubUrl          String?
   /// Admin → Speakers "Show on the speakers page": listed on /speakers even with no public course or session yet.
-  showOnSpeakersPage Boolean @default(false)
+  showOnSpeakersPage Boolean  @default(false)
   /// Admin → Speakers "Order on the home page": 1 comes first; null = after the ordered ones (most active first).
-  featuredOrder Int?
+  featuredOrder      Int?
   /// "import" when created by prisma/import-archive.ts; null when created by an admin or the seed.
-  source        String?
+  source             String?
   /// Hash of the imported entry: an unchanged entry is skipped on the next import.
-  importHash    String?
+  importHash         String?
   /// The speaker account behind this public profile (speaker portal), if any.
-  userId        String?  @unique
-  user          User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  userId             String?  @unique
+  user               User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
 
   courses    CourseInstructor[]
   /// Course staff rows that show this profile on a course page (see CourseStaff).
@@ -764,6 +781,9 @@ model Course {
   studyPlans          StudyPlan[]
   challenges          Challenge[]
   integrityEvents     IntegrityEvent[]
+  gameRounds          GameRound[]
+  liveGames           LiveGame[]
+  shareCards          ShareCard[]
 
   @@index([status])
 }
@@ -821,6 +841,8 @@ model CourseSession {
   assignmentUrl String?
   /// Self-paced courses: this video doesn't count toward the certificate.
   optional      Boolean  @default(false)
+  /// A free sample lesson: shown to anyone from the course page (YouTube or reading lessons only).
+  freePreview   Boolean  @default(false)
   /// The course outline module this lesson belongs to (1-based position in Course.outline); null: none.
   module        Int?
   /// Self-paced reading lesson (no video): its text in Markdown. Arabic falls back to English.
@@ -1485,6 +1507,23 @@ model Setting {
   updatedAt DateTime @updatedAt
 }
 
+/// Admin → Team payments: a community team member's payment details, for paying or reimbursing
+/// volunteers. The three details are AES-256-GCM ciphertext (key TEAM_DATA_KEY, never in the
+/// database); only admins with TEAM_PAYMENTS read them, and every read is in the audit log.
+model TeamPaymentDetail {
+  id           String   @id @default(cuid())
+  /// Work (@mlopsmena.com) address, lower case: the key a re-import updates by.
+  email        String   @unique
+  name         String
+  instapay     String?
+  bank         String?
+  vodafoneCash String?
+  updatedById  String?
+  updatedBy    User?    @relation("TeamPaymentUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
 model AuditLog {
   id         String   @id @default(cuid())
   actorId    String?
@@ -1953,6 +1992,8 @@ model CourseInterest {
   user           User?           @relation(fields: [userId], references: [id], onDelete: SetNull)
   /// Lower-cased. For signed-in students, their account email at the time they joined.
   email          String
+  /// WhatsApp number given when joining (E.164, e.g. +201001234567). Null for older entries.
+  whatsapp       String?
   locale         Locale          @default(en)
   createdAt      DateTime        @default(now())
   /// When the "the course is open" email was sent to this person.
@@ -2076,11 +2117,17 @@ model Assessment {
   scoring              ScoringPolicy    @default(BEST)
   revealAnswers        RevealPolicy     @default(AFTER_SUBMIT)
   timeLimitMin         Int?
+  /// Quizzes only: a countdown per question, one question at a time with no going back (null = off).
+  secondsPerQuestion   Int?
   shuffle              Boolean          @default(false)
   /// Quizzes only: each attempt draws this many questions from the bank (null = every question).
   drawCount            Int?
   /// With drawCount: the draw takes questions from every topic, in proportion to its size.
   balanceByTopic       Boolean          @default(false)
+  /// Quizzes only: its single-choice and true/false questions feed the course's quiz games
+  /// (speed round, daily challenge, live game). Keep it off for quizzes that count for the
+  /// certificate, or the games would show their answers.
+  useInGames           Boolean          @default(false)
   /// Set once, the first time it is published: enrolled students were told (in-app and by email).
   publishedNotifiedAt  DateTime?
   /// Who saved it last (an admin or a teaching speaker): admins see "by {name}".
@@ -2112,6 +2159,7 @@ model QuizQuestion {
   /// A short label (≤60 characters) for per-topic scores and balanced draws; null = "General".
   topic         String?
   options       QuizOption[]
+  reviewDone    ReviewDone[]
 
   @@index([assessmentId, order])
 }
@@ -2129,40 +2177,52 @@ model QuizOption {
 }
 
 model Submission {
-  id               String     @id @default(cuid())
-  assessmentId     String
-  assessment       Assessment @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
-  userId           String
-  user             User       @relation("SubmissionStudent", fields: [userId], references: [id], onDelete: Cascade)
+  id                String     @id @default(cuid())
+  assessmentId      String
+  assessment        Assessment @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  userId            String
+  user              User       @relation("SubmissionStudent", fields: [userId], references: [id], onDelete: Cascade)
   /// 1, 2, 3… per student. Labs and assignments keep one row that resubmissions update.
-  attempt          Int        @default(1)
+  attempt           Int        @default(1)
   /// Quiz answers: { [questionId]: optionId[] }.
-  answers          Json?
+  answers           Json?
   /// Quizzes with a draw count: the questions this attempt drew (graded, reviewed and resumed
   /// with exactly these). Empty = every question of the quiz.
-  drawnQuestionIds String[]   @default([])
-  url              String?
-  fileKey          String?
-  fileName         String?
-  fileDeletedAt    DateTime?
-  note             String?
+  drawnQuestionIds  String[]   @default([])
+  url               String?
+  fileKey           String?
+  fileName          String?
+  fileDeletedAt     DateTime?
+  note              String?
   /// The student ticked "My repository is public" / "Anyone with the link can view".
-  attested         Boolean    @default(false)
-  repoCheck        RepoCheck?
+  attested          Boolean    @default(false)
+  repoCheck         RepoCheck?
   /// Quizzes: when the attempt was opened (the time limit runs from here).
-  startedAt        DateTime   @default(now())
+  startedAt         DateTime   @default(now())
+  /// Quizzes with a per-question timer: the question on screen (0-based, in the attempt's order)
+  /// and when it was shown. Answers are stored in `answers` one question at a time.
+  questionIndex     Int        @default(0)
+  questionStartedAt DateTime?
+  /// Quizzes: possible-cheating signals during the attempt (QUIZ_INTEGRITY_KINDS), each counted
+  /// once per few seconds. Shown to the course team; they never block the student by themselves.
+  pageLeftCount     Int        @default(0)
+  pageLeftAt        DateTime?
+  copyCount         Int        @default(0)
+  copyAt            DateTime?
+  screenshotCount   Int        @default(0)
+  screenshotAt      DateTime?
   /// Null while a quiz attempt is in progress.
-  submittedAt      DateTime?
-  late             Boolean    @default(false)
-  score            Float?
-  maxScore         Int
-  gradedAt         DateTime?
-  gradedById       String?
-  gradedBy         User?      @relation("SubmissionGrader", fields: [gradedById], references: [id], onDelete: SetNull)
-  feedback         String?
-  rubricNotes      String?
-  createdAt        DateTime   @default(now())
-  updatedAt        DateTime   @updatedAt
+  submittedAt       DateTime?
+  late              Boolean    @default(false)
+  score             Float?
+  maxScore          Int
+  gradedAt          DateTime?
+  gradedById        String?
+  gradedBy          User?      @relation("SubmissionGrader", fields: [gradedById], references: [id], onDelete: SetNull)
+  feedback          String?
+  rubricNotes       String?
+  createdAt         DateTime   @default(now())
+  updatedAt         DateTime   @updatedAt
 
   @@unique([assessmentId, userId, attempt])
   @@index([userId])
@@ -2198,6 +2258,7 @@ enum PointsReason {
   AUTOMATION
   QA_ANSWER
   CHALLENGE
+  GAME
 }
 
 enum BadgeKind {
@@ -2249,6 +2310,8 @@ model Badge {
   descriptionAr String    @default("")
   /// An emoji (or a short icon key).
   icon          String
+  /// Optional artwork (uploaded media URL); shown animated, the emoji is the fallback.
+  imageUrl      String?
   kind          BadgeKind @default(MANUAL)
   active        Boolean   @default(true)
   createdAt     DateTime  @default(now())
@@ -2506,12 +2569,33 @@ model ConsultantProfile {
   googleConnectedAt  DateTime?
   /// Why the connection stopped working (e.g. "EXPIRED"); null while it works.
   googleError        String?
+  /// Place on the consultations page (1 first); null = after the numbered ones, by name.
+  listOrder          Int?
+  /// What the expert can help with, one item per line, shown on their card and page.
+  helpsWithEn        String     @default("")
+  helpsWithAr        String     @default("")
+  /// Where the expert worked and works, one role per line (most recent first).
+  experienceEn       String     @default("")
+  experienceAr       String     @default("")
+  /// Degrees and schools, one per line.
+  educationEn        String     @default("")
+  educationAr        String     @default("")
+  /// "APPROVED" | "PENDING" | "DENIED" (CHECK constraint). A speaker's own request to offer
+  /// consultations starts PENDING; the speakers team approves or denies it. Only APPROVED can be listed.
+  status             String     @default("APPROVED")
+  /// What the speaker wrote when asking to offer consultations.
+  applicationMessage String     @default("")
+  appliedAt          DateTime?
+  /// Why the request was denied (shown to the speaker).
+  decisionNote       String?
+  reviewedAt         DateTime?
   createdAt          DateTime   @default(now())
   updatedAt          DateTime   @updatedAt
 
   bookings  ConsultationBooking[]
   offerings ConsultationOffering[]
   requests  ConsultationRequest[]
+  coupons   ConsultationCoupon[]
 }
 
 /// A named kind of call an expert offers (e.g. "Career coaching", "Company consultation"), besides
@@ -2610,6 +2694,16 @@ model ConsultationBooking {
   /// When the payment was approved.
   paidAt              DateTime?
   rejectionReason     String?
+  /// The time the student picked before paying: held for them while the payment is reviewed
+  /// (PAYMENT_REVIEW), and booked automatically when it is approved if it is still free.
+  requestedStartsAt   DateTime?
+  requestedEndsAt     DateTime?
+  /// The promo code used, if any. priceEgp is what was paid (after the discount).
+  couponId            String?
+  coupon              ConsultationCoupon?   @relation(fields: [couponId], references: [id], onDelete: SetNull)
+  couponCode          String?
+  /// EGP taken off the price by the promo code (0 without one).
+  discountEgp         Int                   @default(0)
   /// The call's time, once the student booked one (CONFIRMED).
   startsAt            DateTime?
   endsAt              DateTime?
@@ -2627,10 +2721,41 @@ model ConsultationBooking {
   updatedAt           DateTime              @updatedAt
 
   @@index([consultantId, startsAt])
+  @@index([consultantId, requestedStartsAt])
   @@index([studentId, createdAt])
   @@index([status, createdAt])
   @@index([status, startsAt])
   @@index([screenshotSha256])
+  @@index([couponId])
+}
+
+/// A consultation promo code (Admin → Consultations → Promo codes): for one expert, or for every
+/// expert when consultantId is null. Codes are unique across all consultation codes. Typed by the
+/// student at the payment step; the discount is fixed on the booking when they pay.
+model ConsultationCoupon {
+  id           String                @id @default(cuid())
+  /// null = every expert.
+  consultantId String?
+  consultant   ConsultantProfile?    @relation(fields: [consultantId], references: [id], onDelete: Cascade)
+  /// Upper case.
+  code         String                @unique
+  discountType CouponDiscountType
+  /// PERCENT: 1..99. AMOUNT: EGP.
+  value        Int
+  /// null = no limit. Counts bookings that use it, except rejected or cancelled ones.
+  maxUses      Int?
+  startsAt     DateTime?
+  endsAt       DateTime?
+  active       Boolean               @default(true)
+  /// For the team only.
+  note         String?
+  /// Made by the expert on their own page (consultations/expert), not by an admin.
+  createdByExpert Boolean            @default(false)
+  createdAt    DateTime              @default(now())
+  updatedAt    DateTime              @updatedAt
+  bookings     ConsultationBooking[]
+
+  @@index([consultantId])
 }
 
 /// A course's automation rule (packages/shared/src/automation.ts has the catalog of types). One row
@@ -2892,4 +3017,229 @@ model PlacementAttempt {
   finishedAt    DateTime?
 
   @@index([userId, domain, startedAt])
+}
+
+// ================================================================= Quiz games
+// Games reuse the course's quiz questions (from quizzes marked "Use in games"). Solo rounds
+// (a speed round, the daily challenge) and live games (a host runs them in a session, the
+// students play on their phones, like Kahoot). Game points go to the ledger with reason GAME
+// and never count for a certificate.
+
+enum GameMode {
+  SPEED
+  DAILY
+  CUP
+}
+
+enum LiveGameStatus {
+  LOBBY
+  QUESTION
+  REVEAL
+  ENDED
+}
+
+/// One solo round. The answer key never leaves the server before the student answers, and the
+/// time of each answer is measured from when the server sent that question.
+model GameRound {
+  id           String    @id @default(cuid())
+  userId       String
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  courseId     String
+  course       Course    @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  mode         GameMode
+  /// DAILY and CUP: the Cairo date (YYYY-MM-DD) of the challenge or the Friday Cup; null for speed rounds.
+  dayKey       String?
+  questionIds  String[]
+  /// The question being answered (questionIds.length when finished).
+  index        Int       @default(0)
+  /// When the current question was sent; null until it is.
+  shownAt      DateTime?
+  score        Int       @default(0)
+  streak       Int       @default(0)
+  bestStreak   Int       @default(0)
+  correctCount Int       @default(0)
+  /// [{ questionId, optionId, correct, points, ms }]
+  answers      Json      @default("[]")
+  startedAt    DateTime  @default(now())
+  finishedAt   DateTime?
+
+  @@unique([userId, courseId, mode, dayKey])
+  @@index([courseId, mode, dayKey, score])
+  @@index([userId, startedAt])
+}
+
+/// A live game run by course staff during a session. Players join with the PIN.
+model LiveGame {
+  id                 String         @id @default(cuid())
+  courseId           String
+  course             Course         @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  hostId             String?
+  host               User?          @relation("LiveGameHost", fields: [hostId], references: [id], onDelete: SetNull)
+  /// Six digits, unique among games that haven't ended.
+  pin                String
+  status             LiveGameStatus @default(LOBBY)
+  questionIds        String[]
+  secondsPerQuestion Int            @default(20)
+  /// -1 in the lobby.
+  index              Int            @default(-1)
+  questionStartedAt  DateTime?
+  createdAt          DateTime       @default(now())
+  endedAt            DateTime?
+  /// Team mode: 0 = no teams, else 2-4.
+  teams              Int            @default(0)
+  /// The quick poll or word cloud on screen now, if any.
+  pollId             String?
+
+  players LiveGamePlayer[]
+  answers LiveGameAnswer[]
+  polls   LivePoll[]
+
+  @@index([pin, status])
+  @@index([courseId, createdAt])
+}
+
+model LiveGamePlayer {
+  gameId   String
+  game     LiveGame @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  userId   String
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// First name + last initial, as on the leaderboards.
+  name     String
+  score    Int      @default(0)
+  streak   Int      @default(0)
+  correct  Int      @default(0)
+  /// Team mode: 0-based team.
+  team     Int?
+  joinedAt DateTime @default(now())
+
+  @@id([gameId, userId])
+  @@index([gameId, score])
+  @@index([userId])
+}
+
+model LiveGameAnswer {
+  gameId    String
+  game      LiveGame @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  userId    String
+  index     Int
+  /// The first option picked, or "none" (kept for single-choice reports).
+  optionId  String
+  /// Every option picked (several for a multiple-select question).
+  optionIds String[] @default([])
+  correct   Boolean
+  points    Int
+  ms        Int
+  at        DateTime @default(now())
+
+  @@id([gameId, userId, index])
+}
+
+enum LivePollKind {
+  POLL
+  WORDS
+}
+
+/// A quick poll or word cloud the host opened during a live game: no points, no right answer.
+model LivePoll {
+  id          String       @id @default(cuid())
+  gameId      String
+  game        LiveGame     @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  kind        LivePollKind
+  prompt      String
+  options     String[]
+  /// Word-cloud entries the host took off the screen.
+  hiddenWords String[]     @default([])
+  createdAt   DateTime     @default(now())
+  closedAt    DateTime?
+
+  answers LivePollAnswer[]
+
+  @@index([gameId, createdAt])
+}
+
+model LivePollAnswer {
+  pollId String
+  poll   LivePoll @relation(fields: [pollId], references: [id], onDelete: Cascade)
+  userId String
+  user   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// POLL: the option's number.
+  option Int?
+  /// WORDS: the answer as counted (see cloudWord).
+  word   String?
+  at     DateTime @default(now())
+
+  @@id([pollId, userId])
+  @@index([pollId, word])
+  @@index([userId])
+}
+
+enum ShareKind {
+  QUIZ
+  SPEED
+  DAILY
+  LIVE
+  CUP
+}
+
+/// A result a student chose to share publicly (LinkedIn, a link): a frozen snapshot behind a
+/// random id. Revoking hides it at once; deleting the account deletes it.
+model ShareCard {
+  /// 16 random URL-safe characters (not a cuid: the id is the only thing that makes it findable).
+  id            String    @id
+  userId        String
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind          ShareKind
+  /// The quiz submission, game round or live game it came from.
+  sourceId      String
+  courseId      String?
+  course        Course?   @relation(fields: [courseId], references: [id], onDelete: SetNull)
+  name          String
+  courseTitleEn String
+  courseTitleAr String
+  titleEn       String    @default("")
+  titleAr       String    @default("")
+  score         Int
+  right         Int?
+  total         Int?
+  rank          Int?
+  players       Int?
+  createdAt     DateTime  @default(now())
+  revokedAt     DateTime?
+
+  @@unique([userId, kind, sourceId])
+  @@index([userId])
+}
+
+/// Review cards: when a student ticked "Got it" on a question they had got wrong. The list itself
+/// is worked out from their quiz attempts and game answers; a wrong answer after the tick brings it back.
+model ReviewDone {
+  userId     String
+  user       User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  questionId String
+  question   QuizQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  at         DateTime     @default(now())
+
+  @@id([userId, questionId])
+}
+
+/// A student's public page (/u/{handle}): off until they turn it on; shows only what they chose.
+model PublicProfile {
+  userId           String   @id
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Lower-case letters, digits, hyphens. Unique.
+  handle           String   @unique
+  enabled          Boolean  @default(false)
+  headline         String   @default("")
+  bio              String   @default("")
+  /// Random key in the private bucket (served through the API, never a direct link).
+  photoKey         String?
+  showLinks        Boolean  @default(true)
+  showCertificates Boolean  @default(true)
+  showBadges       Boolean  @default(true)
+  showPoints       Boolean  @default(true)
+  /// An admin took the page down (the student can't turn it back on).
+  hiddenAt         DateTime?
+  hiddenById       String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
 }

@@ -7,7 +7,7 @@ import {
   NotFoundException,
   ServiceUnavailableException,
 } from '@nestjs/common';
-import { normalizeTransactionRef, type CardCheckoutDto, type CardCheckoutStartDto, type Locale } from '@academy/shared';
+import { courseTakesPayments, normalizeTransactionRef, PAYMENTS_PAUSED_ERROR, type CardCheckoutDto, type CardCheckoutStartDto, type Locale } from '@academy/shared';
 import type { CardCheckout } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 import { ApplicationWorkflow, PAYMENT_CLOSED_PAID_BY_CARD } from '../applications/workflow.service';
@@ -16,6 +16,7 @@ import { ENV } from '../config/config.module';
 import type { Env } from '../config/env';
 import { NotificationsService } from '../notifications/notifications.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { PaymentAlertsService, paymentAlerts } from '../telegram/payment-alerts.service';
 import { CouponsService } from './coupons.service';
 import { verifyXpaySignature, XpayClient, type XpayEvent, type XpaySession } from './xpay.client';
 
@@ -67,6 +68,7 @@ export class CardPaymentsService {
     private readonly xpay: XpayClient,
     private readonly audit: AuditService,
     private readonly notifications: NotificationsService,
+    private readonly alerts: PaymentAlertsService,
     @Inject(ENV) private readonly env: Env,
     private readonly coupons: CouponsService,
   ) {}
@@ -78,7 +80,7 @@ export class CardPaymentsService {
   private async ownApplication(userId: string, applicationId: string) {
     const app = await this.prisma.application.findFirst({
       where: { id: applicationId, userId },
-      include: { course: { select: { id: true, type: true, price: true, currency: true, titleEn: true, titleAr: true, recordingsPlatform: true } } },
+      include: { course: { select: { id: true, type: true, status: true, price: true, currency: true, titleEn: true, titleAr: true, recordingsPlatform: true } } },
     });
     if (!app) throw new NotFoundException('Application not found');
     if (app.course.type !== 'PAID') throw new BadRequestException({ code: 'NOT_PAID', message: 'This course is free' });
@@ -91,6 +93,7 @@ export class CardPaymentsService {
     if (!(PAYABLE as readonly string[]).includes(app.status)) {
       throw new ConflictException({ code: 'NOT_AWAITING_PAYMENT', message: 'This application is not awaiting payment' });
     }
+    if (!courseTakesPayments(app.course.status)) throw new ConflictException(PAYMENTS_PAUSED_ERROR);
     if (!this.xpay.enabled) {
       throw new ServiceUnavailableException({ code: 'CARD_PAYMENTS_OFF', message: 'Online payment is not available' });
     }
@@ -291,6 +294,10 @@ export class CardPaymentsService {
       if (err instanceof ConflictException) return this.needsRefund(checkout, session, 'application_closed');
       throw err;
     }
+    void this.prisma.application
+      .findUnique({ where: { id: checkout.applicationId }, select: { course: { select: { titleEn: true, titleAr: true } } } })
+      .then((a) => a && this.alerts.send(paymentAlerts.coursePaidOnline(a.course, checkout.amount, checkout.currency, checkout.applicationId)))
+      .catch(() => undefined);
     for (const paymentId of closedManual) {
       await this.notifications
         .notifyAdmins(
@@ -336,5 +343,6 @@ export class CardPaymentsService {
         ['FINANCE'],
       )
       .catch(() => this.logger.error('Telling the finance team about a refund failed'));
+    void this.alerts.send(paymentAlerts.cardNeedsRefund(checkout.applicationId));
   }
 }

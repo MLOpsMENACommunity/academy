@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
 import { EmailService } from '../src/email/email.service';
@@ -81,6 +82,23 @@ describe('payments (e2e)', () => {
     expect((await submit(student.cookie, applicationId, proof(`${ref}b`), png(`${ref}b`)).expect(409)).body.code).toBe('NOT_AWAITING_PAYMENT');
   });
 
+  it('takes no payment or coupon while the course is Coming soon or Closed, even from accepted applicants', async () => {
+    const { course, student, applicationId } = await awaitingPayment();
+    await prisma.course.update({ where: { id: course.id }, data: { status: 'COMING_SOON' } });
+    const ins = await http().get(`/api/me/applications/${applicationId}/payment-instructions`).set('Cookie', student.cookie).expect(200);
+    expect(ins.body.paymentsPaused).toBe(true);
+    const ref = `CS-${Date.now()}`;
+    expect((await submit(student.cookie, applicationId, proof(ref), png(ref)).expect(409)).body.code).toBe('PAYMENTS_PAUSED');
+    expect((await http().post(`/api/me/applications/${applicationId}/coupon`).set('Cookie', student.cookie).send({ code: 'ANY' }).expect(409)).body.code).toBe('PAYMENTS_PAUSED');
+    await prisma.course.update({ where: { id: course.id }, data: { status: 'CLOSED' } });
+    expect((await submit(student.cookie, applicationId, proof(ref), png(ref)).expect(409)).body.code).toBe('PAYMENTS_PAUSED');
+    expect(await prisma.payment.count({ where: { applicationId } })).toBe(0);
+    // Opened again: payment works as before.
+    await prisma.course.update({ where: { id: course.id }, data: { status: 'OPEN' } });
+    expect((await http().get(`/api/me/applications/${applicationId}/payment-instructions`).set('Cookie', student.cookie).expect(200)).body.paymentsPaused).toBe(false);
+    await submit(student.cookie, applicationId, proof(ref), png(ref)).expect(201);
+  });
+
   it('flags duplicate references, reused screenshots and wrong amounts', async () => {
     const ref = `DUP-${Date.now()}`;
     const shot = png(ref);
@@ -92,6 +110,50 @@ describe('payments (e2e)', () => {
     expect(view.body.flags).toEqual({ duplicateRef: true, duplicateScreenshot: true, amountMismatch: true });
     expect(view.body.duplicates.length).toBeGreaterThanOrEqual(1);
     expect(view.body.student.googleEmail).toMatch(/^g\./);
+  });
+
+  it('flags a course payment that reuses a consultation payment\'s screenshot or reference', async () => {
+    const ref = `CX-${Date.now()}`;
+    const shot = png(ref);
+    const { admin, student, applicationId } = await awaitingPayment();
+    const expert = await createUser(app, prisma, { prefix: 'cx-expert' });
+    const instructor = await prisma.instructor.create({
+      data: { slug: `cx-${Date.now()}`, name: 'Reuse Expert', titleEn: 'x', bioEn: 'x', userId: expert.id, consultant: { create: {} } },
+      include: { consultant: true },
+    });
+    const call = await prisma.consultationBooking.create({
+      data: {
+        reference: `C-X${Date.now().toString(36).slice(-5).toUpperCase()}`,
+        consultantId: instructor.consultant!.id,
+        studentId: student.id,
+        durationMin: 30,
+        priceEgp: 500,
+        method: 'INSTAPAY',
+        transactionRef: ref,
+        screenshotSha256: createHash('sha256').update(shot).digest('hex'),
+      },
+    });
+    const p = await submit(student.cookie, applicationId, proof(ref.toLowerCase()), shot).expect(201);
+    const view = await http().get(`/api/admin/payments/${p.body.id}`).set('Cookie', admin.cookie).expect(200);
+    expect(view.body.flags).toMatchObject({ duplicateRef: true, duplicateScreenshot: true });
+    expect(view.body.consultationDuplicates).toEqual([expect.objectContaining({ id: call.id, reference: call.reference })]);
+  });
+
+  it('shows what was paid only to finance and super admins, never to admissions or academic', async () => {
+    const { student, admin, applicationId } = await awaitingPayment();
+    await submit(student.cookie, applicationId, proof(`MO-${Date.now()}`), png(`mo${Date.now()}`)).expect(201);
+    const admissions = await createUser(app, prisma, { role: 'ADMIN', adminPermissions: ['ADMISSIONS', 'ACADEMIC'], prefix: 'adm' });
+    const finance = await createUser(app, prisma, { role: 'ADMIN', adminPermissions: ['FINANCE', 'ADMISSIONS'], prefix: 'fin' });
+    // The application's status is still there for admissions; the payment records are not.
+    const seen = await http().get(`/api/admin/applications/${applicationId}`).set('Cookie', admissions.cookie).expect(200);
+    expect(seen.body.status).toBe('PAYMENT_SUBMITTED');
+    expect(seen.body.payments).toEqual([]);
+    for (const who of [finance, admin]) {
+      const full = await http().get(`/api/admin/applications/${applicationId}`).set('Cookie', who.cookie).expect(200);
+      expect(full.body.payments).toHaveLength(1);
+    }
+    expect((await http().get('/api/admin/dashboard').set('Cookie', admissions.cookie).expect(200)).body.pendingPayments).toBeNull();
+    expect(typeof (await http().get('/api/admin/dashboard').set('Cookie', finance.cookie).expect(200)).body.pendingPayments).toBe('number');
   });
 
   it('only lets admins view screenshots, through short-lived audited links', async () => {

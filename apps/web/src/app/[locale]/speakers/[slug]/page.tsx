@@ -152,7 +152,28 @@ export default async function SpeakerPage({ params }: Props) {
 
       <Container className="py-12 sm:py-16">
         <div className="max-w-3xl space-y-14 sm:space-y-16">
-          {bio && <p className="text-lg leading-relaxed whitespace-pre-line text-body">{bio}</p>}
+          {(bio || s.consultations) && (
+            <div className="space-y-6">
+              {bio && <p className="text-lg leading-relaxed whitespace-pre-line text-body">{bio}</p>}
+              {/* Right under the bio: they're on the consultations page, so people can book them from here. */}
+              {s.consultations && (
+                <aside
+                  aria-labelledby="book-consultation"
+                  className="flex flex-col gap-4 rounded-2xl border border-primary/25 bg-primary-soft p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6"
+                >
+                  <div className="min-w-0">
+                    <h2 id="book-consultation" className="text-lg font-semibold sm:text-xl">
+                      {t('speakers.consultation.title')}
+                    </h2>
+                    <p className="mt-1 text-body">{t('speakers.consultation.body', { name })}</p>
+                  </div>
+                  <Link href={`/${locale}/consultations/${s.slug}`} className={buttonClass('primary', 'md', 'shrink-0')}>
+                    {t('speakers.consultation.cta')}
+                  </Link>
+                </aside>
+              )}
+            </div>
+          )}
 
           {s.events.length > 0 && (
             <Section id="sessions" title={t('speakers.sessions')}>

@@ -1,5 +1,5 @@
 /**
- * Visitor analytics (Umami): which pages may be measured and the custom engagement events. Used
+ * Visitor analytics (Umami, Clarity): which pages may be measured and the custom engagement events. Used
  * by the web app; kept here so the rules are tested in one place.
  *
  * Privacy rules:
@@ -7,8 +7,8 @@
  * - It never runs on pages where people sign in, pay, fill in personal details, answer quizzes,
  *   or manage the academy (see ANALYTICS_EXCLUDED_ROUTES).
  * - No user id, name or email is ever sent to it.
- * - Heatmaps come from the academy's own analytics (site-analytics.ts), which sets no cookie.
- *   Microsoft Clarity (cookies, so a consent banner) was removed.
+ * - Microsoft Clarity (heatmaps, recordings) follows the same excluded pages; it runs without a
+ *   banner (see apps/web/src/components/layout/Analytics.tsx).
  */
 
 /**

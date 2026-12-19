@@ -91,6 +91,10 @@ export interface PaymentInstructionsDto {
   currency: string;
   instapayHandle: string;
   instapayName: string;
+  /** The InstaPay payment link that opens the app ('' when not set). */
+  instapayLink: string;
+  /** A QR code of instapayLink, as an SVG data URL (null without a link). */
+  instapayQr: string | null;
   vodafoneCashNumber: string;
   vodafoneCashName: string;
   /** Empty when not set: the page then points to the contact page instead. */
@@ -102,7 +106,21 @@ export interface PaymentInstructionsDto {
   configured: boolean;
   /** Online payment through XPay (card, Fawry, Apple Pay): on when the API has its XPay keys. */
   cardEnabled: boolean;
+  /** The course is not open (Coming soon, Closed…): no payment, coupon or online checkout is accepted. */
+  paymentsPaused: boolean;
 }
+
+/**
+ * Whether a course takes payments now: only while it is Open. A Coming soon or Closed course takes
+ * none, even from applicants already waiting to pay (Coming soon only collects interest through
+ * Notify me). An admin who wants late payers in reopens the course.
+ */
+export function courseTakesPayments(status: string): boolean {
+  return status === 'OPEN';
+}
+
+/** Error body for a payment, checkout or coupon on a course that takes no payments now. */
+export const PAYMENTS_PAUSED_ERROR = { code: 'PAYMENTS_PAUSED', message: 'This course is not taking payments right now' } as const;
 
 /** XPay payment method types the academy offers (XPay's `paymentMethodTypes`). */
 export const CARD_PAYMENT_TYPES = ['card', 'fawry', 'apple_pay'] as const;
@@ -164,6 +182,8 @@ export interface AdminPaymentDto extends MyPaymentDto {
   flags: PaymentFlags;
   /** Other payments sharing this reference or screenshot, for the admin to inspect. */
   duplicates: { id: string; studentName: string | null; courseTitle: string; status: PaymentStatus; createdAt: string }[];
+  /** Consultation bookings paid with the same screenshot or reference (by their C-XXXXXX reference). */
+  consultationDuplicates: { id: string; reference: string; status: string; createdAt: string }[];
   application: { id: string; status: string; createdAt: string };
   course: { id: string; slug: string; titleEn: string; titleAr: string; price: number; currency: string };
   /** The coupon the student applied, and what they owed with it (the amount check uses this). */

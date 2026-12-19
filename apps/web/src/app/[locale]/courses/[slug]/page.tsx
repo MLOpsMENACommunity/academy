@@ -124,6 +124,8 @@ export default async function CoursePage({ params }: Props) {
   const curriculum = c.selfPaced && groupByModule(c.sessions, c.outline.length).length > 0;
   const totalMinutes = c.sessions.reduce((a, s) => a + s.durationMin, 0);
   const recordings = c.sessions.filter((s) => s.recordingUrl);
+  // Free sample lessons (FEATURES.md 2.1): open to anyone, before enrolling.
+  const freeLessons = c.sessions.filter((s) => s.freePreview);
   const showRecordings = completed || recordings.length > 0;
 
   const included = (
@@ -305,7 +307,14 @@ export default async function CoursePage({ params }: Props) {
       <CourseViewTracker slug={c.slug} />
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(structured)} />
 
-      <section className="border-b border-line bg-muted-bg">
+      <section className="relative isolate overflow-hidden border-b border-line bg-muted-bg">
+        {c.coverImageUrl && (
+          <>
+            {/* The cover set in Admin → Courses is the header's background; a wash on the text side keeps it readable. */}
+            <Image src={c.coverImageUrl} alt="" fill priority unoptimized sizes="100vw" className="-z-20 object-cover" />
+            <div aria-hidden className="absolute inset-0 -z-10 bg-linear-to-b from-muted-bg/95 via-muted-bg/90 to-muted-bg/80 sm:bg-linear-to-r sm:from-muted-bg sm:via-muted-bg/90 sm:to-muted-bg/35 rtl:sm:bg-linear-to-l" />
+          </>
+        )}
         <Container className="flex flex-col gap-4 py-8 sm:gap-5 sm:py-14 lg:py-16">
           <nav aria-label={t('course.breadcrumbLabel')} className="-ms-1 text-[0.9375rem] text-muted">
             <Link href={`/${locale}/courses`} className="inline-flex min-h-11 items-center gap-1.5 rounded-full px-1 hover:text-fg">
@@ -498,6 +507,25 @@ export default async function CoursePage({ params }: Props) {
                 <Markdown>{preparation}</Markdown>
               </div>
             </section>
+          )}
+
+          {freeLessons.length > 0 && (
+            <Section id="free-lessons" title={t('freeLessons.title')}>
+              <p className="-mt-1 mb-4 text-[0.9375rem] text-muted">{t('freeLessons.intro')}</p>
+              <ul className="grid gap-3 sm:grid-cols-2">
+                {freeLessons.map((s) => (
+                  <li key={s.id}>
+                    <Link
+                      href={`/${locale}/courses/${c.slug}/lessons/${s.order}`}
+                      className="flex min-h-11 flex-col rounded-[10px] border border-line bg-card px-4 py-3 hover:border-line-strong/50 hover:bg-hover-bg"
+                    >
+                      <span className="text-sm font-medium text-primary">{s.reading ? t('freeLessons.reading') : t('freeLessons.video')}</span>
+                      <span className="font-medium text-fg">{pick(locale, s.titleEn, s.titleAr)}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </Section>
           )}
 
           {c.outline.length > 0 && (
@@ -739,16 +767,6 @@ export default async function CoursePage({ params }: Props) {
             </Section>
           )}
 
-          {/* Payment terms are part of the price, which a coming-soon course hasn't set. */}
-          {c.type === 'PAID' && !comingSoon && (
-            <p className="text-[0.9375rem] text-muted">
-              {t('course.paidNote', { refund: '\u0000' }).split('\u0000')[0]}
-              <Link href={`/${locale}/refund-policy`} className="text-primary underline underline-offset-4">
-                {t('footer.refund')}
-              </Link>
-              {t('course.paidNote', { refund: '\u0000' }).split('\u0000')[1]}
-            </p>
-          )}
         </div>
 
         {/* Desktop: sticky side card. Phones: a bar pinned to the bottom (one primary CTA, always reachable). */}

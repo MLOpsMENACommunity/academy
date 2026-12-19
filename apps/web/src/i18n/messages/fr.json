@@ -81,6 +81,7 @@
     "speakersTitle": "Apprenez auprès de praticiens",
     "speakersBody": "Des formateurs et intervenants qui font tourner ces systèmes au quotidien.",
     "allSpeakers": "Tous les intervenants",
+    "moreSpeakers": "Voir plus d’intervenants",
     "statsTitle": "L'académie en chiffres",
     "statsLearners": "Apprenants inscrits",
     "statsCourses": "Cours",
@@ -95,7 +96,10 @@
     "notFoundBody": "La page que vous cherchez n'existe pas ou a été déplacée.",
     "goHome": "Aller à l'accueil",
     "generic": "Une erreur est survenue. Veuillez réessayer.",
-    "network": "Impossible de joindre le serveur. Vérifiez votre connexion et réessayez."
+    "network": "Impossible de joindre le serveur. Vérifiez votre connexion et réessayez.",
+    "pageCrashTitle": "Cette page ne s’est pas chargée",
+    "pageCrashBody": "Le site vient d’être mis à jour, ou la connexion a été coupée. Rechargez la page pour obtenir la dernière version.",
+    "reload": "Recharger la page"
   },
   "forms": {
     "choose": "Choisir…",
@@ -120,6 +124,7 @@
       "mlExperience": "Votre expérience en ML/IA ne peut pas dépasser votre expérience professionnelle totale.",
       "mustAccept": "Vous devez accepter pour continuer.",
       "driveUrl": "Doit être un lien Google Drive (https://drive.google.com/…)",
+      "instapayLink": "Collez le lien de paiement InstaPay (https://ipn.eg/…)",
       "price": "Les cours payants ont besoin d'un prix supérieur à 0 ; les cours gratuits doivent être à 0",
       "arabicToPublish": "Requis avant que le cours soit public. Les brouillons peuvent être enregistrés en anglais seulement.",
       "liveLinkToPublish": "Ajoutez le lien du direct avant de publier.",
@@ -263,7 +268,38 @@
       "FILE_IN_USE": "Ce fichier est déjà joint. Téléversez-le à nouveau.",
       "FILE_NOT_UPLOADED": "Le fichier n'est pas arrivé dans le stockage. Téléversez-le à nouveau.",
       "FILE_TOO_BIG": "Le fichier dépasse 100 Mo.",
-      "TRY_AGAIN": "Un autre fichier a été joint au même moment. Réessayez."
+      "TRY_AGAIN": "Un autre fichier a été joint au même moment. Réessayez.",
+      "TEAM_DATA_KEY_MISSING": "Les coordonnées de paiement de l'équipe sont désactivées sur ce serveur. Demandez à la personne qui gère le serveur de définir TEAM_DATA_KEY.",
+      "TEAM_EMAIL_TAKEN": "Une autre personne de cette liste a déjà cette adresse.",
+      "COUPON_CODE_TAKEN": "Ce code est déjà utilisé. Choisissez-en un autre.",
+      "EXPERT_NOT_FOUND": "Configurez d'abord cet intervenant comme expert.",
+      "GAMES_NOT_READY": "Ce cours n’a pas encore de questions de jeu.",
+      "GAMES_DAILY_LIMIT": "Assez de sprints pour aujourd’hui. Revenez demain !",
+      "GAME_FINISHED": "Cette partie est terminée.",
+      "GAME_ALREADY_ANSWERED": "Vous avez déjà répondu à cette question.",
+      "LIVE_GAME_NOT_FOUND": "Aucun jeu en cours avec ce code. Vérifiez le code à l’écran.",
+      "LIVE_GAME_NOT_ENROLLED": "Ce jeu est réservé aux étudiants de son cours.",
+      "LIVE_GAME_FULL": "Ce jeu est complet.",
+      "LIVE_GAME_CLOSED": "Le temps est écoulé pour cette question.",
+      "LIVE_GAME_ANSWERED": "Vous avez déjà répondu.",
+      "LIVE_GAME_ENDED": "Ce jeu est terminé.",
+      "LIVE_POLL_NOW": "Ouvrez un sondage dans la salle d’attente ou après une question.",
+      "LIVE_POLL_CLOSED": "Ce sondage est fermé.",
+      "LIVE_POLL_ANSWERED": "Vous avez déjà répondu à ce sondage.",
+      "LIVE_POLL_INVALID": "Choisissez une option ou tapez un mot.",
+      "LIVE_GAME_OPTION": "Choisissez une des options.",
+      "GAMES_CUP_CLOSED": "La Coupe du vendredi ouvre le vendredi.",
+      "ACADEMY_BOARD_OFF": "Le classement de l'académie est désactivé pour le moment.",
+      "HANDLE_TAKEN": "Cette adresse est prise. Essayez-en une autre.",
+      "PUBLIC_PROFILES_OFF": "Les pages publiques sont désactivées pour le moment.",
+      "PUBLIC_PROFILE_NOT_SAVED": "Enregistrez d'abord votre page.",
+      "NOT_A_SPEAKER": "Seuls les intervenants peuvent proposer des consultations.",
+      "ALREADY_APPLIED": "Votre demande est déjà entre les mains de l'équipe de l'académie.",
+      "CONSULTANT_NOT_APPROVED": "L'équipe de l'académie n'a pas encore approuvé vos consultations.",
+      "LISTING_NEEDS_PRICE": "Ajoutez un prix ou un type de séance avant de vous afficher.",
+      "TOO_MANY_COUPONS": "Vous pouvez garder jusqu'à 20 codes promo. Supprimez-en ou réutilisez-en un.",
+      "ALREADY_APPROVED": "Cet expert est déjà approuvé.",
+      "ALREADY_DENIED": "Cette demande est déjà refusée."
     },
     "termsNotice": "En créant un compte, vous acceptez les {terms} et la {privacy}.",
     "googleHint": "Si vous vous êtes inscrit avec Google, utilisez « Continuer avec Google ».",
@@ -470,6 +506,8 @@
   },
   "catalog": {
     "taughtBy": "Avec {names}",
+    "with": "Avec",
+    "instructorsSoon": "Formateurs annoncés bientôt",
     "title": "Cours",
     "metaDescription": "Des cours en direct et en promotions sur le MLOps, le LLMOps, Kubernetes et l'ingénierie IA, donnés par des praticiens de la région MENA.",
     "subtitle": "Des promotions en direct animées par des praticiens. Des cours communautaires gratuits et des formations approfondies payantes, en arabe et en anglais.",
@@ -557,7 +595,6 @@
     "sessionsCount": "{count, plural, one {# session} other {# sessions}}",
     "minutes": "{count} min",
     "share": "Partager",
-    "paidNote": "Vous payez après avoir postulé, par InstaPay ou Vodafone Cash. Voir la {refund}.",
     "fit": "Ce cours est-il fait pour vous ?",
     "breadcrumbLabel": "Fil d'Ariane",
     "priceTba": "Prix à annoncer",
@@ -640,12 +677,16 @@
     "goToCourse": "Aller au cours"
   },
   "payment": {
+    "paused": "Ce cours n'accepte pas de paiement pour le moment : merci de ne rien envoyer. Nous vous préviendrons dès son ouverture.",
     "title": "Paiement",
     "amountDue": "Montant dû",
     "howTo": "Comment payer",
     "step1": "Envoyez exactement {amount} avec l'un des moyens ci-dessous.",
     "step2": "Gardez le numéro de référence de la transaction indiqué sur le reçu.",
     "step3": "Téléversez une capture d'écran de la confirmation et remplissez les informations ci-dessous.",
+    "instapayOpen": "Ouvrir dans InstaPay",
+    "instapayQrAlt": "Code QR du lien de paiement InstaPay",
+    "instapayQrHint": "Sur un ordinateur ? Scannez ce code avec l’appareil photo de votre téléphone pour ouvrir InstaPay.",
     "instapay": "InstaPay",
     "vodafone": "Vodafone Cash",
     "handle": "Adresse / identifiant",
@@ -672,6 +713,7 @@
     "statusLabel": "Statut",
     "rejectedReason": "Motif : {reason}",
     "errors": {
+      "PAYMENTS_PAUSED": "Ce cours n'accepte pas de paiement pour le moment.",
       "NOT_AWAITING_PAYMENT": "Cette candidature n'attend pas de paiement.",
       "GOOGLE_EMAIL_REQUIRED": "Ajoutez d'abord l'e-mail de votre compte Google à votre profil.",
       "FILE_TYPE": "Téléversez un fichier JPG, PNG ou PDF.",
@@ -717,6 +759,7 @@
         "COUPON_USED_UP": "Ce code a été utilisé le nombre maximal de fois.",
         "COUPON_NO_DISCOUNT": "Ce code ne donne aucune réduction sur ce cours.",
         "COUPON_LOCKED": "Un paiement Fawry est en attente, le code ne peut donc pas être modifié maintenant. Payez la référence Fawry, ou attendez qu'elle expire.",
+        "PAYMENTS_PAUSED": "Ce cours n'accepte pas de paiement pour le moment.",
         "NOT_AWAITING_PAYMENT": "Le code ne peut plus être modifié après l'envoi d'un paiement."
       }
     }
@@ -798,7 +841,8 @@
       "consultations": "Consultations",
       "challenges": "Défis",
       "reviews": "Avis",
-      "placement": "Test de niveau"
+      "placement": "Test de niveau",
+      "team-payments": "Paiements de l'équipe"
     },
     "payments": {
       "title": "Vérification des paiements",
@@ -821,6 +865,7 @@
       "screenshotDeleted": "Capture supprimée par la politique de conservation.",
       "linkExpires": "Ce lien expire dans 5 minutes et la consultation est journalisée.",
       "duplicates": "Paiements liés",
+      "consultationDuplicates": "Paiements de consultation avec la même capture ou référence",
       "verifiedCheckbox": "J’ai vérifié cette référence et ce montant dans l’historique des transactions",
       "approve": "Approuver et inscrire",
       "reject": "Refuser",
@@ -1188,6 +1233,7 @@
         "durationWeeks": "Durée (semaines)",
         "hoursPerWeek": "Heures par semaine",
         "cover": "URL de l’image de couverture",
+        "coverHint": "Affichée en bannière de la carte du cours et en fond de l'en-tête de la page du cours. Laissez vide pour afficher les photos des formateurs sur la carte.",
         "audienceEn": "Pour qui (anglais)",
         "audienceAr": "Pour qui (arabe)",
         "notForEn": "Pas pour qui (anglais)",
@@ -1381,6 +1427,13 @@
       "importedHint": "Ajouté par l’import des archives. Vos modifications sont conservées : l’import ne change jamais un cours après qu’un administrateur a modifié le cours ou ses sessions.",
       "waitlist": "Liste d’attente",
       "wl": {
+        "moveTitle": "Déplacer cette liste vers un autre cours",
+        "moveHelp": "Pour un cours remplacé par un autre : toutes les personnes d'ici passent sur la liste d'attente de ce cours et seront prévenues à son ouverture. Les personnes déjà sur cette liste n'y figurent qu'une fois.",
+        "moveTo": "Cours",
+        "movePick": "Choisir un cours",
+        "move": "Déplacer la liste",
+        "moveConfirm": "Déplacer les {count} personnes vers la liste d'attente de {course} ?",
+        "moved": "{count} déplacées vers {course}. {already} étaient déjà sur sa liste.",
         "title": "Liste d’attente",
         "help": "Les étudiants qui ont appuyé sur « Me prévenir » sur la page du cours. Rejoindre nécessite un compte à l’académie ; les entrées marquées « Sans compte » ont rejoint avant cela et sont conservées. Personne ne reçoit d’e-mail tant que vous n’envoyez pas le message ci-dessous.",
         "total": "Sur la liste",
@@ -1413,7 +1466,8 @@
         "failed": "Échec de l’e-mail",
         "waitingOne": "En attente",
         "openPrompt": "Le cours est ouvert et {count, plural, one {# personne sur sa liste d’attente n’a} other {# personnes sur sa liste d’attente n’ont}} pas encore été prévenue(s).",
-        "openPromptAction": "Prévenir la liste d’attente"
+        "openPromptAction": "Prévenir la liste d’attente",
+        "whatsapp": "WhatsApp"
       },
       "applications": "Candidatures",
       "apps": {
@@ -1445,7 +1499,9 @@
         "PAGE_LEFT_VIDEO": "A quitté pendant la vidéo",
         "PAGE_LEFT_QUESTION": "A quitté pendant une question",
         "COPY_QUESTION": "A tenté de copier une question"
-      }
+      },
+      "freePreview": "Leçon d'essai gratuite : tout le monde peut la regarder ou la lire depuis la page du cours, sans s'inscrire (vidéos YouTube et leçons de lecture uniquement)",
+      "badgeFreePreview": "Essai gratuit"
     },
     "settings": {
       "title": "Paramètres",
@@ -1454,6 +1510,7 @@
       "windows": "Délais et conservation",
       "instapayHandle": "Adresse / identifiant InstaPay",
       "instapayName": "Nom du compte InstaPay",
+      "instapayLink": "Lien de paiement InstaPay",
       "vodafoneCashNumber": "Numéro Vodafone Cash",
       "vodafoneCashName": "Nom du portefeuille Vodafone Cash",
       "supportEmail": "E-mail d’assistance",
@@ -1463,13 +1520,16 @@
       "placeholderWarning": "Aucun moyen de paiement n’est configuré. Les étudiants ne peuvent pas payer tant que vous n’ajoutez pas les coordonnées InstaPay ou Vodafone Cash.",
       "hints": {
         "instapayHandle": "Laissez vide pour ne plus proposer InstaPay.",
+        "instapayLink": "Depuis l’application InstaPay : partagez votre lien de paiement (https://ipn.eg/…). Les étudiants voient un bouton « Ouvrir dans InstaPay » et un code QR. Laissez vide pour ne rien afficher.",
         "vodafoneCashNumber": "Laissez vide pour ne plus proposer Vodafone Cash.",
         "supportEmail": "Une vraie boîte surveillée. Affichée sur les pages de contact et de politiques et dans l’aide au paiement. Vide : ces pages renvoient vers les canaux de la communauté.",
         "supportWhatsapp": "Format international, ex. +20 100 123 4567. Affiché dans l’aide au paiement et sur la page de contact. Vide : masqué.",
         "speakerCancelDays": "0 permet aux intervenants d’annuler jusqu’au début.",
         "sessionTeamEmails": "Chaque adresse reçoit son propre e-mail quand un intervenant réserve ou annule un créneau. Jamais affichées publiquement.",
         "orangeCashNumber": "Proposé pour les consultations. Laissez vide pour ne pas le proposer.",
-        "etisalatCashNumber": "Proposé pour les consultations. Laissez vide pour ne pas le proposer."
+        "etisalatCashNumber": "Proposé pour les consultations. Laissez vide pour ne pas le proposer.",
+        "academyBoard": "Ouvrir la page du classement de toute l'académie (/leaderboard) aux étudiants connectés. Seuls ceux qui l'acceptent sont nommés.",
+        "publicProfiles": "Permettre aux étudiants de publier une page publique (/u/leur-nom). Désactivé = toutes les pages s'arrêtent aussitôt."
       },
       "speakers": "Réservations des intervenants",
       "speakerMaxOpenBookings": "Réservations à venir qu’un intervenant peut détenir",
@@ -1483,7 +1543,10 @@
       "orangeCashNumber": "Numéro Orange Cash",
       "orangeCashName": "Nom du portefeuille Orange Cash",
       "etisalatCashNumber": "Numéro e& money",
-      "etisalatCashName": "Nom du portefeuille e& money"
+      "etisalatCashName": "Nom du portefeuille e& money",
+      "academyBoard": "Classement de l'académie",
+      "boards": "Classement et pages publiques",
+      "publicProfiles": "Pages publiques des étudiants"
     },
     "audit": {
       "title": "Journal d’audit",
@@ -1776,6 +1839,7 @@
         "timeLimit": "Durée limite (minutes)",
         "timeLimitHint": "Vide = sans limite. Vérifiée côté serveur.",
         "shuffle": "Mélanger les questions et les options à chaque tentative",
+        "shuffleHint": "Recommandé : chaque étudiant reçoit les questions et les réponses dans un ordre différent, une capture d'écran n'aide donc personne d'autre.",
         "save": "Enregistrer l’évaluation",
         "errors": {
           "questions": "Ajoutez au moins une question avant de publier.",
@@ -1797,6 +1861,11 @@
         "practicePresetApplied": "Paramètres d’examen d’entraînement appliqués. Vérifiez le nombre tiré et la durée limite, puis enregistrez.",
         "drawCount": "Questions par tentative",
         "drawCountHint": "Vide = toutes les questions. Sinon chaque tentative tire ce nombre parmi les questions ci-dessous (une banque de questions).",
+        "balanceByTopic": "Équilibrer le tirage entre les thèmes (chaque thème en proportion de son nombre de questions)",
+        "useInGames": "Utiliser ses questions dans les jeux du cours",
+        "useInGamesHint": "Ses questions à choix unique et vrai/faux apparaissent dans le sprint, le défi du jour et les jeux en direct, qui montrent chaque réponse aussitôt. Pas pour les quiz qui comptent pour le certificat.",
+        "secondsPerQuestion": "Secondes par question",
+        "secondsPerQuestionHint": "Vide = pas de chronomètre par question. Sinon, les étudiants voient une question à la fois, sans retour en arrière, et une question se termine quand son temps est écoulé (10–600).",
         "balanceByTopic": "Équilibrer le tirage entre les thèmes (chaque thème en proportion de son nombre de questions)"
       },
       "builder": {
@@ -1866,7 +1935,13 @@
         "open": "Ouvrir",
         "file": "PDF",
         "none": "Aucun étudiant ne correspond.",
-        "by": "par {name}"
+        "by": "par {name}",
+        "integrity": {
+          "hint": "Triche possible, signalée par le navigateur de l'étudiant pendant le quiz : un indice, pas une preuve.",
+          "PAGE_LEFT": "A quitté la page : {count}",
+          "COPY": "Tentatives de copie : {count}",
+          "SCREENSHOT": "Touches de capture d'écran : {count}"
+        }
       },
       "grading": {
         "title": "Rendu",
@@ -2067,7 +2142,11 @@
         "speakerPointsCap": "Plus grande entrée de points qu’un intervenant peut ajouter, modifier ou retirer"
       },
       "importedBefore": "Ce même fichier a déjà été importé le {date}. L’importer à nouveau ajoute les points une seconde fois.",
-      "applyAgain": "Importer quand même ({count} lignes, {points} points)"
+      "applyAgain": "Importer quand même ({count} lignes, {points} points)",
+      "artwork": "Image",
+      "artworkHint": "Un PNG ou WebP carré à fond transparent, 5 Mo au plus (un WebP animé est lu tel quel). Sur le site elle flotte et brille ; sans image, l’emoji s’affiche.",
+      "saveArtwork": "Enregistrer l’image",
+      "removeArtwork": "Retirer l’image"
     },
     "certificates": {
       "tab": "Certificats",
@@ -2264,6 +2343,10 @@
         "label": "Sessions et pédagogie",
         "description": "Les cours et leurs sessions, les sessions en direct, les évaluations et la notation, les points et badges, les certificats, les annonces et retours des cours."
       },
+      "COURSE_BUILDER": {
+        "label": "Conception de cours",
+        "description": "Créer et modifier des cours : détails, séances et leçons, vidéos et fichiers, quiz et devoirs. Ne voit personne : ni candidatures, ni étudiants, ni listes d'attente, ni notes, ni paiements."
+      },
       "CONTENT": {
         "label": "Réseaux sociaux et contenu",
         "description": "Images, enregistrements et liens vidéo : couvertures des cours et sessions, photos des intervenants. Aucune donnée étudiante."
@@ -2278,11 +2361,15 @@
       },
       "FINANCE": {
         "label": "Finance",
-        "description": "Paiements."
+        "description": "Paiements, montants, reçus et coupons. Seuls la finance et les super admins voient ce que chacun a payé."
       },
       "ANALYTICS": {
         "label": "Statistiques du site",
         "description": "Visiteurs, pages vues, parcours des cours jusqu'à la page de paiement, qui n'a pas payé, et cartes de clics. Les super admins ne l'ont pas : un seul compte peut l'avoir."
+      },
+      "TEAM_PAYMENTS": {
+        "label": "Coordonnées de paiement de l'équipe",
+        "description": "Les coordonnées InstaPay, bancaires et Vodafone Cash de l'équipe de la communauté, stockées chiffrées. Chaque ouverture des coordonnées d'une personne est enregistrée. Les super admins ne l'ont pas : donnez-la à chaque admin qui paie l'équipe."
       }
     },
     "team": {
@@ -2308,6 +2395,44 @@
       "removed": "{email} a été retiré de l’équipe.",
       "lastSuperHint": "Il doit toujours y avoir au moins un super administrateur.",
       "count": "{count, plural, one {# administrateur} other {# administrateurs}}"
+    },
+    "teamPayments": {
+      "title": "Paiements de l'équipe",
+      "intro": "Les coordonnées de paiement de l'équipe de la communauté, pour la payer ou la rembourser. Elles sont stockées chiffrées. La liste indique seulement quelles coordonnées sont enregistrées ; ouvrir celles d'une personne est inscrit au journal d'audit à votre nom.",
+      "disabled": "Cette page est désactivée tant que le serveur n'a pas de clé de chiffrement (TEAM_DATA_KEY). Rien ne peut être enregistré ni affiché d'ici là.",
+      "name": "Nom",
+      "email": "E-mail professionnel (@mlopsmena.com)",
+      "fields": {
+        "instapay": "InstaPay",
+        "bank": "Banque",
+        "vodafoneCash": "Vodafone Cash"
+      },
+      "onFile": "Coordonnées enregistrées",
+      "updated": "Mis à jour le {date}",
+      "show": "Afficher",
+      "hide": "Masquer",
+      "unreadable": "Certaines coordonnées sont illisibles : la clé de chiffrement a changé. Saisissez-les à nouveau.",
+      "removeConfirm": "Supprimer les coordonnées de paiement de {name} ? Cette action est définitive.",
+      "add": "Ajouter une personne",
+      "addTitle": "Ajouter une personne",
+      "saved": "Coordonnées de {name} enregistrées.",
+      "count": "{count, plural, one {# personne} other {# personnes}}",
+      "empty": "Personne pour l'instant. Importez l'annuaire de l'équipe ou ajoutez une personne.",
+      "import": {
+        "title": "Importer depuis l'annuaire de l'équipe",
+        "intro": "Choisissez le tableur de l'annuaire (.xlsx, première feuille) ou un .csv avec les colonnes Name, MLOps MENA Email, InstaPay Account, Bank Name et Vodafone Cash. Le fichier est lu dans votre navigateur ; seules les personnes avec au moins une coordonnée sont envoyées. Les personnes déjà présentes sont mises à jour par e-mail.",
+        "file": "Tableur",
+        "noHeader": "Aucune ligne d'en-tête trouvée. La feuille doit avoir Name, une colonne e-mail et au moins InstaPay, Bank ou Vodafone Cash.",
+        "found": "{count, plural, =0 {Personne avec des coordonnées de paiement dans ce fichier.} one {# personne avec des coordonnées de paiement.} other {# personnes avec des coordonnées de paiement.}}",
+        "skipped": "{count, plural, one {# ligne ignorée :} other {# lignes ignorées :}}",
+        "errors": {
+          "NO_EMAIL": "Ligne {row} : pas d'e-mail professionnel",
+          "BAD_EMAIL": "Ligne {row} : l'e-mail n'est pas valide",
+          "DUPLICATE": "Ligne {row} : cet e-mail figure déjà sur une ligne précédente"
+        },
+        "submit": "{count, plural, one {Importer # personne} other {Importer # personnes}}",
+        "done": "Import terminé : {created} ajoutées, {updated} mises à jour."
+      }
     },
     "media": {
       "title": "Médias",
@@ -2697,6 +2822,13 @@
       "site": {
         "title": "Codes valables sur tout le site",
         "intro": "Un code pour tous les cours payants, en pourcentage (par ex. NEWYEAR27 pour 30 % de réduction). Le code propre à un cours avec le même texte l'emporte sur ce cours. Les étudiants le saisissent à l'étape du paiement, ou ouvrent une page avec ?coupon=CODE (la bannière et les liens sociaux) et il est rempli pour eux."
+      },
+      "consultations": {
+        "intro": "Codes promo pour les consultations. Un code vaut pour un expert ou pour tous ; l'étudiant le saisit à l'étape du paiement après avoir choisi un horaire. Les montants sont en EGP, et au moins 1 EGP reste dû.",
+        "for": "Pour",
+        "everyExpert": "Tous les experts",
+        "paid": "{count, plural, =0 {aucun appel payé} one {# appel payé} other {# appels payés}}",
+        "byExpert": "créé par l'expert"
       }
     },
     "hostedVideos": {
@@ -2778,6 +2910,16 @@
       "endsAt": "Fin",
       "dateHint": "Votre heure locale. Avec une fin, la bannière fait un compte à rebours.",
       "shareLink": "Lien qui remplit le code au paiement :"
+    },
+    "publicPages": {
+      "title": "Pages publiques",
+      "intro": "Les pages publiques des étudiants (Profil → Page publique). Retirez une page si elle enfreint le code de conduite ; l'étudiant ne peut la réactiver qu'après votre rétablissement.",
+      "empty": "Aucune page publique pour le moment.",
+      "live": "En ligne",
+      "off": "Désactivée par l'étudiant",
+      "hidden": "Retirée",
+      "takeDown": "Retirer",
+      "restore": "Rétablir"
     }
   },
   "siteAnalytics": {
@@ -3458,6 +3600,11 @@
       "referralMemberName": "Nom du membre",
       "referralMemberHint": "Le membre de la communauté MLOps MENA qui vous a parlé de nous.",
       "referredBy": "recommandé par {name}"
+    },
+    "consultation": {
+      "title": "Réserver une consultation",
+      "body": "Réservez un appel individuel avec {name} : une revue d'architecture, une question de carrière ou un second avis sur votre système de ML.",
+      "cta": "Réserver une consultation"
     }
   },
   "policy": {
@@ -3489,7 +3636,7 @@
     "cta": "Me prévenir à l'ouverture",
     "headingCompleted": "Cette promotion est terminée",
     "noteGuest": "Créez un compte gratuit sur l'académie (ou connectez-vous) et nous vous ajouterons. Nous vous écrirons une seule fois, à l'ouverture.",
-    "noteUser": "Un clic : nous écrirons une seule fois à l'adresse de votre compte, à l'ouverture.",
+    "noteUser": "Nous écrirons une seule fois à l'adresse de votre compte, à l'ouverture, et pourrons vous contacter sur WhatsApp.",
     "verifyFirstTitle": "Confirmez d'abord votre e-mail",
     "verifyFirst": "La liste d'attente nécessite une adresse e-mail confirmée. Ouvrez le lien que nous avons envoyé à {email} ; si vous vous êtes inscrit depuis ce cours, il vous y ramène et vous ajoute. Sinon, revenez ici une fois l'adresse confirmée.",
     "joined": "Vous êtes sur la liste d'attente",
@@ -3503,7 +3650,12 @@
     "left": "C'est fait. Vous n'êtes plus sur cette liste d'attente.",
     "invalidLink": "Ce lien n'est pas valide. Copiez le lien complet depuis l'e-mail et réessayez.",
     "backToCourse": "Retour au cours",
-    "browse": "Parcourir les cours"
+    "browse": "Parcourir les cours",
+    "formTitle": "Rejoindre la liste d'attente",
+    "formIntro": "Indiquez votre numéro WhatsApp et nous vous préviendrons dès l'ouverture des candidatures.",
+    "whatsapp": "Numéro WhatsApp",
+    "whatsappHint": "Avec l'indicatif du pays, par ex. +201001234567. En Égypte, vous pouvez aussi taper 01001234567.",
+    "submit": "Rejoindre la liste d'attente"
   },
   "events": {
     "title": "Événements",
@@ -3755,6 +3907,7 @@
     "whoFor": "Pour qui",
     "published": "Publiée pour la première fois par MLOps MENA le {date}",
     "englishNotice": "La feuille de route complète ci-dessous est publiée en anglais. Les liens vers chaque ressource fonctionnent de la même façon quelle que soit la langue.",
+    "translatedNotice": "Ceci est la traduction de la feuille de route anglaise par l'Académie MLOps MENA. Les titres des ressources, les outils et le code restent en anglais, et la plupart des ressources liées sont en anglais.",
     "otherRoadmaps": "Autres feuilles de route",
     "pathsTitle": "Vous préférez un parcours guidé ?",
     "pathsBody": "Les parcours d'apprentissage MLOps MENA ordonnent les cours de l'académie et les enregistrements gratuits, étape par étape.",
@@ -3839,6 +3992,7 @@
       "review": "Relire et rendre",
       "submit": "Rendre les réponses",
       "timeLeft": "Temps restant",
+      "timeSpent": "Temps écoulé",
       "timeUp": "Temps écoulé : envoi de vos réponses…",
       "secondsLeft": "{seconds} secondes restantes",
       "unanswered": "Pas encore répondu.",
@@ -3919,7 +4073,20 @@
     "true": "Vrai",
     "false": "Faux",
     "practice": "Examen blanc",
-    "drawnFromBank": "Chaque tentative tire des questions différentes d'une banque de questions."
+    "drawnFromBank": "Chaque tentative tire des questions différentes d'une banque de questions.",
+    "guard": {
+      "copy": "Copier les questions du quiz n'est pas autorisé. L'équipe du cours voit les tentatives de copie.",
+      "hiddenTitle": "Questions masquées",
+      "hiddenLeft": "Vous avez quitté la page du quiz : les questions ont été masquées. L'équipe du cours voit combien de fois cela arrive. Le chronomètre continue.",
+      "hiddenScreenshot": "Une touche de capture d'écran a été pressée : les questions ont été masquées. Les captures des quiz ne sont pas autorisées, et chaque question affiche votre nom et votre e-mail.",
+      "continue": "Reprendre le quiz"
+    },
+    "paced": {
+      "questionTime": "Temps pour cette question",
+      "noGoingBack": "Une question à la fois. Impossible de revenir à une question.",
+      "finish": "Terminer le quiz",
+      "perQuestion": "{seconds} secondes par question, une à la fois"
+    }
   },
   "points": {
     "title": "Points et badges",
@@ -3954,7 +4121,8 @@
       "ATTENDANCE": "Présence",
       "AUTOMATION": "Bonus automatique",
       "CHALLENGE": "Défi",
-      "QA_ANSWER": "Réponse acceptée dans les questions-réponses"
+      "QA_ANSWER": "Réponse acceptée dans les questions-réponses",
+      "GAME": "Jeux de quiz"
     }
   },
   "badges": {
@@ -4451,7 +4619,8 @@
       "certificates": "Certificats",
       "automation": "Automatisation",
       "challenges": "Défis",
-      "qa": "Questions-réponses"
+      "qa": "Questions-réponses",
+      "games": "Jeux"
     },
     "details": {
       "adminOnly": "Le statut, l'adresse, le prix et les formateurs du cours restent gérés par l'équipe de l'académie."
@@ -4486,9 +4655,9 @@
   "consultations": {
     "title": "Consultations",
     "intro": "Réservez un appel individuel avec un ingénieur senior de notre communauté : une revue d'architecture, une question de carrière, un second avis sur votre système de ML.",
-    "how1": "Consultez les créneaux libres de l'expert et choisissez une durée d'appel.",
-    "how2": "Payez par InstaPay ou portefeuille mobile et téléversez ici la capture du virement.",
-    "how3": "Une fois vérifié, vous réservez votre horaire et recevez le lien de réunion.",
+    "how1": "Choisissez un expert, puis la séance dont vous avez besoin.",
+    "how2": "Choisissez un jour et une heure : nous les gardons pour vous pendant la vérification du paiement.",
+    "how3": "Payez par InstaPay ou Vodafone Cash, envoyez la capture d'écran et recevez le lien de l'appel.",
     "empty": "Aucun expert ne prend de réservations pour le moment. Revenez bientôt.",
     "bookCta": "Réserver un appel",
     "priceLine": "{min} min · {price}",
@@ -4517,7 +4686,7 @@
       "timesIn": "Les horaires sont dans votre fuseau horaire ({tz}).",
       "note": "De quoi aimeriez-vous parler ?",
       "noteHint": "Facultatif. L'expert le voit avant l'appel.",
-      "signIn": "Connectez-vous pour payer un appel",
+      "signIn": "Connectez-vous pour payer",
       "openTimes": "Créneaux libres",
       "openTimesHint": "Les créneaux libres actuels de l'expert, dans votre fuseau horaire. Vous choisissez le vôtre après la confirmation de votre paiement.",
       "paymentsClosed": "Les paiements ne sont pas encore ouverts. Revenez bientôt.",
@@ -4526,8 +4695,31 @@
       "reference": "Référence de la transaction",
       "referenceHint": "Le numéro que votre application affiche pour le virement, le cas échéant.",
       "submitPayment": "Envoyer la preuve de paiement",
-      "afterPay": "Nous vérifions les paiements sous un jour. Vous recevez ensuite un e-mail pour réserver votre horaire.",
-      "kind": "Type de session"
+      "afterPay": "Votre horaire est gardé pendant la vérification du paiement (en général sous un jour). Une fois confirmé, l'appel est réservé et vous recevez le lien par e-mail.",
+      "kind": "Type de session",
+      "plainCall": "Appel de {min} minutes",
+      "stepSession": "Choisissez une séance",
+      "stepTime": "Choisissez un jour et une heure",
+      "stepPrice": "Prix et paiement",
+      "when": "Votre horaire",
+      "discount": "Code promo {code}",
+      "total": "Total",
+      "coupon": "Vous avez un code promo ?",
+      "couponApply": "Appliquer",
+      "couponRemove": "Retirer",
+      "couponApplied": "Code {code} appliqué.",
+      "couponErrors": {
+        "COUPON_NOT_FOUND": "Ce code n'est pas valable pour cet expert.",
+        "COUPON_OFF": "Ce code n'est plus valable.",
+        "COUPON_NOT_STARTED": "Ce code n'est pas encore valable.",
+        "COUPON_EXPIRED": "Ce code a expiré.",
+        "COUPON_USED_UP": "Ce code a été utilisé le nombre maximal de fois.",
+        "COUPON_NO_DISCOUNT": "Ce code ne donne pas de réduction sur cette séance."
+      },
+      "bookSub": "Choisissez une séance et un créneau : vous voyez le prix avant de payer.",
+      "linkedin": "LinkedIn",
+      "progress": "Progression de la réservation",
+      "progressText": "Étape {step} sur {total}"
     },
     "mine": {
       "title": "Mes consultations",
@@ -4571,7 +4763,9 @@
       "bookTitle": "Réservez votre horaire",
       "bookBody": "Votre paiement est confirmé. Choisissez l'un des créneaux libres de l'expert.",
       "bookYes": "Réserver cet horaire",
-      "refundNote": "Cet appel était payé : nous vous contacterons sur WhatsApp au sujet de votre remboursement."
+      "refundNote": "Cet appel était payé : nous vous contacterons sur WhatsApp au sujet de votre remboursement.",
+      "promo": "Code promo",
+      "reviewHeld": "Votre horaire, {time}, est gardé pour vous. Une fois le paiement confirmé, l'appel est réservé et vous recevez un e-mail avec le lien."
     },
     "settings": {
       "enabled": "Affiché sur la page Consultations",
@@ -4616,7 +4810,18 @@
       "offeringPrice": "Prix",
       "offeringCurrency": "Devise",
       "removeOffering": "Retirer le type de session",
-      "addOffering": "Ajouter un type de session"
+      "addOffering": "Ajouter un type de session",
+      "listOrder": "Ordre sur la page des consultations",
+      "listOrderHint": "1 apparaît en premier ; les six premiers s'affichent avant « Voir plus ». Laissez vide pour venir après les experts numérotés.",
+      "helpsWithEn": "Peut aider sur (anglais)",
+      "helpsWithAr": "Peut aider sur (arabe)",
+      "helpsWithHint": "Un élément par ligne, 6 au maximum. Affiché sur la carte et la page de l'expert.",
+      "experienceEn": "Expérience (anglais)",
+      "experienceAr": "Expérience (arabe)",
+      "experienceHint": "Un poste par ligne, le plus récent d'abord, 6 au maximum. Les trois premiers s'affichent sur la carte.",
+      "educationEn": "Formation (anglais)",
+      "educationAr": "Formation (arabe)",
+      "educationHint": "Un diplôme par ligne, 6 au maximum. Les deux premiers s'affichent sur la carte."
     },
     "portal": {
       "title": "Consultations",
@@ -4625,19 +4830,50 @@
       "notSetUp": "Les consultations ne sont pas configurées pour votre profil. Demandez à l'équipe de l'académie si vous souhaitez proposer des appels.",
       "back": "Consultations",
       "listed": "Vous êtes affiché : les étudiants peuvent réserver des appels avec vous dans les horaires ci-dessous.",
-      "notListed": "Vous n'êtes pas affiché pour le moment : les étudiants ne peuvent pas réserver de nouveaux appels. L'équipe de l'académie active l'affichage.",
+      "notListed": "Vous n'êtes pas affiché sur la page des consultations pour le moment : les étudiants ne peuvent pas réserver de nouveaux appels.",
       "upcoming": "Appels à venir",
       "none": "Aucun appel réservé pour l'instant.",
       "settings": "Vos horaires, lien et prix",
-      "noTimeYet": "payé, pas encore d'horaire"
+      "noTimeYet": "payé, pas encore d'horaire",
+      "offerTitle": "Proposer des consultations",
+      "offerBody": "Donnez des appels individuels payants avec l'académie. Faites la demande une fois ; ensuite vous gérez vous-même vos horaires, prix, agenda et codes promo.",
+      "offerOpen": "Demander à proposer des consultations",
+      "pendingBody": "Votre demande pour proposer des consultations est entre les mains de l'équipe de l'académie.",
+      "deniedBody": "Votre demande pour proposer des consultations n'a pas été approuvée. Vous pouvez refaire une demande.",
+      "apply": {
+        "title": "Demander à proposer des consultations",
+        "intro": "Tous les intervenants ne donnent pas de consultations : l'équipe de l'académie examine chaque demande. Une fois approuvé, vous gérez tout vous-même : horaires, prix, types de séance, Google Agenda, votre affichage et vos codes promo.",
+        "message": "Sur quoi aideriez-vous ?",
+        "messageHint": "Les sujets, à qui cela s'adresse, et votre expérience. L'équipe lira ceci.",
+        "send": "Envoyer la demande",
+        "sent": "Demande envoyée. Vous recevrez une notification ici quand l'équipe répondra."
+      },
+      "status": {
+        "PENDING": "Votre demande est entre les mains de l'équipe de l'académie. En attendant, configurez vos horaires, prix et agenda ci-dessous pour être prêt dès l'approbation.",
+        "DENIED": "Votre demande n'a pas été approuvée. Motif de l'équipe :",
+        "askAgain": "Refaire une demande"
+      },
+      "listing": {
+        "title": "Votre affichage",
+        "on": "Vous êtes affiché sur la page des consultations : les étudiants peuvent réserver des appels avec vous.",
+        "off": "Vous êtes masqué : les étudiants ne peuvent pas réserver de nouveaux appels. Les appels déjà payés restent inchangés.",
+        "show": "M'afficher sur la page des consultations",
+        "hide": "Me masquer",
+        "needs": "Pour vous afficher, il faut un prix ou un type de séance, et un lien de réunion ou un Google Agenda connecté."
+      },
+      "coupons": {
+        "title": "Vos codes promo",
+        "intro": "Des codes pour vos appels uniquement. Les étudiants les saisissent à l'étape du paiement après avoir choisi un horaire. Montants en EGP ; au moins 1 EGP reste dû."
+      }
     },
     "admin": {
       "title": "Consultations",
-      "intro": "Vérifiez chaque capture de paiement, puis approuvez-la (l'étudiant réserve un horaire) ou refusez-la avec un motif.",
+      "intro": "Vérifiez chaque capture de paiement, puis approuvez-la (l'appel est réservé à l'horaire choisi par l'étudiant) ou refusez-la en donnant la raison.",
       "tabs": {
         "bookings": "Réservations",
         "experts": "Experts",
-        "requests": "Demandes"
+        "requests": "Demandes",
+        "coupons": "Codes promo"
       },
       "filter": "Afficher",
       "all": "Toutes les réservations",
@@ -4662,7 +4898,7 @@
       "waitingForTime": "Approuvé : en attente de la réservation d'un horaire par l'étudiant.",
       "sameProof": "La même capture ou référence a été utilisée pour : {refs}",
       "viewProof": "Voir la capture du paiement",
-      "confirmApprove": "Confirmer que {price} est bien arrivé pour {ref} ? L'étudiant sera invité à réserver un horaire.",
+      "confirmApprove": "Confirmez-vous que {price} est arrivé pour {ref} ? Si l'étudiant a choisi un horaire, l'appel est réservé à ce moment ; sinon il est invité à en réserver un.",
       "approve": "Approuver le paiement",
       "reject": "Refuser",
       "approveYes": "Oui, approuver",
@@ -4680,7 +4916,23 @@
         "NEW": "Marquer comme nouvelle",
         "CONTACTED": "Marquer comme contacté",
         "CLOSED": "Fermer"
-      }
+      },
+      "heldAt": "Horaire gardé pour l'étudiant : {time}",
+      "promo": "Code promo {code} : −{discount}",
+      "status": {
+        "PENDING": "En attente d'approbation",
+        "APPROVED": "Approuvé",
+        "DENIED": "Refusé"
+      },
+      "applicationsTitle": "Demandes pour proposer des consultations",
+      "applied": "demandé {time}",
+      "approveHint": "Approuver ne l'affiche pas : l'expert configure ses horaires, prix et agenda, puis s'affiche quand il est prêt.",
+      "approveExpert": "Approuver",
+      "denyExpert": "Refuser",
+      "stopExpert": "Arrêter ses consultations",
+      "denyReason": "Motif (l'intervenant le voit)",
+      "denyYes": "Refuser",
+      "deniedNote": "Refusé : {reason}"
     },
     "google": {
       "title": "Google Agenda",
@@ -4710,7 +4962,26 @@
       "message": "Sur quoi avez-vous besoin d'aide ?",
       "messageHint": "Vos systèmes (CRM, ERP, autres), le problème et votre calendrier. Au moins 20 caractères.",
       "submit": "Envoyer la demande"
-    }
+    },
+    "helpsWith": "Peut vous aider sur",
+    "sessions": "Séances",
+    "seeMore": "Voir plus d'experts ({count})",
+    "seeLess": "Afficher moins d'experts",
+    "bookWith": "Réserver un appel avec {name}",
+    "experience": "Expérience",
+    "education": "Formation",
+    "howTitle": "Comment ça marche",
+    "searchLabel": "Rechercher un expert",
+    "searchPlaceholder": "Rechercher par nom, compétence ou entreprise",
+    "filterLabel": "Afficher",
+    "filterAll": "Tous les experts",
+    "filterCalls": "Appels 1:1",
+    "filterCompanies": "Pour les entreprises",
+    "noMatch": "Aucun expert ne correspond à votre recherche.",
+    "clearSearch": "Effacer la recherche",
+    "viewProfile": "Voir le profil",
+    "moreHelps": "+{count} de plus",
+    "count": "{count, plural, one {# expert} other {# experts}}"
   },
   "challenges": {
     "title": "Défis",
@@ -4981,5 +5252,381 @@
     "days": "{count, plural, one {# jour} other {# jours}}",
     "cta": "Voir l'offre",
     "hide": "Masquer l'offre"
+  },
+  "games": {
+    "title": "Jeux de quiz",
+    "intro": "Révisez le cours avec des jeux rapides : répondez vite, enchaînez les bonnes réponses et grimpez au classement. Chaque bonne réponse rapporte aussi des points du cours.",
+    "cardText": "Un sprint, un nouveau défi chaque jour et des jeux en direct pendant les sessions.",
+    "cardPlay": "Jouer",
+    "cardJoin": "Rejoindre avec un code",
+    "pointsToday": "Points du cours gagnés en jouant aujourd’hui : {points} sur {cap}",
+    "notReady": "Ce cours n’a pas encore de questions de jeu. Elles viennent des quiz que l’équipe marque « Utiliser ses questions dans les jeux du cours ».",
+    "notEnrolled": "Les jeux sont réservés aux étudiants de ce cours.",
+    "previewOnly": "Vous êtes en aperçu : seuls les étudiants inscrits peuvent jouer.",
+    "play": "Jouer",
+    "playAgain": "Rejouer",
+    "continue": "Continuer",
+    "next": "Suivant",
+    "skip": "Passer",
+    "seeScore": "Voir mon score",
+    "backToGames": "Retour aux jeux",
+    "questionOf": "Question {n} sur {total}",
+    "secondsLeft": "{seconds, plural, one {# seconde restante} other {# secondes restantes}}",
+    "correct": "Bonne réponse !",
+    "wrong": "Pas tout à fait",
+    "timeUp": "Temps écoulé",
+    "tooLate": "Juste, mais trop tard",
+    "rightAnswer": "Bonne réponse",
+    "streakNow": "{count} d’affilée !",
+    "coursePoints": "+{points} points du cours",
+    "you": "Vous",
+    "aStudent": "Un étudiant",
+    "boardNames": "Les noms apparaissent sous la forme prénom et initiale du nom pour les étudiants qui ont choisi de figurer au classement du cours.",
+    "reconnecting": "Reconnexion…",
+    "shape": {
+      "triangle": "Triangle",
+      "diamond": "Losange",
+      "circle": "Cercle",
+      "square": "Carré"
+    },
+    "speed": {
+      "title": "Sprint",
+      "text": "{questions} questions, {seconds} secondes chacune. Plus vous répondez vite, plus vous marquez.",
+      "best": "Votre record : {score}",
+      "noBest": "Pas encore de score : établissez votre premier record.",
+      "today": "{count, plural, =0 {Aucune partie aujourd’hui} one {# partie aujourd’hui} other {# parties aujourd’hui}}",
+      "board": "Meilleurs sprints",
+      "boardEmpty": "Aucune partie pour l’instant. Soyez le premier !"
+    },
+    "daily": {
+      "title": "Défi du jour",
+      "text": "{questions} questions par jour, les mêmes pour tout le cours. Un essai par jour.",
+      "play": "Jouer le défi du jour",
+      "streak": "🔥 {days, plural, one {# jour d’affilée} other {# jours d’affilée}}",
+      "noStreak": "Jouez aujourd’hui pour commencer une série.",
+      "doneToday": "Fait aujourd’hui : {score} ({right}/{total} justes)",
+      "newEveryDay": "De nouvelles questions chaque jour à minuit (heure du Caire).",
+      "comeBack": "Revenez demain pour de nouvelles questions",
+      "board": "Défi du jour",
+      "boardEmpty": "Personne n’a encore joué aujourd’hui."
+    },
+    "live": {
+      "title": "Jeu en direct",
+      "text": "Pendant une session en direct, votre formateur affiche un code. Rejoignez depuis votre téléphone et jouez ensemble.",
+      "openNow": "Un jeu en direct est ouvert : rejoignez-le !",
+      "noneNow": "Pas de jeu en direct pour le moment."
+    },
+    "join": {
+      "title": "Rejoindre un jeu en direct",
+      "intro": "Saisissez le code affiché sur l’écran de votre formateur.",
+      "pin": "Code du jeu",
+      "pinPlaceholder": "Code à 6 chiffres",
+      "button": "Rejoindre",
+      "badPin": "Saisissez le code à 6 chiffres."
+    },
+    "player": {
+      "youreIn": "Vous êtes dans la partie !",
+      "seeName": "Cherchez « {name} » à l’écran.",
+      "waiting": "{count, plural, one {# joueur pour l’instant. La partie commence bientôt.} other {# joueurs pour l’instant. La partie commence bientôt.}}",
+      "locked": "Réponse enregistrée",
+      "answered": "{answered} sur {players} ont répondu",
+      "rankNow": "Vous êtes n° {rank}",
+      "gameOver": "Partie terminée",
+      "finalRank": "Vous terminez n° {rank} sur {players}",
+      "rightAnswers": "{right} sur {total} justes"
+    },
+    "finished": {
+      "title": "Partie terminée",
+      "right": "Bonnes réponses",
+      "bestStreak": "Meilleure série"
+    },
+    "host": {
+      "title": "Animer un jeu en direct",
+      "intro": "Comme Kahoot : partagez votre écran ou projetez-le, les étudiants rejoignent sur leur téléphone avec un code et tout le monde répond à la même question contre la montre.",
+      "pool": "{count, plural, =0 {Pas encore de questions de jeu.} one {# question de jeu} other {# questions de jeu}} (des quiz marqués « Utiliser ses questions dans les jeux du cours »).",
+      "notReady": "Marquez au moins un quiz « Utiliser ses questions dans les jeux du cours » dans l’onglet Évaluations (il faut {min} questions à choix unique ou vrai/faux). N’utilisez pas les quiz qui comptent pour le certificat.",
+      "questions": "Questions",
+      "seconds": "Temps par question",
+      "secondsValue": "{seconds} secondes",
+      "start": "Ouvrir un jeu en direct",
+      "howItWorks": "Chaque joueur gagne un point du cours par bonne réponse, et 10, 6 et 3 de plus pour les trois premiers. Ouvrir un nouveau jeu termine l’ancien.",
+      "pinLabel": "Code",
+      "joinAt": "Rejoignez sur",
+      "withPin": "avec le code du jeu",
+      "copyLink": "Copier le lien",
+      "players": "{count, plural, =0 {Aucun joueur pour l’instant} one {# joueur} other {# joueurs}}",
+      "startGame": "Commencer",
+      "waitingPlayers": "En attente des joueurs…",
+      "answered": "{answered} sur {players} ont répondu",
+      "showAnswer": "Montrer la réponse",
+      "podium": "Afficher le podium",
+      "end": "Terminer le jeu",
+      "winners": "Les gagnants",
+      "pointsGiven": "Les points du cours ont été ajoutés pour chaque joueur.",
+      "newGame": "Retour à l’onglet Jeux",
+      "picked": "{count, plural, one {# a choisi} other {# ont choisi}}",
+      "pastGames": "Jeux en direct récents",
+      "pastSummary": "{players} joueurs · {questions} questions",
+      "openReport": "Voir le rapport",
+      "openGame": "Ouvrir"
+    },
+    "fx": {
+      "s1": "🚀 Déployé !",
+      "s2": "✅ Pipeline au vert",
+      "s3": "🎯 En plein dans le mille !",
+      "s4": "🔥 Le GPU chauffe",
+      "s5": "🧠 Génie",
+      "s6": "💯 Parfait",
+      "s7": "📦 On livre !",
+      "s8": "🏆 Légende",
+      "w1": "💪 Au suivant !",
+      "w2": "🔁 On réentraîne",
+      "w3": "🤏 Presque !",
+      "win1": "🎉 Champion !",
+      "win2": "👑 En tête",
+      "win3": "⭐ Superstar"
+    },
+    "pickAll": "Cochez toutes les bonnes réponses, puis envoyez.",
+    "submit": "Envoyer ma réponse",
+    "teams": {
+      "t0": "Fusées",
+      "t1": "Étincelles de feu",
+      "t2": "Éclairs",
+      "t3": "Sempervirents",
+      "title": "Scores des équipes",
+      "members": "{count, plural, one {# joueur} other {# joueurs}}",
+      "howScored": "Le score d’une équipe est la moyenne de ses joueurs : une grande équipe ne gagne pas par sa taille.",
+      "yourTeam": "Votre équipe :",
+      "mode": "Équipes",
+      "none": "Sans équipes : chacun pour soi",
+      "count": "{count} équipes",
+      "modeHint": "Chaque joueur rejoint l’équipe la plus petite à son arrivée."
+    },
+    "poll": {
+      "poll": "Sondage rapide",
+      "cloud": "Nuage de mots",
+      "noWordsYet": "En attente des premiers mots…",
+      "hide": "Masquer « {word} »",
+      "yourWord": "Votre mot ou courte expression",
+      "send": "Envoyer",
+      "thanks": "Merci ! Voici ce que la salle a répondu jusqu’ici.",
+      "closed": "Ce sondage est fermé.",
+      "answered": "{count, plural, =0 {Aucune réponse} one {# réponse} other {# réponses}}",
+      "between": "Entre les questions :",
+      "newPoll": "Sondage rapide",
+      "newCloud": "Nuage de mots",
+      "question": "Question",
+      "pollExample": "ex. Quel outil utilisez-vous le plus ?",
+      "cloudExample": "ex. En un mot : que représente le MLOps pour vous ?",
+      "options": "Options",
+      "optionN": "Option {n}",
+      "addOption": "Ajouter une option",
+      "open": "Afficher sur tous les écrans",
+      "cancel": "Annuler",
+      "close": "Arrêter les réponses",
+      "backToGame": "Retour au jeu"
+    },
+    "report": {
+      "title": "Questions les plus manquées",
+      "intro": "Toutes les questions de ce jeu, la plus difficile d’abord : à revoir à la prochaine séance.",
+      "right": "{right} sur {answered} ont bien répondu",
+      "topWrong": "Mauvaise réponse la plus choisie ({count}) :"
+    },
+    "cup": {
+      "title": "Coupe du vendredi",
+      "onNow": "En cours, jusqu'à minuit (heure du Caire)",
+      "next": "Prochaine Coupe : {day}",
+      "text": "Une fois par semaine, tous les étudiants du cours jouent les mêmes {questions} questions, {seconds} secondes chacune. Un seul essai. Les trois premiers gagnent des points de cours en plus.",
+      "prizes": "Prix",
+      "prize": "{place}e place : +{points} points",
+      "play": "Jouer la Coupe",
+      "closed": "Ouvre vendredi. Entraînez-vous avec une manche rapide.",
+      "played": "Vous avez joué : {score} points, {right}/{total} bonnes réponses. Les prix sont attribués après minuit.",
+      "board": "Classement de ce vendredi",
+      "boardEmpty": "Personne n'a encore joué. Soyez le premier !",
+      "lastWinners": "Gagnants du {day}"
+    },
+    "theme": {
+      "toLight": "Passer à l'apparence claire",
+      "toDark": "Passer à l'apparence sombre"
+    },
+    "loading": {
+      "shuffle": "On mélange les questions…",
+      "warm": "On prépare le chrono…",
+      "ready": "Presque prêt…"
+    }
+  },
+  "share": {
+    "linkedin": "Partager sur LinkedIn",
+    "copyLink": "Copier le lien",
+    "hint": "Votre résultat n'a sa propre page que si vous le partagez. Vous pouvez arrêter à tout moment.",
+    "captionCopied": "Texte et lien copiés. Collez-les dans votre publication LinkedIn.",
+    "linkCopied": "Lien copié.",
+    "stopped": "Partage arrêté. La page a été retirée.",
+    "seePage": "Voir la page",
+    "stop": "Arrêter le partage",
+    "caption": {
+      "quiz": "J'ai réussi « {quiz} » avec {score} % à la MLOps MENA Academy. J'apprends le MLOps pas à pas. #MLOps #MLOpsMENA",
+      "speed": "J'ai marqué {score} points dans une manche rapide à la MLOps MENA Academy. #MLOps #MLOpsMENA",
+      "daily": "Défi du jour terminé : {score} points à la MLOps MENA Academy. #MLOps #MLOpsMENA",
+      "live": "J'ai fini n° {rank} sur {players} dans un quiz en direct à la MLOps MENA Academy ({course}). #MLOps #MLOpsMENA",
+      "cup": "J'ai marqué {score} points à la Coupe du vendredi de la MLOps MENA Academy. #MLOps #MLOpsMENA"
+    },
+    "page": {
+      "quiz": "{name} a réussi « {quiz} » avec {score} %",
+      "live": "{name} a fini n° {rank} sur {players} dans un quiz en direct",
+      "daily": "{name} a marqué {score} points au défi du jour",
+      "speed": "{name} a marqué {score} points dans une manche rapide",
+      "right": "{right} bonnes réponses sur {total}",
+      "explore": "Voir le cours",
+      "join": "Apprendre avec MLOps MENA",
+      "gone": "Ce résultat n'est plus partagé",
+      "goneText": "L'étudiant a arrêté de le partager, ou le lien est erroné.",
+      "browse": "Parcourir les cours",
+      "description": "Un résultat du cours {course} à la MLOps MENA Academy.",
+      "cup": "{name} a marqué {score} points à la Coupe du vendredi"
+    }
+  },
+  "review": {
+    "tab": "Révision",
+    "title": "Fiches de révision",
+    "intro": "Les questions manquées dans les quiz et les jeux, regroupées par thème. Chacune reste ici jusqu'à ce que vous y répondiez juste ou cochiez « Compris ». Vous seul les voyez.",
+    "count": "{count, plural, one {# question} other {# questions}} à revoir dans {topics, plural, one {# thème} other {# thèmes}}",
+    "general": "Général",
+    "toRevise": "{count} à revoir",
+    "showAll": "Tout afficher ({count})",
+    "showFewer": "Afficher moins",
+    "practise": "S'entraîner avec les jeux",
+    "from": {
+      "quiz": "quiz",
+      "game": "jeu",
+      "both": "quiz et jeu"
+    },
+    "wrongTimes": "{count, plural, one {raté une fois} other {raté # fois}}",
+    "rightAnswer": "Bonne réponse",
+    "showAnswer": "Voir la réponse",
+    "hideAnswer": "Masquer la réponse",
+    "answerLater": "La réponse s'affiche quand le quiz révèle ses réponses.",
+    "gotIt": "Compris",
+    "removed": "Retirée de vos fiches de révision.",
+    "undo": "Annuler",
+    "emptyTitle": "Rien à revoir pour l'instant",
+    "emptyText": "Les questions manquées dans les quiz et les jeux apparaîtront ici, pour savoir toujours quoi revoir.",
+    "open": "Ouvrir mes fiches de révision",
+    "fromResult": "Voir quoi revoir"
+  },
+  "academyBoard": {
+    "title": "Classement de l'académie",
+    "intro": "Les points de tous vos cours, additionnés. Quiz, jeux, sessions et certificats comptent tous.",
+    "view": "Période du classement",
+    "thisMonth": "Ce mois-ci",
+    "allTime": "Depuis le début",
+    "top": "Les trois premiers",
+    "rest": "Suite du classement",
+    "courses": "{count, plural, =0 {Aucun point de cours} one {Sur # cours} other {Sur # cours}}",
+    "empty": "Personne n'est encore au classement. Activez « Me montrer » ci-dessous et soyez le premier.",
+    "meNoPoints": "Vous n'avez pas encore de points sur cette période. Terminez un quiz ou jouez à un jeu pour entrer au classement.",
+    "meRank": "Vous êtes n° {rank} avec {count, plural, one {# point} other {# points}}.",
+    "meHidden": "Vous n'apparaissez pas au classement. Avec {count, plural, one {# point} other {# points}}, vous seriez n° {rank}. Vous seul voyez ceci.",
+    "optIn": "Me montrer au classement de l'académie",
+    "optInHint": "Toute personne connectée à l'académie verra votre prénom, l'initiale de votre nom et vos points. Les classements des cours ont leur propre réglage.",
+    "shown": "Vous êtes au classement de l'académie.",
+    "hidden": "Vous n'apparaissez plus au classement de l'académie.",
+    "participants": "{count, plural, one {# étudiant a choisi} other {# étudiants ont choisi}} d’apparaître. Les autres sont comptés sans être nommés.",
+    "off": "Le classement de l'académie est désactivé pour le moment.",
+    "link": "Classement de l'académie"
+  },
+  "publicPage": {
+    "tab": "Page publique",
+    "title": "Votre page publique",
+    "intro": "Une page sur vous que toute personne ayant le lien peut ouvrir : photo, une phrase sur vous, vos liens, certificats et badges. Rien n'est public tant que vous ne l'activez pas et n'enregistrez pas.",
+    "featureOff": "Les pages publiques sont désactivées pour le moment. Vous pouvez quand même préparer la vôtre.",
+    "hiddenByAdmin": "L'équipe de l'académie a retiré votre page. Contactez-nous si c'est une erreur.",
+    "liveAt": "Votre page est en ligne à",
+    "view": "Voir ma page",
+    "photoAlt": "Votre photo",
+    "addPhoto": "Ajouter une photo",
+    "changePhoto": "Changer la photo",
+    "removePhoto": "Retirer la photo",
+    "photoHint": "JPG, PNG ou WebP, 2 Mo max. Affichée seulement quand votre page est activée.",
+    "saveFirst": "Enregistrez votre page une fois, puis ajoutez une photo.",
+    "photoType": "Envoyez une image JPG, PNG ou WebP.",
+    "photoSize": "La photo dépasse 2 Mo.",
+    "enabled": "Montrer ma page à toute personne ayant le lien",
+    "enabledHint": "Désactivez-la à tout moment : la page s'arrête aussitôt.",
+    "handle": "Adresse de la page",
+    "handleHint": "Lettres a–z, chiffres et tirets. Votre page : {url}",
+    "handleTaken": "Cette adresse est prise. Essayez-en une autre.",
+    "headline": "Une phrase sur vous",
+    "headlineHint": "Par ex. « Ingénieur ML dans une fintech, j’apprends le MLOps ».",
+    "bio": "À propos de vous",
+    "bioHint": "Jusqu'à {max} caractères.",
+    "showLegend": "Afficher sur ma page",
+    "showLinks": "Mes liens",
+    "showLinksHint": "LinkedIn, GitHub, site web, Kaggle et Hugging Face depuis Profil → Liens.",
+    "showCertificates": "Mes certificats",
+    "showBadges": "Mes badges",
+    "showPoints": "Mon total de points",
+    "save": "Enregistrer ma page",
+    "caption": "Mon profil d'apprentissage à MLOps MENA Academy : certificats, badges et ce sur quoi je travaille.",
+    "links": {
+      "linkedin": "LinkedIn",
+      "github": "GitHub",
+      "website": "Site web",
+      "kaggle": "Kaggle",
+      "huggingface": "Hugging Face"
+    },
+    "page": {
+      "gone": "Cette page n'est pas disponible",
+      "goneText": "Son propriétaire l’a peut-être désactivée.",
+      "metaTitle": "{name} · MLOps MENA Academy",
+      "metaDescription": "{name} apprend avec MLOps MENA Academy.",
+      "photoAlt": "Photo de {name}",
+      "links": "Liens",
+      "points": "Points",
+      "certificatesN": "Certificats",
+      "badgesN": "Badges",
+      "memberSince": "Apprend avec MLOps MENA Academy depuis le {date}",
+      "certificates": "Certificats",
+      "verify": "Vérifier",
+      "badges": "Badges",
+      "cta": "Cours gratuits et payants en MLOps et ingénierie de l'IA, en arabe et en anglais."
+    }
+  },
+  "streak": {
+    "title": "Série d'apprentissage",
+    "days": "{count, plural, one {# jour} other {# jours}}",
+    "start": "Terminez une leçon, un quiz ou un jeu aujourd'hui pour lancer une série.",
+    "doneToday": "Vous avez appris aujourd'hui. À demain.",
+    "keepItUp": "Apprenez quelque chose aujourd'hui pour garder votre série.",
+    "lastWeek": "Les 7 derniers jours",
+    "state": {
+      "done": "Appris",
+      "frozen": "Couvert par un gel",
+      "missed": "Manqué",
+      "today": "Aujourd'hui, pas encore"
+    },
+    "freezeReady": "Un jour manqué cette semaine est couvert par un gel gratuit.",
+    "freezeUsed": "Le gel de la semaine est utilisé : ne manquez pas un autre jour.",
+    "next": "Badge à {count} jours."
+  },
+  "whatNext": {
+    "title": "Quoi apprendre ensuite",
+    "intro": "Vous avez terminé {course}. Ces cours prolongent ce que vous avez appris.",
+    "inPath": "Suivant dans {path}",
+    "sameTopic": "Mêmes sujets, un cran au-dessus",
+    "roadmap": "Voir votre feuille de route personnelle"
+  },
+  "freeLessons": {
+    "title": "Essayez une leçon gratuite",
+    "intro": "Regardez ou lisez ces leçons avant de vous inscrire.",
+    "video": "Vidéo",
+    "reading": "Lecture",
+    "freeLesson": "Leçon gratuite de {course}",
+    "ctaTitle": "Ça vous a plu ? Le cours complet en contient bien plus.",
+    "ctaFree": "S'inscrire gratuitement",
+    "ctaPaid": "Voir le cours complet",
+    "more": "Autres leçons gratuites",
+    "back": "Retour au cours"
   }
 }

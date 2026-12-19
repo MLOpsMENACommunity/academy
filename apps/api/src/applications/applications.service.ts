@@ -205,8 +205,11 @@ export class ApplicationsService {
    * payment is under review (the team settles it, refund included) and never once enrolled.
    */
   async withdraw(user: Actor, id: string): Promise<MyApplicationDetailDto> {
-    const app = await this.prisma.application.findFirst({ where: { id, userId: user.id }, select: { id: true, status: true } });
+    const app = await this.prisma.application.findFirst({ where: { id, userId: user.id }, select: { id: true, status: true, course: { select: { type: true } } } });
     if (!app) throw new NotFoundException('Application not found');
+    if (app.course.type === 'PAID') {
+      throw new ConflictException({ code: 'PAID_NO_WITHDRAW', message: 'Applications to paid courses can’t be withdrawn here: contact the team' });
+    }
     if (app.status === 'PAYMENT_SUBMITTED') {
       throw new ConflictException({ code: 'PAYMENT_UNDER_REVIEW', message: 'Your payment is being verified: contact the team to withdraw' });
     }

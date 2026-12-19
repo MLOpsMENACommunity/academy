@@ -30,7 +30,7 @@ export function isLearnerRole(role: Role): role is LearnerRole {
  * What an ADMIN account may do (presets; an admin has one or more). SUPER can do everything,
  * including managing the team, settings and the audit log. See admin-permissions.ts.
  */
-export const ADMIN_PERMISSIONS = ['SUPER', 'ACADEMIC', 'CONTENT', 'ADMISSIONS', 'SPEAKERS', 'FINANCE', 'ANALYTICS'] as const;
+export const ADMIN_PERMISSIONS = ['SUPER', 'ACADEMIC', 'COURSE_BUILDER', 'CONTENT', 'ADMISSIONS', 'SPEAKERS', 'FINANCE', 'ANALYTICS', 'TEAM_PAYMENTS'] as const;
 export const AdminPermission = defineEnum(ADMIN_PERMISSIONS);
 export type AdminPermission = (typeof ADMIN_PERMISSIONS)[number];
 
@@ -404,7 +404,7 @@ export type RepoCheck = (typeof REPO_CHECKS)[number];
 
 // ---------------------------------------------------------------- Points and badges
 
-export const POINTS_REASONS = ['ASSESSMENT', 'SESSION_COMPLETED', 'CERTIFICATE', 'MANUAL_COMMUNITY', 'MANUAL_OTHER', 'ADJUSTMENT', 'ATTENDANCE', 'AUTOMATION', 'QA_ANSWER', 'CHALLENGE'] as const;
+export const POINTS_REASONS = ['ASSESSMENT', 'SESSION_COMPLETED', 'CERTIFICATE', 'MANUAL_COMMUNITY', 'MANUAL_OTHER', 'ADJUSTMENT', 'ATTENDANCE', 'AUTOMATION', 'QA_ANSWER', 'CHALLENGE', 'GAME'] as const;
 export const PointsReason = defineEnum(POINTS_REASONS);
 export type PointsReason = (typeof POINTS_REASONS)[number];
 

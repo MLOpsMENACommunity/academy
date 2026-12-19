@@ -19,6 +19,7 @@ import { Card } from '@/components/ui/Card';
 import { useI18n } from '@/i18n/client';
 import { api } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
+import { LoadingLine } from '@/components/ui/LogoLoader';
 
 type RoleDraft = { name: string; nameAr: string; permissions: CoursePermission[]; visibility: StaffVisibility; order: number };
 
@@ -47,7 +48,7 @@ export function CourseStaffPanel({ courseId }: { courseId: string }) {
   useEffect(load, [load]);
 
   if (error && !data) return <Alert tone="danger">{error}</Alert>;
-  if (!data) return <p className="text-muted">{t('admin.common.loading')}</p>;
+  if (!data) return <LoadingLine>{t('admin.common.loading')}</LoadingLine>;
 
   return (
     <div className="space-y-8">

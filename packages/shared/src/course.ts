@@ -218,6 +218,11 @@ export interface CourseSummaryDto {
   /** Seats still free, only while applications are open and the course has a capacity (0 = full); otherwise null. */
   seatsLeft: number | null;
   instructorNames: string[];
+  /**
+   * The same instructors, in order, for the course card's banner: the Arabic name when set
+   * and the public speaker photo when set (Admin → Speakers).
+   */
+  cardInstructors: CardInstructorDto[];
   /** Video lessons at the student's own pace: no schedule, dates or weeks to show; "Start any time" while open. */
   selfPaced: boolean;
   /** A past cohort kept public (status COMPLETED): no applications, recordings instead. */
@@ -232,6 +237,13 @@ export interface CourseSummaryDto {
   topics: string[];
   /** Average of the approved star ratings; null until RATING_MIN_TO_SHOW are approved. */
   rating: CourseRatingDto | null;
+}
+
+/** An instructor as the course card shows them (see CourseSummaryDto.cardInstructors). */
+export interface CardInstructorDto {
+  name: string;
+  nameAr: string | null;
+  photoUrl: string | null;
 }
 
 /** Public schedule entry: never includes live links or materials. */
@@ -252,6 +264,29 @@ export interface PublicSessionDto {
   reading: boolean;
   /** Only for courses with public recordings (see Course.publicRecordings), once the session has ended. */
   recordingUrl: string | null;
+  /** A free sample lesson anyone can open at /courses/{slug}/lessons/{order} (FEATURES.md 2.1). */
+  freePreview: boolean;
+}
+
+/** A free sample lesson (GET /api/courses/:slug/lessons/:order/preview): public, no personal data. */
+export interface LessonPreviewDto {
+  courseSlug: string;
+  courseTitleEn: string;
+  courseTitleAr: string;
+  /** Whether the course is free (the call to action says "Enrol for free" or shows the price). */
+  free: boolean;
+  order: number;
+  titleEn: string;
+  titleAr: string;
+  descriptionEn: string | null;
+  descriptionAr: string | null;
+  /** The YouTube video, or null for a reading lesson. */
+  videoUrl: string | null;
+  /** A reading lesson's Markdown (Arabic falls back to English). */
+  readingEn: string | null;
+  readingAr: string | null;
+  /** The course's other free sample lessons. */
+  others: { order: number; titleEn: string; titleAr: string }[];
 }
 
 export interface ScreeningQuestionDto {

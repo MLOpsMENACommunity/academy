@@ -51,7 +51,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
               <ul className="-mx-5 flex gap-1 overflow-x-auto px-5 pb-1 sm:-mx-6 sm:px-6 lg:mx-0 lg:flex-col lg:px-0 lg:pb-0">
                 {nav.map((key) => {
                   const href = hrefOf(locale, key);
-                  const active = key === 'dashboard' ? pathname === href : pathname.startsWith(href);
+                  const active = key === 'dashboard' ? pathname === href : pathname === href || pathname.startsWith(`${href}/`);
                   return (
                     <li key={key}>
                       <Link

@@ -29,6 +29,7 @@ import { CoursesModule } from './courses/courses.module';
 import { EmailModule } from './email/email.module';
 import { FunnelModule } from './funnel/funnel.module';
 import { SiteAnalyticsModule } from './site-analytics/site-analytics.module';
+import { TeamPaymentsModule } from './team-payments/team-payments.module';
 import { HealthController } from './health/health.controller';
 import { InvitesModule } from './invites/invites.module';
 import { JobsModule } from './jobs/jobs.module';
@@ -46,6 +47,10 @@ import { AutomationModule } from './automation/automation.module';
 import { DriveModule } from './drive/drive.module';
 import { PointsModule } from './points/points.module';
 import { ChallengesModule } from './challenges/challenges.module';
+import { GamesModule } from './games/games.module';
+import { PublicProfilesModule } from './public-profiles/public-profiles.module';
+import { ReviewModule } from './review/review.module';
+import { ShareCardsModule } from './share-cards/share-cards.module';
 import { PlacementModule } from './placement/placement.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { QaModule } from './qa/qa.module';
@@ -75,6 +80,7 @@ import { WaitlistModule } from './waitlist/waitlist.module';
     StorageModule,
     FunnelModule,
     SiteAnalyticsModule,
+    TeamPaymentsModule,
     NotificationsModule,
     SettingsModule,
     AuthModule,
@@ -95,6 +101,10 @@ import { WaitlistModule } from './waitlist/waitlist.module';
     StudyPlanModule,
     PointsModule,
     ChallengesModule,
+    GamesModule,
+    ShareCardsModule,
+    ReviewModule,
+    PublicProfilesModule,
     PlacementModule,
     BotModule,
     AttendanceModule,

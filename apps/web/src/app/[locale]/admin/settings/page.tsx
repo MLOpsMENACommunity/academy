@@ -4,7 +4,7 @@ import { paymentsConfigured, SESSION_TEAM_EMAILS_MAX, settingsUpdateSchema, type
 import { useEffect, useState, type FormEvent } from 'react';
 import { EmailListEditor } from '@/components/admin/EmailListEditor';
 import { PromoBannerEditor } from '@/components/admin/PromoBannerEditor';
-import { TextField } from '@/components/forms/fields';
+import { CheckboxField, TextField } from '@/components/forms/fields';
 import { Alert } from '@/components/ui/Alert';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -12,9 +12,10 @@ import { useI18n } from '@/i18n/client';
 import { api } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
 import { issuesToErrors } from '@/lib/zod-errors';
+import { LoadingLine } from '@/components/ui/LogoLoader';
 
 const GROUPS: { title: string; keys: (keyof Settings)[] }[] = [
-  { title: 'payment', keys: ['instapayHandle', 'instapayName', 'vodafoneCashNumber', 'vodafoneCashName', 'orangeCashNumber', 'orangeCashName', 'etisalatCashNumber', 'etisalatCashName'] },
+  { title: 'payment', keys: ['instapayHandle', 'instapayName', 'instapayLink', 'vodafoneCashNumber', 'vodafoneCashName', 'orangeCashNumber', 'orangeCashName', 'etisalatCashNumber', 'etisalatCashName'] },
   { title: 'support', keys: ['supportEmail', 'supportWhatsapp'] },
   { title: 'windows', keys: ['liveLinkRevealMinutes', 'screenshotRetentionDays'] },
   { title: 'speakers', keys: ['speakerMaxOpenBookings', 'speakerCancelDays'] },
@@ -24,7 +25,7 @@ const NUMERIC = new Set<keyof Settings>(['liveLinkRevealMinutes', 'screenshotRet
 /** Points settings keep their strings with the rest of points (admin.points.settings.*). */
 const POINTS_KEYS = new Set<string>(['points', 'sessionCompletedPoints', 'certificatePoints', 'speakerPointsCap']);
 /** Fields that explain what an empty value does. */
-const HINTS = new Set<keyof Settings>(['instapayHandle', 'vodafoneCashNumber', 'orangeCashNumber', 'etisalatCashNumber', 'supportEmail', 'supportWhatsapp', 'speakerCancelDays']);
+const HINTS = new Set<keyof Settings>(['instapayHandle', 'instapayLink', 'vodafoneCashNumber', 'orangeCashNumber', 'etisalatCashNumber', 'supportEmail', 'supportWhatsapp', 'speakerCancelDays']);
 
 export default function AdminSettings() {
   const { t } = useI18n();
@@ -61,7 +62,7 @@ export default function AdminSettings() {
     }
   }
 
-  if (!values) return formError ? <Alert tone="danger">{formError}</Alert> : <p className="text-muted">{t('admin.common.loading')}</p>;
+  if (!values) return formError ? <Alert tone="danger">{formError}</Alert> : <LoadingLine>{t('admin.common.loading')}</LoadingLine>;
 
   return (
     <form onSubmit={onSubmit} noValidate className="space-y-5">
@@ -78,7 +79,7 @@ export default function AdminSettings() {
                   key={k}
                   label={t(POINTS_KEYS.has(k) ? `admin.points.settings.${k}` : `admin.settings.${k}`)}
                   hint={HINTS.has(k) ? t(`admin.settings.hints.${k}`) : undefined}
-                  type={NUMERIC.has(k) ? 'number' : k === 'supportEmail' ? 'email' : k === 'supportWhatsapp' ? 'tel' : 'text'}
+                  type={NUMERIC.has(k) ? 'number' : k === 'supportEmail' ? 'email' : k === 'supportWhatsapp' ? 'tel' : k === 'instapayLink' ? 'url' : 'text'}
                   dir={NUMERIC.has(k) ? undefined : 'ltr'}
                   value={String(values[k])}
                   error={errors[k]}
@@ -92,6 +93,31 @@ export default function AdminSettings() {
           </fieldset>
         </Card>
       ))}
+      <Card>
+        <fieldset>
+          <legend className="text-lg font-semibold text-fg">{t('admin.settings.boards')}</legend>
+          <div className="mt-4 flex flex-col gap-3">
+            <CheckboxField
+              label={t('admin.settings.academyBoard')}
+              hint={t('admin.settings.hints.academyBoard')}
+              checked={values.academyBoard}
+              onChange={(academyBoard) => {
+                setSaved(false);
+                setValues({ ...values, academyBoard });
+              }}
+            />
+            <CheckboxField
+              label={t('admin.settings.publicProfiles')}
+              hint={t('admin.settings.hints.publicProfiles')}
+              checked={values.publicProfiles}
+              onChange={(publicProfiles) => {
+                setSaved(false);
+                setValues({ ...values, publicProfiles });
+              }}
+            />
+          </div>
+        </fieldset>
+      </Card>
       <PromoBannerEditor
         value={values.promoBanner}
         errors={errors}

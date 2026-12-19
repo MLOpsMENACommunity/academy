@@ -1,5 +1,6 @@
 import 'server-only';
 import type { Locale } from '@academy/shared';
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import matter from 'gray-matter';
@@ -21,9 +22,16 @@ import { community } from './site';
  * The parsing below is a port of the website's src/lib/roadmaps.ts, so both sites show
  * the same phases, resource counts and heading anchors.
  *
+ * The Arabic translation of a body lives beside them in src/content/roadmaps/ar/<slug>.md,
+ * written here in the academy (the CMS has only the English body): `pnpm roadmaps:sync`
+ * never touches that folder. Its front matter's `source` is the hash of the English body it
+ * translates (roadmapSourceHash); once the CMS changes the English, the hashes differ and the
+ * Arabic page falls back to the English body until the translation is updated.
+ *
  * Pages only: never imported by client components (it reads the file system).
  */
 const DIR = path.join(process.cwd(), 'src', 'content', 'roadmaps');
+const AR_DIR = path.join(DIR, 'ar');
 
 /** The website's accent per roadmap; mapped to the academy's logo tints in components/roadmaps. */
 export type Accent = 'cyan' | 'amber' | 'violet';
@@ -120,6 +128,51 @@ function rehypeCollectHeadings(into: { id: string; text: string }[]) {
   };
 }
 
+const HEADING = /^h[1-6]$/;
+
+/** Every heading element in document order. */
+function headingNodes(tree: HastNode): HastNode[] {
+  const out: HastNode[] = [];
+  const visit = (node: HastNode) => {
+    if (node.tagName && HEADING.test(node.tagName)) out.push(node);
+    node.children?.forEach(visit);
+  };
+  visit(tree);
+  return out;
+}
+
+/** Records every heading's id, in order (the English body). */
+function rehypeHeadingIds(into: string[]) {
+  return () => (tree: HastNode) => {
+    for (const h of headingNodes(tree)) into.push(String(h.properties?.id ?? ''));
+  };
+}
+
+/**
+ * Gives the translation's headings the English body's ids, position by position, so the
+ * timeline, the contents and every link into a phase (/my-roadmap) land on the same
+ * anchors in both languages. Sets `result.ok` to false when the two bodies do not have
+ * the same headings, and then changes nothing.
+ */
+function rehypeReuseIds(ids: string[], result: { ok: boolean }) {
+  return () => (tree: HastNode) => {
+    const nodes = headingNodes(tree);
+    result.ok = nodes.length === ids.length;
+    if (!result.ok) return;
+    nodes.forEach((n, i) => {
+      n.properties = { ...n.properties, id: ids[i]! };
+    });
+  };
+}
+
+/** The hash an Arabic file's `source` must match: the English body it translates. */
+export function roadmapSourceHash(englishBody: string): string {
+  return createHash('sha256')
+    .update(englishBody.replace(/\r\n/g, '\n').trim())
+    .digest('hex')
+    .slice(0, 16);
+}
+
 /** Splits "Phase 0 — Foundations (Month 1-2)" into its three parts. */
 function parseHeading(heading: string) {
   const m = heading.match(/^(Phase \d+|Specialization \d+)\s*—\s*(.+?)(?:\s*\(([^)]+)\))?$/);
@@ -156,11 +209,35 @@ function parseArabic(v: unknown): RoadmapArabic | null {
 interface Parsed extends Roadmap {
   order: number;
   ar: RoadmapArabic | null;
+  /** The Arabic body, or null when there is no current translation with the same headings. */
+  arHtml: string | null;
+}
+
+/** The full Arabic translation of a body, when it is current and matches its headings. */
+function parseArabicBody(slug: string, englishBody: string, ids: string[]): string | null {
+  const file = path.join(AR_DIR, `${slug}.md`);
+  if (!fs.existsSync(file)) return null;
+  const { data, content } = matter(fs.readFileSync(file, 'utf8'));
+  if (str(data.source) !== roadmapSourceHash(englishBody)) return null;
+  const result = { ok: false };
+  const html = String(
+    unified()
+      .use(remarkParse)
+      .use(remarkGfm)
+      .use(remarkRehype)
+      .use(rehypeSlug)
+      .use(rehypeReuseIds(ids, result))
+      .use(rehypeExternalLinks)
+      .use(rehypeStringify)
+      .processSync(content),
+  );
+  return result.ok ? html : null;
 }
 
 function parse(slug: string): Parsed {
   const { data, content } = matter(fs.readFileSync(path.join(DIR, `${slug}.md`), 'utf8'));
   const headings: { id: string; text: string }[] = [];
+  const ids: string[] = [];
   const html = String(
     unified()
       .use(remarkParse)
@@ -169,6 +246,7 @@ function parse(slug: string): Parsed {
       .use(rehypeSlug)
       .use(rehypeExternalLinks)
       .use(rehypeCollectHeadings(headings))
+      .use(rehypeHeadingIds(ids))
       .use(rehypeStringify)
       .processSync(content),
   );
@@ -192,6 +270,7 @@ function parse(slug: string): Parsed {
     // The CMS order (`pnpm roadmaps:sync` numbers them from 1); a file without one sorts last.
     order: typeof data.order === 'number' ? data.order : Number.MAX_SAFE_INTEGER,
     ar: parseArabic(data.ar),
+    arHtml: parseArabicBody(slug, content, ids),
   };
 }
 
@@ -213,14 +292,29 @@ function all(): Parsed[] {
 
 /** Every roadmap without its body (cards, menus, the sitemap), in the CMS order. */
 export function getRoadmaps(): RoadmapMeta[] {
-  return all().map(({ html: _html, order: _order, ar: _ar, ...meta }) => meta);
+  return all().map(({ html: _html, order: _order, ar: _ar, arHtml: _arHtml, ...meta }) => meta);
 }
 
 export function getRoadmap(slug: string): Roadmap | null {
   const r = all().find((x) => x.slug === slug);
   if (!r) return null;
-  const { order: _order, ar: _ar, ...roadmap } = r;
+  const { order: _order, ar: _ar, arHtml: _arHtml, ...roadmap } = r;
   return roadmap;
+}
+
+/**
+ * The body in the reader's language: the Arabic translation on the Arabic pages when there
+ * is a current one, otherwise the English body (French, and Arabic while a translation is
+ * missing or out of date).
+ */
+export function roadmapBody(
+  slug: string,
+  locale: Locale,
+): { html: string; lang: 'en' | 'ar' } | null {
+  const r = all().find((x) => x.slug === slug);
+  if (!r) return null;
+  if (locale === 'ar' && r.arHtml) return { html: r.arHtml, lang: 'ar' };
+  return { html: r.html, lang: 'en' };
 }
 
 /** The Arabic overview of a roadmap, or null when its file has none. */
@@ -236,7 +330,8 @@ export function websiteRoadmapUrl(slug: string, locale: Locale): string {
 /**
  * The overview in the reader's language, as on the website: in Arabic the title,
  * tagline, level, duration, commitment, audience and phase names come from the file's
- * `ar:` block. The body (and each phase's `when`, label and anchor) stays English.
+ * `ar:` block. Each phase's `when`, label and anchor stay English; the body comes from
+ * roadmapBody.
  */
 export function localizeRoadmap<T extends RoadmapMeta>(r: T, locale: Locale): T {
   const ar = locale === 'ar' ? roadmapArabic(r.slug) : null;

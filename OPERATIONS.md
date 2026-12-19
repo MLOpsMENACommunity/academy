@@ -147,9 +147,13 @@ Only unexpected errors are reported (not 4xx). User info, cookies, headers, bodi
 
 ## Analytics (production only)
 
-Off unless configured at **build time**, and only in production builds (`NEXT_PUBLIC_ACADEMY_ENVIRONMENT=production`). Production sets Umami Cloud as web image build args in `.github/workflows/deploy-vps.yml` (the ids are public). Rules (excluded pages, events) are in `packages/shared/src/analytics.ts`.
+Off unless configured at **build time**, and only in production builds (`NEXT_PUBLIC_ACADEMY_ENVIRONMENT=production`). Production sets Umami Cloud and Microsoft Clarity as web image build args in `.github/workflows/deploy-vps.yml` (the ids are public). Rules (excluded pages, events) are in `packages/shared/src/analytics.ts`.
 
-Heatmaps, scroll depth and the course funnel come from the academy's own analytics (Admin → Analytics, docs/FEATURES.md section 11), which sets no cookie. Microsoft Clarity was removed (it needed a cookie banner); the Clarity project can be deleted at clarity.microsoft.com.
+| Tool | Variables | Consent |
+|---|---|---|
+| Microsoft Clarity (heatmaps, recordings) | `NEXT_PUBLIC_CLARITY_ID` (project id; the deploy uses the `CLARITY_ID` repository variable, else the current id) | No banner. No consent signal is sent, so Clarity runs cookieless for EEA/UK/Swiss visitors; skipped when Do Not Track or GPC is on |
+
+In Clarity's project settings keep **Masking: Strict** (all text masked). The Privacy Policy names Clarity, as Clarity's terms require. Heatmaps, scroll depth and the course funnel also come from the academy's own analytics (Admin → Analytics, docs/FEATURES.md section 11), which sets no cookie.
 
 Page analytics, pick one:
 
@@ -224,6 +228,28 @@ fee setting, so nothing changes in the code.
 never applied; FINANCE gets "An online payment needs a refund" with the XPay session id. Refund it in the
 XPay dashboard (Transactions), then tell the student. Card refunds take 7 to 14 days to reach the card.
 
+## Team payment details
+
+Admin → Team payments keeps the community team's InstaPay, bank and Vodafone Cash details, encrypted
+with `TEAM_DATA_KEY` (docs/FEATURES.md, section 11). One-time setup:
+
+1. Make the key: `openssl rand -hex 32`. Save it in the password manager first: the database
+   backups don't contain it, and without it the details can't be read.
+2. GitHub → Settings → Environments → `production` → add the secret `TEAM_DATA_KEY`.
+3. Actions → **Copy secrets to the VPS** (it is in the list of secrets it copies), then redeploy.
+4. Admin → Team: tick **Team payment details** for each admin who pays the team (SUPER alone is not
+   enough).
+5. Admin → Team payments → **Import from the team directory**: pick the directory spreadsheet.
+   Then delete the payment columns from any other copy (Drive, the internal site's repository).
+
+Who opened whose details is in Admin → Audit (`team_payment.viewed`).
+
+**On the internal site's profiles** (the Board of internal.mlopsmena.com): on the server, make one
+token with `openssl rand -hex 32` and add it, without printing it, as `TEAM_LOOKUP_TOKEN=` to
+`/opt/academy/.env` (root, mode 600) and to the internal site's `deploy/.env`, then restart both.
+It never goes to GitHub (sync-env refuses it). The internal site joins the academy's
+Docker network to reach `http://api:4000`. Lookups show in the audit log with `via: internal-site`.
+
 ## Rate limits
 
 Per signed-in user, otherwise per IP. The default is 300 requests per minute. Stricter limits apply to:
@@ -250,6 +276,7 @@ Repeated failed logins also trigger a 15-minute lockout. The limits are held in 
 | `REVALIDATE_TOKEN` (optional) | None: the Worker hands the new value to both containers, which restart | GitHub env → redeploy |
 | `EDGE_PURGE_API_TOKEN` (optional) | None, if the new token is set before the old one is revoked. Without a working token, admin edits take up to 30 s at the edge instead of seconds | New Cloudflare API token (Zone → Cache Purge on the academy's zone) → GitHub env → redeploy → delete the old token |
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET` (optional) | None: the API registers its webhook again with the new values when it starts. Updates Telegram sends in between are retried by Telegram. A revoked bot token's join links keep working. Unconfirmed Telegram connect links (15 minutes) made before a `JWT_ACCESS_SECRET` rotation stop working | BotFather `/revoke` for the token, `openssl rand -hex 32` for the secret → GitHub env → redeploy (see DEPLOY.md, "Telegram course groups") |
+| `TEAM_DATA_KEY` (optional) | **Stored team payment details become unreadable** (the page shows them as unreadable; enter them again or re-import the directory). Don't rotate it unless it leaked | `openssl rand -hex 32` → password manager → GitHub env → **Copy secrets to the VPS** → redeploy → re-import the team directory |
 | `BACKUP_PASSPHRASE` | Only new dumps use it | **Keep the old passphrase** until every dump encrypted with it has aged out |
 | Admin password | — | Sign in → Profile → Account → change password |
 

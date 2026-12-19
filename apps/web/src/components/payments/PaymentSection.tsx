@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  isInstapayLink,
   asciiDigits,
   paymentMethodLabels,
   paymentProofSchema,
@@ -27,6 +28,7 @@ import { errorMessage } from '@/lib/errors';
 import { currencyLabel, formatDate, formatMoney } from '@/lib/format';
 import { trackFunnel } from '@/lib/funnel';
 import { issuesToErrors } from '@/lib/zod-errors';
+import { InstapayLink } from './InstapayLink';
 
 const MAX = 5 * 1024 * 1024;
 
@@ -44,7 +46,7 @@ function CopyValue({ value }: { value: string }) {
   const code = useRef<HTMLElement>(null);
   return (
     <span className="inline-flex flex-wrap items-center gap-2">
-      <code ref={code} className="ltr-embed rounded bg-muted-bg px-2 py-1 text-sm font-semibold text-fg">{value}</code>
+      <code ref={code} className="ltr-embed min-w-0 break-all rounded bg-muted-bg px-2 py-1 text-sm font-semibold text-fg">{value}</code>
       <button
         type="button"
         className="min-h-9 rounded px-2 text-xs font-semibold text-primary hover:underline"
@@ -406,6 +408,8 @@ export function PaymentSection({ app, onChanged }: { app: MyApplicationDetailDto
     );
   }
   if (!info) return null;
+  // A Coming soon course takes no payment yet, even from applicants who were already asked to pay.
+  const payable = canSubmit && !info.paymentsPaused;
   const due = formatMoney(info.amount, info.currency, locale);
   function onPaidOnline() {
     load();
@@ -419,7 +423,9 @@ export function PaymentSection({ app, onChanged }: { app: MyApplicationDetailDto
         {t('payment.title')}
       </h2>
 
-      {canSubmit && (
+      {canSubmit && info.paymentsPaused && <Alert tone="info">{t('payment.paused')}</Alert>}
+
+      {payable && (
         <div className="rounded-card border border-accent/40 bg-accent-soft/40 p-5">
           <p className="text-sm text-muted">{t('payment.amountDue')}</p>
           <p className="text-3xl font-semibold text-fg">
@@ -431,7 +437,7 @@ export function PaymentSection({ app, onChanged }: { app: MyApplicationDetailDto
           {info.couponsAvailable && <CouponField applicationId={app.id} applied={info.coupon} currency={info.currency} onChange={load} />}
           {info.cardEnabled && (
             <>
-              <OnlinePayment applicationId={app.id} canPay={canSubmit} due={due} onPaid={onPaidOnline} />
+              <OnlinePayment applicationId={app.id} canPay={payable} due={due} onPaid={onPaidOnline} />
               <h3 className="mt-6 text-base">{t('payment.online.or')}</h3>
               <p className="mt-1 text-sm text-muted">{t('payment.online.orBody')}</p>
             </>
@@ -445,16 +451,24 @@ export function PaymentSection({ app, onChanged }: { app: MyApplicationDetailDto
           {info.methods.length > 0 && (
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
               {info.methods.includes('INSTAPAY') && (
-                <div className="rounded-lg border border-line bg-card p-4">
+                <div className="min-w-0 rounded-lg border border-line bg-card p-4">
                   <p className="font-semibold text-fg">{t('payment.instapay')}</p>
                   <p className="mt-2 text-xs text-muted">{t('payment.handle')}</p>
-                  <CopyValue value={info.instapayHandle} />
+                  {isInstapayLink(info.instapayHandle) ? (
+                    // A payment link (ipn.eg…) opens the InstaPay app: tap it instead of copying it.
+                    <a href={info.instapayHandle} target="_blank" rel="noopener noreferrer" dir="ltr" className="mt-1 block break-all text-sm font-semibold text-accent underline">
+                      {info.instapayHandle}
+                    </a>
+                  ) : (
+                    <CopyValue value={info.instapayHandle} />
+                  )}
                   {info.instapayName && (
                     <>
                       <p className="mt-2 text-xs text-muted">{t('payment.accountName')}</p>
-                      <p className="text-sm">{info.instapayName}</p>
+                      <p className="break-words text-sm">{info.instapayName}</p>
                     </>
                   )}
+                  <InstapayLink link={info.instapayLink} qr={info.instapayQr} className="mt-3" />
                 </div>
               )}
               {info.methods.includes('VODAFONE_CASH') && (
@@ -496,9 +510,9 @@ export function PaymentSection({ app, onChanged }: { app: MyApplicationDetailDto
 
       {app.status === 'PAYMENT_SUBMITTED' && <Alert tone="success">{t('payment.submitted')}</Alert>}
 
-      {canSubmit && !info.configured && <Alert tone="warning">{t('payment.notConfigured')}</Alert>}
+      {payable && !info.configured && <Alert tone="warning">{t('payment.notConfigured')}</Alert>}
 
-      {canSubmit && info.configured && (
+      {payable && info.configured && (
         <form id="payment-form" onSubmit={onSubmit} noValidate className="space-y-5 rounded-card border border-line bg-card p-5 sm:p-6">
           <h3 className="text-lg">{t('payment.formTitle')}</h3>
           {formError && (

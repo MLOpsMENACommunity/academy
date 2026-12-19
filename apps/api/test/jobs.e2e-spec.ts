@@ -47,6 +47,7 @@ describe('internal jobs endpoint (e2e)', () => {
       invitesDeleted: expect.any(Number),
       // Registered with @ScheduledJob (JobsRegistry).
       feedbackPromptsQueued: expect.any(Number),
+      fridayCupPoints: expect.any(Number),
       outboxPending: expect.any(Number),
       outboxPurged: expect.any(Number),
       telegramJoinRequestsApproved: expect.any(Number),

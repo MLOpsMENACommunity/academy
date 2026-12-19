@@ -6,6 +6,7 @@ import {
   CONSULTATION_WALLET_LABELS,
   hasAdminPermission,
   type AdminConsultantRowDto,
+  type ConsultantApplicationDto,
   type ConsultantSettingsDto,
   type ConsultationBookingAdminDto,
   type ConsultationRequestDto,
@@ -15,6 +16,7 @@ import {
 } from '@academy/shared';
 import { useEffect, useState } from 'react';
 import { useAuth } from '@/components/auth/AuthProvider';
+import { CouponsPanel } from '@/components/admin/CouponsPanel';
 import { ConsultantSettingsForm, EMPTY_SETTINGS } from '@/components/consultations/ConsultantSettingsForm';
 import { egp, expertName, offeringPrice, StatusBadge, whenLabel } from '@/components/consultations/shared';
 import { SelectField, TextField } from '@/components/forms/fields';
@@ -29,14 +31,14 @@ import { errorMessage } from '@/lib/errors';
 import { viewerTimezone } from '@/lib/format';
 import { pick } from '@/lib/sessions';
 
-type Tab = 'bookings' | 'requests' | 'experts';
+type Tab = 'bookings' | 'requests' | 'coupons' | 'experts';
 
 /** Admin → Consultations: bookings and payments (FINANCE), who is listed and how (SPEAKERS). */
 export default function AdminConsultationsPage() {
   const { t } = useI18n();
   const { user } = useAuth();
   const tabs: Tab[] = [
-    ...(hasAdminPermission(user, ['FINANCE']) ? (['bookings', 'requests'] as const) : []),
+    ...(hasAdminPermission(user, ['FINANCE']) ? (['bookings', 'requests', 'coupons'] as const) : []),
     ...(hasAdminPermission(user, ['SPEAKERS']) ? (['experts'] as const) : []),
   ];
   const [tab, setTab] = useState<Tab | null>(null);
@@ -65,7 +67,9 @@ export default function AdminConsultationsPage() {
           ))}
         </div>
       )}
-      <div role="tabpanel">{shown === 'bookings' ? <Bookings /> : shown === 'requests' ? <Requests /> : <Experts />}</div>
+      <div role="tabpanel">
+        {shown === 'bookings' ? <Bookings /> : shown === 'requests' ? <Requests /> : shown === 'coupons' ? <CouponsPanel consultations /> : <Experts />}
+      </div>
     </div>
   );
 }
@@ -230,6 +234,14 @@ function Bookings() {
                   {b.transactionRef && <span dir="ltr"> · {b.transactionRef}</span>} · {t('consultations.admin.submitted', { time: whenLabel(b.createdAt, locale, tz) })}
                 </p>
                 {b.startsAt && <p className="text-[0.875rem] text-muted">{t('consultations.admin.callAt', { time: whenLabel(b.startsAt, locale, tz) })}</p>}
+                {b.status === 'PAYMENT_REVIEW' && b.requestedStartsAt && (
+                  <p className="text-[0.875rem] text-muted">{t('consultations.admin.heldAt', { time: whenLabel(b.requestedStartsAt, locale, tz) })}</p>
+                )}
+                {b.couponCode && (
+                  <p className="text-[0.875rem] text-muted">
+                    {t('consultations.admin.promo', { code: b.couponCode, discount: egp(b.discountEgp, locale) })}
+                  </p>
+                )}
                 {b.status === 'PAID' && <p className="text-[0.875rem] text-muted">{t('consultations.admin.waitingForTime')}</p>}
                 {b.sameProofAs.length > 0 && <Alert tone="warning">{t('consultations.admin.sameProof', { refs: b.sameProofAs.join(', ') })}</Alert>}
                 {b.status === 'CANCELLED' && <Badge tone="warning">{t('consultations.admin.refundDue')}</Badge>}
@@ -313,8 +325,66 @@ function Bookings() {
   );
 }
 
-function Experts() {
+/** Approve or deny a speaker's request; DENY needs a reason the speaker sees (also stops an approved expert). */
+function Decision({ row, onDone }: { row: AdminConsultantRowDto; onDone: (a: ConsultantApplicationDto) => void }) {
   const { t } = useI18n();
+  const status = row.application?.status;
+  const [denying, setDenying] = useState(false);
+  const [note, setNote] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function decide(decision: 'APPROVE' | 'DENY') {
+    setBusy(true);
+    setError(null);
+    try {
+      onDone(await api<ConsultantApplicationDto>(`/admin/consultations/experts/${row.instructorId}/decision`, { method: 'POST', json: { decision, note } }));
+      setDenying(false);
+      setNote('');
+    } catch (err) {
+      setError(errorMessage(err, t));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-2">
+      {error && <Alert tone="danger">{error}</Alert>}
+      {denying ? (
+        <>
+          <TextField label={t('consultations.admin.denyReason')} required value={note} onChange={setNote} maxLength={500} />
+          <div className="flex gap-2">
+            <Button type="button" variant="danger" size="sm" loading={busy} disabled={note.trim().length < 3} onClick={() => void decide('DENY')}>
+              {t('consultations.admin.denyYes')}
+            </Button>
+            <Button type="button" variant="secondary" size="sm" disabled={busy} onClick={() => setDenying(false)}>
+              {t('common.cancel')}
+            </Button>
+          </div>
+        </>
+      ) : (
+        <div className="flex flex-wrap gap-2">
+          {status !== 'APPROVED' && (
+            <Button type="button" size="sm" loading={busy} onClick={() => void decide('APPROVE')}>
+              {t('consultations.admin.approveExpert')}
+            </Button>
+          )}
+          {status !== 'DENIED' && (
+            <Button type="button" variant={status === 'APPROVED' ? 'ghost' : 'secondary'} size="sm" disabled={busy} onClick={() => setDenying(true)}>
+              {t(status === 'APPROVED' ? 'consultations.admin.stopExpert' : 'consultations.admin.denyExpert')}
+            </Button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+const STATUS_TONE = { PENDING: 'warning', APPROVED: 'success', DENIED: 'neutral' } as const;
+
+function Experts() {
+  const { locale, t } = useI18n();
   const [rows, setRows] = useState<AdminConsultantRowDto[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
@@ -328,16 +398,64 @@ function Experts() {
 
   if (error) return <Alert tone="danger">{error}</Alert>;
   if (!rows) return <PageSpinner />;
-  const experts = rows.filter((r) => r.settings);
+  const pending = rows.filter((r) => r.application?.status === 'PENDING');
+  const experts = rows.filter((r) => r.settings && r.application?.status !== 'PENDING');
+  const decided = (instructorId: string) => (application: ConsultantApplicationDto) =>
+    setRows((r) =>
+      r &&
+      r.map((x) =>
+        x.instructorId === instructorId
+          ? { ...x, application, settings: x.settings && { ...x.settings, enabled: application.status === 'DENIED' ? false : x.settings.enabled } }
+          : x,
+      ),
+    );
   const others = rows.filter((r) => !r.settings && r.slug);
   const save = (instructorId: string) => async (body: ConsultantSettingsBody) => {
     const next = await api<ConsultantSettingsDto>(`/admin/consultations/experts/${instructorId}`, { method: 'PUT', json: body });
-    setRows((r) => r && r.map((x) => (x.instructorId === instructorId ? { ...x, settings: next } : x)));
+    // Setting an expert up approves them, and so does listing one who asked.
+    const approved = (x: AdminConsultantRowDto): ConsultantApplicationDto | null =>
+      !x.application
+        ? { status: 'APPROVED', message: '', appliedAt: null, decisionNote: null, reviewedAt: null }
+        : next.enabled
+          ? { ...x.application, status: 'APPROVED', decisionNote: null }
+          : x.application;
+    setRows((r) => r && r.map((x) => (x.instructorId === instructorId ? { ...x, settings: next, application: approved(x) } : x)));
     return next;
   };
 
   return (
     <div className="flex flex-col gap-4">
+      {pending.length > 0 && (
+        <section aria-labelledby="applications" className="flex flex-col gap-3">
+          <h2 id="applications" className="text-lg">
+            {t('consultations.admin.applicationsTitle')}
+          </h2>
+          <p className="text-[0.875rem] text-muted">{t('consultations.admin.approveHint')}</p>
+          <ul className="flex flex-col gap-3">
+            {pending.map((r) => (
+              <li key={r.instructorId}>
+                <Card className="flex flex-col gap-2">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <p className="flex-1 font-medium text-fg">
+                      {r.slug ? (
+                        <a href={`/${locale}/speakers/${r.slug}`} target="_blank" rel="noreferrer" className="hover:underline">
+                          {r.name}
+                        </a>
+                      ) : (
+                        r.name
+                      )}
+                    </p>
+                    <Badge tone="warning">{t('consultations.admin.status.PENDING')}</Badge>
+                  </div>
+                  <p dir="auto" className="text-[0.9375rem] leading-relaxed whitespace-pre-line text-body">{r.application!.message}</p>
+                  {r.application!.appliedAt && <p className="text-[0.875rem] text-muted">{t('consultations.admin.applied', { time: whenLabel(r.application!.appliedAt, locale, viewerTimezone()) })}</p>}
+                  <Decision row={r} onDone={decided(r.instructorId)} />
+                </Card>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {experts.length === 0 && <p className="text-muted">{t('consultations.admin.noExperts')}</p>}
       <ul className="flex flex-col gap-3">
         {experts.map((r) => (
@@ -345,6 +463,7 @@ function Experts() {
             <Card className="flex flex-col gap-3">
               <div className="flex flex-wrap items-center gap-3">
                 <p className="flex-1 font-medium text-fg">{r.name}</p>
+                {r.application && r.application.status !== 'APPROVED' && <Badge tone={STATUS_TONE[r.application.status]}>{t(`consultations.admin.status.${r.application.status}`)}</Badge>}
                 <Badge tone={r.settings!.enabled ? 'success' : 'neutral'}>{t(r.settings!.enabled ? 'consultations.admin.listed' : 'consultations.admin.notListed')}</Badge>
                 <span className="text-[0.875rem] text-muted">{t('consultations.admin.upcoming', { count: r.upcoming })}</span>
                 <Button type="button" variant="secondary" size="sm" onClick={() => setEditing(editing === r.instructorId ? null : r.instructorId)}>
@@ -352,6 +471,9 @@ function Experts() {
                 </Button>
               </div>
               {!r.hasAccount && <Alert tone="warning">{t('consultations.admin.noAccount')}</Alert>}
+              {r.application?.status === 'DENIED' && r.application.decisionNote && (
+                <p className="text-[0.875rem] text-muted">{t('consultations.admin.deniedNote', { reason: r.application.decisionNote })}</p>
+              )}
               <p className="text-[0.875rem] text-muted">
                 {r.google?.connected
                   ? r.google.error
@@ -359,6 +481,7 @@ function Experts() {
                     : t('consultations.admin.googleOn', { email: r.google.email ?? '' })
                   : t('consultations.admin.googleOff')}
               </p>
+              <Decision row={r} onDone={decided(r.instructorId)} />
               {editing === r.instructorId && <ConsultantSettingsForm initial={r.settings!} withEnabled onSave={save(r.instructorId)} />}
             </Card>
           </li>

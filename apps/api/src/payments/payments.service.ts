@@ -9,10 +9,13 @@ import {
 } from '@nestjs/common';
 import {
   computePaymentFlags,
+  courseTakesPayments,
+  PAYMENTS_PAUSED_ERROR,
   normalizeTransactionRef,
   paymentsConfigured,
   configuredPaymentMethods,
   publicContact,
+  instapayLinkOf,
   realValue,
   paymentProofSchema,
   type AdminPaymentDto,
@@ -29,7 +32,9 @@ import { PrismaService } from '../prisma/prisma.service';
 import { SettingsService } from '../settings/settings.service';
 import { detectFileType, MAX_UPLOAD_BYTES } from '../storage/file-type';
 import { SIGNED_URL_TTL_SECONDS, StorageService } from '../storage/storage.service';
+import { PaymentAlertsService, paymentAlerts } from '../telegram/payment-alerts.service';
 import { CouponsService } from './coupons.service';
+import { instapayQr } from './instapay-qr';
 import { XpayClient } from './xpay.client';
 
 const PAYABLE = ['AWAITING_PAYMENT', 'PAYMENT_REJECTED'] as const;
@@ -68,12 +73,13 @@ export class PaymentsService {
     private readonly audit: AuditService,
     private readonly xpay: XpayClient,
     private readonly coupons: CouponsService,
+    private readonly alerts: PaymentAlertsService,
   ) {}
 
   private async ownApplication(userId: string, applicationId: string) {
     const app = await this.prisma.application.findFirst({
       where: { id: applicationId, userId },
-      include: { course: { select: { type: true, price: true, currency: true, recordingsPlatform: true } } },
+      include: { course: { select: { type: true, status: true, price: true, currency: true, recordingsPlatform: true, titleEn: true, titleAr: true } } },
     });
     if (!app) throw new NotFoundException('Application not found');
     if (app.course.type !== 'PAID') throw new BadRequestException({ code: 'NOT_PAID', message: 'This course is free' });
@@ -92,12 +98,15 @@ export class PaymentsService {
       currency: app.course.currency,
       instapayHandle: realValue(s.instapayHandle),
       instapayName: realValue(s.instapayName),
+      instapayLink: instapayLinkOf(s),
+      instapayQr: instapayQr(instapayLinkOf(s)),
       vodafoneCashNumber: realValue(s.vodafoneCashNumber),
       vodafoneCashName: realValue(s.vodafoneCashName),
       ...publicContact(s),
       methods: configuredPaymentMethods(s),
       configured: paymentsConfigured(s),
       cardEnabled: this.xpay.enabled,
+      paymentsPaused: !courseTakesPayments(app.course.status),
     };
   }
 
@@ -118,6 +127,7 @@ export class PaymentsService {
     if (!(PAYABLE as readonly string[]).includes(app.status)) {
       throw new ConflictException({ code: 'NOT_AWAITING_PAYMENT', message: 'This application is not awaiting payment' });
     }
+    if (!courseTakesPayments(app.course.status)) throw new ConflictException(PAYMENTS_PAUSED_ERROR);
     if (app.course.recordingsPlatform === 'GOOGLE_DRIVE') {
       // Recordings are shared with this account, so it must exist before paying (Risk 1).
       const profile = await this.prisma.profile.findUnique({ where: { userId }, select: { googleEmail: true } });
@@ -179,6 +189,7 @@ export class PaymentsService {
       });
       throw err;
     }
+    void this.alerts.send(paymentAlerts.courseProof(app.course, p.amount, app.course.currency, p.method, applicationId));
     return toMyPayment(payment!);
   }
 
@@ -195,20 +206,38 @@ export class PaymentsService {
     },
   } as const;
 
-  /** Payments sharing a reference key or screenshot hash with any of `payments` (one query). */
-  private async related(payments: { transactionRefKey: string; screenshotSha256: string | null }[]) {
+  /**
+   * Payments sharing a reference key or screenshot hash with any of `payments` (one query), and
+   * consultation bookings paid with the same screenshot or reference (one more), so one InstaPay
+   * transfer can't be claimed for a course and a call.
+   */
+  private async related(payments: { transactionRef: string; transactionRefKey: string; screenshotSha256: string | null }[]) {
     const keys = [...new Set(payments.map((p) => p.transactionRefKey).filter(Boolean))];
+    const refs = [...new Set(payments.map((p) => p.transactionRef.trim()).filter(Boolean))];
     const hashes = [...new Set(payments.map((p) => p.screenshotSha256).filter((h): h is string => Boolean(h)))];
-    if (!keys.length && !hashes.length) return [];
-    return this.prisma.payment.findMany({
-      where: { OR: [...(keys.length ? [{ transactionRefKey: { in: keys } }] : []), ...(hashes.length ? [{ screenshotSha256: { in: hashes } }] : [])] },
-      include: {
-        application: {
-          select: { course: { select: { titleEn: true } }, user: { select: { profile: { select: { fullNameEn: true } } } } },
+    if (!keys.length && !hashes.length) return { payments: [], consultations: [] };
+    const [paymentRows, consultations] = await Promise.all([
+      this.prisma.payment.findMany({
+        where: { OR: [...(keys.length ? [{ transactionRefKey: { in: keys } }] : []), ...(hashes.length ? [{ screenshotSha256: { in: hashes } }] : [])] },
+        include: {
+          application: {
+            select: { course: { select: { titleEn: true } }, user: { select: { profile: { select: { fullNameEn: true } } } } },
+          },
         },
-      },
-      take: 500,
-    });
+        take: 500,
+      }),
+      this.prisma.consultationBooking.findMany({
+        where: {
+          OR: [
+            ...(refs.length ? [{ transactionRef: { in: refs, mode: 'insensitive' as const } }] : []),
+            ...(hashes.length ? [{ screenshotSha256: { in: hashes } }] : []),
+          ],
+        },
+        select: { id: true, reference: true, status: true, transactionRef: true, screenshotSha256: true, createdAt: true },
+        take: 500,
+      }),
+    ]);
+    return { payments: paymentRows, consultations };
   }
 
   private toAdmin(
@@ -217,12 +246,17 @@ export class PaymentsService {
     related: Awaited<ReturnType<PaymentsService['related']>>,
   ): AdminPaymentDto {
     // A student's own earlier attempts on the same application are not "duplicates".
-    const others = related.filter(
+    const others = related.payments.filter(
       (o) =>
         o.id !== p.id &&
         o.applicationId !== p.applicationId &&
         ((p.transactionRefKey && o.transactionRefKey === p.transactionRefKey) ||
           (p.screenshotSha256 && o.screenshotSha256 === p.screenshotSha256)),
+    );
+    const calls = related.consultations.filter(
+      (c) =>
+        (p.transactionRefKey && normalizeTransactionRef(c.transactionRef) === p.transactionRefKey) ||
+        (p.screenshotSha256 && c.screenshotSha256 === p.screenshotSha256),
     );
     // What the student owed: the course price less their coupon, if they applied one.
     const redemption = p.application.couponRedemption as { discount: number; coupon: { code: string } } | null;
@@ -231,7 +265,7 @@ export class PaymentsService {
     const flags = computePaymentFlags(
       { id: p.id, transactionRef: p.transactionRef, screenshotSha256: p.screenshotSha256, amount: p.amount },
       amountDue,
-      others,
+      [...others, ...calls.map((c) => ({ id: `consultation:${c.id}`, transactionRef: c.transactionRef, screenshotSha256: c.screenshotSha256 }))],
     );
     const u = p.application.user;
     return {
@@ -252,6 +286,7 @@ export class PaymentsService {
         status: o.status,
         createdAt: o.createdAt.toISOString(),
       })),
+      consultationDuplicates: calls.slice(0, 20).map((c) => ({ id: c.id, reference: c.reference, status: c.status, createdAt: c.createdAt.toISOString() })),
       application: { id: p.application.id, status: p.application.status, createdAt: p.application.createdAt.toISOString() },
       course: p.application.course,
       coupon: redemption ? { code: redemption.coupon.code, discount: redemption.discount, amountDue } : null,

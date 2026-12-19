@@ -1,6 +1,7 @@
 import { z } from 'zod';
+import { couponInputSchema, normalizeCouponCode, type AdminCouponDto } from './coupons';
 import type { Localized } from './labels';
-import { realValue } from './settings';
+import { instapayLinkOf, realValue } from './settings';
 import { isValidTimezone } from './time';
 
 // ------------------------------------------------------------------ rules
@@ -9,10 +10,18 @@ import { isValidTimezone } from './time';
 export const CONSULTATION_DURATIONS = [30, 60] as const;
 export type ConsultationDuration = (typeof CONSULTATION_DURATIONS)[number];
 
+/** Lengths an expert can give a session type (offering). */
+export const CONSULTATION_OFFERING_DURATIONS = [15, 30, 45, 60, 90, 120] as const;
+export type ConsultationOfferingDuration = (typeof CONSULTATION_OFFERING_DURATIONS)[number];
+const offeringDuration = z
+  .number()
+  .int()
+  .refine((n): n is ConsultationOfferingDuration => (CONSULTATION_OFFERING_DURATIONS as readonly number[]).includes(n), 'Choose 15, 30, 45, 60, 90 or 120 minutes');
+
 /** Slots start on the hour and half hour of the expert's own clock. */
 export const CONSULTATION_SLOT_STEP_MIN = 30;
 
-/** The shortest notice an expert can ask for (the call is booked after the payment is approved, so no hold is needed). */
+/** The shortest notice an expert can ask for (a picked time is held while the payment is reviewed). */
 export const CONSULTATION_MIN_NOTICE_HOURS = 3;
 /** Calls one student may have paid for (or be waiting on review for) without a time yet. */
 export const CONSULTATION_MAX_UNBOOKED = 3;
@@ -31,6 +40,7 @@ export type ConsultationWallet = (typeof CONSULTATION_WALLETS)[number];
 type WalletSettings = {
   instapayHandle: string;
   instapayName: string;
+  instapayLink: string;
   vodafoneCashNumber: string;
   vodafoneCashName: string;
   orangeCashNumber: string;
@@ -39,15 +49,23 @@ type WalletSettings = {
   etisalatCashName: string;
 };
 
-/** The wallets with real details in Settings, in this order: InstaPay, Vodafone Cash, Orange Cash, e& money. */
-export function consultationPaymentMethods(s: WalletSettings): ConsultationPaymentMethod[] {
+/**
+ * The wallets with real details in Settings, in this order: InstaPay, Vodafone Cash, Orange Cash, e& money.
+ * `qr` turns the InstaPay link into a QR image (the API passes its generator; null = no QR).
+ */
+export function consultationPaymentMethods(s: WalletSettings, qr: (link: string) => string | null = () => null): ConsultationPaymentMethod[] {
   const all: [ConsultationWallet, string, string][] = [
     ['INSTAPAY', s.instapayHandle, s.instapayName],
     ['VODAFONE_CASH', s.vodafoneCashNumber, s.vodafoneCashName],
     ['ORANGE_CASH', s.orangeCashNumber, s.orangeCashName],
     ['ETISALAT_CASH', s.etisalatCashNumber, s.etisalatCashName],
   ];
-  return all.filter(([, handle]) => realValue(handle)).map(([kind, handle, name]) => ({ kind, handle: realValue(handle), name: realValue(name) }));
+  return all
+    .filter(([, handle]) => realValue(handle))
+    .map(([kind, handle, name]) => {
+      const link = kind === 'INSTAPAY' ? instapayLinkOf(s) : '';
+      return { kind, handle: realValue(handle), name: realValue(name), link, qr: link ? qr(link) : null };
+    });
 }
 
 /** "InstaPay", "Vodafone Cash", … in the reader's language. */
@@ -125,7 +143,7 @@ export const consultationOfferingSchema = z
     descriptionEn: z.string().trim().max(1000).default(''),
     descriptionAr: z.string().trim().max(1000).default(''),
     mode: z.enum(CONSULTATION_OFFERING_MODES),
-    durationMin: z.union([z.literal(30), z.literal(60)]),
+    durationMin: offeringDuration,
     price: z.number().int().min(1).max(100_000),
     currency: z.enum(CONSULTATION_CURRENCIES),
   })
@@ -134,6 +152,23 @@ export const consultationOfferingSchema = z
     path: ['currency'],
   });
 export type ConsultationOfferingInput = z.infer<typeof consultationOfferingSchema>;
+
+/** At most CONSULTATION_MAX_HELPS_WITH lines of up to 100 characters. */
+export const CONSULTATION_MAX_HELPS_WITH = 6;
+const helpsWith = z
+  .string()
+  .max(1000)
+  .transform((v) => profileLines(v).join('\n'))
+  .refine((v) => profileLines(v).length <= CONSULTATION_MAX_HELPS_WITH, `At most ${CONSULTATION_MAX_HELPS_WITH} lines`)
+  .refine((v) => profileLines(v).every((l) => l.length <= 100), 'Keep each line under 100 characters');
+
+/** A one-item-per-line profile text ("Can help with", experience, education) → its non-empty lines, trimmed. */
+export function profileLines(text: string): string[] {
+  return text
+    .split('\n')
+    .map((l) => l.trim().replace(/^[-•*]\s*/, '').trim())
+    .filter(Boolean);
+}
 
 const settingsFields = {
   /** EGP for a 30-minute call; null = not offered. */
@@ -161,6 +196,14 @@ const settingsFields = {
    * (an older form), the saved ones are kept untouched.
    */
   offerings: z.array(consultationOfferingSchema).max(CONSULTATION_MAX_OFFERINGS).optional(),
+  /** What the expert can help with, one item per line (shown on their card). Left out = kept. */
+  helpsWithEn: helpsWith.optional(),
+  helpsWithAr: helpsWith.optional(),
+  /** Roles (most recent first) and degrees, one per line, the same limits. Left out = kept. */
+  experienceEn: helpsWith.optional(),
+  experienceAr: helpsWith.optional(),
+  educationEn: helpsWith.optional(),
+  educationAr: helpsWith.optional(),
 };
 
 /** Something a student can take up: a 30/60-minute price or at least one offering. */
@@ -177,7 +220,12 @@ export type ConsultantSettingsInput = z.infer<typeof consultantSettingsSchema>;
  * here) and a fixed link or a connected Google Calendar (checked by the API, which knows the latter).
  */
 export const adminConsultantSchema = z
-  .object({ ...settingsFields, enabled: z.boolean() })
+  .object({
+    ...settingsFields,
+    enabled: z.boolean(),
+    /** Place on the consultations page (1 first); null = after the numbered ones. Left out = kept. */
+    listOrder: z.number().int().min(1).max(999).nullable().optional(),
+  })
   // Without `offerings` (an older form) the saved ones count: the API checks after saving.
   .refine((c) => !c.enabled || c.offerings === undefined || offersAnything(c), {
     message: 'Offer at least one call length or offering before listing this expert',
@@ -196,8 +244,75 @@ export const consultationPurchaseSchema = z.object({
   transactionRef: z.string().trim().max(100).default(''),
   /** What the student wants to talk about: shown to the expert. */
   note: z.string().trim().max(1000).default(''),
+  /** The time picked before paying: held while the payment is reviewed, booked when it is approved. */
+  startsAt: z.preprocess((v) => (v === '' ? undefined : v), z.string().datetime({ offset: true }).optional()),
+  /** A consultation promo code. */
+  couponCode: z.preprocess((v) => (typeof v === 'string' && v.trim() === '' ? undefined : v), z.string().max(64).transform(normalizeCouponCode).optional()),
 });
 export type ConsultationPurchaseInput = z.infer<typeof consultationPurchaseSchema>;
+
+/** What a call costs with a promo code, before paying: the call is a plain length or a BOOK offering. */
+export const consultationQuoteSchema = z.object({
+  code: z.string().max(64).transform(normalizeCouponCode).pipe(z.string().min(1, 'Enter a code')),
+  durationMin: z.coerce.number().pipe(z.union([z.literal(30), z.literal(60)])).optional(),
+  offeringId: z.string().trim().min(1).max(40).optional(),
+});
+export type ConsultationQuoteInput = z.infer<typeof consultationQuoteSchema>;
+
+/**
+ * A consultation promo code (Admin → Consultations → Promo codes): the same rules as course
+ * coupons, for one expert (their instructor id) or for every expert (null). Amounts are EGP.
+ */
+export const consultationCouponInputSchema = couponInputSchema.and(z.object({ instructorId: z.string().trim().min(1).max(40).nullable().default(null) }));
+export type ConsultationCouponInput = z.infer<typeof consultationCouponInputSchema>;
+
+/** An expert's own promo code (their page): always for their calls only. Amounts are EGP. */
+export const expertCouponInputSchema = couponInputSchema;
+/** How many promo codes one expert may keep on their own page. */
+export const CONSULTATION_MAX_EXPERT_COUPONS = 20;
+
+/**
+ * Who may be listed: a speaker's own request starts PENDING and the speakers team approves or
+ * denies it. Experts the admins set up are APPROVED. Only APPROVED experts can be listed.
+ */
+export const CONSULTANT_STATUSES = ['PENDING', 'APPROVED', 'DENIED'] as const;
+export type ConsultantStatus = (typeof CONSULTANT_STATUSES)[number];
+
+/** A speaker asking to offer consultations: what they would help with and their experience. */
+export const consultantApplicationSchema = z.object({
+  message: z.string().trim().min(20, 'Tell the team a little more (at least 20 characters)').max(1500),
+});
+export type ConsultantApplicationInput = z.infer<typeof consultantApplicationSchema>;
+
+/** The speakers team's answer to a request. A denial needs a reason, which the speaker sees. */
+export const consultantDecisionSchema = z
+  .object({
+    decision: z.enum(['APPROVE', 'DENY']),
+    note: z.string().trim().max(500).default(''),
+  })
+  .refine((d) => d.decision === 'APPROVE' || d.note.length >= 3, { message: 'Write the reason the speaker will see', path: ['note'] });
+export type ConsultantDecisionInput = z.infer<typeof consultantDecisionSchema>;
+
+/** An approved expert showing or hiding themselves on the consultations page. */
+export const expertListingSchema = z.object({ enabled: z.boolean() });
+export type ExpertListingInput = z.infer<typeof expertListingSchema>;
+
+/** A speaker's request to offer consultations, as they and the admins see it. */
+export interface ConsultantApplicationDto {
+  status: ConsultantStatus;
+  message: string;
+  appliedAt: string | null;
+  /** Why it was denied. */
+  decisionNote: string | null;
+  reviewedAt: string | null;
+}
+
+/** On the expert page before consultations are set up: may this account ask to offer them? */
+export interface ConsultantEligibilityDto {
+  /** True when the account has a speaker profile (only speakers can offer consultations). */
+  eligible: boolean;
+  application: ConsultantApplicationDto | null;
+}
 
 /** Requesting a REQUEST offering (e.g. a company consultation): the team follows up and invoices. */
 export const consultationRequestSchema = z.object({
@@ -222,7 +337,7 @@ export type ConsultationRejectInput = z.infer<typeof consultationRejectSchema>;
 export const consultationCancelSchema = z.object({ reason: z.string().trim().max(500).default('') });
 export type ConsultationCancelInput = z.infer<typeof consultationCancelSchema>;
 
-export const consultationSlotsQuerySchema = z.object({ duration: z.coerce.number().pipe(z.union([z.literal(30), z.literal(60)])) });
+export const consultationSlotsQuerySchema = z.object({ duration: z.coerce.number().pipe(offeringDuration) });
 
 export const adminConsultationsQuerySchema = z.object({ status: z.enum(CONSULTATION_STATUSES).optional() });
 
@@ -351,7 +466,7 @@ export interface ConsultationOfferingDto {
   descriptionEn: string;
   descriptionAr: string;
   mode: ConsultationOfferingMode;
-  durationMin: 30 | 60;
+  durationMin: ConsultationOfferingDuration;
   price: number;
   currency: ConsultationCurrency;
 }
@@ -367,11 +482,19 @@ export interface ConsultantCardDto {
   price60Egp: number | null;
   offerings: ConsultationOfferingDto[];
   timezone: string;
+  /** One item per line. */
+  helpsWithEn: string;
+  helpsWithAr: string;
+  experienceEn: string;
+  experienceAr: string;
+  educationEn: string;
+  educationAr: string;
+  /** The opening of the bio, for the card. */
+  bioEn: string;
+  bioAr: string | null;
 }
 
 export interface ConsultantDetailDto extends ConsultantCardDto {
-  bioEn: string;
-  bioAr: string | null;
   linkedinUrl: string | null;
   minNoticeHours: number;
   horizonDays: number;
@@ -383,6 +506,10 @@ export interface ConsultationPaymentMethod {
   handle: string;
   /** The account or wallet name ('' when not set). */
   name: string;
+  /** InstaPay only: the payment link that opens the app ('' when not set). */
+  link: string;
+  /** InstaPay only: a QR code of the link, as an SVG data URL (null without a link). */
+  qr: string | null;
 }
 
 /** How to pay (from Settings): only the wallets that are set. Empty `methods` = payments aren't open yet. */
@@ -396,7 +523,13 @@ export interface ConsultationBookingDto {
   reference: string;
   status: ConsultationStatus;
   durationMin: number;
+  /** What was paid (after any promo code). */
   priceEgp: number;
+  /** Taken off by the promo code (0 without one). */
+  discountEgp: number;
+  couponCode: string | null;
+  /** The time picked before paying, held while the payment is reviewed. */
+  requestedStartsAt: string | null;
   /** The named offering paid for, if any. */
   offering: { nameEn: string; nameAr: string } | null;
   note: string;
@@ -436,14 +569,27 @@ export interface ConsultationBookingAdminDto extends ConsultationBookingDto {
   sameProofAs: string[];
 }
 
-export interface ConsultantSettingsDto extends Omit<ConsultantSettingsInput, 'offerings'> {
+/** The expert's profile texts, one item per line. */
+export const CONSULTANT_PROFILE_TEXT_FIELDS = ['experienceEn', 'experienceAr', 'educationEn', 'educationAr', 'helpsWithEn', 'helpsWithAr'] as const;
+export type ProfileTextField = (typeof CONSULTANT_PROFILE_TEXT_FIELDS)[number];
+
+export interface ConsultantSettingsDto extends Omit<ConsultantSettingsInput, 'offerings' | ProfileTextField> {
   enabled: boolean;
+  helpsWithEn: string;
+  helpsWithAr: string;
+  experienceEn: string;
+  experienceAr: string;
+  educationEn: string;
+  educationAr: string;
+  /** Admins: the place on the consultations page. */
+  listOrder: number | null;
   offerings: ConsultationOfferingDto[];
 }
 
 /** What the settings forms send (expert and admin): new session types have no id yet. */
-export type ConsultantSettingsBody = Omit<ConsultantSettingsDto, 'enabled' | 'offerings'> & {
+export type ConsultantSettingsBody = Omit<ConsultantSettingsDto, 'enabled' | 'offerings' | 'listOrder'> & {
   enabled?: boolean;
+  listOrder?: number | null;
   offerings: (Omit<ConsultationOfferingDto, 'id'> & { id?: string })[];
 };
 
@@ -463,6 +609,23 @@ export interface ConsultationRequestDto {
   createdAt: string;
 }
 
+/** A promo code as Admin → Consultations → Promo codes lists it. `enrolled` counts paid calls. */
+export interface ConsultationCouponDto extends AdminCouponDto {
+  /** null = every expert. */
+  instructorId: string | null;
+  expertName: string | null;
+  /** Made by the expert on their own page. */
+  createdByExpert: boolean;
+}
+
+/** The price of a call with a promo code, shown before paying. */
+export interface ConsultationQuoteDto {
+  code: string;
+  priceEgp: number;
+  discountEgp: number;
+  totalEgp: number;
+}
+
 /** The expert's Google Calendar connection. */
 export interface GoogleCalendarStatusDto {
   /** False when the academy hasn't configured Google (no client id/secret): only fixed links then. */
@@ -475,6 +638,7 @@ export interface GoogleCalendarStatusDto {
 
 export interface ExpertOverviewDto {
   settings: ConsultantSettingsDto;
+  application: ConsultantApplicationDto;
   google: GoogleCalendarStatusDto;
   bookings: ConsultationBookingAdminDto[];
 }
@@ -485,6 +649,8 @@ export interface AdminConsultantRowDto {
   name: string;
   hasAccount: boolean;
   settings: ConsultantSettingsDto | null;
+  /** null = not set up for consultations. */
+  application: ConsultantApplicationDto | null;
   google: Omit<GoogleCalendarStatusDto, 'available'> | null;
   upcoming: number;
 }

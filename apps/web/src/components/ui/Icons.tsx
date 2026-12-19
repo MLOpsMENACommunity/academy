@@ -129,3 +129,46 @@ export const IconKeyboard = (p: P) => (
     <path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10" />
   </Svg>
 );
+export const IconBriefcase = (p: P) => (
+  <Svg {...p}>
+    <rect x="3" y="7" width="18" height="13" rx="2" />
+    <path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M3 12h18" />
+  </Svg>
+);
+export const IconGraduation = (p: P) => (
+  <Svg {...p}>
+    <path d="M2 9l10-5 10 5-10 5z" />
+    <path d="M6 11v5c0 1.5 2.7 3 6 3s6-1.5 6-3v-5M22 9v6" />
+  </Svg>
+);
+export const IconSearch = (p: P) => (
+  <Svg {...p}>
+    <circle cx="11" cy="11" r="7" />
+    <path d="M20 20l-4-4" />
+  </Svg>
+);
+export const IconClock = (p: P) => (
+  <Svg {...p}>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M12 7v5l3 2" />
+  </Svg>
+);
+export const IconLinkedIn = (p: P) => (
+  <Svg {...p}>
+    <rect x="3" y="3" width="18" height="18" rx="3" />
+    <path d="M8 10v7M8 7v.01M12 17v-4a2 2 0 0 1 4 0v4M12 10v7" />
+  </Svg>
+);
+
+export const IconLevel = (p: P) => (
+  <Svg {...p}>
+    <path d="M4 20v-6M10 20V9M16 20V4M22 20H2" />
+  </Svg>
+);
+
+export const IconLanguage = (p: P) => (
+  <Svg {...p}>
+    <path d="M3 5h12M9 3v2M5 9c1.5 4 4.5 6.5 8 8M13 5c-1 5-4.5 9-9 11" />
+    <path d="m14 21 4-9 4 9M15.5 18h5" />
+  </Svg>
+);

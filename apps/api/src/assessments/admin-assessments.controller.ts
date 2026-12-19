@@ -21,23 +21,27 @@ import { AdminAssessmentsService } from './admin-assessments.service';
 /** Admin: the course's Assessments tab, the quiz builder and the gradebook. */
 @ApiTags('admin')
 @Roles('ADMIN')
+// Grading and the gradebook (student work) are ACADEMIC; building quizzes is COURSE_BUILDER too.
 @AdminCan('ACADEMIC')
 @Controller('admin')
 export class AdminAssessmentsController {
   constructor(private readonly assessments: AdminAssessmentsService) {}
 
   @Get('courses/:id/assessments')
+  @AdminCan('ACADEMIC', 'COURSE_BUILDER')
   list(@Param('id') id: string) {
     return this.assessments.list(id);
   }
 
   @Post('courses/:id/assessments')
+  @AdminCan('ACADEMIC', 'COURSE_BUILDER')
   create(@CurrentUser() user: AuthUser, @Param('id') id: string, @Body(new ZodPipe(assessmentInputSchema)) body: AssessmentInput) {
     return this.assessments.create(id, body, user);
   }
 
   /** Many quizzes from one spreadsheet (parsed in the browser), each on a session: all saved or none. */
   @Post('courses/:id/assessments/import')
+  @AdminCan('ACADEMIC', 'COURSE_BUILDER')
   @HttpCode(200)
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
   importQuizzes(@CurrentUser() user: AuthUser, @Param('id') id: string, @Body(new ZodPipe(quizImportSchema)) body: QuizImportInput) {
@@ -46,6 +50,7 @@ export class AdminAssessmentsController {
 
   /** The ↑/↓ buttons: the course's assessment ids in their new order. */
   @Put('courses/:id/assessments/order')
+  @AdminCan('ACADEMIC', 'COURSE_BUILDER')
   reorder(@CurrentUser() user: AuthUser, @Param('id') id: string, @Body(new ZodPipe(assessmentOrderSchema)) body: AssessmentOrderInput) {
     return this.assessments.reorder(id, body.ids, user);
   }
@@ -60,16 +65,19 @@ export class AdminAssessmentsController {
   }
 
   @Get('assessments/:id')
+  @AdminCan('ACADEMIC', 'COURSE_BUILDER')
   get(@Param('id') id: string) {
     return this.assessments.get(id);
   }
 
   @Put('assessments/:id')
+  @AdminCan('ACADEMIC', 'COURSE_BUILDER')
   update(@CurrentUser() user: AuthUser, @Param('id') id: string, @Body(new ZodPipe(assessmentInputSchema)) body: AssessmentInput) {
     return this.assessments.update(id, body, user);
   }
 
   @Delete('assessments/:id')
+  @AdminCan('ACADEMIC', 'COURSE_BUILDER')
   @HttpCode(204)
   async remove(@CurrentUser() user: AuthUser, @Param('id') id: string) {
     await this.assessments.remove(id, user);

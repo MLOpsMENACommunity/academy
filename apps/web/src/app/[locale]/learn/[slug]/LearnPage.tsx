@@ -18,6 +18,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent }
 import { RequireAuth } from '@/components/auth/RequireAuth';
 import { CertificateBanner, CertificateRuleCard } from '@/components/certificates/LearnCertificate';
 import { CourseChallengesCard } from '@/components/challenges/CourseChallengesCard';
+import { CourseGamesCard } from '@/components/games/CourseGamesCard';
 import { LocalTime } from '@/components/course/LocalTime';
 import { CheckboxField } from '@/components/forms/fields';
 import { AssessmentList } from '@/components/learn/AssessmentList';
@@ -594,6 +595,8 @@ function Inner({ user }: { user: MeResponse }) {
           )}
 
           <CertificateRuleCard data={certificate} progress={course.progress} />
+
+          <CourseGamesCard courseSlug={course.slug} questions={course.gameQuestions} />
 
           <CourseChallengesCard courseSlug={course.slug} />
 

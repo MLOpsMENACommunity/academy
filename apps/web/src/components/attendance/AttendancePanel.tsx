@@ -27,6 +27,7 @@ import { downloadViaApi } from '@/lib/download';
 import { errorMessage } from '@/lib/errors';
 import { formatDate } from '@/lib/format';
 import { issuesToErrors } from '@/lib/zod-errors';
+import { LoadingLine } from '@/components/ui/LogoLoader';
 
 export const STATUS_TONE: Record<AttendanceStatus, Tone> = { PRESENT: 'success', PARTIAL: 'warning', ABSENT: 'neutral' };
 
@@ -51,7 +52,7 @@ export function AttendancePanel({ base, canEditSettings, sessionId, onSession }:
   }, [base, t]);
   useEffect(load, [load]);
 
-  if (!course) return error ? <Alert tone="danger">{error}</Alert> : <p className="text-muted">{t('admin.common.loading')}</p>;
+  if (!course) return error ? <Alert tone="danger">{error}</Alert> : <LoadingLine>{t('admin.common.loading')}</LoadingLine>;
   const session = course.sessions.find((s) => s.id === sessionId) ?? null;
 
   if (session) {
@@ -298,7 +299,7 @@ function SessionAttendance({ base, sessionId, students, onSaved }: { base: strin
     }
   }
 
-  if (!stored) return error ? <Alert tone="danger">{error}</Alert> : <p className="text-muted">{t('admin.common.loading')}</p>;
+  if (!stored) return error ? <Alert tone="danger">{error}</Alert> : <LoadingLine>{t('admin.common.loading')}</LoadingLine>;
   const s = stored.session;
   const studentLabel = (x: { name: string | null; email: string }) => (x.name ? `${x.name} (${x.email})` : x.email);
 

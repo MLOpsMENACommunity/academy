@@ -35,7 +35,7 @@ export function PointsCard({ className = '' }: { className?: string }) {
         <ul aria-label={t('badges.title')} className="grid grid-cols-[repeat(auto-fill,minmax(4.5rem,1fr))] gap-2">
           {data.badges.map((b, i) => (
             <li key={b.id} className="badge-pop flex flex-col items-center gap-1 text-center" style={stagger(i)}>
-              <BadgeIcon icon={b.badge.icon} name={badgeName(b.badge, locale, b.period, week)} />
+              <BadgeIcon icon={b.badge.icon} imageUrl={b.badge.imageUrl} name={badgeName(b.badge, locale, b.period, week)} />
               <span className="text-xs leading-tight text-body">{badgeName(b.badge, locale)}</span>
               {b.period ? <span className="text-[0.6875rem] text-muted">{week(b.period)}</span> : null}
             </li>
@@ -64,6 +64,9 @@ export function PointsCard({ className = '' }: { className?: string }) {
       )}
       <Link href={`/${locale}/profile?tab=points`} className="inline-flex min-h-11 items-center gap-1.5 self-start text-sm font-medium text-primary hover:underline">
         {t('points.history')} <Arrow />
+      </Link>
+      <Link href={`/${locale}/leaderboard`} className="inline-flex min-h-11 items-center gap-1.5 self-start text-sm font-medium text-primary hover:underline">
+        {t('academyBoard.link')} <Arrow />
       </Link>
     </section>
   );

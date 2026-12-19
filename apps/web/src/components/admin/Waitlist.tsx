@@ -1,6 +1,6 @@
 'use client';
 
-import { waitlistNotifySchema, type CourseStatus, type WaitlistDto } from '@academy/shared';
+import { waitlistNotifySchema, whatsappUrl, type CourseStatus, type WaitlistDto, type WaitlistMoveResultDto } from '@academy/shared';
 import { useCallback, useEffect, useState } from 'react';
 import { SelectField, TextAreaField, TextField } from '@/components/forms/fields';
 import { Alert } from '@/components/ui/Alert';
@@ -14,6 +14,7 @@ import { downloadViaApi } from '@/lib/download';
 import { errorMessage } from '@/lib/errors';
 import { formatDate } from '@/lib/format';
 import { issuesToErrors } from '@/lib/zod-errors';
+import { LoadingLine } from '@/components/ui/LogoLoader';
 
 const newKey = () => crypto.randomUUID();
 
@@ -91,6 +92,36 @@ export function Waitlist({ courseId, status, titleEn, titleAr, apiBase }: { cour
     }
   }
 
+  // Admin only (not course staff): move the whole list to another course.
+  const [courses, setCourses] = useState<{ id: string; titleEn: string; titleAr: string }[]>([]);
+  const [moveTo, setMoveTo] = useState('');
+  useEffect(() => {
+    if (apiBase) return;
+    api<{ id: string; titleEn: string; titleAr: string }[]>('/admin/courses')
+      .then(setCourses)
+      .catch(() => undefined);
+  }, [apiBase]);
+
+  async function moveList() {
+    const target = courses.find((c) => c.id === moveTo);
+    if (!target || !data?.count) return;
+    const name = locale === 'ar' ? target.titleAr || target.titleEn : target.titleEn;
+    if (!window.confirm(w('moveConfirm', { count: data.count, course: name }))) return;
+    setError(null);
+    setDone(null);
+    setBusy(true);
+    try {
+      const r = await api<WaitlistMoveResultDto>(`${courseApi}/waitlist/move`, { method: 'POST', json: { toCourseId: target.id } });
+      setDone(w('moved', { count: r.moved, already: r.alreadyThere, course: name }));
+      setMoveTo('');
+      load();
+    } catch (err) {
+      setError(errorMessage(err, t));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function exportCsv() {
     setError(null);
     try {
@@ -100,7 +131,7 @@ export function Waitlist({ courseId, status, titleEn, titleAr, apiBase }: { cour
     }
   }
 
-  if (!data) return error ? <Alert tone="danger">{error}</Alert> : <p className="text-muted">{t('admin.common.loading')}</p>;
+  if (!data) return error ? <Alert tone="danger">{error}</Alert> : <LoadingLine>{t('admin.common.loading')}</LoadingLine>;
 
   const guests = data.entries.filter((e) => !e.student).length;
   const entries = show ? data.entries.filter((e) => (show === 'guests' ? !e.student : e.student)) : data.entries;
@@ -157,6 +188,27 @@ export function Waitlist({ courseId, status, titleEn, titleAr, apiBase }: { cour
         </div>
       </Card>
 
+      {!apiBase && data.count > 0 && (
+        <Card>
+          <h2 className="text-lg">{w('moveTitle')}</h2>
+          <p className="mt-1 text-sm text-muted">{w('moveHelp')}</p>
+          <div className="mt-4 flex flex-wrap items-end gap-3">
+            <div className="min-w-64 flex-1">
+              <SelectField
+                label={w('moveTo')}
+                value={moveTo}
+                onChange={(v) => setMoveTo(v ?? '')}
+                placeholder={w('movePick')}
+                options={courses.filter((c) => c.id !== courseId).map((c) => ({ value: c.id, label: locale === 'ar' ? c.titleAr || c.titleEn : c.titleEn }))}
+              />
+            </div>
+            <Button type="button" variant="secondary" loading={busy} disabled={!moveTo} onClick={moveList}>
+              {w('move')}
+            </Button>
+          </div>
+        </Card>
+      )}
+
       {data.entries.length > 0 && (
         <div className="max-w-xs">
           <SelectField
@@ -174,10 +226,11 @@ export function Waitlist({ courseId, status, titleEn, titleAr, apiBase }: { cour
 
       {/* relative: keeps the sr-only header inside the scroll box (it would widen the page otherwise). */}
       <div className="relative overflow-x-auto rounded-card border border-line bg-card">
-        <table className="w-full min-w-[40rem] text-sm">
+        <table className="w-full min-w-[48rem] text-sm">
           <thead className="bg-muted-bg text-xs text-muted">
             <tr>
               <th className="p-3 text-start">{w('email')}</th>
+              <th className="p-3 text-start">{w('whatsapp')}</th>
               <th className="p-3 text-start">{w('language')}</th>
               <th className="p-3 text-start">{w('joined')}</th>
               <th className="p-3 text-start">{w('status')}</th>
@@ -189,7 +242,7 @@ export function Waitlist({ courseId, status, titleEn, titleAr, apiBase }: { cour
           <tbody>
             {entries.length === 0 && (
               <tr>
-                <td colSpan={5} className="p-6 text-center text-muted">
+                <td colSpan={6} className="p-6 text-center text-muted">
                   {data.entries.length === 0 ? w('empty') : w('filterEmpty')}
                 </td>
               </tr>
@@ -201,6 +254,15 @@ export function Waitlist({ courseId, status, titleEn, titleAr, apiBase }: { cour
                     {e.email}
                   </p>
                   <p className="text-xs text-muted">{e.student ? (e.name ?? w('student')) : w('visitor')}</p>
+                </td>
+                <td className="p-3 whitespace-nowrap">
+                  {e.whatsapp ? (
+                    <a href={whatsappUrl(e.whatsapp)} target="_blank" rel="noopener noreferrer" dir="ltr" className="text-primary hover:underline">
+                      {e.whatsapp}
+                    </a>
+                  ) : (
+                    <span className="text-muted">—</span>
+                  )}
                 </td>
                 <td className="p-3">{localeNames[e.locale]}</td>
                 <td className="p-3 whitespace-nowrap">{formatDate(e.joinedAt, locale)}</td>

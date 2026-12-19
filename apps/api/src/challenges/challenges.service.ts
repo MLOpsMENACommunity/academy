@@ -99,7 +99,7 @@ export class ChallengesService {
       startsAt: c.startsAt.toISOString(),
       endsAt: c.endsAt.toISOString(),
       points: c.points,
-      badge: { icon: c.badge.icon, nameEn: c.badge.nameEn, nameAr: c.badge.nameAr },
+      badge: { icon: c.badge.icon, imageUrl: c.badge.imageUrl, nameEn: c.badge.nameEn, nameAr: c.badge.nameAr },
       course: c.course,
       phase: challengePhase(c, now),
       finishers: f?.count ?? 0,

@@ -1,12 +1,25 @@
 import { z } from 'zod';
 import { LOCALES, type Locale } from './enums';
+import { normalizePhone } from './profile';
 
 /**
- * Joining a course's waiting list. Only signed-in accounts with a confirmed email can join
- * (their account email is used), so the body only carries the language for the emails.
+ * WhatsApp number given when joining the waiting list: international format, or an Egyptian
+ * mobile typed the local way (01001234567 → +201001234567); most of our students are in Egypt.
+ */
+export const whatsappSchema = z
+  .string()
+  .trim()
+  .max(40)
+  .transform((v) => normalizePhone(v, 'EG'))
+  .refine((v) => /^\+[1-9]\d{7,14}$/.test(v), { message: 'Use international format with country code, e.g. +201001234567' });
+
+/**
+ * Joining a course's waiting list as a signed-in account with a confirmed email (their
+ * account email is used): the language for the emails and a WhatsApp number.
  */
 export const courseInterestSchema = z.object({
   locale: z.enum(LOCALES).optional(),
+  whatsapp: whatsappSchema,
 });
 export type CourseInterestInput = z.infer<typeof courseInterestSchema>;
 
@@ -29,6 +42,7 @@ export interface WaitlistEntryDto {
   id: string;
   email: string;
   name: string | null;
+  whatsapp: string | null;
   /**
    * Linked to an academy account. False only for entries from before the waiting list
    * needed an account ("No account"); they are linked when someone confirms that email.
@@ -59,6 +73,16 @@ export const waitlistNotifySchema = z.object({
   idempotencyKey: z.string().regex(/^[\w-]{16,64}$/),
 });
 export type WaitlistNotifyInput = z.infer<typeof waitlistNotifySchema>;
+
+/** Move a course's whole waiting list to another course (e.g. an old course replaced by a new one). */
+export const waitlistMoveSchema = z.object({ toCourseId: z.string().trim().min(1).max(64) });
+export type WaitlistMoveInput = z.infer<typeof waitlistMoveSchema>;
+export interface WaitlistMoveResultDto {
+  /** Entries moved to the other course. */
+  moved: number;
+  /** Entries whose email was already on the other course's list (removed here, kept there). */
+  alreadyThere: number;
+}
 
 /** One-click unsubscribe links (feedback emails or course reminders): `<f|r>.<userId>.<courseId>.<signature>`. */
 export const emailOptOutTokenSchema = z.object({ token: z.string().max(200).regex(/^[fr]\.[\w-]{1,64}\.[\w-]{1,64}\.[\w-]{20,64}$/) });

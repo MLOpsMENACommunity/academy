@@ -8,14 +8,20 @@ import { ADMIN_PERMISSIONS, LOCALES, type AdminPermission, type Role } from './e
  *   SUPER       everything, including the team (admins and their presets), settings and the audit log
  *   ACADEMIC    courses and their sessions, live sessions, assessments and grading, points and
  *               badges, certificates, course announcements, feedback, reviews
+ *   COURSE_BUILDER  create and edit courses: details, sessions and lessons, videos, files and
+ *               in-video questions, quizzes and assignments. No people: no applications, students,
+ *               waiting lists, grades, or who a private course is shared with; no payments
  *   CONTENT     images, recordings and video links (course covers, session covers, speaker
  *               photos) through Admin → Media only: no student personal data
  *   ADMISSIONS  applications, students, enrolments, invites, waiting lists
  *   SPEAKERS    speaker profiles, speaker applications, slots and bookings, assigning speakers to courses
- *   FINANCE     payments
+ *   FINANCE     payments. Money (payments, amounts, receipts, coupons) is shown to FINANCE and
+ *               SUPER only: ADMISSIONS sees an application's status, never what was paid
  *   ANALYTICS   site analytics: visitors, page views, course funnel up to the payment page, the
  *               signed-in people behind them, click heatmaps. EXCLUSIVE: SUPER does not include
  *               it, and only one account may hold it (a database index enforces it).
+ *   TEAM_PAYMENTS  the community team's payment details (InstaPay, bank, Vodafone Cash), stored
+ *               encrypted. EXCLUSIVE: SUPER does not include it; give it to each admin by name.
  *
  * The API is the gate (@AdminCan on every admin route, checked against the database on every
  * request); the web app only hides what an admin can't use.
@@ -29,20 +35,40 @@ export interface PermissionHolder {
 
 /**
  * Presets that SUPER does not include: only an account given the preset itself has it. Site
- * analytics shows every visitor's journey, so the academy keeps it to one dedicated account.
+ * analytics shows every visitor's journey, so the academy keeps it to one dedicated account;
+ * team payment details are money data, so each admin who needs them gets TEAM_PAYMENTS by name.
  */
-export const EXCLUSIVE_ADMIN_PERMISSIONS = ['ANALYTICS'] as const satisfies readonly AdminPermission[];
+export const EXCLUSIVE_ADMIN_PERMISSIONS = ['ANALYTICS', 'TEAM_PAYMENTS'] as const satisfies readonly AdminPermission[];
 const isExclusive = (p: AdminPermission) => (EXCLUSIVE_ADMIN_PERMISSIONS as readonly AdminPermission[]).includes(p);
 
 /**
  * True for an ADMIN with SUPER or any of `allowed`. An empty `allowed` means SUPER only. When
- * every allowed preset is exclusive (ANALYTICS), SUPER is not enough: the preset itself is needed.
+ * every allowed preset is exclusive (ANALYTICS, TEAM_PAYMENTS), SUPER is not enough: the preset itself is needed.
  */
 export function hasAdminPermission(user: PermissionHolder | null | undefined, allowed: readonly AdminPermission[]): boolean {
   if (!user || user.role !== 'ADMIN') return false;
   const mine = user.adminPermissions ?? [];
   if (allowed.length && allowed.every(isExclusive)) return allowed.some((p) => mine.includes(p));
   return mine.includes('SUPER') || allowed.some((p) => mine.includes(p));
+}
+
+/**
+ * Money (payments, amounts, receipts, coupons) is for FINANCE and SUPER only. Other presets that
+ * touch applications or courses (ADMISSIONS, ACADEMIC) see an application's status, never what
+ * anyone paid; the API leaves those fields out for them.
+ */
+export const PAYMENT_ADMIN_PERMISSIONS = ['FINANCE'] as const satisfies readonly AdminPermission[];
+export function canSeePayments(user: PermissionHolder | null | undefined): boolean {
+  return hasAdminPermission(user, PAYMENT_ADMIN_PERMISSIONS);
+}
+
+/**
+ * Presets that see the people in a course (applications, students, who a private course is shared
+ * with). COURSE_BUILDER is not one: it builds courses without seeing anyone in them.
+ */
+export const COURSE_PEOPLE_ADMIN_PERMISSIONS = ['ACADEMIC', 'ADMISSIONS', 'FINANCE'] as const satisfies readonly AdminPermission[];
+export function seesCourseStudents(user: PermissionHolder | null | undefined): boolean {
+  return hasAdminPermission(user, COURSE_PEOPLE_ADMIN_PERMISSIONS);
 }
 
 /** Sections of the admin panel, in nav order, and who sees each. */
@@ -62,7 +88,7 @@ export const ADMIN_NAV_ITEMS = [
   { key: 'placement', permissions: ['ACADEMIC'] },
   // Certificates issued before the academy (import); per-course issuing is in each course's tab.
   { key: 'certificates', permissions: ['ACADEMIC'] },
-  { key: 'courses', permissions: ['ACADEMIC', 'ADMISSIONS', 'FINANCE'] },
+  { key: 'courses', permissions: ['ACADEMIC', 'ADMISSIONS', 'FINANCE', 'COURSE_BUILDER'] },
   // Students' ratings and reviews of every course, to approve before they're public.
   { key: 'reviews', permissions: ['ACADEMIC'] },
   { key: 'sessions', permissions: ['ACADEMIC'] },
@@ -70,6 +96,8 @@ export const ADMIN_NAV_ITEMS = [
   { key: 'consultations', permissions: ['SPEAKERS', 'FINANCE'] },
   { key: 'media', permissions: ['CONTENT'] },
   { key: 'team', permissions: ['SUPER'] },
+  // The community team's payment details: only admins given TEAM_PAYMENTS (not even SUPER).
+  { key: 'team-payments', permissions: ['TEAM_PAYMENTS'] },
   { key: 'settings', permissions: ['SUPER'] },
   { key: 'audit', permissions: ['SUPER'] },
 ] as const satisfies readonly { key: string; permissions: readonly AdminPermission[] }[];
@@ -89,13 +117,13 @@ export function adminSectionOf(subpath: string): AdminNavKey | null {
 
 /** Tabs of Admin → Courses → {course}, and who sees each (the API checks the same). */
 export const COURSE_TAB_PERMISSIONS = {
-  details: ['ACADEMIC'],
+  details: ['ACADEMIC', 'COURSE_BUILDER'],
   staff: ['ACADEMIC'],
-  questions: ['ACADEMIC'],
+  questions: ['ACADEMIC', 'COURSE_BUILDER'],
   applications: ['ADMISSIONS'],
-  sessions: ['ACADEMIC'],
+  sessions: ['ACADEMIC', 'COURSE_BUILDER'],
   attendance: ['ACADEMIC'],
-  assessments: ['ACADEMIC'],
+  assessments: ['ACADEMIC', 'COURSE_BUILDER'],
   leaderboard: ['ACADEMIC'],
   enrolled: ['ADMISSIONS', 'ACADEMIC'],
   invites: ['ADMISSIONS'],

@@ -4,9 +4,23 @@ import { ApiConsumes, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import {
   adminConsultantSchema,
+  consultantApplicationSchema,
+  consultantDecisionSchema,
+  expertCouponInputSchema,
+  expertListingSchema,
+  type ConsultantApplicationInput,
+  type ConsultantDecisionInput,
+  type CouponInput,
+  type ExpertListingInput,
   adminConsultationsQuerySchema,
   consultantSettingsSchema,
   consultationCancelSchema,
+  consultationCouponInputSchema,
+  consultationQuoteSchema,
+  type ConsultationCouponDto,
+  type ConsultationCouponInput,
+  type ConsultationQuoteDto,
+  type ConsultationQuoteInput,
   consultationRejectSchema,
   consultationRequestStatusSchema,
   type ConsultationRequestStatusInput,
@@ -23,6 +37,7 @@ import type { z } from 'zod';
 import { AdminCan, CurrentUser, Public, Roles, type AuthUser } from '../common/decorators';
 import { ZodPipe } from '../common/zod.pipe';
 import { MAX_UPLOAD_BYTES } from '../storage/file-type';
+import { ConsultationCouponsService } from './consultation-coupons.service';
 import { ConsultationsService } from './consultations.service';
 
 /** The experts and their open times (public), and the signed-in student's paid calls. */
@@ -67,6 +82,15 @@ export class ConsultationsController {
   }
 
   /** Asks for a consultation that is invoiced by hand (e.g. for a company): no payment on the site. */
+  /** The price with a promo code, before paying. */
+  @Post('experts/:slug/quote')
+  @HttpCode(200)
+  // Low on purpose: codes must not be guessable by trying many.
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  quote(@Param('slug') slug: string, @Body(new ZodPipe(consultationQuoteSchema)) body: ConsultationQuoteInput): Promise<ConsultationQuoteDto> {
+    return this.consultations.quote(slug, body);
+  }
+
   @Post('experts/:slug/requests')
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
   request(@CurrentUser() user: AuthUser, @Param('slug') slug: string, @Body() body: unknown) {
@@ -130,7 +154,59 @@ export class ConsultationsController {
 @ApiTags('consultations')
 @Controller('consultations/expert')
 export class ExpertConsultationsController {
-  constructor(private readonly consultations: ConsultationsService) {}
+  constructor(
+    private readonly consultations: ConsultationsService,
+    private readonly coupons: ConsultationCouponsService,
+  ) {}
+
+  /** Before consultations are set up: may I ask to offer them, and where my request stands. */
+  @Get('application')
+  eligibility(@CurrentUser() user: AuthUser) {
+    return this.consultations.eligibility(user.id);
+  }
+
+  /** A speaker asks to offer consultations; the speakers team approves or denies it. */
+  @Post('application')
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  apply(@CurrentUser() user: AuthUser, @Body(new ZodPipe(consultantApplicationSchema)) body: ConsultantApplicationInput) {
+    return this.consultations.apply(user.id, body.message);
+  }
+
+  /** An approved expert shows or hides themselves on the consultations page. */
+  @Put('listing')
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
+  listing(@CurrentUser() user: AuthUser, @Body(new ZodPipe(expertListingSchema)) body: ExpertListingInput) {
+    return this.consultations.setListing(user.id, body.enabled);
+  }
+
+  /** The approved expert's own promo codes: for their calls only. */
+  @Get('coupons')
+  async listCoupons(@CurrentUser() user: AuthUser): Promise<ConsultationCouponDto[]> {
+    const p = await this.consultations.ownApprovedProfile(user.id);
+    return this.coupons.list(p.id);
+  }
+
+  @Post('coupons')
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
+  async createCoupon(@CurrentUser() user: AuthUser, @Body(new ZodPipe(expertCouponInputSchema)) body: CouponInput): Promise<ConsultationCouponDto> {
+    const p = await this.consultations.ownApprovedProfile(user.id);
+    return this.coupons.createForExpert(p.id, body, user.id);
+  }
+
+  @Put('coupons/:id')
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
+  async updateCoupon(@CurrentUser() user: AuthUser, @Param('id') id: string, @Body(new ZodPipe(expertCouponInputSchema)) body: CouponInput): Promise<ConsultationCouponDto> {
+    const p = await this.consultations.ownApprovedProfile(user.id);
+    return this.coupons.updateForExpert(p.id, id, body, user.id);
+  }
+
+  @Delete('coupons/:id')
+  @HttpCode(204)
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
+  async deleteCoupon(@CurrentUser() user: AuthUser, @Param('id') id: string): Promise<void> {
+    const p = await this.consultations.ownApprovedProfile(user.id);
+    await this.coupons.deleteForExpert(p.id, id, user.id);
+  }
 
   @Get()
   overview(@CurrentUser() user: AuthUser) {
@@ -184,6 +260,15 @@ export class AdminConsultationsController {
     return this.consultations.upsertConsultant(user, instructorId, body);
   }
 
+  /** Approve or deny a speaker's request to offer consultations (or stop an approved expert). */
+  @Post('experts/:instructorId/decision')
+  @AdminCan('SPEAKERS')
+  @HttpCode(200)
+  @Throttle({ default: { limit: 30, ttl: 60_000 } })
+  decide(@CurrentUser() user: AuthUser, @Param('instructorId') instructorId: string, @Body(new ZodPipe(consultantDecisionSchema)) body: ConsultantDecisionInput) {
+    return this.consultations.decide(user, instructorId, body);
+  }
+
   @Get('bookings')
   @AdminCan('FINANCE')
   bookings(@Query(new ZodPipe(adminConsultationsQuerySchema)) q: z.infer<typeof adminConsultationsQuerySchema>) {
@@ -232,5 +317,38 @@ export class AdminConsultationsController {
   @Throttle({ default: { limit: 30, ttl: 60_000 } })
   cancel(@CurrentUser() user: AuthUser, @Param('id') id: string, @Body(new ZodPipe(consultationCancelSchema)) body: ConsultationCancelInput) {
     return this.consultations.adminCancel(user, id, body.reason);
+  }
+}
+
+/** Admin → Consultations → Promo codes: for one expert or for every expert (finance). */
+@ApiTags('admin')
+@Roles('ADMIN')
+@AdminCan('FINANCE')
+@Controller('admin/consultations/coupons')
+export class AdminConsultationCouponsController {
+  constructor(private readonly coupons: ConsultationCouponsService) {}
+
+  @Get()
+  list(): Promise<ConsultationCouponDto[]> {
+    return this.coupons.list();
+  }
+
+  @Post()
+  @Throttle({ default: { limit: 30, ttl: 60_000 } })
+  create(@CurrentUser() user: AuthUser, @Body(new ZodPipe(consultationCouponInputSchema)) body: ConsultationCouponInput): Promise<ConsultationCouponDto> {
+    return this.coupons.create(body, user.id);
+  }
+
+  @Put(':id')
+  @Throttle({ default: { limit: 30, ttl: 60_000 } })
+  update(@CurrentUser() user: AuthUser, @Param('id') id: string, @Body(new ZodPipe(consultationCouponInputSchema)) body: ConsultationCouponInput): Promise<ConsultationCouponDto> {
+    return this.coupons.update(id, body, user.id);
+  }
+
+  @Delete(':id')
+  @HttpCode(204)
+  @Throttle({ default: { limit: 30, ttl: 60_000 } })
+  async remove(@CurrentUser() user: AuthUser, @Param('id') id: string): Promise<void> {
+    await this.coupons.delete(id, user.id);
   }
 }

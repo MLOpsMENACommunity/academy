@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  badgeImageUrlSchema,
   assessmentPoints,
   badgeScopeKey,
   boardName,
@@ -163,5 +164,20 @@ describe('manual points input', () => {
     expect(manualPointsSchema.safeParse({ points: 2.5, reason: 'MANUAL_OTHER', note: 'x' }).success).toBe(false);
     expect(manualPointsSchema.safeParse({ points: 5, reason: 'MANUAL_OTHER', note: '' }).success).toBe(false);
     expect(manualPointsSchema.parse({ points: '-5', reason: 'ADJUSTMENT', note: 'Fix', courseId: '' })).toEqual({ points: -5, reason: 'ADJUSTMENT', note: 'Fix', courseId: null });
+  });
+});
+
+describe('badgeImageUrlSchema', () => {
+  it('takes a built-in picture, an uploaded image or an https URL, and clears on empty', () => {
+    expect(badgeImageUrlSchema.parse('/badges/top-week.webp')).toBe('/badges/top-week.webp');
+    expect(badgeImageUrlSchema.parse('/api/media/0f8fad5b-d9cb-469f-a165-70867728950e.webp')).toMatch(/^\/api\/media\//);
+    expect(badgeImageUrlSchema.parse('https://example.com/a.png')).toBe('https://example.com/a.png');
+    expect(badgeImageUrlSchema.parse('')).toBeNull();
+    expect(badgeImageUrlSchema.parse(null)).toBeNull();
+  });
+  it('refuses other site paths', () => {
+    expect(badgeImageUrlSchema.safeParse('/badges/../secret.webp').success).toBe(false);
+    expect(badgeImageUrlSchema.safeParse('/stickers/x.webp').success).toBe(false);
+    expect(badgeImageUrlSchema.safeParse('javascript:alert(1)').success).toBe(false);
   });
 });

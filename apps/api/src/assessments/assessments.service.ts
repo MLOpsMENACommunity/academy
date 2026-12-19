@@ -8,6 +8,7 @@ import {
   countedAttempt,
   drawQuestions,
   githubRepoUrl,
+  INTEGRITY_DEDUPE_SEC,
   gradeQuiz,
   hasPassed,
   isDriveUrl,
@@ -15,6 +16,7 @@ import {
   isPracticeExam,
   parseGithubRepoUrl,
   percentOf,
+  pacedPosition,
   QUIZ_GRACE_SECONDS,
   quizClosedReason,
   seededShuffle,
@@ -27,6 +29,9 @@ import {
   type ClosedReason,
   type CourseResults,
   type MySubmissionDto,
+  type PacedAnswerInput,
+  type PacedAnswerResultDto,
+  type QuizIntegrityKind,
   type QuizAnswers,
   type QuizAttemptDto,
   type QuizQuestionDto,
@@ -50,10 +55,45 @@ type FullAssessment = Assessment & { questions: QuestionWithOptions[] };
 
 const questionsInclude = { questions: { orderBy: { order: 'asc' }, include: { options: { orderBy: { order: 'asc' } } } } } as const;
 
-/** The attempt ends here: its time limit, or a due date that takes no late work (null = open). */
-function deadlineOf(a: Pick<Assessment, 'timeLimitMin' | 'dueAt' | 'allowLate'>, s: Pick<Submission, 'startedAt'>): Date | null {
-  return attemptEnd(a, s.startedAt);
+/**
+ * The attempt's seconds per question, or null. An attempt is timed only if it started timed
+ * (questionStartedAt is set then): an admin switching the timer on or off later never changes
+ * how an open attempt is taken or graded.
+ */
+function timedSeconds(a: Pick<Assessment, 'secondsPerQuestion'>, s: Pick<Submission, 'questionStartedAt'>): number | null {
+  return a.secondsPerQuestion && s.questionStartedAt ? a.secondsPerQuestion : null;
 }
+
+/** Questions in one attempt: those it drew, or every question of the quiz. */
+function attemptSize(s: Pick<Submission, 'drawnQuestionIds'>, quizQuestions: number): number {
+  return s.drawnQuestionIds?.length || quizQuestions;
+}
+
+/**
+ * The attempt ends here: its time limit, the last timed question's slot, or a due date that
+ * takes no late work (null = open).
+ */
+function deadlineOf(
+  a: Pick<Assessment, 'timeLimitMin' | 'dueAt' | 'allowLate' | 'secondsPerQuestion'>,
+  s: Pick<Submission, 'startedAt' | 'drawnQuestionIds' | 'questionStartedAt'>,
+  quizQuestions: number,
+): Date | null {
+  return attemptEnd({ ...a, secondsPerQuestion: timedSeconds(a, s) }, s.startedAt, attemptSize(s, quizQuestions));
+}
+
+/** Where a timed attempt stands now (null when the quiz has no per-question timer). */
+function pacedNow(a: Pick<Assessment, 'secondsPerQuestion'>, s: Pick<Submission, 'questionIndex' | 'questionStartedAt'>, total: number, now: Date) {
+  const seconds = timedSeconds(a, s);
+  if (!seconds || !s.questionStartedAt) return null;
+  return { seconds, ...pacedPosition(seconds, { index: s.questionIndex, questionStartedAt: s.questionStartedAt }, total, now) };
+}
+
+/** Integrity signal → its counter and last-seen columns on Submission. */
+const INTEGRITY_COLUMNS: Record<QuizIntegrityKind, readonly ['pageLeftCount' | 'copyCount' | 'screenshotCount', 'pageLeftAt' | 'copyAt' | 'screenshotAt']> = {
+  PAGE_LEFT: ['pageLeftCount', 'pageLeftAt'],
+  COPY: ['copyCount', 'copyAt'],
+  SCREENSHOT: ['screenshotCount', 'screenshotAt'],
+};
 
 function closed(code: ClosedReason): ConflictException {
   const messages: Record<ClosedReason, string> = {
@@ -203,15 +243,25 @@ export class AssessmentsService {
 
   /**
    * Closes an attempt whose time ran out (beyond the grace period) without an answer:
-   * it is submitted empty and scores 0. Safe to run twice (only open attempts change).
+   * it is submitted empty and scores 0. A quiz with timed questions keeps the answers the server
+   * already has (one per question) and is graded on them. Safe to run twice (only open attempts change).
    */
-  private async closeExpired(a: Assessment, subs: Submission[], now: Date): Promise<Submission[]> {
+  private async closeExpired(a: Assessment & { questions?: QuestionWithOptions[] }, subs: Submission[], now: Date, quizQuestions: number): Promise<Submission[]> {
     const out: Submission[] = [];
     for (const s of subs) {
-      const deadline = deadlineOf(a, s);
+      const deadline = deadlineOf(a, s, quizQuestions);
       if (!s.submittedAt && deadline && now.getTime() > deadline.getTime() + QUIZ_GRACE_SECONDS * 1000) {
-        const data = { submittedAt: deadline, answers: {}, score: 0, gradedAt: now, late: isLate(a.dueAt, deadline) };
-        await this.prisma.submission.updateMany({ where: { id: s.id, submittedAt: null }, data });
+        let answers: QuizAnswers = {};
+        let score = 0;
+        if (timedSeconds(a, s)) {
+          const full = a.questions ? (a as FullAssessment) : await this.prisma.assessment.findUniqueOrThrow({ where: { id: a.id }, include: questionsInclude });
+          const questions = attemptQuestions(full, s);
+          answers = sanitizeAnswers(questions, (s.answers ?? {}) as QuizAnswers);
+          score = gradeQuiz(questions, answers, a.maxPoints).score;
+        }
+        const data = { submittedAt: deadline, answers, score, gradedAt: now, late: isLate(a.dueAt, deadline) };
+        const closed = await this.prisma.submission.updateMany({ where: { id: s.id, submittedAt: null }, data });
+        if (closed.count === 1 && score > 0) await this.points.syncAssessmentSafe(a.id, s.userId);
         out.push({ ...s, ...data });
       } else {
         out.push(s);
@@ -220,9 +270,9 @@ export class AssessmentsService {
     return out;
   }
 
-  private async mine(a: Assessment, userId: string, now: Date): Promise<Submission[]> {
+  private async mine(a: FullAssessment, userId: string, now: Date): Promise<Submission[]> {
     const subs = await this.prisma.submission.findMany({ where: { assessmentId: a.id, userId }, orderBy: { attempt: 'asc' } });
-    return a.type === 'QUIZ' ? this.closeExpired(a, subs, now) : subs;
+    return a.type === 'QUIZ' ? this.closeExpired(a, subs, now, a.questions.length) : subs;
   }
 
   private summary(course: Course, a: Assessment & { _count?: { questions: number } }, subs: Submission[], questionCount: number, now: Date): AssessmentSummaryDto & { closed: ClosedReason | null } {
@@ -269,6 +319,7 @@ export class AssessmentsService {
       submissionKind: a.submissionKind,
       attemptsAllowed: a.attemptsAllowed,
       timeLimitMin: a.timeLimitMin,
+      secondsPerQuestion: a.type === 'QUIZ' ? a.secondsPerQuestion : null,
       // A quiz drawing from its bank: the questions of one attempt.
       questionCount: a.type === 'QUIZ' && a.drawCount !== null ? Math.min(a.drawCount, questionCount) : questionCount,
       drawCount: a.type === 'QUIZ' ? a.drawCount : null,
@@ -299,7 +350,7 @@ export class AssessmentsService {
     const out: AssessmentSummaryDto[] = [];
     for (const a of items) {
       let mine = subs.filter((s) => s.assessmentId === a.id);
-      if (a.type === 'QUIZ') mine = await this.closeExpired(a, mine, now);
+      if (a.type === 'QUIZ') mine = await this.closeExpired(a, mine, now, a._count.questions);
       const { closed: _closed, ...dto } = this.summary(course, a, mine, a._count.questions, now);
       out.push(dto);
     }
@@ -325,22 +376,39 @@ export class AssessmentsService {
       shuffle: a.shuffle,
       attemptsLeft: a.type === 'QUIZ' ? attemptsLeft(a.attemptsAllowed, subs.length) : null,
       closed: closedReason,
-      inProgress: open ? this.attemptDto(a, open) : null,
+      inProgress: open ? await this.attemptDto(a, open, now) : null,
       submissions: subs.filter((s) => s.submittedAt).map(toMySubmission).reverse(),
       review: revealed ? buildReview(a, submitted[submitted.length - 1]!) : null,
     };
   }
 
-  private attemptDto(a: FullAssessment, s: Submission): QuizAttemptDto {
+  /** The attempt's questions in the order this student sees them (shuffled per attempt when the quiz shuffles). */
+  private orderedQuestions(a: FullAssessment, s: Submission): QuizQuestionDto[] {
     const seed = a.shuffle ? s.id : null;
     const questions = attemptQuestions(a, s).map((q) => toQuestionDto(q, seed));
+    return seed ? seededShuffle(questions, seed) : questions;
+  }
+
+  /** "Name · email" drawn across the questions: a leaked screenshot shows whose attempt it was. */
+  private async watermark(userId: string): Promise<string> {
+    const u = await this.prisma.user.findUnique({ where: { id: userId }, select: { email: true, profile: { select: { fullNameEn: true, fullNameAr: true } } } });
+    const name = u?.profile?.fullNameEn?.trim() || u?.profile?.fullNameAr?.trim() || '';
+    return [name, u?.email ?? ''].filter(Boolean).join(' · ');
+  }
+
+  private async attemptDto(a: FullAssessment, s: Submission, now = new Date()): Promise<QuizAttemptDto> {
+    const questions = this.orderedQuestions(a, s);
+    const pos = pacedNow(a, s, questions.length, now);
     return {
       submissionId: s.id,
       attempt: s.attempt,
       startedAt: s.startedAt.toISOString(),
-      deadline: deadlineOf(a, s)?.toISOString() ?? null,
+      deadline: deadlineOf(a, s, a.questions.length)?.toISOString() ?? null,
       serverNow: new Date().toISOString(),
-      questions: seed ? seededShuffle(questions, seed) : questions,
+      // Timed questions: only the one on screen now, so nothing ahead can be read or captured.
+      questions: pos ? questions.slice(pos.index, pos.index + 1) : questions,
+      watermark: await this.watermark(s.userId),
+      paced: pos ? { index: pos.index, total: questions.length, secondsPerQuestion: pos.seconds, questionDeadline: pos.deadline.toISOString() } : null,
     };
   }
 
@@ -351,7 +419,7 @@ export class AssessmentsService {
     if (a.type !== 'QUIZ') throw new BadRequestException({ code: 'NOT_A_QUIZ', message: 'This assessment is not a quiz' });
     const subs = await this.mine(a, user.id, now);
     const open = subs.find((s) => !s.submittedAt);
-    if (open) return this.attemptDto(a, open);
+    if (open) return this.attemptDto(a, open, now);
     const reason = quizClosedReason({ ...a, started: subs.length, submitted: subs.length, now });
     if (reason) throw closed(reason);
     const attempt = (subs[subs.length - 1]?.attempt ?? 0) + 1;
@@ -361,14 +429,14 @@ export class AssessmentsService {
     try {
       const s = await this.prisma.submission.create({
         // The score is always out of the quiz's max points (a share of the drawn questions' weight).
-        data: { assessmentId: a.id, userId: user.id, attempt, startedAt: now, maxScore: a.maxPoints, drawnQuestionIds },
+        data: { assessmentId: a.id, userId: user.id, attempt, startedAt: now, questionStartedAt: a.secondsPerQuestion ? now : null, maxScore: a.maxPoints, drawnQuestionIds },
       });
-      return this.attemptDto(a, s);
+      return this.attemptDto(a, s, now);
     } catch (err) {
       // A double click raced us to the same attempt number: return the attempt it opened.
       if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
         const s = await this.prisma.submission.findFirst({ where: { assessmentId: a.id, userId: user.id, submittedAt: null } });
-        if (s) return this.attemptDto(a, s);
+        if (s) return this.attemptDto(a, s, now);
       }
       throw err;
     }
@@ -381,11 +449,19 @@ export class AssessmentsService {
     if (a.type !== 'QUIZ') throw new BadRequestException({ code: 'NOT_A_QUIZ', message: 'This assessment is not a quiz' });
     const open = await this.prisma.submission.findFirst({ where: { assessmentId: a.id, userId: user.id, submittedAt: null } });
     if (!open) throw new ConflictException({ code: 'NO_OPEN_ATTEMPT', message: 'Start the quiz first' });
-    const deadline = deadlineOf(a, open);
+    const deadline = deadlineOf(a, open, a.questions.length);
     if (deadline && now.getTime() > deadline.getTime() + QUIZ_GRACE_SECONDS * 1000) {
-      await this.closeExpired(a, [open], now);
+      await this.closeExpired(a, [open], now, a.questions.length);
       throw new ConflictException({ code: 'TIME_UP', message: 'The time for this attempt has passed' });
     }
+    // Timed questions were answered one by one (answerPaced): only those stored answers count.
+    return this.finishQuiz(course.id, user.id, a, open, timedSeconds(a, open) ? ((open.answers ?? {}) as QuizAnswers) : raw, now);
+  }
+
+  /** Grades and closes an open attempt with these answers. */
+  private async finishQuiz(courseId: string, userId: string, a: FullAssessment, open: Submission, raw: QuizAnswers, now: Date): Promise<QuizResultDto> {
+    const user = { id: userId };
+    const course = { id: courseId };
     // Only the questions this attempt drew: answers to any other question id are dropped.
     const questions = attemptQuestions(a, open);
     const answers = sanitizeAnswers(questions, raw);
@@ -413,6 +489,58 @@ export class AssessmentsService {
       attemptsLeft: attemptsLeft(a.attemptsAllowed, started),
       review: revealed ? buildReview(a, { attempt: open.attempt, answers, drawnQuestionIds: open.drawnQuestionIds }) : null,
     };
+  }
+
+  /**
+   * A timed question's answer (a quiz with a per-question countdown). It counts only for the
+   * question on screen and only within its countdown plus a short grace; the next question
+   * starts now. After the last question the attempt is graded and the result comes back.
+   */
+  async answerPaced(user: AuthUser, slug: string, id: string, input: PacedAnswerInput, now = new Date()): Promise<PacedAnswerResultDto> {
+    const course = await this.access(user, slug, 'write');
+    const a = await this.published(course.id, id);
+    if (a.type !== 'QUIZ' || !a.secondsPerQuestion) throw new BadRequestException({ code: 'NOT_TIMED', message: 'This quiz has no per-question timer' });
+    const open = await this.prisma.submission.findFirst({ where: { assessmentId: a.id, userId: user.id, submittedAt: null } });
+    if (!open) throw new ConflictException({ code: 'NO_OPEN_ATTEMPT', message: 'Start the quiz first' });
+    const deadline = deadlineOf(a, open, a.questions.length);
+    if (deadline && now.getTime() > deadline.getTime() + QUIZ_GRACE_SECONDS * 1000) {
+      await this.closeExpired(a, [open], now, a.questions.length);
+      throw new ConflictException({ code: 'TIME_UP', message: 'The time for this attempt has passed' });
+    }
+    const ordered = this.orderedQuestions(a, open);
+    const pos = pacedNow(a, open, ordered.length, now);
+    if (!pos) throw new BadRequestException({ code: 'NOT_TIMED', message: 'This attempt has no per-question timer' });
+    const current = ordered[pos.index];
+    let answers = (open.answers ?? {}) as QuizAnswers;
+    let index = pos.index;
+    let questionStartedAt = pos.questionStartedAt;
+    // An answer for a question whose time already ran out is dropped: the student gets the current one.
+    if (current && current.id === input.questionId) {
+      answers = sanitizeAnswers(attemptQuestions(a, open), { ...answers, [current.id]: input.answer });
+      index = pos.index + 1;
+      questionStartedAt = now;
+    }
+    // Only if nobody moved the attempt meanwhile (a second tab, a double click).
+    const moved = await this.prisma.submission.updateMany({
+      where: { id: open.id, submittedAt: null, questionIndex: open.questionIndex },
+      data: { answers, questionIndex: index, questionStartedAt },
+    });
+    if (moved.count !== 1) throw new ConflictException({ code: 'STALE', message: 'This question was already answered' });
+    const updated: Submission = { ...open, answers, questionIndex: index, questionStartedAt };
+    if (index >= ordered.length) return { attempt: null, result: await this.finishQuiz(course.id, user.id, a, updated, answers, now) };
+    return { attempt: await this.attemptDto(a, updated, now), result: null };
+  }
+
+  /** A possible-cheating signal on the student's open attempt (the same kind within a few seconds counts once). */
+  async integrity(user: AuthUser, slug: string, id: string, kind: QuizIntegrityKind, now = new Date()): Promise<void> {
+    const course = await this.access(user, slug, 'write');
+    const [count, at] = INTEGRITY_COLUMNS[kind];
+    const since = new Date(now.getTime() - INTEGRITY_DEDUPE_SEC * 1000);
+    // One conditional update: atomic, so signals sent at the same moment are each counted once.
+    await this.prisma.submission.updateMany({
+      where: { assessmentId: id, userId: user.id, submittedAt: null, assessment: { courseId: course.id, type: 'QUIZ' }, OR: [{ [at]: null }, { [at]: { lt: since } }] },
+      data: { [count]: { increment: 1 }, [at]: now },
+    });
   }
 
   private async workTarget(user: AuthUser, slug: string, id: string, now: Date) {

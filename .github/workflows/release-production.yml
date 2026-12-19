@@ -30,6 +30,12 @@ on:
         type: choice
         options: [cloudflare, vps]
         default: cloudflare
+      ci:
+        description: "Which CI counts. commit = a passing run on this exact commit (or its PR's, if main hadn't moved); merged-prs = every PR merged since the last release passed its own CI (used by Deploy now)"
+        required: false
+        type: choice
+        options: [merged-prs, commit]
+        default: merged-prs
 
 permissions:
   contents: read
@@ -71,10 +77,18 @@ jobs:
           fi
           echo "Releasing $TAG ($sha) to production"
 
+      # Full history, for ci=merged-prs (the commits since the last release).
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ steps.resolve.outputs.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
       - name: Find a passing CI run for this commit
         id: ci
         env:
           SHA: ${{ steps.resolve.outputs.sha }}
+          CI_MODE: ${{ inputs.ci }}
         run: |
           set -euo pipefail
           passed=false
@@ -97,6 +111,46 @@ jobs:
               fi
             fi
           fi
+          # 3) ci=merged-prs (Deploy now): accept the commit when every commit main gained since
+          #    the last release is either a PR merge (merge or squash) whose PR passed CI, a commit with its own
+          #    passing CI run, or a docs-only change (which CI skips by design). Any other commit
+          #    falls back to running CI here, so nothing untested reaches production.
+          if [ "$passed" = false ] && [ "$CI_MODE" = merged-prs ]; then
+            prev=$(gh api "repos/$REPO/releases/latest" --jq .tag_name 2>/dev/null || true)
+            if [ -z "$prev" ] || ! git merge-base --is-ancestor "$prev" "$SHA" 2>/dev/null; then
+              echo "No earlier release on this commit's history: running CI"
+            else
+              docs_only() { ! grep -vqE '(\.md$|^docs/)' <<<"$1"; }
+              ok=true
+              for c in $(git rev-list --first-parent "$prev..$SHA"); do
+                if gh api "repos/$REPO/actions/workflows/ci.yml/runs?head_sha=$c&per_page=20" \
+                     --jq '.workflow_runs' | jq -e 'any(.[]; .conclusion == "success")' >/dev/null; then
+                  continue
+                fi
+                # The pull request's head: the second parent of a merge commit, or (for a squash
+                # merge) the head of the merged pull request that the commit belongs to.
+                read -r _ p1 p2 _ <<<"$(git rev-list --parents -n1 "$c")"
+                pr_head=${p2:-$(gh api "repos/$REPO/commits/$c/pulls" \
+                  --jq '[.[] | select(.merged_at != null and .base.ref == "main")][0].head.sha // empty' 2>/dev/null || true)}
+                if [ -n "$pr_head" ] && gh api "repos/$REPO/actions/workflows/ci.yml/runs?head_sha=$pr_head&event=pull_request&per_page=20" \
+                     --jq '.workflow_runs' | jq -e 'any(.[]; .conclusion == "success")' >/dev/null; then
+                  echo "OK $c: its pull request ($pr_head) passed CI"; continue
+                fi
+                if [ -n "${p2:-}" ]; then
+                  files=$(git diff --name-only "$(git merge-base "$p1" "$p2")" "$p2")
+                else
+                  files=$(git diff --name-only "$p1" "$c")
+                fi
+                if docs_only "$files"; then echo "OK $c: docs only"; continue; fi
+                echo "::notice::$c has no passing CI run: running CI on the tag"
+                ok=false; break
+              done
+              if [ "$ok" = true ]; then
+                passed=true
+                echo "Every change since $prev passed CI before it was merged"
+              fi
+            fi
+          fi
           echo "passed=$passed" >> "$GITHUB_OUTPUT"
           if [ "$passed" = true ]; then echo "CI already passed for $SHA"; else echo "No passing CI run covers $SHA: running CI on the tag"; fi
 
@@ -107,6 +161,9 @@ jobs:
     permissions:
       contents: read
       actions: write # gha build cache
+      # ci.yml's `changes` job asks for pull-requests: read; a called workflow can't get more
+      # than its caller grants, so without this every release run failed to start.
+      pull-requests: read
     uses: ./.github/workflows/ci.yml
     with:
       ref: ${{ needs.resolve.outputs.sha }}

@@ -210,6 +210,12 @@ describe('points, badges and leaderboards (e2e)', () => {
     const created = (await http().post('/api/admin/badges').set('Cookie', admin.cookie).send({ code, nameEn: 'Mentor', nameAr: 'مرشد', icon: '🧭' }).expect(201)).body;
     expect(created).toMatchObject({ code, kind: 'MANUAL', active: true });
     await http().post('/api/admin/badges').set('Cookie', admin.cookie).send({ code, nameEn: 'Mentor', nameAr: 'مرشد', icon: '🧭' }).expect(409);
+    // Its picture: a built-in one, then removed; other site paths are refused.
+    expect(created.imageUrl).toBeNull();
+    const pictured = (await http().patch(`/api/admin/badges/${created.id}`).set('Cookie', admin.cookie).send({ imageUrl: '/badges/speaker.webp' }).expect(200)).body;
+    expect(pictured.imageUrl).toBe('/badges/speaker.webp');
+    await http().patch(`/api/admin/badges/${created.id}`).set('Cookie', admin.cookie).send({ imageUrl: '/etc/passwd' }).expect(400);
+    expect((await http().patch(`/api/admin/badges/${created.id}`).set('Cookie', admin.cookie).send({ imageUrl: null }).expect(200)).body.imageUrl).toBeNull();
     await http().delete(`/api/admin/badge-awards/${award.id}`).set('Cookie', admin.cookie).expect(204);
     expect(await prisma.userBadge.count({ where: { id: award.id } })).toBe(0);
     expect(await prisma.auditLog.findMany({ where: { entityId: s!.id, action: { startsWith: 'badge.' } }, select: { action: true } })).toEqual(
@@ -415,6 +421,49 @@ describe('points, badges and leaderboards (e2e)', () => {
     await points.onCertificateRevoked(s!.id, course.id, 'cert-1');
     expect(await sum(s!.id)).toBe(0);
     expect(await prisma.userBadge.count({ where: { userId: s!.id, badge: { code: 'certified' } } })).toBe(0);
+  });
+
+  it('ranks the academy-wide board across courses, naming only students who chose it', async () => {
+    const [c1, c2] = [await createCourse(prisma), await createCourse(prisma)];
+    const [a, b, c] = [await createUser(app, prisma, { prefix: 'acb-a' }), await createUser(app, prisma, { prefix: 'acb-b' }), await createUser(app, prisma, { prefix: 'acb-c' })];
+    await prisma.profile.update({ where: { userId: a.id }, data: { fullNameEn: 'Amira Board Hassan' } });
+    // Huge totals so other tests' students never outrank them in the shared database.
+    await prisma.pointsEntry.createMany({
+      data: [
+        { userId: a.id, courseId: c1.id, points: 900_000, reason: 'MANUAL_OTHER' },
+        { userId: a.id, courseId: c2.id, points: 50_000, reason: 'MANUAL_OTHER' },
+        { userId: b.id, courseId: c1.id, points: 990_000, reason: 'MANUAL_OTHER' },
+        // Removed entries and last year's points don't count this month.
+        { userId: c.id, courseId: c1.id, points: 5_000_000, reason: 'MANUAL_OTHER', voidedAt: new Date() },
+        { userId: c.id, courseId: c2.id, points: 3_000_000, reason: 'MANUAL_OTHER', createdAt: new Date(Date.now() - 400 * DAY) },
+      ],
+    });
+    // Nobody named yet: b sees where they would stand, privately.
+    let board = (await http().get('/api/leaderboard').set('Cookie', b.cookie).expect(200)).body;
+    expect(board.scope).toBe('month');
+    expect(board.rows.some((r: { points: number }) => r.points >= 900_000)).toBe(false);
+    expect(board.me).toEqual({ rank: 1, points: 990_000, show: false });
+
+    await http().put('/api/leaderboard/opt-in').set('Cookie', a.cookie).send({ show: true }).expect(200);
+    board = (await http().get('/api/leaderboard?scope=month').set('Cookie', b.cookie).expect(200)).body;
+    expect(board.rows[0]).toEqual({ rank: 1, name: 'Amira H.', points: 950_000, courses: 2, me: false });
+    expect(board.me).toEqual({ rank: 1, points: 990_000, show: false });
+    // All time includes last year's points; c isn't shown either way.
+    board = (await http().get('/api/leaderboard?scope=all').set('Cookie', c.cookie).expect(200)).body;
+    expect(board.month).toBeNull();
+    expect(board.me).toEqual({ rank: 1, points: 3_000_000, show: false });
+    expect(board.rows.find((r: { me: boolean }) => r.me)).toBeUndefined();
+    await http().get('/api/leaderboard?scope=year').set('Cookie', c.cookie).expect(400);
+
+    // Turned off by an admin: the page and the API close.
+    await prisma.setting.upsert({ where: { key: 'academyBoard' }, update: { value: false }, create: { key: 'academyBoard', value: false } });
+    try {
+      const off = await http().get('/api/leaderboard').set('Cookie', a.cookie).expect(404);
+      expect(off.body.code).toBe('ACADEMY_BOARD_OFF');
+    } finally {
+      await prisma.setting.delete({ where: { key: 'academyBoard' } });
+    }
+    await http().get('/api/leaderboard').expect(401);
   });
 
   it('exports points, badges and leaderboard choices, and removes them on deletion', async () => {

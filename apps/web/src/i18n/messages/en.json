@@ -81,6 +81,7 @@
     "speakersTitle": "Learn from practitioners",
     "speakersBody": "Instructors and speakers who run these systems at work.",
     "allSpeakers": "All speakers",
+    "moreSpeakers": "See more speakers",
     "statsTitle": "The academy in numbers",
     "statsLearners": "Learners enrolled",
     "statsCourses": "Courses",
@@ -95,7 +96,10 @@
     "notFoundBody": "The page you're looking for doesn't exist or has moved.",
     "goHome": "Go to the homepage",
     "generic": "Something went wrong. Please try again.",
-    "network": "We couldn't reach the server. Check your connection and try again."
+    "network": "We couldn't reach the server. Check your connection and try again.",
+    "pageCrashTitle": "This page didn’t load",
+    "pageCrashBody": "The site was just updated, or the connection dropped. Reload the page to get the latest version.",
+    "reload": "Reload the page"
   },
   "forms": {
     "choose": "Choose…",
@@ -120,6 +124,7 @@
       "mlExperience": "Your ML/AI experience can't be more than your total professional experience.",
       "mustAccept": "You must accept this to continue.",
       "driveUrl": "Must be a Google Drive link (https://drive.google.com/…)",
+      "instapayLink": "Paste the InstaPay payment link (https://ipn.eg/…)",
       "price": "Paid courses need a price above 0; free courses must be 0",
       "arabicToPublish": "Needed before the course goes public. Drafts can be saved in English only.",
       "liveLinkToPublish": "Add the live link before publishing.",
@@ -263,7 +268,38 @@
       "FILE_IN_USE": "This file is already attached. Upload it again.",
       "FILE_NOT_UPLOADED": "The file didn't reach the storage. Upload it again.",
       "FILE_TOO_BIG": "The file is larger than 100 MB.",
-      "TRY_AGAIN": "Another file was attached at the same moment. Try again."
+      "TRY_AGAIN": "Another file was attached at the same moment. Try again.",
+      "TEAM_DATA_KEY_MISSING": "Team payment details are switched off on this server. Ask whoever runs the server to set TEAM_DATA_KEY.",
+      "TEAM_EMAIL_TAKEN": "Someone else on this list already has this email.",
+      "COUPON_CODE_TAKEN": "This code is already in use. Choose another one.",
+      "EXPERT_NOT_FOUND": "Set this speaker up as an expert first.",
+      "GAMES_NOT_READY": "This course has no game questions yet.",
+      "GAMES_DAILY_LIMIT": "That’s enough speed rounds for today. Come back tomorrow!",
+      "GAME_FINISHED": "This round is over.",
+      "GAME_ALREADY_ANSWERED": "You already answered this question.",
+      "LIVE_GAME_NOT_FOUND": "No game with this PIN is running. Check the PIN on the screen.",
+      "LIVE_GAME_NOT_ENROLLED": "This game is for the students of its course.",
+      "LIVE_GAME_FULL": "This game is full.",
+      "LIVE_GAME_CLOSED": "Time’s up for this question.",
+      "LIVE_GAME_ANSWERED": "You already answered.",
+      "LIVE_GAME_ENDED": "This game has ended.",
+      "LIVE_POLL_NOW": "Open a poll in the lobby or after a question.",
+      "LIVE_POLL_CLOSED": "This poll is closed.",
+      "LIVE_POLL_ANSWERED": "You already answered this poll.",
+      "LIVE_POLL_INVALID": "Pick an option or type a word.",
+      "LIVE_GAME_OPTION": "Pick one of the options.",
+      "GAMES_CUP_CLOSED": "The Friday Cup opens on Friday.",
+      "ACADEMY_BOARD_OFF": "The academy leaderboard is turned off for now.",
+      "HANDLE_TAKEN": "This address is taken. Try another.",
+      "PUBLIC_PROFILES_OFF": "Public pages are turned off for now.",
+      "PUBLIC_PROFILE_NOT_SAVED": "Save your page first.",
+      "NOT_A_SPEAKER": "Only speakers can offer consultations.",
+      "ALREADY_APPLIED": "Your request is already with the academy team.",
+      "CONSULTANT_NOT_APPROVED": "The academy team hasn't approved your consultations yet.",
+      "LISTING_NEEDS_PRICE": "Add a price or a session type before showing yourself.",
+      "TOO_MANY_COUPONS": "You can keep up to 20 promo codes. Delete or reuse one.",
+      "ALREADY_APPROVED": "This expert is already approved.",
+      "ALREADY_DENIED": "This request is already denied."
     },
     "termsNotice": "By creating an account you agree to the {terms} and {privacy}.",
     "googleHint": "If you signed up with Google, use “Continue with Google”.",
@@ -470,6 +506,8 @@
   },
   "catalog": {
     "taughtBy": "With {names}",
+    "with": "With",
+    "instructorsSoon": "Instructors announced soon",
     "title": "Courses",
     "metaDescription": "Live, cohort-based courses on MLOps, LLMOps, Kubernetes and AI engineering, taught by practitioners from the MENA region.",
     "subtitle": "Live cohorts taught by practitioners. Free community courses and paid deep-dives, in Arabic and English.",
@@ -557,7 +595,6 @@
     "sessionsCount": "{count, plural, one {# session} other {# sessions}}",
     "minutes": "{count} min",
     "share": "Share",
-    "paidNote": "You pay after you apply, by InstaPay or Vodafone Cash. See the {refund}.",
     "fit": "Is this course for you?",
     "breadcrumbLabel": "Breadcrumb",
     "priceTba": "Price to be announced",
@@ -640,12 +677,16 @@
     "goToCourse": "Go to course"
   },
   "payment": {
+    "paused": "This course isn't taking payments right now, so please don't send any money. We'll let you know when it opens.",
     "title": "Payment",
     "amountDue": "Amount due",
     "howTo": "How to pay",
     "step1": "Send exactly {amount} using one of the methods below.",
     "step2": "Keep the transaction reference number from the receipt.",
     "step3": "Upload a screenshot of the confirmation and fill in the details below.",
+    "instapayOpen": "Open in InstaPay",
+    "instapayQrAlt": "QR code for the InstaPay payment link",
+    "instapayQrHint": "On a computer? Scan this with your phone's camera to open InstaPay.",
     "instapay": "InstaPay",
     "vodafone": "Vodafone Cash",
     "handle": "Address / handle",
@@ -672,6 +713,7 @@
     "statusLabel": "Status",
     "rejectedReason": "Reason: {reason}",
     "errors": {
+      "PAYMENTS_PAUSED": "This course isn't taking payments right now.",
       "NOT_AWAITING_PAYMENT": "This application isn't waiting for a payment.",
       "GOOGLE_EMAIL_REQUIRED": "Add your Google account email to your profile first.",
       "FILE_TYPE": "Upload a JPG, PNG or PDF file.",
@@ -717,6 +759,7 @@
         "COUPON_USED_UP": "This code has been used the maximum number of times.",
         "COUPON_NO_DISCOUNT": "This code gives no discount on this course.",
         "COUPON_LOCKED": "A Fawry payment is waiting, so the coupon can't be changed now. Pay the Fawry reference, or wait for it to expire.",
+        "PAYMENTS_PAUSED": "This course isn't taking payments right now.",
         "NOT_AWAITING_PAYMENT": "The coupon can't be changed after you've sent a payment."
       }
     }
@@ -798,7 +841,8 @@
       "consultations": "Consultations",
       "challenges": "Challenges",
       "reviews": "Reviews",
-      "placement": "Placement test"
+      "placement": "Placement test",
+      "team-payments": "Team payments"
     },
     "payments": {
       "title": "Payment review",
@@ -821,6 +865,7 @@
       "screenshotDeleted": "Screenshot deleted by the retention policy.",
       "linkExpires": "This link expires in 5 minutes and the view is logged.",
       "duplicates": "Related payments",
+      "consultationDuplicates": "Consultation payments with the same screenshot or reference",
       "verifiedCheckbox": "I verified this reference and amount in the transaction history",
       "approve": "Approve and enrol",
       "reject": "Reject",
@@ -1188,6 +1233,7 @@
         "durationWeeks": "Duration (weeks)",
         "hoursPerWeek": "Hours per week",
         "cover": "Cover image URL",
+        "coverHint": "Shown as the banner of the course card and the background of the course page header. Leave it empty to show the instructors' photos on the card instead.",
         "audienceEn": "Who it's for (English)",
         "audienceAr": "Who it's for (Arabic)",
         "notForEn": "Who it's not for (English)",
@@ -1381,6 +1427,13 @@
       "importedHint": "Added by the archive import. Your edits are kept: the import never changes a course after an admin edits it or its sessions.",
       "waitlist": "Waiting list",
       "wl": {
+        "moveTitle": "Move this list to another course",
+        "moveHelp": "For a course that is replaced by another one: everyone here moves to that course's waiting list and is told when it opens. People already on that list stay there once.",
+        "moveTo": "Course",
+        "movePick": "Choose a course",
+        "move": "Move the list",
+        "moveConfirm": "Move all {count} people to the waiting list of {course}?",
+        "moved": "Moved {count} to {course}. {already} were already on its list.",
         "title": "Waiting list",
         "help": "Students who pressed \"Notify me\" on the course page. Joining needs an academy account; entries marked \"No account\" joined before that and are kept. Nobody is emailed until you send the message below.",
         "total": "On the list",
@@ -1413,7 +1466,8 @@
         "failed": "Email failed",
         "waitingOne": "Waiting",
         "openPrompt": "The course is open and {count, plural, one {# person on its waiting list hasn’t} other {# people on its waiting list haven’t}} been told yet.",
-        "openPromptAction": "Notify the waiting list"
+        "openPromptAction": "Notify the waiting list",
+        "whatsapp": "WhatsApp"
       },
       "applications": "Applications",
       "apps": {
@@ -1445,7 +1499,9 @@
         "PAGE_LEFT_VIDEO": "Left during video",
         "PAGE_LEFT_QUESTION": "Left during a question",
         "COPY_QUESTION": "Tried to copy a question"
-      }
+      },
+      "freePreview": "Free sample lesson: anyone can watch or read it from the course page, without enrolling (YouTube videos and reading lessons only)",
+      "badgeFreePreview": "Free sample"
     },
     "settings": {
       "title": "Settings",
@@ -1454,6 +1510,7 @@
       "windows": "Timing & retention",
       "instapayHandle": "InstaPay address / handle",
       "instapayName": "InstaPay account name",
+      "instapayLink": "InstaPay payment link",
       "vodafoneCashNumber": "Vodafone Cash number",
       "vodafoneCashName": "Vodafone Cash wallet name",
       "supportEmail": "Support email",
@@ -1463,13 +1520,16 @@
       "placeholderWarning": "No payment method is set up yet. Students can't pay until you add InstaPay or Vodafone Cash details.",
       "hints": {
         "instapayHandle": "Leave empty to stop offering InstaPay.",
+        "instapayLink": "From the InstaPay app: share your payment link (https://ipn.eg/…). Students get an Open in InstaPay button and a QR code. Leave empty for neither.",
         "vodafoneCashNumber": "Leave empty to stop offering Vodafone Cash.",
         "supportEmail": "A real, monitored inbox. Shown on the contact and policy pages and in payment help. Empty: those pages point to the community channels.",
         "supportWhatsapp": "International format, e.g. +20 100 123 4567. Shown in payment help and on the contact page. Empty: hidden.",
         "speakerCancelDays": "0 lets speakers cancel right up to the start.",
         "sessionTeamEmails": "Each address gets its own email when a speaker books or cancels a slot. Never shown publicly.",
         "orangeCashNumber": "Offered for consultations. Leave empty to not offer it.",
-        "etisalatCashNumber": "Offered for consultations. Leave empty to not offer it."
+        "etisalatCashNumber": "Offered for consultations. Leave empty to not offer it.",
+        "academyBoard": "Open the academy-wide leaderboard page (/leaderboard) to signed-in students. Only students who opt in are named.",
+        "publicProfiles": "Let students publish a public page (/u/their-name). Off = every page stops at once."
       },
       "speakers": "Speaker bookings",
       "speakerMaxOpenBookings": "Upcoming bookings one speaker can hold",
@@ -1483,7 +1543,10 @@
       "orangeCashNumber": "Orange Cash number",
       "orangeCashName": "Orange Cash wallet name",
       "etisalatCashNumber": "e& money number",
-      "etisalatCashName": "e& money wallet name"
+      "etisalatCashName": "e& money wallet name",
+      "academyBoard": "Academy leaderboard",
+      "boards": "Leaderboard and public pages",
+      "publicProfiles": "Student public pages"
     },
     "audit": {
       "title": "Audit log",
@@ -1776,6 +1839,7 @@
         "timeLimit": "Time limit (minutes)",
         "timeLimitHint": "Empty = no limit. Checked on the server.",
         "shuffle": "Shuffle questions and options for each attempt",
+        "shuffleHint": "Recommended: each student gets the questions and answers in a different order, so a screenshot helps nobody else.",
         "save": "Save assessment",
         "errors": {
           "questions": "Add at least one question before publishing.",
@@ -1797,6 +1861,11 @@
         "practicePresetApplied": "Practice exam settings applied. Check the draw count and the time limit, then save.",
         "drawCount": "Questions per attempt",
         "drawCountHint": "Empty = every question. Otherwise each attempt draws this many from the questions below (a question bank).",
+        "balanceByTopic": "Balance the draw across topics (each topic in proportion to its number of questions)",
+        "useInGames": "Use its questions in the course's quiz games",
+        "useInGamesHint": "Its single-choice and true/false questions appear in the speed round, the daily challenge and live games, which show each answer straight away. Not for quizzes that count for the certificate.",
+        "secondsPerQuestion": "Seconds per question",
+        "secondsPerQuestionHint": "Empty = no per-question timer. Otherwise students see one question at a time, with no going back, and a question ends when its time runs out (10–600).",
         "balanceByTopic": "Balance the draw across topics (each topic in proportion to its number of questions)"
       },
       "builder": {
@@ -1866,7 +1935,13 @@
         "open": "Open",
         "file": "PDF",
         "none": "No students match.",
-        "by": "by {name}"
+        "by": "by {name}",
+        "integrity": {
+          "hint": "Possible cheating, reported by the student's browser during the quiz: a signal, not proof.",
+          "PAGE_LEFT": "Left the page: {count}",
+          "COPY": "Copy attempts: {count}",
+          "SCREENSHOT": "Screenshot keys: {count}"
+        }
       },
       "grading": {
         "title": "Submission",
@@ -2067,7 +2142,11 @@
         "speakerPointsCap": "Largest points entry a speaker can add, change or remove"
       },
       "importedBefore": "This exact file was already imported on {date}. Importing it again adds the points a second time.",
-      "applyAgain": "Import again anyway ({count} rows, {points} points)"
+      "applyAgain": "Import again anyway ({count} rows, {points} points)",
+      "artwork": "Picture",
+      "artworkHint": "A square PNG or WebP with a transparent background, at most 5 MB (an animated WebP plays as is). On the site it floats and shines; without a picture the emoji shows.",
+      "saveArtwork": "Save picture",
+      "removeArtwork": "Remove picture"
     },
     "certificates": {
       "tab": "Certificates",
@@ -2264,6 +2343,10 @@
         "label": "Sessions and academics",
         "description": "Courses and their sessions, live sessions, assessments and grading, points and badges, certificates, course announcements and feedback."
       },
+      "COURSE_BUILDER": {
+        "label": "Course builder",
+        "description": "Create and edit courses: details, sessions and lessons, videos and files, quizzes and assignments. Sees no people: no applications, students, waiting lists, grades or payments."
+      },
       "CONTENT": {
         "label": "Social media and content",
         "description": "Images, recordings and video links: course and session covers, speaker photos. No student data."
@@ -2278,11 +2361,15 @@
       },
       "FINANCE": {
         "label": "Finance",
-        "description": "Payments."
+        "description": "Payments, amounts, receipts and coupons. Only Finance and super admins see what anyone paid."
       },
       "ANALYTICS": {
         "label": "Site analytics",
         "description": "Visitors, page views, course funnel up to the payment page, who didn't pay, and click heatmaps. Super admins don't get this: only one account may have it."
+      },
+      "TEAM_PAYMENTS": {
+        "label": "Team payment details",
+        "description": "The community team's InstaPay, bank and Vodafone Cash details, stored encrypted. Every time someone opens a person's details it is logged. Super admins don't get this: give it to each admin who pays the team."
       }
     },
     "team": {
@@ -2308,6 +2395,44 @@
       "removed": "{email} was removed from the team.",
       "lastSuperHint": "There must always be at least one super admin.",
       "count": "{count, plural, one {# admin} other {# admins}}"
+    },
+    "teamPayments": {
+      "title": "Team payments",
+      "intro": "Payment details of the community team, for paying or reimbursing them. They are stored encrypted. The list shows only which details are on file; opening a person's details is written to the audit log with your name.",
+      "disabled": "This page is switched off until the server has an encryption key (TEAM_DATA_KEY). Nothing can be saved or shown until then.",
+      "name": "Name",
+      "email": "Work email (@mlopsmena.com)",
+      "fields": {
+        "instapay": "InstaPay",
+        "bank": "Bank",
+        "vodafoneCash": "Vodafone Cash"
+      },
+      "onFile": "Details on file",
+      "updated": "Updated {date}",
+      "show": "Show details",
+      "hide": "Hide",
+      "unreadable": "Some details can't be read: the encryption key was changed. Enter them again.",
+      "removeConfirm": "Delete {name}'s payment details? This can't be undone.",
+      "add": "Add a person",
+      "addTitle": "Add a person",
+      "saved": "Saved {name}'s details.",
+      "count": "{count, plural, one {# person} other {# people}}",
+      "empty": "No one yet. Import the team directory or add a person.",
+      "import": {
+        "title": "Import from the team directory",
+        "intro": "Choose the team directory spreadsheet (.xlsx, first sheet) or a .csv with the columns Name, MLOps MENA Email, InstaPay Account, Bank Name and Vodafone Cash. The file is read in your browser; only people with at least one detail are sent. People already here are updated by email.",
+        "file": "Spreadsheet",
+        "noHeader": "No header row found. The sheet needs Name, an email column and at least one of InstaPay, Bank or Vodafone Cash.",
+        "found": "{count, plural, =0 {No one with payment details in this file.} one {# person with payment details.} other {# people with payment details.}}",
+        "skipped": "{count, plural, one {# row skipped:} other {# rows skipped:}}",
+        "errors": {
+          "NO_EMAIL": "Row {row}: no work email",
+          "BAD_EMAIL": "Row {row}: the email is not valid",
+          "DUPLICATE": "Row {row}: this email is already in an earlier row"
+        },
+        "submit": "{count, plural, one {Import # person} other {Import # people}}",
+        "done": "Imported: {created} added, {updated} updated."
+      }
     },
     "media": {
       "title": "Media",
@@ -2697,6 +2822,13 @@
       "site": {
         "title": "Site-wide codes",
         "intro": "One code for every paid course, as a percentage (e.g. NEWYEAR27 for 30% off). A course's own code with the same text wins on that course. Students type it at the payment step, or open any page with ?coupon=CODE (the banner and social links) and it is filled in for them."
+      },
+      "consultations": {
+        "intro": "Promo codes for consultations. A code is for one expert or for every expert; the student types it at the payment step after picking a time. Amounts are in EGP, and at least 1 EGP stays due.",
+        "for": "For",
+        "everyExpert": "Every expert",
+        "paid": "{count, plural, =0 {no paid calls yet} one {# paid call} other {# paid calls}}",
+        "byExpert": "made by the expert"
       }
     },
     "hostedVideos": {
@@ -2778,6 +2910,16 @@
       "endsAt": "Ends",
       "dateHint": "Your local time. With an end, the banner counts down to it.",
       "shareLink": "Link that fills in the code at payment:"
+    },
+    "publicPages": {
+      "title": "Public pages",
+      "intro": "Students' public pages (Profile → Public page). Take a page down if it breaks the code of conduct; the student cannot turn it back on until you restore it.",
+      "empty": "No public pages yet.",
+      "live": "Live",
+      "off": "Turned off by the student",
+      "hidden": "Taken down",
+      "takeDown": "Take down",
+      "restore": "Restore"
     }
   },
   "siteAnalytics": {
@@ -3458,6 +3600,11 @@
       "referralMemberName": "Member's name",
       "referralMemberHint": "The MLOps MENA community member who told you about us.",
       "referredBy": "referred by {name}"
+    },
+    "consultation": {
+      "title": "Book a consultation",
+      "body": "Book a 1:1 call with {name}: an architecture review, a career question or a second opinion on your ML system.",
+      "cta": "Book a consultation"
     }
   },
   "policy": {
@@ -3489,7 +3636,7 @@
     "cta": "Notify me when it opens",
     "headingCompleted": "This cohort has ended",
     "noteGuest": "Create a free academy account (or log in) and we'll add you. We'll email you once when it opens.",
-    "noteUser": "One click: we'll email your account address once when it opens.",
+    "noteUser": "We'll email your account address once when it opens, and may message you on WhatsApp.",
     "verifyFirstTitle": "Confirm your email first",
     "verifyFirst": "The waiting list needs a confirmed email address. Open the link we sent to {email}; if you signed up from this course, it brings you back and adds you. Otherwise, come back here once it's confirmed.",
     "joined": "You're on the waiting list",
@@ -3503,7 +3650,12 @@
     "left": "Done. You're no longer on this waiting list.",
     "invalidLink": "This link isn't valid. Copy the whole link from the email and try again.",
     "backToCourse": "Back to the course",
-    "browse": "Browse courses"
+    "browse": "Browse courses",
+    "formTitle": "Join the waiting list",
+    "formIntro": "Add your WhatsApp number and we'll tell you as soon as applications open.",
+    "whatsapp": "WhatsApp number",
+    "whatsappHint": "With country code, e.g. +201001234567. In Egypt you can also type 01001234567.",
+    "submit": "Join the waiting list"
   },
   "events": {
     "title": "Events",
@@ -3755,6 +3907,7 @@
     "whoFor": "Who it is for",
     "published": "First published by MLOps MENA on {date}",
     "englishNotice": "The full roadmap below is published in English. The overview, phases, and every resource link work the same in both languages.",
+    "translatedNotice": "This is the MLOps MENA Academy's translation of the English roadmap. Resource titles, tools and code stay in English, and most of the linked resources are in English.",
     "otherRoadmaps": "Other roadmaps",
     "pathsTitle": "Prefer a guided route?",
     "pathsBody": "The MLOps MENA learning paths put academy courses and free recordings in order, one step at a time.",
@@ -3839,6 +3992,7 @@
       "review": "Review and submit",
       "submit": "Submit answers",
       "timeLeft": "Time left",
+      "timeSpent": "Time spent",
       "timeUp": "Time's up: submitting your answers…",
       "secondsLeft": "{seconds} seconds left",
       "unanswered": "Not answered yet.",
@@ -3919,7 +4073,20 @@
     "true": "True",
     "false": "False",
     "practice": "Practice exam",
-    "drawnFromBank": "Each attempt draws different questions from a bank."
+    "drawnFromBank": "Each attempt draws different questions from a bank.",
+    "guard": {
+      "copy": "Copying quiz questions isn't allowed. The course team can see copy attempts.",
+      "hiddenTitle": "Questions hidden",
+      "hiddenLeft": "You left the quiz page, so the questions were hidden. The course team can see how often this happens. The timer keeps running.",
+      "hiddenScreenshot": "A screenshot key was pressed, so the questions were hidden. Screenshots of quizzes are not allowed, and every question shows your name and email.",
+      "continue": "Continue the quiz"
+    },
+    "paced": {
+      "questionTime": "Time for this question",
+      "noGoingBack": "One question at a time. You can't go back to a question.",
+      "finish": "Finish the quiz",
+      "perQuestion": "{seconds} seconds per question, one at a time"
+    }
   },
   "points": {
     "title": "Points & badges",
@@ -3954,7 +4121,8 @@
       "ATTENDANCE": "Attendance",
       "AUTOMATION": "Automation bonus",
       "CHALLENGE": "Challenge",
-      "QA_ANSWER": "Accepted answer in the Q&A"
+      "QA_ANSWER": "Accepted answer in the Q&A",
+      "GAME": "Quiz games"
     }
   },
   "badges": {
@@ -4451,7 +4619,8 @@
       "certificates": "Certificates",
       "automation": "Automation",
       "challenges": "Challenges",
-      "qa": "Q&A"
+      "qa": "Q&A",
+      "games": "Games"
     },
     "details": {
       "adminOnly": "The status, address, price and who teaches the course stay with the academy team."
@@ -4486,9 +4655,9 @@
   "consultations": {
     "title": "Consultations",
     "intro": "Book a 1:1 call with a senior engineer from our community: an architecture review, a career question, a second opinion on your ML system.",
-    "how1": "Look at the expert's open times and pick a call length.",
-    "how2": "Pay by InstaPay or a mobile wallet and upload the transfer screenshot here.",
-    "how3": "Once we've checked it, you book your time and get the meeting link.",
+    "how1": "Choose an expert, then the session you need.",
+    "how2": "Pick a day and time: we hold it for you while we check your payment.",
+    "how3": "Pay by InstaPay or Vodafone Cash, upload the screenshot, and get the meeting link.",
     "empty": "No experts are taking bookings right now. Check back soon.",
     "bookCta": "Book a call",
     "priceLine": "{min} min · {price}",
@@ -4517,7 +4686,7 @@
       "timesIn": "Times are in your time zone ({tz}).",
       "note": "What would you like to talk about?",
       "noteHint": "Optional. The expert sees it before the call.",
-      "signIn": "Sign in to pay for a call",
+      "signIn": "Sign in to pay",
       "openTimes": "Open times",
       "openTimesHint": "The expert's free times right now, in your time zone. You pick yours after we confirm your payment.",
       "paymentsClosed": "Payments aren't open yet. Check back soon.",
@@ -4526,8 +4695,31 @@
       "reference": "Transaction reference",
       "referenceHint": "The number your app shows for the transfer, if any.",
       "submitPayment": "Send payment proof",
-      "afterPay": "We check payments within a day. Then you get an email to book your time.",
-      "kind": "Session type"
+      "afterPay": "Your time is held while we check the payment (usually within a day). Once it's confirmed, the call is booked and you get the meeting link by email.",
+      "kind": "Session type",
+      "plainCall": "{min}-minute call",
+      "stepSession": "Choose a session",
+      "stepTime": "Pick a day and time",
+      "stepPrice": "Price and payment",
+      "when": "Your time",
+      "discount": "Promo code {code}",
+      "total": "Total",
+      "coupon": "Have a promo code?",
+      "couponApply": "Apply",
+      "couponRemove": "Remove",
+      "couponApplied": "Code {code} applied.",
+      "couponErrors": {
+        "COUPON_NOT_FOUND": "This code isn't valid for this expert.",
+        "COUPON_OFF": "This code is no longer valid.",
+        "COUPON_NOT_STARTED": "This code isn't valid yet.",
+        "COUPON_EXPIRED": "This code has expired.",
+        "COUPON_USED_UP": "This code has been used the maximum number of times.",
+        "COUPON_NO_DISCOUNT": "This code gives no discount on this session."
+      },
+      "bookSub": "Pick a session and a time: you see the price before you pay.",
+      "linkedin": "LinkedIn",
+      "progress": "Booking progress",
+      "progressText": "Step {step} of {total}"
     },
     "mine": {
       "title": "My consultations",
@@ -4571,7 +4763,9 @@
       "bookTitle": "Book your time",
       "bookBody": "Your payment is confirmed. Pick one of the expert's open times.",
       "bookYes": "Book this time",
-      "refundNote": "This call was paid: we'll contact you on WhatsApp about your refund."
+      "refundNote": "This call was paid: we'll contact you on WhatsApp about your refund.",
+      "promo": "Promo code",
+      "reviewHeld": "Your time, {time}, is held for you. Once the payment is confirmed, the call is booked and you get an email with the meeting link."
     },
     "settings": {
       "enabled": "Listed on the Consultations page",
@@ -4616,7 +4810,18 @@
       "offeringPrice": "Price",
       "offeringCurrency": "Currency",
       "removeOffering": "Remove session type",
-      "addOffering": "Add session type"
+      "addOffering": "Add session type",
+      "listOrder": "Order on the consultations page",
+      "listOrderHint": "1 comes first; the first six show before \"See more\". Leave empty to come after the numbered experts.",
+      "helpsWithEn": "Can help with (English)",
+      "helpsWithAr": "Can help with (Arabic)",
+      "helpsWithHint": "One item per line, up to 6. Shown on the expert's card and page.",
+      "experienceEn": "Experience (English)",
+      "experienceAr": "Experience (Arabic)",
+      "experienceHint": "One role per line, most recent first, up to 6. The first three show on the card.",
+      "educationEn": "Education (English)",
+      "educationAr": "Education (Arabic)",
+      "educationHint": "One degree per line, up to 6. The first two show on the card."
     },
     "portal": {
       "title": "Consultations",
@@ -4625,19 +4830,50 @@
       "notSetUp": "Consultations aren't set up for your profile. Ask the academy team if you'd like to offer calls.",
       "back": "Consultations",
       "listed": "You're listed: students can book calls with you in the hours below.",
-      "notListed": "You're not listed right now: students can't book new calls. The academy team turns listing on.",
+      "notListed": "You're not shown on the consultations page right now: students can't book new calls.",
       "upcoming": "Upcoming calls",
       "none": "No calls booked yet.",
       "settings": "Your hours, link and prices",
-      "noTimeYet": "paid, no time yet"
+      "noTimeYet": "paid, no time yet",
+      "offerTitle": "Offer consultations",
+      "offerBody": "Give paid 1:1 calls with the academy. Ask the team once; then you set your own hours, prices, calendar and promo codes.",
+      "offerOpen": "Ask to offer consultations",
+      "pendingBody": "Your request to offer consultations is with the academy team.",
+      "deniedBody": "Your request to offer consultations wasn't approved. You can ask again.",
+      "apply": {
+        "title": "Ask to offer consultations",
+        "intro": "Not every speaker gives consultations, so the academy team reviews each request. Once approved, you manage everything yourself: hours, prices, session types, Google Calendar, your listing and your promo codes.",
+        "message": "What would you help with?",
+        "messageHint": "Topics, who it's for, and your experience. The team reads this.",
+        "send": "Send request",
+        "sent": "Request sent. You'll get a notice here when the team answers."
+      },
+      "status": {
+        "PENDING": "Your request is with the academy team. Meanwhile, set up your hours, prices and calendar below so you're ready the moment it's approved.",
+        "DENIED": "Your request wasn't approved. The team's reason:",
+        "askAgain": "Ask again"
+      },
+      "listing": {
+        "title": "Your listing",
+        "on": "You're shown on the consultations page: students can book calls with you.",
+        "off": "You're hidden: students can't book new calls. Calls already paid for stay as they are.",
+        "show": "Show me on the consultations page",
+        "hide": "Hide me",
+        "needs": "To show yourself you need a price or a session type, and a meeting link or a connected Google Calendar."
+      },
+      "coupons": {
+        "title": "Your promo codes",
+        "intro": "Codes for your calls only. Students type them at the payment step after picking a time. Amounts are in EGP, and at least 1 EGP stays due."
+      }
     },
     "admin": {
       "title": "Consultations",
-      "intro": "Check each payment screenshot, then approve it (the student books a time) or reject it with a reason.",
+      "intro": "Check each payment screenshot, then approve it (the call is booked at the time the student picked) or reject it with a reason.",
       "tabs": {
         "bookings": "Bookings",
         "experts": "Experts",
-        "requests": "Requests"
+        "requests": "Requests",
+        "coupons": "Promo codes"
       },
       "filter": "Show",
       "all": "All bookings",
@@ -4662,7 +4898,7 @@
       "waitingForTime": "Approved: waiting for the student to book a time.",
       "sameProof": "The same screenshot or reference was used for: {refs}",
       "viewProof": "View the payment screenshot",
-      "confirmApprove": "Confirm that {price} arrived for {ref}? The student is told to book a time.",
+      "confirmApprove": "Confirm that {price} arrived for {ref}? If the student picked a time, the call is booked at that time; otherwise they're told to book one.",
       "approve": "Approve payment",
       "reject": "Reject",
       "approveYes": "Yes, approve",
@@ -4680,7 +4916,23 @@
         "NEW": "Mark as new",
         "CONTACTED": "Mark as contacted",
         "CLOSED": "Close"
-      }
+      },
+      "heldAt": "Time held for the student: {time}",
+      "promo": "Promo code {code}: −{discount}",
+      "status": {
+        "PENDING": "Waiting for approval",
+        "APPROVED": "Approved",
+        "DENIED": "Denied"
+      },
+      "applicationsTitle": "Requests to offer consultations",
+      "applied": "asked {time}",
+      "approveHint": "Approving doesn't list them: they set up their hours, prices and calendar, then show themselves when ready.",
+      "approveExpert": "Approve",
+      "denyExpert": "Deny",
+      "stopExpert": "Stop their consultations",
+      "denyReason": "Reason (the speaker sees it)",
+      "denyYes": "Deny",
+      "deniedNote": "Denied: {reason}"
     },
     "google": {
       "title": "Google Calendar",
@@ -4710,7 +4962,26 @@
       "message": "What do you need help with?",
       "messageHint": "Your systems (CRM, ERP, others), the problem, and your timeline. At least 20 characters.",
       "submit": "Send request"
-    }
+    },
+    "helpsWith": "Can help with",
+    "sessions": "Sessions",
+    "seeMore": "See more experts ({count})",
+    "seeLess": "Show fewer experts",
+    "bookWith": "Book a call with {name}",
+    "experience": "Experience",
+    "education": "Education",
+    "howTitle": "How it works",
+    "searchLabel": "Search experts",
+    "searchPlaceholder": "Search by name, skill or company",
+    "filterLabel": "Show",
+    "filterAll": "All experts",
+    "filterCalls": "1:1 calls",
+    "filterCompanies": "For companies",
+    "noMatch": "No expert matches your search.",
+    "clearSearch": "Clear search",
+    "viewProfile": "View profile",
+    "moreHelps": "+{count} more",
+    "count": "{count, plural, one {# expert} other {# experts}}"
   },
   "challenges": {
     "title": "Challenges",
@@ -4981,5 +5252,381 @@
     "days": "{count, plural, one {# day} other {# days}}",
     "cta": "See the offer",
     "hide": "Hide the offer"
+  },
+  "games": {
+    "title": "Quiz games",
+    "intro": "Practise the course with quick games: answer fast, build a streak and climb the board. Every right answer also earns course points.",
+    "cardText": "A speed round, a new daily challenge, and live games in the sessions.",
+    "cardPlay": "Play",
+    "cardJoin": "Join with a PIN",
+    "pointsToday": "Course points from games today: {points} of {cap}",
+    "notReady": "This course has no game questions yet. They come from the quizzes the team marks “Use in games”.",
+    "notEnrolled": "The games are for the students of this course.",
+    "previewOnly": "You are previewing: only enrolled students can play.",
+    "play": "Play",
+    "playAgain": "Play again",
+    "continue": "Continue",
+    "next": "Next",
+    "skip": "Skip",
+    "seeScore": "See my score",
+    "backToGames": "Back to the games",
+    "questionOf": "Question {n} of {total}",
+    "secondsLeft": "{seconds, plural, one {# second left} other {# seconds left}}",
+    "correct": "Correct!",
+    "wrong": "Not quite",
+    "timeUp": "Time’s up",
+    "tooLate": "Right, but too late",
+    "rightAnswer": "Right answer",
+    "streakNow": "{count} in a row!",
+    "coursePoints": "+{points} course points",
+    "you": "You",
+    "aStudent": "A student",
+    "boardNames": "Names show as first name and last initial for students who chose to appear on the course leaderboard.",
+    "reconnecting": "Reconnecting…",
+    "shape": {
+      "triangle": "Triangle",
+      "diamond": "Diamond",
+      "circle": "Circle",
+      "square": "Square"
+    },
+    "speed": {
+      "title": "Speed round",
+      "text": "{questions} questions, {seconds} seconds each. The faster you answer, the more you score.",
+      "best": "Your best: {score}",
+      "noBest": "No score yet: set your first record.",
+      "today": "{count, plural, =0 {No rounds today} one {# round today} other {# rounds today}}",
+      "board": "Best speed rounds",
+      "boardEmpty": "No rounds yet. Be the first!"
+    },
+    "daily": {
+      "title": "Daily challenge",
+      "text": "{questions} questions a day, the same for everyone in the course. One try a day.",
+      "play": "Play today’s challenge",
+      "streak": "🔥 {days, plural, one {# day in a row} other {# days in a row}}",
+      "noStreak": "Play today to start a streak.",
+      "doneToday": "Done today: {score} ({right}/{total} right)",
+      "newEveryDay": "New questions every day at midnight (Cairo time).",
+      "comeBack": "Come back tomorrow for new questions",
+      "board": "Today’s daily challenge",
+      "boardEmpty": "Nobody has played today yet."
+    },
+    "live": {
+      "title": "Live game",
+      "text": "In a live session your instructor shows a PIN. Join from your phone and play together.",
+      "openNow": "A live game is open now: join!",
+      "noneNow": "No live game right now."
+    },
+    "join": {
+      "title": "Join a live game",
+      "intro": "Enter the PIN on your instructor’s screen.",
+      "pin": "Game PIN",
+      "pinPlaceholder": "6-digit PIN",
+      "button": "Join",
+      "badPin": "Enter the 6-digit PIN."
+    },
+    "player": {
+      "youreIn": "You’re in!",
+      "seeName": "Look for “{name}” on the screen.",
+      "waiting": "{count, plural, one {# player so far. The game starts soon.} other {# players so far. The game starts soon.}}",
+      "locked": "Answer locked in",
+      "answered": "{answered} of {players} answered",
+      "rankNow": "You’re #{rank}",
+      "gameOver": "Game over",
+      "finalRank": "You finished #{rank} of {players}",
+      "rightAnswers": "{right} of {total} right"
+    },
+    "finished": {
+      "title": "Round complete",
+      "right": "Right answers",
+      "bestStreak": "Best streak"
+    },
+    "host": {
+      "title": "Host a live game",
+      "intro": "Like Kahoot: share your screen or put it on the projector, the students join on their phones with a PIN, and everyone answers the same question against the clock.",
+      "pool": "{count, plural, =0 {No game questions yet.} one {# game question} other {# game questions}} (from quizzes marked “Use in games”).",
+      "notReady": "Mark at least one quiz “Use in games” in the Assessments tab (it needs {min} single-choice or true/false questions). Don’t use quizzes that count for the certificate.",
+      "questions": "Questions",
+      "seconds": "Time per question",
+      "secondsValue": "{seconds} seconds",
+      "start": "Open a live game",
+      "howItWorks": "Players get one course point per right answer, and 10, 6 and 3 more for the top three. Opening a new game ends the old one.",
+      "pinLabel": "PIN",
+      "joinAt": "Join at",
+      "withPin": "with the game PIN",
+      "copyLink": "Copy the join link",
+      "players": "{count, plural, =0 {No players yet} one {# player} other {# players}}",
+      "startGame": "Start",
+      "waitingPlayers": "Waiting for players…",
+      "answered": "{answered} of {players} answered",
+      "showAnswer": "Show the answer",
+      "podium": "Show the podium",
+      "end": "End the game",
+      "winners": "The winners",
+      "pointsGiven": "Course points have been added for every player.",
+      "newGame": "Back to the games tab",
+      "picked": "{count, plural, one {# picked this} other {# picked this}}",
+      "pastGames": "Recent live games",
+      "pastSummary": "{players} players · {questions} questions",
+      "openReport": "See the report",
+      "openGame": "Open"
+    },
+    "fx": {
+      "s1": "🚀 Deployed!",
+      "s2": "✅ Pipeline green",
+      "s3": "🎯 Bullseye!",
+      "s4": "🔥 GPU go brrr",
+      "s5": "🧠 Big brain",
+      "s6": "💯 Nailed it",
+      "s7": "📦 Ship it!",
+      "s8": "🏆 Legend",
+      "w1": "💪 Next one!",
+      "w2": "🔁 Retrain & retry",
+      "w3": "🤏 So close!",
+      "win1": "🎉 Champion!",
+      "win2": "👑 Top of the board",
+      "win3": "⭐ Superstar"
+    },
+    "pickAll": "Tick every right answer, then send.",
+    "submit": "Send my answer",
+    "teams": {
+      "t0": "Rockets",
+      "t1": "Firestarters",
+      "t2": "Sparks",
+      "t3": "Evergreens",
+      "title": "Team scores",
+      "members": "{count, plural, one {# player} other {# players}}",
+      "howScored": "A team’s score is the average of its players’ scores, so bigger teams don’t win by size.",
+      "yourTeam": "Your team:",
+      "mode": "Teams",
+      "none": "No teams: everyone for themselves",
+      "count": "{count} teams",
+      "modeHint": "Players are put in the smallest team as they join."
+    },
+    "poll": {
+      "poll": "Quick poll",
+      "cloud": "Word cloud",
+      "noWordsYet": "Waiting for the first words…",
+      "hide": "Hide “{word}”",
+      "yourWord": "Your word or short phrase",
+      "send": "Send",
+      "thanks": "Thanks! Here’s what the room said so far.",
+      "closed": "This poll is closed.",
+      "answered": "{count, plural, =0 {No answers yet} one {# answer} other {# answers}}",
+      "between": "Between questions:",
+      "newPoll": "Quick poll",
+      "newCloud": "Word cloud",
+      "question": "Question",
+      "pollExample": "e.g. Which tool do you use most?",
+      "cloudExample": "e.g. One word: what is MLOps to you?",
+      "options": "Options",
+      "optionN": "Option {n}",
+      "addOption": "Add an option",
+      "open": "Show on every screen",
+      "cancel": "Cancel",
+      "close": "Stop answers",
+      "backToGame": "Back to the game"
+    },
+    "report": {
+      "title": "Most missed questions",
+      "intro": "Every question of this game, the hardest first: worth going over in the next session.",
+      "right": "{right} of {answered} got it right",
+      "topWrong": "Most picked wrong answer ({count}):"
+    },
+    "cup": {
+      "title": "Friday Cup",
+      "onNow": "On now, until midnight Cairo time",
+      "next": "Next Cup: {day}",
+      "text": "Once a week, everyone in the course plays the same {questions} questions, {seconds} seconds each. One try. The top three win extra course points.",
+      "prizes": "Prizes",
+      "prize": "Place {place}: +{points} points",
+      "play": "Play the Cup",
+      "closed": "Opens on Friday. Warm up with a speed round.",
+      "played": "You played: {score} points, {right}/{total} right. Prizes go out after midnight.",
+      "board": "This Friday's board",
+      "boardEmpty": "No one has played yet. Be the first!",
+      "lastWinners": "Winners of {day}"
+    },
+    "theme": {
+      "toLight": "Switch to the light look",
+      "toDark": "Switch to the dark look"
+    },
+    "loading": {
+      "shuffle": "Shuffling the questions…",
+      "warm": "Warming up the timer…",
+      "ready": "Almost ready…"
+    }
+  },
+  "share": {
+    "linkedin": "Share on LinkedIn",
+    "copyLink": "Copy link",
+    "hint": "Your result gets its own page only when you share it. You can stop sharing at any time.",
+    "captionCopied": "Caption and link copied. Paste them into your LinkedIn post.",
+    "linkCopied": "Link copied.",
+    "stopped": "Sharing stopped. The page is gone.",
+    "seePage": "See the page",
+    "stop": "Stop sharing",
+    "caption": {
+      "quiz": "I passed \"{quiz}\" with {score}% at MLOps MENA Academy. Learning MLOps step by step. #MLOps #MLOpsMENA",
+      "speed": "I scored {score} points in a speed round at MLOps MENA Academy. #MLOps #MLOpsMENA",
+      "daily": "Today's daily challenge done: {score} points at MLOps MENA Academy. #MLOps #MLOpsMENA",
+      "live": "I finished #{rank} of {players} in a live quiz game at MLOps MENA Academy ({course}). #MLOps #MLOpsMENA",
+      "cup": "I scored {score} points in the Friday Cup at MLOps MENA Academy. #MLOps #MLOpsMENA"
+    },
+    "page": {
+      "quiz": "{name} passed \"{quiz}\" with {score}%",
+      "live": "{name} finished #{rank} of {players} in a live quiz game",
+      "daily": "{name} scored {score} points in the daily challenge",
+      "speed": "{name} scored {score} points in a speed round",
+      "right": "{right} of {total} answers right",
+      "explore": "See the course",
+      "join": "Learn with MLOps MENA",
+      "gone": "This result is no longer shared",
+      "goneText": "The student stopped sharing it, or the link is wrong.",
+      "browse": "Browse courses",
+      "description": "A result from {course} at MLOps MENA Academy.",
+      "cup": "{name} scored {score} points in the Friday Cup"
+    }
+  },
+  "review": {
+    "tab": "Review",
+    "title": "Review cards",
+    "intro": "The questions you got wrong in quizzes and games, grouped by topic. Each one stays here until you answer it right or tick Got it. Only you see this.",
+    "count": "{count, plural, one {# question} other {# questions}} to revise in {topics, plural, one {# topic} other {# topics}}",
+    "general": "General",
+    "toRevise": "{count} to revise",
+    "showAll": "Show all {count}",
+    "showFewer": "Show fewer",
+    "practise": "Practise in games",
+    "from": {
+      "quiz": "quiz",
+      "game": "game",
+      "both": "quiz and game"
+    },
+    "wrongTimes": "{count, plural, one {wrong once} other {wrong # times}}",
+    "rightAnswer": "Right answer",
+    "showAnswer": "Show answer",
+    "hideAnswer": "Hide answer",
+    "answerLater": "The answer shows once the quiz reveals it.",
+    "gotIt": "Got it",
+    "removed": "Taken off your review cards.",
+    "undo": "Undo",
+    "emptyTitle": "Nothing to revise right now",
+    "emptyText": "Questions you miss in quizzes and games will show up here, so you always know what to go over.",
+    "open": "Open my review cards",
+    "fromResult": "See what to revise"
+  },
+  "academyBoard": {
+    "title": "Academy leaderboard",
+    "intro": "Course points from every course you take, added together. Quizzes, games, sessions and certificates all count.",
+    "view": "Leaderboard period",
+    "thisMonth": "This month",
+    "allTime": "All time",
+    "top": "Top three",
+    "rest": "More of the board",
+    "courses": "{count, plural, =0 {No course points} one {From # course} other {From # courses}}",
+    "empty": "Nobody is on the board yet. Turn on \"Show me\" below and be the first.",
+    "meNoPoints": "You have no points in this period yet. Finish a quiz or play a game to get on the board.",
+    "meRank": "You are #{rank} with {count, plural, one {# point} other {# points}}.",
+    "meHidden": "You're not shown on the board. With {count, plural, one {# point} other {# points}} you'd be #{rank}. Only you can see this.",
+    "optIn": "Show me on the academy leaderboard",
+    "optInHint": "Everyone signed in to the academy will see your first name and last initial and your points. Course boards have their own setting.",
+    "shown": "You are on the academy leaderboard.",
+    "hidden": "You are no longer shown on the academy leaderboard.",
+    "participants": "{count, plural, one {# student chose} other {# students chose}} to be shown. Everyone else is counted but not named.",
+    "off": "The academy leaderboard is turned off for now.",
+    "link": "Academy leaderboard"
+  },
+  "publicPage": {
+    "tab": "Public page",
+    "title": "Your public page",
+    "intro": "A page about you that anyone with the link can open: photo, a line about you, your links, certificates and badges. Nothing is public until you turn it on and save.",
+    "featureOff": "Public pages are turned off for now. You can still prepare yours.",
+    "hiddenByAdmin": "The academy team took your page down. Contact us if you think this is a mistake.",
+    "liveAt": "Your page is live at",
+    "view": "View my page",
+    "photoAlt": "Your photo",
+    "addPhoto": "Add a photo",
+    "changePhoto": "Change photo",
+    "removePhoto": "Remove photo",
+    "photoHint": "JPG, PNG or WebP, up to 2 MB. Shown only while your page is on.",
+    "saveFirst": "Save your page once, then add a photo.",
+    "photoType": "Upload a JPG, PNG or WebP image.",
+    "photoSize": "The photo is larger than 2 MB.",
+    "enabled": "Show my page to anyone with the link",
+    "enabledHint": "Turn it off at any time: the page stops at once.",
+    "handle": "Page address",
+    "handleHint": "Letters a–z, digits and hyphens. Your page: {url}",
+    "handleTaken": "This address is taken. Try another.",
+    "headline": "One line about you",
+    "headlineHint": "e.g. \"ML engineer at a fintech, learning MLOps\".",
+    "bio": "About you",
+    "bioHint": "Up to {max} characters.",
+    "showLegend": "Show on my page",
+    "showLinks": "My links",
+    "showLinksHint": "LinkedIn, GitHub, website, Kaggle and Hugging Face from Profile → Links.",
+    "showCertificates": "My certificates",
+    "showBadges": "My badges",
+    "showPoints": "My total points",
+    "save": "Save my page",
+    "caption": "My learning profile at MLOps MENA Academy: certificates, badges and what I am working on.",
+    "links": {
+      "linkedin": "LinkedIn",
+      "github": "GitHub",
+      "website": "Website",
+      "kaggle": "Kaggle",
+      "huggingface": "Hugging Face"
+    },
+    "page": {
+      "gone": "This page is not available",
+      "goneText": "It may have been turned off by its owner.",
+      "metaTitle": "{name} · MLOps MENA Academy",
+      "metaDescription": "{name} learns with MLOps MENA Academy.",
+      "photoAlt": "Photo of {name}",
+      "links": "Links",
+      "points": "Points",
+      "certificatesN": "Certificates",
+      "badgesN": "Badges",
+      "memberSince": "Learning with MLOps MENA Academy since {date}",
+      "certificates": "Certificates",
+      "verify": "Verify",
+      "badges": "Badges",
+      "cta": "Free and paid courses in MLOps and AI engineering, in Arabic and English."
+    }
+  },
+  "streak": {
+    "title": "Learning streak",
+    "days": "{count, plural, one {# day} other {# days}}",
+    "start": "Finish a lesson, a quiz or a game today to start a streak.",
+    "doneToday": "You learned today. See you tomorrow.",
+    "keepItUp": "Learn something today to keep your streak going.",
+    "lastWeek": "The last 7 days",
+    "state": {
+      "done": "Learned",
+      "frozen": "Covered by a freeze",
+      "missed": "Missed",
+      "today": "Today, not yet"
+    },
+    "freezeReady": "One missed day this week is covered by a free freeze.",
+    "freezeUsed": "This week's freeze is used: don't miss another day.",
+    "next": "Badge at {count} days."
+  },
+  "whatNext": {
+    "title": "What to learn next",
+    "intro": "You finished {course}. These courses build on it.",
+    "inPath": "Next in {path}",
+    "sameTopic": "Same topics, the next step up",
+    "roadmap": "See your personal roadmap"
+  },
+  "freeLessons": {
+    "title": "Try a free lesson",
+    "intro": "Watch or read these lessons before you enrol.",
+    "video": "Video",
+    "reading": "Reading",
+    "freeLesson": "Free lesson from {course}",
+    "ctaTitle": "Liked it? The full course has much more.",
+    "ctaFree": "Enrol for free",
+    "ctaPaid": "See the full course",
+    "more": "More free lessons",
+    "back": "Back to the course"
   }
 }

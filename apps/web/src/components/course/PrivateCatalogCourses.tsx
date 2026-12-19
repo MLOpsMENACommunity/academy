@@ -40,10 +40,10 @@ export function PrivateCatalogCourses() {
         {t('dashboard.coursesForYou')}
       </h2>
       <p className="mt-1 text-sm text-muted">{t('dashboard.coursesForYouHint')}</p>
-      <ul className="mt-5 grid gap-5 sm:gap-7 md:grid-cols-2">
+      <ul className="mt-5 grid gap-5 sm:gap-6 md:grid-cols-2 lg:grid-cols-3">
         {list.map((c) => (
           <li key={c.id} className="flex">
-            <CourseCard course={c} locale={locale} priceTag />
+            <CourseCard course={c} locale={locale} />
           </li>
         ))}
       </ul>

@@ -33,10 +33,10 @@ interface Policy {
 const UPDATED_EN = 'Last updated: 10 October 2026';
 const UPDATED_AR = 'آخر تحديث: 10 أكتوبر 2026';
 const UPDATED_FR = 'Dernière mise à jour : 10 octobre 2026';
-/** The privacy policy changed later (course invitations; waiting lists need an account; Telegram and Discord usernames; assessments, attendance and certificates; where you stopped in each video; study plans; challenges; visitor analytics; connected Telegram accounts; the academy's own page analytics). */
-const PRIVACY_UPDATED_EN = 'Last updated: 16 December 2026';
-const PRIVACY_UPDATED_AR = 'آخر تحديث: 16 ديسمبر 2026';
-const PRIVACY_UPDATED_FR = 'Dernière mise à jour : 16 décembre 2026';
+/** The privacy policy changed later (course invitations; waiting lists need an account; Telegram and Discord usernames; assessments, attendance and certificates; where you stopped in each video; study plans; challenges; visitor analytics; connected Telegram accounts; the academy's own page analytics; Google Calendar for consultation experts). */
+const PRIVACY_UPDATED_EN = 'Last updated: 19 December 2026';
+const PRIVACY_UPDATED_AR = 'آخر تحديث: 19 ديسمبر 2026';
+const PRIVACY_UPDATED_FR = 'Dernière mise à jour : 19 décembre 2026';
 /** The refund policy changed later (consultations; cancellation; full refunds within 7 days of the start). */
 /** Full refund within this many days after a paid course's first session (self-paced: after enrolment). */
 const REFUND_DAYS = 7;
@@ -232,6 +232,15 @@ export const policies: Record<PolicySlug, Record<Locale, Policy>> = {
           ],
         },
         {
+          heading: 'Google Calendar for consultation experts',
+          body: [
+            'Experts who give consultation calls can connect their Google Calendar from their expert page. Students never connect a calendar. When an expert connects, Google asks them to allow two things: seeing when they are busy (free/busy only, without event titles, guests or details), and creating, changing and deleting events in calendars they own.',
+            'We use this only to run the expert\'s calls: busy times hide the slots the expert cannot take, and for each confirmed call we add one event to the expert\'s calendar, with a Google Meet link and the student as the guest, then move or delete that same event if the call is moved or cancelled. We never read, list or change the expert\'s other events.',
+            'We keep the Google account email the expert connected and an access token that lets us do the above, encrypted in our database, plus the id of each event we created. We do not share this data, sell it, use it for advertising, or use it to train AI or machine-learning models, and no one at the academy can read the expert\'s calendar. The expert can disconnect at any time from their expert page or from their Google Account\'s third-party access settings; we then delete the token and stop using their calendar.',
+            "MLOps MENA Academy's use and transfer of information received from Google APIs adheres to the Google API Services User Data Policy, including the Limited Use requirements.",
+          ],
+        },
+        {
           heading: 'Payment screenshots and CVs',
           body: [
             'Screenshots and CVs are stored in a private storage bucket. Only academy administrators can open them, through links that expire within five minutes, and every view is logged.',
@@ -269,7 +278,7 @@ export const policies: Record<PolicySlug, Record<Locale, Policy>> = {
         {
           heading: 'Cookies',
           body: [
-            'We use only essential cookies: for your sign-in session and your language preference. We use no advertising or tracking cookies, so there is nothing to accept.',
+            'We use essential cookies for your sign-in session and your language preference. Microsoft Clarity (below) may set its own analytics cookies; it sets none for visitors from the EEA, the UK and Switzerland. We use no advertising cookies.',
           ],
         },
         {
@@ -278,6 +287,7 @@ export const policies: Record<PolicySlug, Record<Locale, Policy>> = {
           body: [
             'To improve the academy we measure how its public pages are used. We never measure the admin and teaching screens, sign-in and password pages, your profile and dashboard, applications and payment proof, contact and booking forms, or quizzes and exams, and we never send your name, email or account id to these tools.',
             'Umami (umami.is, data stored in the EU) counts page views and a few actions: which courses are opened, which catalog filters are used, clicks on "Apply" or "Enrol", and when a lesson video starts. It uses no cookies and does not identify you. Its data is kept for 6 months.',
+            'Microsoft Clarity (clarity.microsoft.com) shows where visitors click and scroll on public pages (heatmaps and anonymised recordings). Anything you type is hidden, it does not run on the pages listed above, and it does not run if Do Not Track or Global Privacy Control is on. Its data is kept for 30 days.',
             'The academy also keeps its own page analytics, in its own database and shared with no one: which pages are opened, for how long, how far down they are scrolled, and where on the page people click (never what you type). Your browser keeps a random id for this, with no cookie. If you are signed in, these page views are linked to your account, so the academy team can follow up when someone stops at the payment step; only one team account can see them. Admin and teaching screens and secret links are never recorded, and on personal pages only the position of a click is kept. We respect "Do Not Track" and Global Privacy Control. This data is kept for 180 days.',
           ],
         },
@@ -350,6 +360,15 @@ export const policies: Record<PolicySlug, Record<Locale, Policy>> = {
           ],
         },
         {
+          heading: 'تقويم Google لخبراء الاستشارات',
+          body: [
+            'يمكن للخبراء الذين يقدمون مكالمات الاستشارة ربط تقويم Google من صفحة الخبير الخاصة بهم. لا يربط الطلاب أي تقويم. عند الربط، يطلب Google من الخبير السماح بأمرين: معرفة أوقات انشغاله (أوقات الانشغال فقط، دون عناوين المواعيد أو ضيوفها أو تفاصيلها)، وإنشاء المواعيد وتعديلها وحذفها في التقويمات التي يملكها.',
+            'نستخدم ذلك لتشغيل مكالمات الخبير فقط: تُخفي أوقات الانشغال المواعيد التي لا يستطيع الخبير أخذها، ولكل مكالمة مؤكدة نضيف موعدًا واحدًا إلى تقويم الخبير برابط Google Meet والطالب ضيفًا فيه، ثم ننقل الموعد نفسه أو نحذفه إذا تغيّر موعد المكالمة أو أُلغيت. لا نقرأ مواعيد الخبير الأخرى ولا نعرضها ولا نغيّرها.',
+            'نحتفظ ببريد حساب Google الذي ربطه الخبير، ورمز وصول يتيح لنا ما سبق مشفرًا في قاعدة بياناتنا، ومعرّف كل موعد أنشأناه. لا نشارك هذه البيانات ولا نبيعها ولا نستخدمها للإعلانات ولا لتدريب نماذج الذكاء الاصطناعي أو تعلم الآلة، ولا يستطيع أي شخص في الأكاديمية قراءة تقويم الخبير. يمكن للخبير إلغاء الربط في أي وقت من صفحة الخبير أو من إعدادات وصول الجهات الخارجية في حساب Google، فنحذف الرمز ونتوقف عن استخدام تقويمه.',
+            'يلتزم استخدام أكاديمية MLOps MENA للمعلومات التي تتلقاها من واجهات Google البرمجية ونقلها بسياسة بيانات المستخدمين لخدمات Google API (Google API Services User Data Policy)، بما في ذلك متطلبات الاستخدام المحدود (Limited Use).',
+          ],
+        },
+        {
           heading: 'لقطات الدفع والسير الذاتية',
           body: [
             'تُخزَّن لقطات الشاشة والسير الذاتية في مساحة تخزين خاصة. لا يمكن فتحها إلا لمسؤولي الأكاديمية عبر روابط تنتهي صلاحيتها خلال خمس دقائق، ويُسجَّل كل اطلاع عليها.',
@@ -387,7 +406,7 @@ export const policies: Record<PolicySlug, Record<Locale, Policy>> = {
         {
           heading: 'ملفات تعريف الارتباط (Cookies)',
           body: [
-            'نستخدم ملفات تعريف الارتباط الأساسية فقط: لجلسة تسجيل الدخول وتفضيل اللغة. لا نستخدم ملفات تعريف ارتباط إعلانية أو للتتبع، لذلك لا يوجد ما تحتاج إلى الموافقة عليه.',
+            'نستخدم ملفات تعريف الارتباط الأساسية لجلسة تسجيل الدخول وتفضيل اللغة. وقد يضع Microsoft Clarity (انظر أدناه) ملفات تعريف ارتباط تحليلية خاصة به، ولا يضع أيًّا منها لزوار المنطقة الاقتصادية الأوروبية والمملكة المتحدة وسويسرا. لا نستخدم ملفات تعريف ارتباط إعلانية.',
           ],
         },
         {
@@ -396,6 +415,7 @@ export const policies: Record<PolicySlug, Record<Locale, Policy>> = {
           body: [
             'لتحسين الأكاديمية نقيس كيف تُستخدم صفحاتها العامة. لا نقيس أبدًا شاشات الإدارة والتدريس، ولا صفحات تسجيل الدخول وكلمة المرور، ولا ملفك الشخصي ولوحتك، ولا الطلبات وإثبات الدفع، ولا نماذج التواصل والحجز، ولا الاختبارات، ولا نرسل اسمك أو بريدك الإلكتروني أو رقم حسابك إلى هذه الأدوات.',
             'يحسب Umami (umami.is، وبياناته محفوظة في الاتحاد الأوروبي) زيارات الصفحات وبعض الأفعال: الدورات التي تُفتح، وفلاتر الكتالوج المستخدمة، والضغط على "التقديم" أو "التسجيل"، وبدء تشغيل فيديو الدرس. لا يستخدم ملفات تعريف الارتباط ولا يحدد هويتك، وتُحفظ بياناته 6 أشهر.',
+            'يوضح Microsoft Clarity (clarity.microsoft.com) أين يضغط الزوار وإلى أين يمرّرون في الصفحات العامة (خرائط حرارية وتسجيلات مجهّلة). يخفي أي نص تكتبه، ولا يعمل في الصفحات المذكورة أعلاه، ولا يعمل إذا كان إعداد "عدم التتبع" أو التحكم العالمي في الخصوصية مفعّلًا. تُحفظ بياناته 30 يومًا.',
             'تحتفظ الأكاديمية أيضًا بتحليلاتها الخاصة للصفحات، في قاعدة بياناتها ودون مشاركتها مع أي جهة: الصفحات التي تُفتح، ومدة البقاء عليها، وإلى أي مدى يُمرَّر فيها، وأين يضغط الناس في الصفحة (وليس ما تكتبه أبدًا). يحتفظ متصفحك لهذا الغرض بمعرّف عشوائي دون ملفات تعريف ارتباط. إذا كنت مسجّل الدخول فإن مشاهداتك للصفحات ترتبط بحسابك، ليتمكن فريق الأكاديمية من المتابعة مع من يتوقف عند خطوة الدفع، ولا يراها إلا حساب واحد من الفريق. لا تُسجَّل أبدًا شاشات الإدارة والتدريس والروابط السرية، وفي الصفحات الشخصية يُحفظ موضع الضغطة فقط. نحترم إعداد "عدم التتبع" (Do Not Track) والتحكم العالمي في الخصوصية (GPC). تُحفظ هذه البيانات 180 يومًا.',
           ],
         },
@@ -468,6 +488,15 @@ export const policies: Record<PolicySlug, Record<Locale, Policy>> = {
           ],
         },
         {
+          heading: 'Google Agenda pour les experts des consultations',
+          body: [
+            'Les experts qui donnent des consultations peuvent connecter leur Google Agenda depuis leur page d’expert. Les étudiants ne connectent jamais d’agenda. Lors de la connexion, Google demande à l’expert d’autoriser deux choses : voir quand il est occupé (créneaux occupés uniquement, sans titres, invités ni détails des événements), et créer, modifier et supprimer des événements dans les agendas dont il est propriétaire.',
+            'Nous l’utilisons uniquement pour les appels de l’expert : les créneaux occupés masquent les horaires qu’il ne peut pas prendre, et pour chaque appel confirmé nous ajoutons un seul événement à son agenda, avec un lien Google Meet et l’étudiant comme invité, puis nous déplaçons ou supprimons ce même événement si l’appel est déplacé ou annulé. Nous ne lisons, ne listons ni ne modifions jamais ses autres événements.',
+            'Nous conservons l’e-mail du compte Google connecté et un jeton d’accès permettant ce qui précède, chiffré dans notre base de données, ainsi que l’identifiant de chaque événement créé. Nous ne partageons ni ne vendons ces données, ne les utilisons pas pour la publicité ni pour entraîner des modèles d’IA ou d’apprentissage automatique, et personne à l’académie ne peut lire l’agenda de l’expert. L’expert peut se déconnecter à tout moment depuis sa page d’expert ou depuis les paramètres d’accès tiers de son compte Google ; nous supprimons alors le jeton et cessons d’utiliser son agenda.',
+            'L’utilisation et le transfert par MLOps MENA Academy des informations reçues des API Google respectent la Google API Services User Data Policy, y compris les exigences de Limited Use (utilisation limitée).',
+          ],
+        },
+        {
           heading: 'Captures de paiement et CV',
           body: [
             'Les captures d’écran et les CV sont stockés dans un espace de stockage privé. Seuls les administrateurs de l’académie peuvent les ouvrir, via des liens qui expirent en moins de cinq minutes, et chaque consultation est journalisée.',
@@ -505,7 +534,7 @@ export const policies: Record<PolicySlug, Record<Locale, Policy>> = {
         {
           heading: 'Cookies',
           body: [
-            'Nous n’utilisons que des cookies essentiels : pour votre session de connexion et votre langue préférée. Nous n’utilisons aucun cookie publicitaire ou de suivi, il n’y a donc rien à accepter.',
+            'Nous utilisons des cookies essentiels pour votre session de connexion et votre langue préférée. Microsoft Clarity (voir ci-dessous) peut déposer ses propres cookies de mesure d’audience ; il n’en dépose aucun pour les visiteurs de l’EEE, du Royaume-Uni et de la Suisse. Nous n’utilisons aucun cookie publicitaire.',
           ],
         },
         {
@@ -514,6 +543,7 @@ export const policies: Record<PolicySlug, Record<Locale, Policy>> = {
           body: [
             'Pour améliorer l’académie, nous mesurons l’utilisation de ses pages publiques. Nous ne mesurons jamais les écrans d’administration et d’enseignement, les pages de connexion et de mot de passe, votre profil et votre tableau de bord, les candidatures et preuves de paiement, les formulaires de contact et de réservation, ni les quiz et examens, et nous n’envoyons jamais votre nom, votre e-mail ou l’identifiant de votre compte à ces outils.',
             'Umami (umami.is, données stockées dans l’UE) compte les pages vues et quelques actions : quels cours sont ouverts, quels filtres du catalogue sont utilisés, les clics sur « Postuler » ou « S’inscrire », et le démarrage d’une vidéo de leçon. Il n’utilise aucun cookie et ne vous identifie pas. Ses données sont conservées 6 mois.',
+            'Microsoft Clarity (clarity.microsoft.com) montre où les visiteurs cliquent et font défiler sur les pages publiques (cartes de chaleur et enregistrements anonymisés). Tout ce que vous saisissez est masqué, il ne s’exécute pas sur les pages citées plus haut, ni si Do Not Track ou Global Privacy Control est activé. Ses données sont conservées 30 jours.',
             'L’académie tient aussi ses propres statistiques de pages, dans sa propre base de données et sans les partager avec quiconque : quelles pages sont ouvertes, pendant combien de temps, jusqu’où elles sont parcourues, et où les gens cliquent sur la page (jamais ce que vous saisissez). Votre navigateur conserve pour cela un identifiant aléatoire, sans cookie. Si vous êtes connecté, ces pages vues sont liées à votre compte, pour que l’équipe de l’académie puisse relancer une personne qui s’arrête à l’étape du paiement ; un seul compte de l’équipe peut les voir. Les écrans d’administration et d’enseignement et les liens secrets ne sont jamais enregistrés, et sur les pages personnelles seule la position d’un clic est conservée. Nous respectons « Do Not Track » et Global Privacy Control. Ces données sont conservées 180 jours.',
           ],
         },
@@ -743,7 +773,7 @@ export const policies: Record<PolicySlug, Record<Locale, Policy>> = {
         {
           heading: 'How to cancel',
           body: [
-            'Open the application from your dashboard and withdraw, or write to us through {contact} with your name, the course and the email of your academy account. Withdrawing frees your seat for someone on the waiting list.',
+            'Write to us through {contact} with your name, the course and the email of your academy account. Applications to paid courses can’t be withdrawn from the dashboard; the team cancels yours and frees your seat for someone on the waiting list.',
             'If you cancel before paying, nothing is charged.',
             'We confirm your cancellation and your refund by email.',
           ],
@@ -796,7 +826,7 @@ export const policies: Record<PolicySlug, Record<Locale, Policy>> = {
         {
           heading: 'كيف تلغي',
           body: [
-            'افتح الطلب من لوحة التحكم الخاصة بك وانسحب، أو راسلنا عبر {contact} باسمك واسم الدورة والبريد الإلكتروني لحسابك في الأكاديمية. انسحابك يتيح مقعدك لأحد المنتظرين.',
+            'راسلنا عبر {contact} باسمك واسم الدورة والبريد الإلكتروني لحسابك في الأكاديمية. لا يمكن سحب طلبات الدورات المدفوعة من لوحة التحكم؛ يلغي الفريق طلبك ويتيح مقعدك لأحد المنتظرين.',
             'إذا ألغيت قبل الدفع، فلن يُخصم منك أي مبلغ.',
             'نؤكد لك الإلغاء والاسترداد بالبريد الإلكتروني.',
           ],
@@ -849,7 +879,7 @@ export const policies: Record<PolicySlug, Record<Locale, Policy>> = {
         {
           heading: 'Comment annuler',
           body: [
-            'Ouvrez la candidature depuis votre tableau de bord et retirez-la, ou écrivez-nous via {contact} en indiquant votre nom, le cours et l’e-mail de votre compte. Retirer votre candidature libère votre place pour une personne sur liste d’attente.',
+            'Écrivez-nous via {contact} en indiquant votre nom, le cours et l’e-mail de votre compte. Les candidatures aux cours payants ne peuvent pas être retirées depuis le tableau de bord ; l’équipe annule la vôtre et libère votre place pour une personne sur liste d’attente.',
             'Si vous annulez avant de payer, rien ne vous est facturé.',
             'Nous confirmons votre annulation et votre remboursement par e-mail.',
           ],

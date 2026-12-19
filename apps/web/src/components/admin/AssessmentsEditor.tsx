@@ -4,6 +4,8 @@ import {
   ASSESSMENT_STATUSES,
   ASSESSMENT_TYPES,
   assessmentInputSchema,
+  MAX_SECONDS_PER_QUESTION,
+  MIN_SECONDS_PER_QUESTION,
   PRACTICE_EXAM_PRESET,
   QUIZ_QUESTION_KINDS,
   REVEAL_POLICIES,
@@ -43,6 +45,7 @@ import { fromLocalInput, toLocalInput } from './CourseForm';
 import { MarkdownField } from './MarkdownField';
 import { QuizImport } from './QuizImport';
 import { QuizUpload } from './QuizUpload';
+import { LoadingLine } from '@/components/ui/LogoLoader';
 
 export interface AssessmentSessionOption {
   id: string;
@@ -74,9 +77,11 @@ interface Draft {
   scoring: ScoringPolicy;
   revealAnswers: RevealPolicy;
   timeLimitMin: number | null;
+  secondsPerQuestion: number | null;
   shuffle: boolean;
   drawCount: number | null;
   balanceByTopic: boolean;
+  useInGames: boolean;
   questions: Question[];
 }
 
@@ -119,9 +124,12 @@ const EMPTY: Draft = {
   scoring: 'BEST',
   revealAnswers: 'AFTER_SUBMIT',
   timeLimitMin: null,
-  shuffle: false,
+  secondsPerQuestion: null,
+  // New quizzes shuffle by default: each student gets the questions and answers in another order.
+  shuffle: true,
   drawCount: null,
   balanceByTopic: false,
+  useInGames: false,
   questions: [],
 };
 
@@ -142,9 +150,11 @@ function toDraft(a: AdminAssessmentDto): Draft {
     scoring: a.scoring,
     revealAnswers: a.revealAnswers,
     timeLimitMin: a.timeLimitMin,
+    secondsPerQuestion: a.secondsPerQuestion,
     shuffle: a.shuffle,
     drawCount: a.drawCount,
     balanceByTopic: a.balanceByTopic,
+    useInGames: a.useInGames,
     questions: a.questions.map((q) => ({
       id: q.id,
       kind: q.kind,
@@ -401,7 +411,7 @@ function AssessmentForm({
   }, [endpoints, id, t]);
   useEffect(() => heading.current?.focus(), []);
 
-  if (!draft) return formError ? <Alert tone="danger">{formError}</Alert> : <p className="text-muted">{t('admin.common.loading')}</p>;
+  if (!draft) return formError ? <Alert tone="danger">{formError}</Alert> : <LoadingLine>{t('admin.common.loading')}</LoadingLine>;
 
   const set = <K extends keyof Draft>(k: K) => (v: Draft[K]) => setDraft((d) => (d ? { ...d, [k]: v } : d));
   const quiz = draft.type === 'QUIZ';
@@ -521,7 +531,7 @@ function AssessmentForm({
               />
             </div>
             <p className="text-xs text-muted">{f('revealHint')}</p>
-            <CheckboxField label={f('shuffle')} checked={draft.shuffle} onChange={set('shuffle')} />
+            <CheckboxField label={f('shuffle')} hint={f('shuffleHint')} checked={draft.shuffle} onChange={set('shuffle')} />
             <div className="grid gap-3 sm:grid-cols-4">
               <TextField
                 label={f('drawCount')}
@@ -534,8 +544,26 @@ function AssessmentForm({
                 error={errors.drawCount}
                 className="sm:col-span-2"
               />
+              <TextField
+                label={f('secondsPerQuestion')}
+                hint={f('secondsPerQuestionHint')}
+                type="number"
+                min={MIN_SECONDS_PER_QUESTION}
+                max={MAX_SECONDS_PER_QUESTION}
+                value={draft.secondsPerQuestion ? String(draft.secondsPerQuestion) : ''}
+                onChange={(v) => set('secondsPerQuestion')(v ? Number(v) : null)}
+                error={errors.secondsPerQuestion}
+                className="sm:col-span-2"
+              />
             </div>
             {draft.drawCount !== null && <CheckboxField label={f('balanceByTopic')} checked={draft.balanceByTopic} onChange={set('balanceByTopic')} />}
+            <CheckboxField
+              label={f('useInGames')}
+              hint={f('useInGamesHint')}
+              checked={draft.useInGames}
+              onChange={set('useInGames')}
+              error={errors.useInGames}
+            />
 
             <div className="flex flex-col gap-3 border-t border-line pt-4">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -633,8 +661,11 @@ export function AssessmentsEditor({
   certRequireAssessments = true,
   certificatesHref,
   canImport = true,
+  canGrade = true,
 }: {
   courseId: string;
+  /** Show "Grade" and the gradebook export (not for a course builder, who sees no student work). */
+  canGrade?: boolean;
   sessions: AssessmentSessionOption[];
   /** Show "Import quizzes from a file" (admins; course staff who may manage assessments). */
   canImport?: boolean;
@@ -765,12 +796,14 @@ export function AssessmentsEditor({
             ⇪ {a('importQuizzes')}
           </Button>
         )}
-        <Button variant="secondary" onClick={() => downloadViaApi(endpoints.gradebookCsv, 'gradebook.csv').catch((err: unknown) => setError(errorMessage(err, t)))}>
-          ⬇ {a('exportGradebook')}
-        </Button>
+        {canGrade && (
+          <Button variant="secondary" onClick={() => downloadViaApi(endpoints.gradebookCsv, 'gradebook.csv').catch((err: unknown) => setError(errorMessage(err, t)))}>
+            ⬇ {a('exportGradebook')}
+          </Button>
+        )}
       </div>
       {rows === null ? (
-        <p className="text-muted">{t('admin.common.loading')}</p>
+        <LoadingLine>{t('admin.common.loading')}</LoadingLine>
       ) : rows.length === 0 ? (
         <p className="text-muted">{a('none')}</p>
       ) : (
@@ -825,9 +858,11 @@ export function AssessmentsEditor({
                   </div>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  <Button size="sm" onClick={() => setView({ mode: 'book', id: r.id })}>
-                    {a('grade')}
-                  </Button>
+                  {canGrade && (
+                    <Button size="sm" onClick={() => setView({ mode: 'book', id: r.id })}>
+                      {a('grade')}
+                    </Button>
+                  )}
                   <Button size="sm" variant="secondary" onClick={() => setView({ mode: 'edit', id: r.id })}>
                     {a('edit')}
                   </Button>

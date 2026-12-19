@@ -94,7 +94,11 @@ export class AdminCoursesService {
     }));
   }
 
-  async get(id: string) {
+  /**
+   * `audience`: include who a private course is shared with (visibleToEmails). False for a course
+   * builder, who sees no student information: the list comes back empty.
+   */
+  async get(id: string, opts: { audience?: boolean } = {}) {
     const c = await this.prisma.course.findUnique({
       where: { id },
       include: {
@@ -109,6 +113,7 @@ export class AdminCoursesService {
     const seats = (await this.catalog.seatCounts([id])).get(id) ?? NO_SEATS;
     return {
       ...course,
+      visibleToEmails: opts.audience === false ? [] : course.visibleToEmails,
       ...enrolledTotals(course.capacity, seats),
       // The Main instructor and Co-instructors with a speaker profile, shown or anonymous (the
       // Instructors field edits these; everything else about staff is in the Staff tab).
@@ -239,6 +244,17 @@ export class AdminCoursesService {
     return withoutAudience(await this.update(id, merged.data, actor));
   }
 
+  /**
+   * A course builder (COURSE_BUILDER without ACADEMIC): the full editor, except who a private course
+   * is shared with, which they never see; the stored list is kept whatever is sent.
+   */
+  async updateAsBuilder(id: string, input: CourseInput, actor: Actor) {
+    const cur = await this.prisma.course.findUnique({ where: { id }, select: { visibleToEmails: true } });
+    if (!cur) throw new NotFoundException('Course not found');
+    await this.update(id, { ...input, visibleToEmails: cur.visibleToEmails }, actor);
+    return this.get(id, { audience: false });
+  }
+
   /** Teaching → {course} → Details: the editor's data without the private-course email list (admin-only). */
   async getForStaff(id: string) {
     return withoutAudience(await this.get(id));
@@ -342,6 +358,7 @@ export class AdminCoursesService {
       recordingUrl: s.recordingUrl ?? null,
       assignmentUrl: s.assignmentUrl ?? null,
       optional: s.optional,
+      freePreview: s.freePreview,
       module: s.module ?? null,
       readingEn: s.readingEn ?? null,
       readingAr: s.readingAr ?? null,

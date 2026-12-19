@@ -81,6 +81,30 @@ deployed migration.
 Every change reaches production the same way: **merge to `main` → tag → release that tag.**
 Nothing deploys from a branch.
 
+### Getting into the VPS by hand
+
+Use `ssh academy-vps` (Cloudflare Tunnel + Access email login), or https://ssh-academy.mlopsmena.com
+in a browser; the hPanel browser terminal is the emergency route. Setup and the `~/.ssh/config`
+entry: [deploy/vps/README.md, "SSH through the Cloudflare Tunnel"](deploy/vps/README.md#ssh-through-the-cloudflare-tunnel).
+GitHub deploys use the same tunnel with an Access service token.
+
+### Deploy now (one click, for urgent changes)
+
+**Actions → Deploy now → Run workflow** (from `main`), or
+`gh workflow run deploy-now.yml --repo MLOpsMENACommunity/academy --ref main`.
+
+It tags the current `main` commit with the next tag of the day (`vYYYY.MM.DD-N`, Cairo date;
+if `main` is already tagged it reuses that tag) and starts **Release to production** on it
+with `target=vps` and `ci=merged-prs` (also the default for a manual release). With `ci=merged-prs`, CI is not run again when every
+commit `main` gained since the last GitHub Release is a pull request (merge or squash) whose
+own CI passed, a commit with its own passing CI run, or a docs-only change. If any commit
+doesn't qualify, CI runs on the tag as usual. The deploy still waits for the `production`
+approvers. It deploys all of `main`, so anything merged but not yet released goes out too.
+Typical time: about 3 minutes plus the approval, instead of about 30.
+
+The manual steps below still work and are the way to release a commit other than the tip of
+`main`, or to roll back.
+
 **Tags** are dated: `vYYYY.MM.DD-N`, where `N` counts the releases of that day
 (`v2026.10.08-1`, `v2026.10.08-2`, …). Tag a commit on `main`.
 
@@ -582,6 +606,23 @@ The bot never removes anyone from a group, never declines a request, and nothing
 does (withdrawals, deletions and disconnecting included): removing people stays a manual decision
 in Telegram. With privacy mode on, only private messages to the bot, join requests, service messages and the
 bot's own membership changes reach the API.
+
+### Payment alerts on Telegram
+
+The same bot tells the finance team about money coming in (docs/FEATURES.md, 11.2): course transfer
+proofs, confirmed card payments, card payments needing a refund and consultation payments. Needs the
+bot above (both secrets). Then either or both:
+
+- **Each admin, once:** an admin with FINANCE or SUPER opens Profile → Community → **Connect
+  Telegram** and presses **Start** in Telegram. Alerts come to them privately, in their language.
+- **A shared chat:** add the bot to the team's group (no admin rights needed), find the group's id
+  (for example from `https://api.telegram.org/bot<token>/getUpdates` right after sending a message
+  in the group, or with @RawDataBot; groups start with `-`), and set `TELEGRAM_ALERTS_CHAT_ID` in the
+  GitHub `production` environment, then **Copy secrets to the VPS**. Alerts there are in English
+  and Arabic.
+
+Alerts carry the course or expert, the amount and a link to the admin page; never the student's
+name, phone or transfer details.
 
 ## What a deploy does
 

@@ -12,6 +12,7 @@ import { buttonClass } from '@/components/ui/Button';
 import { useI18n } from '@/i18n/client';
 import { api } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
+import { LoadingLine } from '@/components/ui/LogoLoader';
 
 /** Verification needs the account's own session (see the API); RequireAuth sends visitors to login and back. */
 export function VerifyEmail() {
@@ -44,7 +45,7 @@ function Inner() {
 
   return (
     <AuthCard title={state === 'pending' ? t('auth.verifyTitle') : state === 'done' ? t('auth.verifyDone') : t('auth.verifyFailed')}>
-      {state === 'pending' && <p className="text-muted">{t('common.loading')}</p>}
+      {state === 'pending' && <LoadingLine>{t('common.loading')}</LoadingLine>}
       {state === 'error' && <Alert tone="danger">{error}</Alert>}
       {state === 'done' && (
         <Link href={next} className={buttonClass('primary', 'lg', 'w-full')}>

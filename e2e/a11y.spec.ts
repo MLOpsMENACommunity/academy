@@ -69,12 +69,14 @@ test('the phone drawer is a dialog that traps focus, in Arabic too', async ({ pa
   await expect(open).toBeFocused();
 });
 
-test('an open-source roadmap: Arabic chrome, English body read left to right', async ({ page }) => {
+test('an open-source roadmap: Arabic page, Arabic body read right to left', async ({ page }) => {
   await page.goto('/ar/roadmaps/basic-mlops-engineer');
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
   await expect(page.getByRole('heading', { level: 1, name: 'خريطة مهندس MLOps المبتدئ' })).toBeVisible();
-  const body = page.locator('article[dir="ltr"][lang="en"]');
-  await expect(body.getByRole('heading', { level: 2, name: /Phase 0/ })).toBeVisible();
+  // The academy's Arabic translation (content/roadmaps/ar) must ship in the image, with the English anchors.
+  const body = page.locator('article[dir="rtl"][lang="ar"]');
+  await expect(body.getByRole('heading', { level: 2, name: /المرحلة 0/ })).toBeVisible();
+  await expect(body.locator('h2#phase-0--foundations-month-1-2')).toBeVisible();
   const external = body.locator('a[href^="https://"]').first();
   await expect(external).toHaveAttribute('target', '_blank');
   await expect(external).toHaveAttribute('rel', 'noopener noreferrer');

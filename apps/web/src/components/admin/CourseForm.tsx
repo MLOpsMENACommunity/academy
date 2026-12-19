@@ -116,7 +116,20 @@ function Fieldset({ title, children }: { title: string; children: ReactNode }) {
  * EDIT_COURSE): saves there, and leaves out what stays with the admins (status, address, type
  * and price, the cover upload, who teaches it); the API keeps those as they are whatever is sent.
  */
-export function CourseForm({ initial, courseId, onSaved, staffEndpoint }: { initial: CourseFormValue; courseId?: string; onSaved: (id: string) => void; staffEndpoint?: string }) {
+export function CourseForm({
+  initial,
+  courseId,
+  onSaved,
+  staffEndpoint,
+  hideAudience = false,
+}: {
+  initial: CourseFormValue;
+  courseId?: string;
+  onSaved: (id: string) => void;
+  staffEndpoint?: string;
+  /** Leave out "Visible only to these accounts" (a course builder sees no student information; the API keeps the stored list). */
+  hideAudience?: boolean;
+}) {
   const staff = Boolean(staffEndpoint);
   const { locale, t } = useI18n();
   const [v, setV] = useState<CourseFormValue>(initial);
@@ -206,7 +219,7 @@ export function CourseForm({ initial, courseId, onSaved, staffEndpoint }: { init
             </>
           )}
           <SelectField label={f('language')} required value={v.language} onChange={(x) => set('language')((x ?? 'BILINGUAL') as CourseFormValue['language'])} options={opts(COURSE_LANGUAGES, courseLanguageLabels)} />
-          {!staff && <ImageUploadField label={f('cover')} value={v.coverImageUrl} onChange={(x) => set('coverImageUrl')(x)} error={errors.coverImageUrl} />}
+          {!staff && <ImageUploadField label={f('cover')} hint={f('coverHint')} value={v.coverImageUrl} onChange={(x) => set('coverImageUrl')(x)} error={errors.coverImageUrl} />}
           <CheckboxField label={f('requiresApproval')} checked={v.requiresApproval} onChange={set('requiresApproval')} />
           <div className="space-y-3 sm:col-span-2">
             <ChipGroup
@@ -235,7 +248,7 @@ export function CourseForm({ initial, courseId, onSaved, staffEndpoint }: { init
           <TextField label={f('capacity')} type="number" min={1} value={v.capacity?.toString() ?? ''} onChange={(x) => set('capacity')(x ? Number(x) : null)} />
         </div>
         <CheckboxField label={f('showEnrolledCount')} hint={f('showEnrolledCountHint')} checked={v.showEnrolledCount} onChange={set('showEnrolledCount')} />
-        {!staff && (
+        {!staff && !hideAudience && (
           <TextAreaField
             label={f('visibleToEmails')}
             hint={t('admin.courses.fields.visibleToEmailsHint', { max: MAX_COURSE_VISIBLE_EMAILS })}

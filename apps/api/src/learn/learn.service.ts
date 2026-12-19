@@ -43,6 +43,7 @@ import { toLessonFile } from './admin-lesson-files.service';
 import { CourseAccessService } from '../course-access/course-access.service';
 import type { AuthUser } from '../common/decorators';
 import { courseKey, SignedInCache } from '../common/signed-in-cache';
+import { poolWhere } from '../games/game-pool';
 import { StorageService } from '../storage/storage.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { PointsService } from '../points/points.service';
@@ -110,7 +111,7 @@ export class LearnService {
 
   async course(user: AuthUser, slug: string, now = new Date()): Promise<LearnCourseDto> {
     const { course, enrollment } = await this.accessWithEnrolment(user, slug);
-    const [sessions, feedback, pref, profile, s, announcements, attendance, watches, canModerateQA, checkpoints, readings] = await Promise.all([
+    const [sessions, feedback, pref, profile, s, announcements, attendance, watches, canModerateQA, checkpoints, readings, gameQuestions] = await Promise.all([
       this.prisma.courseSession.findMany({
         where: { courseId: course.id },
         orderBy: { order: 'asc' },
@@ -142,6 +143,8 @@ export class LearnService {
       course.selfPaced
         ? this.prisma.lessonReading.findMany({ where: { userId: user.id, session: { courseId: course.id } }, select: { sessionId: true, openedAt: true } })
         : Promise.resolve([]),
+      // Whether the Quiz games card shows.
+      this.prisma.quizQuestion.count({ where: poolWhere(course.id) }),
     ]);
     const openedAt = new Map(readings.map((r) => [r.sessionId, r.openedAt.toISOString()]));
     const checkpointsBySession = new Map<string, LearnCheckpointDto[]>();
@@ -194,6 +197,7 @@ export class LearnService {
       type: course.type,
       selfPaced: course.selfPaced,
       canTrackProgress: Boolean(enrollment),
+      gameQuestions,
       deliveryPlatform: course.deliveryPlatform,
       recordingsPlatform: course.recordingsPlatform,
       youtubePlaylistUrl: course.youtubePlaylistUrl,

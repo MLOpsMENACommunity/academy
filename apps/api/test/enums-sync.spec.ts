@@ -4,6 +4,10 @@ import * as shared from '@academy/shared';
 /** Prisma enum name -> tuple exported by @academy/shared. */
 const pairs: Record<string, readonly string[]> = {
   Locale: shared.LOCALES,
+  GameMode: shared.GAME_MODES,
+  LiveGameStatus: shared.LIVE_GAME_STATUSES,
+  LivePollKind: shared.LIVE_POLL_KINDS,
+  ShareKind: shared.SHARE_KINDS,
   Role: shared.ROLES,
   AdminPermission: shared.ADMIN_PERMISSIONS,
   SpeakerArea: shared.SPEAKER_AREAS,

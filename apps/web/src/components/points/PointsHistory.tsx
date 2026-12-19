@@ -9,6 +9,7 @@ import { formatDate } from '@/lib/format';
 import { stagger } from '@/lib/motion';
 import { badgeName, BadgeIcon } from './BadgeIcon';
 import { entryText, signed } from './entry';
+import { LoadingLine } from '@/components/ui/LogoLoader';
 
 /** Profile → Points: every entry, newest first, with totals per course and the badges. */
 export function PointsHistory() {
@@ -25,7 +26,7 @@ export function PointsHistory() {
       .catch(() => setError(true));
   }, []);
   if (error) return <Alert tone="danger">{t('errors.generic')}</Alert>;
-  if (!mine || !entries) return <p className="text-muted">{t('common.loading')}</p>;
+  if (!mine || !entries) return <LoadingLine>{t('common.loading')}</LoadingLine>;
   const week = (n: number) => t('leaderboard.weekN', { n });
   return (
     <div className="flex flex-col gap-6 rounded-card border border-line bg-card p-5 sm:p-8">
@@ -54,7 +55,7 @@ export function PointsHistory() {
             {mine.badges.map((b, i) => (
               <li key={b.id} className="flex items-start gap-3">
                 <span className="badge-pop shrink-0" style={stagger(i)}>
-                  <BadgeIcon icon={b.badge.icon} name={badgeName(b.badge, locale)} />
+                  <BadgeIcon icon={b.badge.icon} imageUrl={b.badge.imageUrl} name={badgeName(b.badge, locale)} />
                 </span>
                 <span className="min-w-0 text-sm">
                   <span className="block font-medium text-fg">{badgeName(b.badge, locale, b.period, week)}</span>

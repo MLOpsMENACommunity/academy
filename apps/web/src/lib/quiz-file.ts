@@ -5,6 +5,7 @@ import {
   parseCsv,
   parseQuizBook,
   parseQuizSheet,
+  parseTeamPaymentSheet,
   PLACEMENT_SHEET_EXAMPLE,
   QUIZ_BOOK_EXAMPLE,
   QUIZ_SHEET_EXAMPLE,
@@ -15,6 +16,7 @@ import {
   type PlacementSheetResult,
   type QuizBookResult,
   type QuizSheetResult,
+  type TeamPaymentSheetResult,
 } from '@academy/shared';
 
 /** Quiz upload files are read in the browser; nothing is sent until the admin saves the quiz. */
@@ -57,6 +59,11 @@ export async function readCheckpointFile(file: Blob & { name: string }): Promise
 /** The placement question bank (placement.ts): an .xlsx (first sheet) or .csv file → questions and row errors. */
 export async function readPlacementFile(file: Blob & { name: string }): Promise<PlacementSheetResult> {
   return parsePlacementSheet(await readRows(file));
+}
+
+/** Admin → Team payments: the team directory (first sheet) or a .csv → people with payment details. Read in the browser. */
+export async function readTeamPaymentFile(file: Blob & { name: string }): Promise<TeamPaymentSheetResult> {
+  return parseTeamPaymentSheet(await readRows(file));
 }
 
 async function readRows(file: Blob & { name: string }, dates: 'iso' | 'wallClock' = 'iso'): Promise<string[][]> {

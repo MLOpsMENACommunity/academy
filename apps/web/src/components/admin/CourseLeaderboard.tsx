@@ -12,6 +12,7 @@ import { api } from '@/lib/api';
 import { downloadViaApi } from '@/lib/download';
 import { errorMessage } from '@/lib/errors';
 import { formatDate } from '@/lib/format';
+import { LoadingLine } from '@/components/ui/LogoLoader';
 
 /** Lower-cased, @ dropped, so "@Layla_ML" finds layla_ml. */
 const normalize = (s: string) => s.trim().toLowerCase().replace(/^@/, '');
@@ -46,7 +47,7 @@ export function CourseLeaderboard({ courseId }: { courseId: string }) {
 
   const a = (k: string, v?: Record<string, string | number>) => t(`admin.points.${k}`, v);
   // Before anything loaded, the error is all there is; afterwards it shows above the controls.
-  if (!data) return error ? <Alert tone="danger">{error}</Alert> : <p className="text-muted">{t('admin.common.loading')}</p>;
+  if (!data) return error ? <Alert tone="danger">{error}</Alert> : <LoadingLine>{t('admin.common.loading')}</LoadingLine>;
   const weekLabel = (n: number) => t('leaderboard.weekN', { n });
   // Filters the loaded rows only: ranks stay the ranks among everyone enrolled.
   const needle = normalize(search);

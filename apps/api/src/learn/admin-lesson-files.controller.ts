@@ -18,7 +18,7 @@ import { AdminLessonFilesService } from './admin-lesson-files.service';
 /** Admin: files attached to a lesson, kept in the academy's private storage (the course's Sessions tab). */
 @ApiTags('admin')
 @Roles('ADMIN')
-@AdminCan('ACADEMIC')
+@AdminCan('ACADEMIC', 'COURSE_BUILDER')
 @Controller('admin/courses/:id/sessions/:sessionId/files')
 export class AdminLessonFilesController {
   constructor(private readonly files: AdminLessonFilesService) {}
