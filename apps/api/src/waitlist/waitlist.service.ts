@@ -29,10 +29,10 @@ const WAITING = {
 } satisfies Prisma.CourseInterestWhereInput;
 
 /**
- * The waiting list ("Notify me"): people who want to hear when a course opens.
- * Joining needs a signed-in account with a confirmed email; older entries made without an
- * account ("guests") are kept, linked to an account when someone confirms that address
- * (claimGuestEntries), and told about the opening with a sign-up link instead.
+ * The waiting list ("Notify me"): people who want to hear when a course opens, with their
+ * WhatsApp number. Joining needs a signed-in account with a confirmed email; older entries
+ * made without an account ("guests") are kept, linked to an account when someone confirms
+ * that address (claimGuestEntries), and told about the opening with a sign-up link instead.
  * Joining is idempotent (one row per course and email) and only the first join sends
  * a confirmation, so the endpoint can't be used to flood someone's inbox. Every email
  * carries a signed link to leave the list; the list is announced to through the same
@@ -77,13 +77,22 @@ export class WaitlistService {
     const userId = session.id;
     const locale: Locale = input.locale ?? user.locale;
 
+    const whatsapp = input.whatsapp;
+
     let created: { id: string } | null = null;
     try {
-      created = await this.prisma.courseInterest.create({ data: { courseId: course.id, email, userId, locale }, select: { id: true } });
+      created = await this.prisma.courseInterest.create({
+        data: { courseId: course.id, email, userId, locale, whatsapp },
+        select: { id: true },
+      });
     } catch (err) {
       if (!(err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002')) throw err;
-      // Already on the list (from before it needed an account): link it to this account (never unlink).
-      await this.prisma.courseInterest.updateMany({ where: { courseId: course.id, email, userId: null }, data: { userId } });
+      // Already on the list (theirs, or from before it needed an account): link it to this
+      // account (never unlink) and keep the number current.
+      await this.prisma.courseInterest.updateMany({
+        where: { courseId: course.id, email, OR: [{ userId: null }, { userId }] },
+        data: { userId, whatsapp },
+      });
     }
 
     // One confirmation per address per day across all courses: joining many courses at once
@@ -196,6 +205,7 @@ export class WaitlistService {
         id: r.id,
         email: r.email,
         name: r.user?.profile?.fullNameEn ?? null,
+        whatsapp: r.whatsapp,
         student: Boolean(r.userId),
         locale: r.locale,
         joinedAt: r.createdAt.toISOString(),
@@ -210,8 +220,16 @@ export class WaitlistService {
     const rows = await this.rows(courseId, EXPORT_LIMIT + 1);
     await this.audit.log({ actorId: admin.id, action: 'waitlist.exported', entityType: 'Course', entityId: courseId, metadata: { count: rows.length } });
     return toCsv(
-      ['Email', 'Name', 'Has account', 'Language', 'Joined at', 'Notified at'],
-      capRows(rows, (r) => [r.email, r.user?.profile?.fullNameEn ?? '', Boolean(r.userId), r.locale, r.createdAt.toISOString(), r.notifiedAt?.toISOString() ?? '']),
+      ['Email', 'Name', 'WhatsApp', 'Has account', 'Language', 'Joined at', 'Notified at'],
+      capRows(rows, (r) => [
+        r.email,
+        r.user?.profile?.fullNameEn ?? '',
+        r.whatsapp ?? '',
+        Boolean(r.userId),
+        r.locale,
+        r.createdAt.toISOString(),
+        r.notifiedAt?.toISOString() ?? '',
+      ]),
     );
   }
 

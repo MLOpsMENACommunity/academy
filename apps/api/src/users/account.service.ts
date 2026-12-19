@@ -228,7 +228,7 @@ export class AccountService {
     // Waiting lists joined from this account, or with this address before signing in.
     const waitingLists = await this.prisma.courseInterest.findMany({
       where: { OR: [{ userId }, { email: user.email.toLowerCase() }] },
-      select: { email: true, locale: true, createdAt: true, notifiedAt: true, course: { select: { slug: true, titleEn: true } } },
+      select: { email: true, whatsapp: true, locale: true, createdAt: true, notifiedAt: true, course: { select: { slug: true, titleEn: true } } },
       orderBy: { createdAt: 'asc' },
     });
     // "Enrol by email": invites sent to this address, and the one this account enrolled through.

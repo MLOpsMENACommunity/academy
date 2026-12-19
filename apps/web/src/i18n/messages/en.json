@@ -263,7 +263,9 @@
       "FILE_IN_USE": "This file is already attached. Upload it again.",
       "FILE_NOT_UPLOADED": "The file didn't reach the storage. Upload it again.",
       "FILE_TOO_BIG": "The file is larger than 100 MB.",
-      "TRY_AGAIN": "Another file was attached at the same moment. Try again."
+      "TRY_AGAIN": "Another file was attached at the same moment. Try again.",
+      "TEAM_DATA_KEY_MISSING": "Team payment details are switched off on this server. Ask whoever runs the server to set TEAM_DATA_KEY.",
+      "TEAM_EMAIL_TAKEN": "Someone else on this list already has this email."
     },
     "termsNotice": "By creating an account you agree to the {terms} and {privacy}.",
     "googleHint": "If you signed up with Google, use “Continue with Google”.",
@@ -797,7 +799,8 @@
       "consultations": "Consultations",
       "challenges": "Challenges",
       "reviews": "Reviews",
-      "placement": "Placement test"
+      "placement": "Placement test",
+      "team-payments": "Team payments"
     },
     "payments": {
       "title": "Payment review",
@@ -1410,7 +1413,8 @@
         "failed": "Email failed",
         "waitingOne": "Waiting",
         "openPrompt": "The course is open and {count, plural, one {# person on its waiting list hasn’t} other {# people on its waiting list haven’t}} been told yet.",
-        "openPromptAction": "Notify the waiting list"
+        "openPromptAction": "Notify the waiting list",
+        "whatsapp": "WhatsApp"
       },
       "applications": "Applications",
       "apps": {
@@ -2261,6 +2265,10 @@
         "label": "Sessions and academics",
         "description": "Courses and their sessions, live sessions, assessments and grading, points and badges, certificates, course announcements and feedback."
       },
+      "COURSE_BUILDER": {
+        "label": "Course builder",
+        "description": "Create and edit courses: details, sessions and lessons, videos and files, quizzes and assignments. Sees no people: no applications, students, waiting lists, grades or payments."
+      },
       "CONTENT": {
         "label": "Social media and content",
         "description": "Images, recordings and video links: course and session covers, speaker photos. No student data."
@@ -2275,11 +2283,15 @@
       },
       "FINANCE": {
         "label": "Finance",
-        "description": "Payments."
+        "description": "Payments, amounts, receipts and coupons. Only Finance and super admins see what anyone paid."
       },
       "ANALYTICS": {
         "label": "Site analytics",
         "description": "Visitors, page views, course funnel up to the payment page, who didn't pay, and click heatmaps. Super admins don't get this: only one account may have it."
+      },
+      "TEAM_PAYMENTS": {
+        "label": "Team payment details",
+        "description": "The community team's InstaPay, bank and Vodafone Cash details, stored encrypted. Every time someone opens a person's details it is logged. Super admins don't get this: give it to each admin who pays the team."
       }
     },
     "team": {
@@ -2305,6 +2317,44 @@
       "removed": "{email} was removed from the team.",
       "lastSuperHint": "There must always be at least one super admin.",
       "count": "{count, plural, one {# admin} other {# admins}}"
+    },
+    "teamPayments": {
+      "title": "Team payments",
+      "intro": "Payment details of the community team, for paying or reimbursing them. They are stored encrypted. The list shows only which details are on file; opening a person's details is written to the audit log with your name.",
+      "disabled": "This page is switched off until the server has an encryption key (TEAM_DATA_KEY). Nothing can be saved or shown until then.",
+      "name": "Name",
+      "email": "Work email (@mlopsmena.com)",
+      "fields": {
+        "instapay": "InstaPay",
+        "bank": "Bank",
+        "vodafoneCash": "Vodafone Cash"
+      },
+      "onFile": "Details on file",
+      "updated": "Updated {date}",
+      "show": "Show details",
+      "hide": "Hide",
+      "unreadable": "Some details can't be read: the encryption key was changed. Enter them again.",
+      "removeConfirm": "Delete {name}'s payment details? This can't be undone.",
+      "add": "Add a person",
+      "addTitle": "Add a person",
+      "saved": "Saved {name}'s details.",
+      "count": "{count, plural, one {# person} other {# people}}",
+      "empty": "No one yet. Import the team directory or add a person.",
+      "import": {
+        "title": "Import from the team directory",
+        "intro": "Choose the team directory spreadsheet (.xlsx, first sheet) or a .csv with the columns Name, MLOps MENA Email, InstaPay Account, Bank Name and Vodafone Cash. The file is read in your browser; only people with at least one detail are sent. People already here are updated by email.",
+        "file": "Spreadsheet",
+        "noHeader": "No header row found. The sheet needs Name, an email column and at least one of InstaPay, Bank or Vodafone Cash.",
+        "found": "{count, plural, =0 {No one with payment details in this file.} one {# person with payment details.} other {# people with payment details.}}",
+        "skipped": "{count, plural, one {# row skipped:} other {# rows skipped:}}",
+        "errors": {
+          "NO_EMAIL": "Row {row}: no work email",
+          "BAD_EMAIL": "Row {row}: the email is not valid",
+          "DUPLICATE": "Row {row}: this email is already in an earlier row"
+        },
+        "submit": "{count, plural, one {Import # person} other {Import # people}}",
+        "done": "Imported: {created} added, {updated} updated."
+      }
     },
     "media": {
       "title": "Media",
@@ -3486,7 +3536,7 @@
     "cta": "Notify me when it opens",
     "headingCompleted": "This cohort has ended",
     "noteGuest": "Create a free academy account (or log in) and we'll add you. We'll email you once when it opens.",
-    "noteUser": "One click: we'll email your account address once when it opens.",
+    "noteUser": "We'll email your account address once when it opens, and may message you on WhatsApp.",
     "verifyFirstTitle": "Confirm your email first",
     "verifyFirst": "The waiting list needs a confirmed email address. Open the link we sent to {email}; if you signed up from this course, it brings you back and adds you. Otherwise, come back here once it's confirmed.",
     "joined": "You're on the waiting list",
@@ -3500,7 +3550,12 @@
     "left": "Done. You're no longer on this waiting list.",
     "invalidLink": "This link isn't valid. Copy the whole link from the email and try again.",
     "backToCourse": "Back to the course",
-    "browse": "Browse courses"
+    "browse": "Browse courses",
+    "formTitle": "Join the waiting list",
+    "formIntro": "Add your WhatsApp number and we'll tell you as soon as applications open.",
+    "whatsapp": "WhatsApp number",
+    "whatsappHint": "With country code, e.g. +201001234567. In Egypt you can also type 01001234567.",
+    "submit": "Join the waiting list"
   },
   "events": {
     "title": "Events",

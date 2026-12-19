@@ -204,7 +204,8 @@ export class ConsultationsService {
     const rows = await this.prisma.consultantProfile.findMany({
       where: { enabled: true, instructor: { slug: { not: null } } },
       include: profileInclude,
-      orderBy: { instructor: { name: 'asc' } },
+      // Admin → Speakers "Order on the home page" first (senior experts on top), then by name.
+      orderBy: [{ instructor: { featuredOrder: { sort: 'asc', nulls: 'last' } } }, { instructor: { name: 'asc' } }],
     });
     return rows.map(card);
   }

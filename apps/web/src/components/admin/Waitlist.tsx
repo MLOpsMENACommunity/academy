@@ -1,6 +1,6 @@
 'use client';
 
-import { waitlistNotifySchema, type CourseStatus, type WaitlistDto } from '@academy/shared';
+import { waitlistNotifySchema, whatsappUrl, type CourseStatus, type WaitlistDto } from '@academy/shared';
 import { useCallback, useEffect, useState } from 'react';
 import { SelectField, TextAreaField, TextField } from '@/components/forms/fields';
 import { Alert } from '@/components/ui/Alert';
@@ -174,10 +174,11 @@ export function Waitlist({ courseId, status, titleEn, titleAr, apiBase }: { cour
 
       {/* relative: keeps the sr-only header inside the scroll box (it would widen the page otherwise). */}
       <div className="relative overflow-x-auto rounded-card border border-line bg-card">
-        <table className="w-full min-w-[40rem] text-sm">
+        <table className="w-full min-w-[48rem] text-sm">
           <thead className="bg-muted-bg text-xs text-muted">
             <tr>
               <th className="p-3 text-start">{w('email')}</th>
+              <th className="p-3 text-start">{w('whatsapp')}</th>
               <th className="p-3 text-start">{w('language')}</th>
               <th className="p-3 text-start">{w('joined')}</th>
               <th className="p-3 text-start">{w('status')}</th>
@@ -189,7 +190,7 @@ export function Waitlist({ courseId, status, titleEn, titleAr, apiBase }: { cour
           <tbody>
             {entries.length === 0 && (
               <tr>
-                <td colSpan={5} className="p-6 text-center text-muted">
+                <td colSpan={6} className="p-6 text-center text-muted">
                   {data.entries.length === 0 ? w('empty') : w('filterEmpty')}
                 </td>
               </tr>
@@ -201,6 +202,15 @@ export function Waitlist({ courseId, status, titleEn, titleAr, apiBase }: { cour
                     {e.email}
                   </p>
                   <p className="text-xs text-muted">{e.student ? (e.name ?? w('student')) : w('visitor')}</p>
+                </td>
+                <td className="p-3 whitespace-nowrap">
+                  {e.whatsapp ? (
+                    <a href={whatsappUrl(e.whatsapp)} target="_blank" rel="noopener noreferrer" dir="ltr" className="text-primary hover:underline">
+                      {e.whatsapp}
+                    </a>
+                  ) : (
+                    <span className="text-muted">—</span>
+                  )}
                 </td>
                 <td className="p-3">{localeNames[e.locale]}</td>
                 <td className="p-3 whitespace-nowrap">{formatDate(e.joinedAt, locale)}</td>

@@ -28,12 +28,18 @@ enum Role {
 enum AdminPermission {
   SUPER
   ACADEMIC
+  /// Creates and edits courses (details, sessions, lessons, quizzes) without seeing any people
+  /// in them: no applications, students, waiting lists, grades or payments.
+  COURSE_BUILDER
   CONTENT
   ADMISSIONS
   SPEAKERS
   FINANCE
   /// Site analytics (Admin → Analytics). Exclusive: SUPER does not include it; one account at most.
   ANALYTICS
+  /// Community team payment details (Admin → Team payments), stored encrypted. Exclusive: SUPER
+  /// does not include it; any number of admins may hold it.
+  TEAM_PAYMENTS
 }
 
 enum EmploymentStatus {
@@ -407,6 +413,7 @@ model User {
   reminderPreferences         ReminderPreference[]
   savedFilters                SavedFilter[]
   auditLogs                   AuditLog[]                 @relation("AuditActor")
+  teamPaymentUpdates          TeamPaymentDetail[]        @relation("TeamPaymentUpdatedBy")
   reviewedPayments            Payment[]                  @relation("PaymentReviewer")
   adminNotesWritten           AdminNote[]                @relation("AdminNoteAuthor")
   adminNotesAbout             AdminNote[]                @relation("AdminNoteSubject")
@@ -1485,6 +1492,23 @@ model Setting {
   updatedAt DateTime @updatedAt
 }
 
+/// Admin → Team payments: a community team member's payment details, for paying or reimbursing
+/// volunteers. The three details are AES-256-GCM ciphertext (key TEAM_DATA_KEY, never in the
+/// database); only admins with TEAM_PAYMENTS read them, and every read is in the audit log.
+model TeamPaymentDetail {
+  id           String   @id @default(cuid())
+  /// Work (@mlopsmena.com) address, lower case: the key a re-import updates by.
+  email        String   @unique
+  name         String
+  instapay     String?
+  bank         String?
+  vodafoneCash String?
+  updatedById  String?
+  updatedBy    User?    @relation("TeamPaymentUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
 model AuditLog {
   id         String   @id @default(cuid())
   actorId    String?
@@ -1953,6 +1977,8 @@ model CourseInterest {
   user           User?           @relation(fields: [userId], references: [id], onDelete: SetNull)
   /// Lower-cased. For signed-in students, their account email at the time they joined.
   email          String
+  /// WhatsApp number given when joining (E.164, e.g. +201001234567). Null for older entries.
+  whatsapp       String?
   locale         Locale          @default(en)
   createdAt      DateTime        @default(now())
   /// When the "the course is open" email was sent to this person.

@@ -111,6 +111,11 @@ on, when their role there has the permission (see [9.4](#94-course-staff-and-the
 | Admin dashboard (funnel and counts) | | | | ✓ | ✓ | | ✓ | | ✓ |
 | Team, Settings, Audit log | | | | ✓ | | | | | |
 
+**Course builder** (`COURSE_BUILDER`, PR #184): Admin → Courses only, to create and edit courses (details, questions,
+sessions and lessons, videos, files, in-video questions, quizzes and assignments). No people: no applications, students,
+waiting lists, grades or payments ([ADMIN-ROLES.md](ADMIN-ROLES.md#1-the-presets)). **Payments** (amounts, receipts,
+coupons) are FINANCE and SUPER only: ADMISSIONS sees an application's status, not the payment records.
+
 ¹ An admin can try the student flow on their own account. ² Award through the points CSV import; the
 per-student "Award or adjust points" box sits on the student page, which needs ADMISSIONS too (see
 [ADMIN-ROLES.md](ADMIN-ROLES.md#known-gaps)). ³ Course staff with per-course roles (PR #70) replaced
@@ -754,13 +759,16 @@ The list shows status, who invited, last emailed; **Resend** (once a minute, at 
 
 **Status:** Live.
 
-- On a Coming soon (or not yet open) course, **Notify me** adds a signed-in student to the waiting
-  list. One confirmation email; every email has a one-click leave link.
+- On a Coming soon (or not yet open) course, **Notify me** asks a signed-in student for their
+  **WhatsApp number** (international format; an Egyptian mobile can be typed as 01…) and adds them
+  to the waiting list (on the phone bar it opens `/courses/<slug>/notify`). Joining again updates
+  the number. One confirmation email; every email has a one-click leave link.
 - Joining needs an account with a confirmed email (PR #62). Signed-out visitors are sent to
   register and come back to `/courses/<slug>/notify`, which adds them. Existing guest entries are kept,
   linked to an account when one proves the address, and get a "create your academy account to apply"
   email when the course opens. Leaving still works without signing in.
-- **Admin** (ADMISSIONS): Admin → Courses → course → **Waiting list**: entries, CSV export, remove an
+- **Admin** (ADMISSIONS): Admin → Courses → course → **Waiting list**: entries with WhatsApp (a link
+  to chat), CSV export (with WhatsApp), remove an
   entry, and **Notify everyone** with a message when the course opens (in-app notification for
   accounts, `waitlistOpen` email on the bulk lane; each person is told once). Notifying is refused
   unless applications are actually open (status Open, opening date reached, deadline not passed).
@@ -1595,6 +1603,8 @@ confirmed email, SPEAKERS admins (who is listed) and FINANCE admins (payments an
 **Business use:** paid 1:1 calls with senior engineers, paid by InstaPay or a mobile wallet and
 checked by hand until Paymob arrives. **Pay first, then book.**
 
+0. **Order of the experts list** (`/consultations`): by the speaker's **Order on the home page**
+   (Admin → Speakers; 1 first), then by name for those without one.
 1. **Listing an expert** (Admin → Consultations → Experts, SPEAKERS): on a speaker profile with a
    public page, set the prices (EGP, from 1, for 30 and/or 60 minutes), a fixed Meet or Zoom link,
    the time zone, weekly hours (on the hour or half hour), minimum notice (default 24 h, at least 3 h)
@@ -1736,6 +1746,7 @@ on their first section. The sections:
 | Speakers | SPEAKERS | Profiles (photo, bio, LinkedIn, assigned courses), Applications, Availability and bookings (9) |
 | Media | CONTENT | Upload images and set course and session covers, speaker photos, recording and playlist links; no student data |
 | Team | SUPER | Admins and their presets ([ADMIN-ROLES.md](ADMIN-ROLES.md)) |
+| Team payments | TEAM_PAYMENTS only (not SUPER) | The community team's payment details, encrypted (below) |
 | Settings | SUPER | Promotion banner, payment details, support email and WhatsApp, live link window (60 min), retention days (180), session points (5), certificate points (50), session team emails, speaker booking limit (2) and cancel window (3 days) |
 | Audit | SUPER | Every admin action with who, when and ids (filterable) |
 
@@ -1766,6 +1777,24 @@ Team with only "Site analytics" ticked. Four tabs, each for the last 24 hours, 7
   scroll (share of views reaching each 10%), the most clicked links and buttons, a small click map, and
   **Open on the page**, which opens the real page with `#academy-heatmap` and draws the clicks and the
   75/50/25% scroll lines over it (the data comes from the admin API, so nobody else sees it).
+
+**Team payments** (Admin → Team payments, the **TEAM_PAYMENTS** preset only). **Status:** Pending.
+The community team's InstaPay, bank and Vodafone Cash details, for paying or reimbursing volunteers.
+They used to sit in the internal site's repository; they now live only here.
+- **Who:** admins given TEAM_PAYMENTS in Team. The preset is exclusive (SUPER does not include it);
+  any number of admins may have it.
+- **Stored encrypted:** the API encrypts each detail (AES-256-GCM) with `TEAM_DATA_KEY`, which is
+  only in the server's environment, never in the database or a backup of it. The person's email is
+  bound into each value, so a value copied to another row doesn't decrypt. If the key is missing the
+  page says so and nothing can be saved or shown; if it changes, old details show as unreadable and
+  must be entered again.
+- **List:** name, work email, which details are on file (never the details), last update; search.
+- **Show details:** decrypts one person's details, with Copy buttons. Every opening is written to the
+  audit log (`team_payment.viewed`, who and when, never the values). Edit and delete are logged too.
+- **Import:** pick the team directory spreadsheet (first sheet, header found by its titles: Name, MLOps
+  MENA Email, InstaPay Account, Bank Name, Vodafone Cash) or a CSV. The file is read in the browser;
+  people with no detail are skipped, rows with no or a bad email or a repeated email are listed. People
+  already on the list are updated by email.
 
 **Short source links**, to share on each channel so the dashboard knows where visitors came from
 (apps like Instagram often hide the referrer): `academy.mlopsmena.com/<code>` opens the home page in the
@@ -2071,7 +2100,11 @@ One entry per pull request in the academy repository. Newest first.
 
 | PR | Change | Status |
 |---|---|---|
-| — | **Roadmaps fully in Arabic** ([2.3](#23-roadmaps)): the Arabic roadmap pages show the whole roadmap in Arabic, right to left, instead of the English body: all eight roadmaps translated, with the same phase anchors and resource links (titles of resources stay in English). Translations live in `content/roadmaps/ar/`; a stale one (the CMS changed the English) falls back to English and `pnpm roadmaps:sync` lists it. French still shows the English body. No migration | Pending |
+| #189 | **Roadmaps fully in Arabic** ([2.3](#23-roadmaps)): the Arabic roadmap pages show the whole roadmap in Arabic, right to left, instead of the English body: all eight roadmaps translated, with the same phase anchors and resource links (titles of resources stay in English). Translations live in `content/roadmaps/ar/`; a stale one (the CMS changed the English) falls back to English and `pnpm roadmaps:sync` lists it. French still shows the English body. No migration | Pending |
+| #184 | **Course builder preset and payments for finance only** ([1](#1-who-can-do-what)): new `COURSE_BUILDER` admin preset (Admin → Courses: Details, Questions, Sessions, Assessments; create, edit, duplicate; quizzes without grading; private-course email list hidden and kept). Admins without FINANCE or SUPER no longer get payment records in an application's detail, nor the pending-payments count on the dashboard; a course builder sees no application or enrolled numbers. Migration: `AdminPermission` gains `COURSE_BUILDER` (additive) (en/ar/fr) | Pending |
+| #182 | **Experts list order** ([9.5](#95-consultations-paid-11-calls)): `/consultations` lists experts by their speaker's Order on the home page (1 first), then by name, so senior experts come first. No migration | Pending |
+| #178 | **Team payment details** ([11](#11-the-admin-panel)): new **Admin → Team payments** for admins with the new exclusive `TEAM_PAYMENTS` preset (SUPER doesn't get it). The community team's InstaPay, bank and Vodafone Cash details, encrypted with AES-256-GCM (`TEAM_DATA_KEY`, new optional env; page off without it); list without the details, **Show details** logged in the audit log every time, add, edit, delete, and import from the team directory spreadsheet (read in the browser). New routes `GET/POST /api/admin/team-payments`, `GET/PUT/DELETE /api/admin/team-payments/:id`, `POST /api/admin/team-payments/import`. Migration `20261223090000_team_payments` (table `TeamPaymentDetail`, enum value `AdminPermission.TEAM_PAYMENTS`) | Pending |
+| #183 | **WhatsApp on the waiting list** ([4.8](#48-waiting-list-notify-me)): **Notify me** asks the student for their WhatsApp number (still needs an account with a confirmed email); Admin → Waiting list and its CSV show it, and the data export includes it. Migration `20261222090000_waitlist_whatsapp` (`CourseInterest.whatsapp`, nullable) | Pending |
 | #181 | **Order on the home page** ([2.4](#24-speakers)): a number on each speaker in Admin → Speakers puts the most senior instructors first on the home page and /speakers; the home page now shows 8 speakers (4 per row). Migration `20261221090000_speaker_featured_order` adds `Instructor.featuredOrder` | Pending |
 | #180 | **Show on the speakers page** ([2.4](#24-speakers)): a switch on each speaker in Admin → Speakers lists them on /speakers (and gives them a page) before they have a public course or session. Off by default. Migration `20261220110000_speaker_show_on_page` adds `Instructor.showOnSpeakersPage` | Pending |
 | #179 | **Microsoft Clarity and the cookie banner removed** ([13](#13-privacy-and-data)): the site no longer loads Clarity, so the "Accept/Decline" banner and the footer's **Cookie settings** link are gone. Heatmaps come from the first-party **Admin → Analytics** (#173); Umami (cookieless) stays. Privacy Policy (en/ar/fr) no longer mentions Clarity and says only essential cookies are used; CSP no longer allows `*.clarity.ms` or `c.bing.com`; the `NEXT_PUBLIC_CLARITY_ID` build argument is gone. No migration | Pending |

@@ -263,7 +263,9 @@
       "FILE_IN_USE": "Ce fichier est déjà joint. Téléversez-le à nouveau.",
       "FILE_NOT_UPLOADED": "Le fichier n'est pas arrivé dans le stockage. Téléversez-le à nouveau.",
       "FILE_TOO_BIG": "Le fichier dépasse 100 Mo.",
-      "TRY_AGAIN": "Un autre fichier a été joint au même moment. Réessayez."
+      "TRY_AGAIN": "Un autre fichier a été joint au même moment. Réessayez.",
+      "TEAM_DATA_KEY_MISSING": "Les coordonnées de paiement de l'équipe sont désactivées sur ce serveur. Demandez à la personne qui gère le serveur de définir TEAM_DATA_KEY.",
+      "TEAM_EMAIL_TAKEN": "Une autre personne de cette liste a déjà cette adresse."
     },
     "termsNotice": "En créant un compte, vous acceptez les {terms} et la {privacy}.",
     "googleHint": "Si vous vous êtes inscrit avec Google, utilisez « Continuer avec Google ».",
@@ -797,7 +799,8 @@
       "consultations": "Consultations",
       "challenges": "Défis",
       "reviews": "Avis",
-      "placement": "Test de niveau"
+      "placement": "Test de niveau",
+      "team-payments": "Paiements de l'équipe"
     },
     "payments": {
       "title": "Vérification des paiements",
@@ -1410,7 +1413,8 @@
         "failed": "Échec de l’e-mail",
         "waitingOne": "En attente",
         "openPrompt": "Le cours est ouvert et {count, plural, one {# personne sur sa liste d’attente n’a} other {# personnes sur sa liste d’attente n’ont}} pas encore été prévenue(s).",
-        "openPromptAction": "Prévenir la liste d’attente"
+        "openPromptAction": "Prévenir la liste d’attente",
+        "whatsapp": "WhatsApp"
       },
       "applications": "Candidatures",
       "apps": {
@@ -2261,6 +2265,10 @@
         "label": "Sessions et pédagogie",
         "description": "Les cours et leurs sessions, les sessions en direct, les évaluations et la notation, les points et badges, les certificats, les annonces et retours des cours."
       },
+      "COURSE_BUILDER": {
+        "label": "Conception de cours",
+        "description": "Créer et modifier des cours : détails, séances et leçons, vidéos et fichiers, quiz et devoirs. Ne voit personne : ni candidatures, ni étudiants, ni listes d'attente, ni notes, ni paiements."
+      },
       "CONTENT": {
         "label": "Réseaux sociaux et contenu",
         "description": "Images, enregistrements et liens vidéo : couvertures des cours et sessions, photos des intervenants. Aucune donnée étudiante."
@@ -2275,11 +2283,15 @@
       },
       "FINANCE": {
         "label": "Finance",
-        "description": "Paiements."
+        "description": "Paiements, montants, reçus et coupons. Seuls la finance et les super admins voient ce que chacun a payé."
       },
       "ANALYTICS": {
         "label": "Statistiques du site",
         "description": "Visiteurs, pages vues, parcours des cours jusqu'à la page de paiement, qui n'a pas payé, et cartes de clics. Les super admins ne l'ont pas : un seul compte peut l'avoir."
+      },
+      "TEAM_PAYMENTS": {
+        "label": "Coordonnées de paiement de l'équipe",
+        "description": "Les coordonnées InstaPay, bancaires et Vodafone Cash de l'équipe de la communauté, stockées chiffrées. Chaque ouverture des coordonnées d'une personne est enregistrée. Les super admins ne l'ont pas : donnez-la à chaque admin qui paie l'équipe."
       }
     },
     "team": {
@@ -2305,6 +2317,44 @@
       "removed": "{email} a été retiré de l’équipe.",
       "lastSuperHint": "Il doit toujours y avoir au moins un super administrateur.",
       "count": "{count, plural, one {# administrateur} other {# administrateurs}}"
+    },
+    "teamPayments": {
+      "title": "Paiements de l'équipe",
+      "intro": "Les coordonnées de paiement de l'équipe de la communauté, pour la payer ou la rembourser. Elles sont stockées chiffrées. La liste indique seulement quelles coordonnées sont enregistrées ; ouvrir celles d'une personne est inscrit au journal d'audit à votre nom.",
+      "disabled": "Cette page est désactivée tant que le serveur n'a pas de clé de chiffrement (TEAM_DATA_KEY). Rien ne peut être enregistré ni affiché d'ici là.",
+      "name": "Nom",
+      "email": "E-mail professionnel (@mlopsmena.com)",
+      "fields": {
+        "instapay": "InstaPay",
+        "bank": "Banque",
+        "vodafoneCash": "Vodafone Cash"
+      },
+      "onFile": "Coordonnées enregistrées",
+      "updated": "Mis à jour le {date}",
+      "show": "Afficher",
+      "hide": "Masquer",
+      "unreadable": "Certaines coordonnées sont illisibles : la clé de chiffrement a changé. Saisissez-les à nouveau.",
+      "removeConfirm": "Supprimer les coordonnées de paiement de {name} ? Cette action est définitive.",
+      "add": "Ajouter une personne",
+      "addTitle": "Ajouter une personne",
+      "saved": "Coordonnées de {name} enregistrées.",
+      "count": "{count, plural, one {# personne} other {# personnes}}",
+      "empty": "Personne pour l'instant. Importez l'annuaire de l'équipe ou ajoutez une personne.",
+      "import": {
+        "title": "Importer depuis l'annuaire de l'équipe",
+        "intro": "Choisissez le tableur de l'annuaire (.xlsx, première feuille) ou un .csv avec les colonnes Name, MLOps MENA Email, InstaPay Account, Bank Name et Vodafone Cash. Le fichier est lu dans votre navigateur ; seules les personnes avec au moins une coordonnée sont envoyées. Les personnes déjà présentes sont mises à jour par e-mail.",
+        "file": "Tableur",
+        "noHeader": "Aucune ligne d'en-tête trouvée. La feuille doit avoir Name, une colonne e-mail et au moins InstaPay, Bank ou Vodafone Cash.",
+        "found": "{count, plural, =0 {Personne avec des coordonnées de paiement dans ce fichier.} one {# personne avec des coordonnées de paiement.} other {# personnes avec des coordonnées de paiement.}}",
+        "skipped": "{count, plural, one {# ligne ignorée :} other {# lignes ignorées :}}",
+        "errors": {
+          "NO_EMAIL": "Ligne {row} : pas d'e-mail professionnel",
+          "BAD_EMAIL": "Ligne {row} : l'e-mail n'est pas valide",
+          "DUPLICATE": "Ligne {row} : cet e-mail figure déjà sur une ligne précédente"
+        },
+        "submit": "{count, plural, one {Importer # personne} other {Importer # personnes}}",
+        "done": "Import terminé : {created} ajoutées, {updated} mises à jour."
+      }
     },
     "media": {
       "title": "Médias",
@@ -3486,7 +3536,7 @@
     "cta": "Me prévenir à l'ouverture",
     "headingCompleted": "Cette promotion est terminée",
     "noteGuest": "Créez un compte gratuit sur l'académie (ou connectez-vous) et nous vous ajouterons. Nous vous écrirons une seule fois, à l'ouverture.",
-    "noteUser": "Un clic : nous écrirons une seule fois à l'adresse de votre compte, à l'ouverture.",
+    "noteUser": "Nous écrirons une seule fois à l'adresse de votre compte, à l'ouverture, et pourrons vous contacter sur WhatsApp.",
     "verifyFirstTitle": "Confirmez d'abord votre e-mail",
     "verifyFirst": "La liste d'attente nécessite une adresse e-mail confirmée. Ouvrez le lien que nous avons envoyé à {email} ; si vous vous êtes inscrit depuis ce cours, il vous y ramène et vous ajoute. Sinon, revenez ici une fois l'adresse confirmée.",
     "joined": "Vous êtes sur la liste d'attente",
@@ -3500,7 +3550,12 @@
     "left": "C'est fait. Vous n'êtes plus sur cette liste d'attente.",
     "invalidLink": "Ce lien n'est pas valide. Copiez le lien complet depuis l'e-mail et réessayez.",
     "backToCourse": "Retour au cours",
-    "browse": "Parcourir les cours"
+    "browse": "Parcourir les cours",
+    "formTitle": "Rejoindre la liste d'attente",
+    "formIntro": "Indiquez votre numéro WhatsApp et nous vous préviendrons dès l'ouverture des candidatures.",
+    "whatsapp": "Numéro WhatsApp",
+    "whatsappHint": "Avec l'indicatif du pays, par ex. +201001234567. En Égypte, vous pouvez aussi taper 01001234567.",
+    "submit": "Rejoindre la liste d'attente"
   },
   "events": {
     "title": "Événements",

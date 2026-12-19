@@ -633,8 +633,11 @@ export function AssessmentsEditor({
   certRequireAssessments = true,
   certificatesHref,
   canImport = true,
+  canGrade = true,
 }: {
   courseId: string;
+  /** Show "Grade" and the gradebook export (not for a course builder, who sees no student work). */
+  canGrade?: boolean;
   sessions: AssessmentSessionOption[];
   /** Show "Import quizzes from a file" (admins; course staff who may manage assessments). */
   canImport?: boolean;
@@ -765,9 +768,11 @@ export function AssessmentsEditor({
             ⇪ {a('importQuizzes')}
           </Button>
         )}
-        <Button variant="secondary" onClick={() => downloadViaApi(endpoints.gradebookCsv, 'gradebook.csv').catch((err: unknown) => setError(errorMessage(err, t)))}>
-          ⬇ {a('exportGradebook')}
-        </Button>
+        {canGrade && (
+          <Button variant="secondary" onClick={() => downloadViaApi(endpoints.gradebookCsv, 'gradebook.csv').catch((err: unknown) => setError(errorMessage(err, t)))}>
+            ⬇ {a('exportGradebook')}
+          </Button>
+        )}
       </div>
       {rows === null ? (
         <p className="text-muted">{t('admin.common.loading')}</p>
@@ -825,9 +830,11 @@ export function AssessmentsEditor({
                   </div>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  <Button size="sm" onClick={() => setView({ mode: 'book', id: r.id })}>
-                    {a('grade')}
-                  </Button>
+                  {canGrade && (
+                    <Button size="sm" onClick={() => setView({ mode: 'book', id: r.id })}>
+                      {a('grade')}
+                    </Button>
+                  )}
                   <Button size="sm" variant="secondary" onClick={() => setView({ mode: 'edit', id: r.id })}>
                     {a('edit')}
                   </Button>

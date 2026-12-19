@@ -10,20 +10,23 @@ permission guard works is in [ENGINEERING.md](ENGINEERING.md#5-authentication-an
 > admins can only be created through the database or by the seed. Everything below describes the
 > behaviour once PR #59 is in production.
 
-## 1. The six presets
+## 1. The presets
 
 An admin account has **one or more** presets. They add up: an admin with ACADEMIC and ADMISSIONS can
-use both sets of pages. `SUPER` can do everything except site analytics: `ANALYTICS` is exclusive (SUPER
-doesn't include it) and only one account may have it at a time.
+use both sets of pages. `SUPER` can do everything except site analytics and team payment details:
+`ANALYTICS` is exclusive (SUPER doesn't include it) and only one account may have it at a time;
+`TEAM_PAYMENTS` is exclusive too (SUPER doesn't include it), but any number of admins may have it.
 
 | Preset | In the app | Can use | Can't use |
 |---|---|---|---|
 | `SUPER` | Super admin | Everything, including **Team**, **Settings**, the **Audit log** and **Talents** | — |
 | `ACADEMIC` | Sessions and academics | Courses (create, edit, sessions and their video questions, hosted videos and lesson files, screening questions, status, duplicate, archive, delete), live sessions and their registrations, community events (check-in QR, attendees), assessments and grading, gradebooks, certificates (courses and community events), event final projects, points and badges, leaderboards, course announcements, feedback, students' ratings and reviews (approve, reject), course automation rules, course Telegram groups, enrolled students and Drive access, learn-page preview of any course, image upload | Applications, the student directory, payments, speakers' applications and availability, Team, Settings, Audit |
+| `COURSE_BUILDER` | Course builder | **Admin → Courses only**: create courses, edit details, screening questions, sessions and lessons, hosted videos, lesson files and in-video questions, quizzes and assignments (build, import, order), duplicate a course | Any people: applications, students, enrolled list, waiting lists, grades and the gradebook, attendance, announcements, who a private course is shared with (hidden in the form and kept as stored), payments. Can't delete or archive a course or change its staff |
 | `CONTENT` | Social media and content | **Admin → Media only**: course and session covers, live session covers, speaker photos, recording and playlist links, image upload | Any student or applicant data, payments, the full course/session/speaker editors, learn previews |
 | `ADMISSIONS` | Admissions | Applications (review, shortlist, accept, reject, waitlist, notes, CSV), students (directory, profile, CV, notes, edit, add, delete, switch to speaker), saved views, enrol by email, waiting lists, enrolled students and Drive access, read-only course list and details | Editing courses, assessments, certificates, payments, speakers |
 | `SPEAKERS` | Speakers | Speaker profiles (create, edit, delete), who is listed for consultations (prices, link, hours), speaker applications (review, approve, reject), availability slots and bookings (generate, edit, release, cancel, create a course draft), assigning speakers to courses, switching accounts between student and speaker, inviting or linking a speaker profile's sign-in account, image upload | Students, applications, payments, courses' content |
 | `ANALYTICS` | Site analytics | **Admin → Analytics only**: visitors, page views, the course funnel up to the payment page, signed-in students who reached the payment page and didn't pay and the pages they visited, click heatmaps. Exclusive: SUPER doesn't get it, and Team refuses a second holder (`ANALYTICS_TAKEN`) | Everything else |
+| `TEAM_PAYMENTS` | Team payment details | **Admin → Team payments only**: the community team's InstaPay, bank and Vodafone Cash details, stored encrypted; every opening of a person's details is in the audit log. Exclusive: SUPER doesn't get it; give it by name to each admin who pays the team | Everything else |
 | `FINANCE` | Finance | Payments (review proofs, open screenshots, approve, reject), course coupons (read-only course list and details), site-wide codes, consultation payments (view screenshots, approve, reject), bookings (cancel) and requests (view, mark contacted or closed), the admin dashboard | Everything else |
 
 ### Pages by preset
@@ -40,6 +43,7 @@ doesn't include it) and only one account may have it at a time.
 | Placement test (question bank) | ✓ | ✓ | | | | |
 | Certificates (earlier certificates import) | ✓ | ✓ | | | | |
 | Courses | ✓ | ✓ | | ✓ (read) | | ✓ (read, Coupons tab) |
+| Courses for `COURSE_BUILDER` | | | | | | Details, Questions, Sessions, Assessments tabs; no application or enrolled numbers |
 | Reviews (ratings and testimonials) | ✓ | ✓ | | | | |
 | Sessions (live) | ✓ | ✓ | | | | |
 | Speakers | ✓ | | | | ✓ | |
@@ -48,13 +52,15 @@ doesn't include it) and only one account may have it at a time.
 | Settings | ✓ | | | | | |
 | Audit | ✓ | | | | | |
 | Analytics (site analytics, heatmaps) | only with `ANALYTICS` too | | | | | |
+| Team payments | only with `TEAM_PAYMENTS` too | | | | | |
 | Email usage per provider (`GET /api/admin/email-usage`, API only) | ✓ | | | | | |
 
 ### Course tabs by preset
 
 | Tab | Presets |
 |---|---|
-| Details, Staff, Questions, Sessions, Assessments, Leaderboard, Certificates, Announcements, Feedback, Testimonials, Automation | ACADEMIC |
+| Details, Questions, Sessions, Assessments (building; grading stays ACADEMIC) | ACADEMIC, COURSE_BUILDER |
+| Staff, Leaderboard, Certificates, Announcements, Feedback, Testimonials, Automation | ACADEMIC |
 | Applications, Enrol by email, Waiting list | ADMISSIONS |
 | Enrolled students | ADMISSIONS, ACADEMIC |
 | Coupons | FINANCE |
@@ -65,6 +71,11 @@ every request, so a change applies on the admin's next click without signing the
 a tag is SUPER-only (default deny), and the unit test `apps/api/src/common/admin-routes.spec.ts` fails
 if a route is untagged, if Team/Settings/Audit open to anyone but SUPER, or if CONTENT can reach
 anything beyond Media.
+
+**Money is FINANCE and SUPER only.** ADMISSIONS sees an application's status (for example "payment
+submitted"), never the payment records on it (amounts, receipts, method, coupon): the API leaves them
+out. The dashboard's pending-payments card shows only to FINANCE and SUPER. To keep payments with the
+super admin alone, give `FINANCE` to nobody.
 
 Admin notifications follow the presets too: Drive-access alerts go to ADMISSIONS and ACADEMIC, speaker
 booking alerts to SPEAKERS; SUPER gets all of them.
@@ -95,7 +106,10 @@ Each person gets their own account. Give the smallest set of presets that covers
 | An admissions mailbox (optional) | `ADMISSIONS` | Screens applications, manages students, enrol-by-email and waiting lists |
 | A speakers mailbox (optional) | `SPEAKERS` | Reviews speaker applications, publishes availability, manages bookings |
 | A finance mailbox (optional) | `FINANCE` | Verifies InstaPay / Vodafone Cash payments |
+| A course builder (optional) | `COURSE_BUILDER` | Creates and edits courses, lessons and quizzes without seeing any student, applicant or payment |
+| A course admin for one course | no preset: Admin → Courses → {course} → **Staff**, a role with Manage assessments, Grade, Upload attendance, Send announcements, Answer questions | Runs that course in /teach on their own student or speaker account; sees no other course, no waiting list (leave Enrol students and Review applications off), no payments |
 | A dedicated analytics account | `ANALYTICS` only | Reads Admin → Analytics. The only account that can; give it no other preset |
+| Board members who pay the team | their presets + `TEAM_PAYMENTS` | Read and edit the team's payment details in Admin → Team payments |
 
 ## 3. Create an admin (Admin → Team)
 
@@ -211,6 +225,7 @@ and `GET …/challenges/:id/entries` need Manage assessments (the reads also Gra
 | Team, settings, audit | PUT | `/api/admin/settings` | SUPER only |
 | Dashboard | GET | `/api/admin/dashboard` | ADMISSIONS, ACADEMIC, FINANCE |
 | Site analytics | GET | `/api/admin/analytics/overview`, `courses`, `people`, `people/:id`, `heatmap` | ANALYTICS only (not SUPER) |
+| Team payments | GET, POST, PUT, DELETE | `/api/admin/team-payments`, `:id`, `import` | TEAM_PAYMENTS only (not SUPER) |
 | Payments | GET | `/api/admin/payments` | FINANCE |
 | Payments | GET | `/api/admin/payments-count` | FINANCE |
 | Payments | GET | `/api/admin/payments/:id` | FINANCE |

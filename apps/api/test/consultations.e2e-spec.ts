@@ -96,6 +96,11 @@ describe('consultations (e2e)', () => {
     const list = (await http().get('/api/consultations/experts').expect(200)).body as { slug: string }[];
     expect(list.find((e) => e.slug === expert.slug)).toMatchObject({ name: 'Sameh Expert', price30Egp: 400, price60Egp: 700 });
     expect((await http().get(`/api/consultations/experts/${expert.slug}`).expect(200)).body).not.toHaveProperty('meetingUrl');
+    // An admin order (Admin → Speakers "Order on the home page") puts the expert first.
+    await prisma.instructor.update({ where: { id: expert.instructorId }, data: { featuredOrder: 1 } });
+    const ordered = (await http().get('/api/consultations/experts').expect(200)).body as { slug: string }[];
+    expect(ordered[0]?.slug).toBe(expert.slug);
+    await prisma.instructor.update({ where: { id: expert.instructorId }, data: { featuredOrder: null } });
     // A save that leaves out the weekly hours is refused, not taken as "no hours".
     const { availability: _hours, ...noHours } = settings();
     await http().put(`/api/admin/consultations/experts/${expert.instructorId}`).set('Cookie', speakersTeam.cookie).send(noHours).expect(400);

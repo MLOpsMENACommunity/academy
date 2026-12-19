@@ -1,6 +1,6 @@
 'use client';
 
-import { courseStatusLabels, courseTypeLabels, hasAdminPermission, type ApplicationStatus, type CourseStatus, type CourseType } from '@academy/shared';
+import { courseStatusLabels, courseTypeLabels, hasAdminPermission, seesCourseStudents, type ApplicationStatus, type CourseStatus, type CourseType } from '@academy/shared';
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { DeleteCourse } from '@/components/admin/DeleteCourse';
@@ -35,8 +35,12 @@ export default function AdminCourses() {
   const { locale, t } = useI18n();
   const [rows, setRows] = useState<Row[] | null>(null);
   const [error, setError] = useState(false);
-  // Creating and deleting courses is for the academic preset; admissions opens them for their tabs.
-  const academic = hasAdminPermission(useAuth().user, ['ACADEMIC']);
+  // Creating courses is for the academic and course-builder presets, deleting for academic only;
+  // admissions opens them for their tabs. A course builder sees no application or student numbers.
+  const { user } = useAuth();
+  const academic = hasAdminPermission(user, ['ACADEMIC']);
+  const builder = hasAdminPermission(user, ['ACADEMIC', 'COURSE_BUILDER']);
+  const seesStudents = seesCourseStudents(user);
 
   const load = useCallback(() => {
     api<Row[]>('/admin/courses')
@@ -49,7 +53,7 @@ export default function AdminCourses() {
     <div>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <h1 className="text-3xl">{t('admin.courses.title')}</h1>
-        {academic && (
+        {builder && (
           <Link href={`/${locale}/admin/courses/new`} className={buttonClass('primary', 'sm')}>
             + {t('admin.courses.new')}
           </Link>
@@ -63,8 +67,8 @@ export default function AdminCourses() {
               <th className="p-3 text-start">{t('admin.courses.fields.titleEn')}</th>
               <th className="p-3 text-start">{t('admin.courses.fields.status')}</th>
               <th className="p-3 text-start">{t('admin.courses.fields.startDate')}</th>
-              <th className="p-3 text-start">{t('admin.nav.applications')}</th>
-              <th className="p-3 text-start">{t('admin.courses.enrolled')}</th>
+              {seesStudents && <th className="p-3 text-start">{t('admin.nav.applications')}</th>}
+              {seesStudents && <th className="p-3 text-start">{t('admin.courses.enrolled')}</th>}
               <th className="p-3 text-start">{t('admin.courses.sessions')}</th>
               <th className="p-3 text-end">{t('admin.common.actions')}</th>
             </tr>
@@ -72,7 +76,7 @@ export default function AdminCourses() {
           <tbody>
             {rows?.length === 0 && (
               <tr>
-                <td colSpan={7} className="p-6 text-center text-muted">
+                <td colSpan={seesStudents ? 7 : 5} className="p-6 text-center text-muted">
                   {t('admin.common.none')}
                 </td>
               </tr>
@@ -105,17 +109,21 @@ export default function AdminCourses() {
                     )}
                   </td>
                   <td className="p-3 whitespace-nowrap">{c.startDate ? formatDate(c.startDate, locale) : '—'}</td>
-                  <td className="p-3">
-                    <Link href={`/${locale}/admin/applications?courseId=${c.id}`} className="text-primary hover:underline">
-                      {apps}
-                    </Link>
-                    {c.applications.SUBMITTED > 0 && <span className="ms-2 text-xs text-warning">(+{c.applications.SUBMITTED})</span>}
-                  </td>
-                  <td className="p-3 whitespace-nowrap tabular-nums">
-                    <Link href={`/${locale}/admin/courses/${c.id}?tab=enrolled`} className="text-primary hover:underline" dir="ltr">
-                      {enrolledOfCapacity(c.enrolledCount, c.capacity)}
-                    </Link>
-                  </td>
+                  {seesStudents && (
+                    <td className="p-3">
+                      <Link href={`/${locale}/admin/applications?courseId=${c.id}`} className="text-primary hover:underline">
+                        {apps}
+                      </Link>
+                      {c.applications.SUBMITTED > 0 && <span className="ms-2 text-xs text-warning">(+{c.applications.SUBMITTED})</span>}
+                    </td>
+                  )}
+                  {seesStudents && (
+                    <td className="p-3 whitespace-nowrap tabular-nums">
+                      <Link href={`/${locale}/admin/courses/${c.id}?tab=enrolled`} className="text-primary hover:underline" dir="ltr">
+                        {enrolledOfCapacity(c.enrolledCount, c.capacity)}
+                      </Link>
+                    </td>
+                  )}
                   <td className="p-3">{c.sessions}</td>
                   <td className="p-3">
                     <div className="flex justify-end gap-2">
