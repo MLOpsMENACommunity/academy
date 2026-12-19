@@ -1450,7 +1450,9 @@
         "PAGE_LEFT_VIDEO": "Left during video",
         "PAGE_LEFT_QUESTION": "Left during a question",
         "COPY_QUESTION": "Tried to copy a question"
-      }
+      },
+      "freePreview": "Free sample lesson: anyone can watch or read it from the course page, without enrolling (YouTube videos and reading lessons only)",
+      "badgeFreePreview": "Free sample"
     },
     "settings": {
       "title": "Settings",
@@ -5126,5 +5128,17 @@
     "inPath": "Next in {path}",
     "sameTopic": "Same topics, the next step up",
     "roadmap": "See your personal roadmap"
+  },
+  "freeLessons": {
+    "title": "Try a free lesson",
+    "intro": "Watch or read these lessons before you enrol.",
+    "video": "Video",
+    "reading": "Reading",
+    "freeLesson": "Free lesson from {course}",
+    "ctaTitle": "Liked it? The full course has much more.",
+    "ctaFree": "Enrol for free",
+    "ctaPaid": "See the full course",
+    "more": "More free lessons",
+    "back": "Back to the course"
   }
 }

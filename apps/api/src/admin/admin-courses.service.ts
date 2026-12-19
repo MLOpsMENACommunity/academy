@@ -358,6 +358,7 @@ export class AdminCoursesService {
       recordingUrl: s.recordingUrl ?? null,
       assignmentUrl: s.assignmentUrl ?? null,
       optional: s.optional,
+      freePreview: s.freePreview,
       module: s.module ?? null,
       readingEn: s.readingEn ?? null,
       readingAr: s.readingAr ?? null,

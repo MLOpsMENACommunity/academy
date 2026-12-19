@@ -207,6 +207,14 @@ each course card here (`/courses/<slug>?ref=main-site`, see [INTEGRATION.md](../
   can't change it). API: `GET /api/courses/:slug/private` (`{ private: true }` or 404, uncached: says
   only that a private course exists), `GET /api/me/private-courses`; a private course's
   `GET /api/courses/:slug` answer is `private, no-store`.
+- **Free sample lessons** (Pending, this PR): the course team ticks **Free sample lesson** on a lesson
+  (Admin → Courses → Sessions). A public course then shows **Try a free lesson** on its page, and anyone,
+  signed in or not, can watch or read it at `/courses/<slug>/lessons/<order>`, which ends with a call to
+  enrol (**Enrol for free** or **See the full course**) and the course's other free lessons. Only YouTube
+  videos and reading lessons can be samples (videos the academy hosts privately, Drive links and private
+  courses never are); the lesson's files, quizzes and checkpoint questions stay enrolled-only, and a
+  sample counts for nothing until the student enrols. API: `GET /api/courses/:slug/lessons/:order/preview`
+  (public, 404 for any lesson that isn't a sample); `freePreview` on each session of the course page.
 - **Prices** show in Egyptian pounds unambiguously: "EGP 5,000" in English, "5,000 جنيه مصري" in Arabic.
 - **Tracking:** `ref` and UTM parameters are kept through sign-up and stored on the application.
 - **Current courses:** *AI Architecture Design* (free, Open, 6 live sessions on Sundays from 18 Oct
@@ -2170,6 +2178,7 @@ One entry per pull request in the academy repository. Newest first.
 
 | PR | Change | Status |
 |---|---|---|
+| #NEW | **Free sample lessons** ([2.1](#21-course-catalog-and-course-pages)): a lesson marked **Free sample lesson** in Admin → Courses → Sessions (YouTube or reading only) shows under **Try a free lesson** on the course page and opens for anyone at `/courses/<slug>/lessons/<order>`, ending with a call to enrol. New public `GET /api/courses/:slug/lessons/:order/preview`. Migration `20261229090000_free_preview_lessons` (`CourseSession.freePreview`, default false) (en/ar/fr) | Pending |
 | #NEW | **What to learn next** ([7.2](#72-what-to-learn-next)): under My certificates on the dashboard, up to three courses to take after the latest course certificate (the next one in its learning path, then courses with the same topics at the same level or above), plus a link to the personal roadmap. Rules in `packages/shared/src/whats-next.ts`. No migration (en/ar/fr) | Pending |
 | #NEW | **Learning streak** ([8.2](#82-learning-streak)): a dashboard card with the days in a row the student learned (a lesson, quiz, assignment, live session or game, in Cairo days), the last 7 days, and one free freeze a week that covers a missed day. Badges at 7, 30 and 100 days. New `GET /api/me/streak`. Migration `20261228090000_learning_streak` (inserts the three badges only; the streak is worked out from existing records) (en/ar/fr) | Pending |
 | #199 | **Microsoft Clarity back, without a banner** ([13](#13-privacy-and-data)): Clarity heatmaps and recordings run again on public pages, with no cookie banner and no footer link. EEA/UK/Swiss visitors get Clarity's cookieless mode; Do Not Track/GPC visitors are not recorded. Privacy Policy (en/ar/fr) names Clarity again. CSP allows `*.clarity.ms` and `c.bing.com`; `NEXT_PUBLIC_CLARITY_ID` build argument is back. No migration | Pending |

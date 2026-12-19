@@ -252,6 +252,29 @@ export interface PublicSessionDto {
   reading: boolean;
   /** Only for courses with public recordings (see Course.publicRecordings), once the session has ended. */
   recordingUrl: string | null;
+  /** A free sample lesson anyone can open at /courses/{slug}/lessons/{order} (FEATURES.md 2.1). */
+  freePreview: boolean;
+}
+
+/** A free sample lesson (GET /api/courses/:slug/lessons/:order/preview): public, no personal data. */
+export interface LessonPreviewDto {
+  courseSlug: string;
+  courseTitleEn: string;
+  courseTitleAr: string;
+  /** Whether the course is free (the call to action says "Enrol for free" or shows the price). */
+  free: boolean;
+  order: number;
+  titleEn: string;
+  titleAr: string;
+  descriptionEn: string | null;
+  descriptionAr: string | null;
+  /** The YouTube video, or null for a reading lesson. */
+  videoUrl: string | null;
+  /** A reading lesson's Markdown (Arabic falls back to English). */
+  readingEn: string | null;
+  readingAr: string | null;
+  /** The course's other free sample lessons. */
+  others: { order: number; titleEn: string; titleAr: string }[];
 }
 
 export interface ScreeningQuestionDto {
