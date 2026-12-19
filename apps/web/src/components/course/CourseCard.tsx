@@ -119,7 +119,7 @@ export function CourseCard({
   // The language isn't decided while the course is coming soon.
   add('lang', <IconLanguage size={15} />, c.comingSoon ? null : courseLanguageLabels[c.language][locale]);
   add('start', <IconCalendar size={15} />, start);
-  add('people', <IconUsers size={15} />, enrolled);
+  add('people', <IconUsers size={15} />, [enrolled, seats].filter(Boolean).join(' · ') || null);
   const track = { 'data-analytics-event': ANALYTICS_EVENTS.courseCardClick, 'data-analytics-item': c.slug };
 
   return (
@@ -181,18 +181,19 @@ export function CourseCard({
         </H>
         {(ar ? c.shortDescriptionAr : c.shortDescriptionEn) && <p className="line-clamp-2 text-[0.9375rem] leading-relaxed text-muted">{ar ? c.shortDescriptionAr : c.shortDescriptionEn}</p>}
         {chips.length > 0 && (
-          <ul className="flex flex-wrap gap-x-4 gap-y-1.5 text-[0.8125rem] text-muted">
+          // Plain text, not a list: the catalog counts its cards as `main ul > li`.
+          <p className="flex flex-wrap gap-x-4 gap-y-1.5 text-[0.8125rem] text-muted">
             {chips.map((x) => (
-              <li key={x.key} className="inline-flex items-center gap-1.5">
+              <span key={x.key} className="inline-flex items-center gap-1.5">
                 {x.icon}
                 {x.text}
-              </li>
+              </span>
             ))}
-          </ul>
+          </p>
         )}
         <div className="mt-auto flex items-center justify-between gap-3 border-t border-line-soft pt-3.5">
           <span className="min-w-0 text-[0.8125rem] text-muted">
-            {!names ? t('catalog.instructorsSoon') : seats ? seats : rating ? (
+            {!names ? t('catalog.instructorsSoon') : rating ? (
               <>
                 <span aria-hidden>{rating.text}</span>
                 <span className="sr-only">{rating.label}</span>
