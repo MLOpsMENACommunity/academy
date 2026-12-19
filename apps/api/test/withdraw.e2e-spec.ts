@@ -48,18 +48,12 @@ describe('withdrawing applications (e2e)', () => {
       .field('paidAt', new Date().toISOString())
       .attach('screenshot', png(salt), 'proof.png');
 
-  it('lets a student withdraw, frees the seat for the waitlist, and lets them apply again', async () => {
-    const course = await createCourse(prisma, { type: 'PAID', price: 1000, capacity: 1 });
-    const admin = await createUser(app, prisma, { role: 'ADMIN', prefix: 'wd-admin' });
+  it('lets a student withdraw from a free course and apply again', async () => {
+    const course = await createCourse(prisma, { requiresApproval: true });
     const leaver = await createUser(app, prisma, { prefix: 'wd-leaver' });
-    const waiting = await createUser(app, prisma, { prefix: 'wd-waiting' });
     const other = await createUser(app, prisma, { prefix: 'wd-other' });
-
     const a = (await apply(leaver.cookie, course).expect(201)).body;
-    const b = (await apply(waiting.cookie, course).expect(201)).body;
-    await http().post(`/api/admin/applications/${a.id}/transition`).set('Cookie', admin.cookie).send({ event: 'ACCEPT' }).expect(200);
-    expect((await http().post(`/api/admin/applications/${b.id}/transition`).set('Cookie', admin.cookie).send({ event: 'ACCEPT' }).expect(200)).body.status).toBe('WAITLISTED');
-    expect(await seats(course.slug)).toBe(0);
+    expect(a.status).toBe('SUBMITTED');
 
     // Only the owner, and only through their own session.
     await http().post(`/api/me/applications/${a.id}/withdraw`).set('Cookie', other.cookie).expect(404);
@@ -68,32 +62,40 @@ describe('withdrawing applications (e2e)', () => {
     sendSpy.mockClear();
     const res = await http().post(`/api/me/applications/${a.id}/withdraw`).set('Cookie', leaver.cookie).expect(200);
     expect(res.body.status).toBe('WITHDRAWN');
-    expect(res.body.history.map((h: { toStatus: string }) => h.toStatus)).toEqual(['SUBMITTED', 'AWAITING_PAYMENT', 'WITHDRAWN']);
-    expect(await seats(course.slug)).toBe(1);
+    expect(res.body.history.map((h: { toStatus: string }) => h.toStatus)).toEqual(['SUBMITTED', 'WITHDRAWN']);
     // Told by email and in the app.
     expect(sendSpy.mock.calls.some((c) => c[0] === leaver.email && (c[2] as { status?: string }).status === 'WITHDRAWN')).toBe(true);
     expect(await prisma.notification.count({ where: { userId: leaver.id, type: 'application.withdrawn' } })).toBe(1);
     // Twice is refused; nothing else to withdraw.
     expect((await http().post(`/api/me/applications/${a.id}/withdraw`).set('Cookie', leaver.cookie).expect(409)).body.code).toBe('NOT_WITHDRAWABLE');
 
-    // The waitlisted student can now be accepted into the freed seat.
-    expect((await http().post(`/api/admin/applications/${b.id}/transition`).set('Cookie', admin.cookie).send({ event: 'ACCEPT' }).expect(200)).body.status).toBe('AWAITING_PAYMENT');
-
     // Applying again reopens the same application, with its history.
     const again = await apply(leaver.cookie, course).expect(201);
     expect(again.body.id).toBe(a.id);
     expect(again.body.status).toBe('SUBMITTED');
-    expect(again.body.history.map((h: { toStatus: string }) => h.toStatus)).toEqual(['SUBMITTED', 'AWAITING_PAYMENT', 'WITHDRAWN', 'SUBMITTED']);
+    expect(again.body.history.map((h: { toStatus: string }) => h.toStatus)).toEqual(['SUBMITTED', 'WITHDRAWN', 'SUBMITTED']);
     expect((await apply(leaver.cookie, course).expect(409)).body.code).toBe('ALREADY_APPLIED');
   });
 
-  it('refuses withdrawing while a payment is under review or once enrolled', async () => {
+  it('never lets a student withdraw from a paid course themselves (the team does it)', async () => {
+    const course = await createCourse(prisma, { type: 'PAID', price: 1000, capacity: 1 });
+    const admin = await createUser(app, prisma, { role: 'ADMIN', prefix: 'wd-admin' });
+    const s = await createUser(app, prisma, { prefix: 'wd-paid' });
+    const a = (await apply(s.cookie, course).expect(201)).body;
+    expect((await http().post(`/api/me/applications/${a.id}/withdraw`).set('Cookie', s.cookie).expect(409)).body.code).toBe('PAID_NO_WITHDRAW');
+    await http().post(`/api/admin/applications/${a.id}/transition`).set('Cookie', admin.cookie).send({ event: 'ACCEPT' }).expect(200);
+    expect((await http().post(`/api/me/applications/${a.id}/withdraw`).set('Cookie', s.cookie).expect(409)).body.code).toBe('PAID_NO_WITHDRAW');
+    expect((await prisma.application.findUniqueOrThrow({ where: { id: a.id } })).status).toBe('AWAITING_PAYMENT');
+    expect(await seats(course.slug)).toBe(0);
+  });
+
+  it('refuses withdrawing a paid course with a payment under review, or once enrolled', async () => {
     const course = await createCourse(prisma, { type: 'PAID', price: 1000, requiresApproval: false });
     const s = await createUser(app, prisma, { prefix: 'wd-paying' });
     const a = (await apply(s.cookie, course).expect(201)).body;
     expect(a.status).toBe('AWAITING_PAYMENT');
     await pay(s.cookie, a.id, `review-${Date.now()}`).expect(201);
-    expect((await http().post(`/api/me/applications/${a.id}/withdraw`).set('Cookie', s.cookie).expect(409)).body.code).toBe('PAYMENT_UNDER_REVIEW');
+    expect((await http().post(`/api/me/applications/${a.id}/withdraw`).set('Cookie', s.cookie).expect(409)).body.code).toBe('PAID_NO_WITHDRAW');
 
     const free = await createCourse(prisma, { requiresApproval: false });
     const e = (await apply(s.cookie, free).expect(201)).body;

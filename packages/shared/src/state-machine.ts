@@ -66,6 +66,14 @@ export const SELF_WITHDRAWABLE_STATUSES: readonly ApplicationStatus[] = [
   ApplicationStatus.PAYMENT_REJECTED,
 ];
 
+/**
+ * Whether the student may withdraw this application themselves. Never on a paid course: they
+ * contact the team instead (Aya, 19 Dec 2026), so the button isn't offered and the API refuses.
+ */
+export function canSelfWithdraw(status: ApplicationStatus, courseType: string): boolean {
+  return courseType !== 'PAID' && SELF_WITHDRAWABLE_STATUSES.includes(status);
+}
+
 export interface TransitionContext {
   courseType: CourseType;
   /** Seats already held by *other* applications. */

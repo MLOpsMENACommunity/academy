@@ -2,6 +2,7 @@ import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
+import { ApplicationWorkflow } from '../src/applications/workflow.service';
 import { PublicRevalidator } from '../src/common/revalidate';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { createCourse, createTestApp, createUser } from './helpers';
@@ -131,7 +132,8 @@ describe('public enrolled count and seats left (e2e)', () => {
 
     await revalidator.settle();
     const before = revalidator.sent;
-    await http().post(`/api/me/applications/${appl.id}/withdraw`).set('Cookie', s.cookie).expect(200);
+    // Students can't withdraw from a paid course themselves; deleting an account still withdraws.
+    await app.get(ApplicationWorkflow).transition(appl.id, 'WITHDRAW', { id: s.id, role: 'STUDENT' });
     expect(await revalidatedSince(before)).toBe(true);
     expect(await view(course.slug)).toMatchObject({ enrolledCount: 0, seatsLeft: 2 });
   });
