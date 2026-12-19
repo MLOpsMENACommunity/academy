@@ -617,7 +617,7 @@ When a course is full, the course page and the form say so before applying ("Joi
 courses without approval). The course page's **Apply** button closes by itself at the deadline.
 
 **Withdrawing:** on `/dashboard/applications/<id>`, **Withdraw application** (confirmation) frees the
-seat. Allowed before enrolment, except while a payment is under review (the student contacts the team,
+seat. Free courses only: on a paid course the section isn't shown and the API refuses (`409 PAID_NO_WITHDRAW`); the student contacts the team. Allowed before enrolment, except while a payment is under review (the student contacts the team,
 see the refund policy); enrolled students go through the team. Applying again reopens the same
 application. Deleting an account withdraws its open applications too (see 3.6).
 
@@ -804,6 +804,7 @@ The list shows status, who invited, last emailed; **Resend** (once a minute, at 
   entry, and **Notify everyone** with a message when the course opens (in-app notification for
   accounts, `waitlistOpen` email on the bulk lane; each person is told once). Notifying is refused
   unless applications are actually open (status Open, opening date reached, deadline not passed).
+- **Move the list** (admins, not course staff): Admin → course → Waiting list → **Move this list to another course** moves every entry to the chosen course's list, for a course replaced by another one. Moved entries start fresh there (not notified yet, WhatsApp kept); someone already on that list stays there once and their old entry is removed. Audited (`waitlist.moved`). `POST /api/admin/courses/:id/waitlist/move`.
 
 ---
 
@@ -2258,6 +2259,8 @@ One entry per pull request in the academy repository. Newest first.
 
 | PR | Change | Status |
 |---|---|---|
+| #215 | **No self-withdraw on paid courses** ([4.2](#42-application-statuses)): the Withdraw section is gone from paid course applications and `POST /api/me/applications/:id/withdraw` answers `409 PAID_NO_WITHDRAW`; the refund policy now says to write to the team. Admins can still withdraw. No migration (en/ar/fr) | Pending |
+| #215 | **Move a waiting list to another course** ([4.8](#48-waiting-list-notify-me)): Admin → course → Waiting list → **Move this list to another course** (admins only). New `POST /api/admin/courses/:id/waitlist/move`. No migration (en/ar/fr) | Pending |
 | #213 | **No payments on Coming soon or Closed courses; tappable InstaPay link** ([4.5](#45-payments-paid-courses)): accepted applicants of a course that is not Open no longer see the payment box and the API refuses their transfer proof, coupon or online checkout (`409 PAYMENTS_PAUSED`; `paymentsPaused` on the payment instructions). An InstaPay handle that is a payment link shows as a link instead of Copy. No migration (en/ar/fr) | Pending |
 | #209 | **Speakers ask to offer consultations and run them themselves** ([9.5](#95-consultations-paid-11-calls)): a speaker asks from `/consultations/expert` (card on `/speaker`); SPEAKERS admins approve or deny with a reason in Admin → Consultations → Experts (in-app notices only, no emails). Approved experts show or hide themselves on `/consultations` and make their own promo codes (their calls only, up to 20); admins see which codes the expert made. New `GET/POST /api/consultations/expert/application`, `PUT /api/consultations/expert/listing`, `GET/POST/PUT/DELETE /api/consultations/expert/coupons`, `POST /api/admin/consultations/experts/:instructorId/decision`. Migration `20261230090000_consultant_applications` (status, request and decision columns on `ConsultantProfile`, existing experts approved; `createdByExpert` on `ConsultationCoupon`) (en/ar/fr) | Pending |
 | #210 | **Payment alerts on Telegram and new-booking emails to experts** ([11.2](#112-telegram-course-groups), [9.5](#95-consultations-paid-11-calls)): FINANCE and SUPER admins who connected Telegram get a bot message for every course transfer proof, confirmed card payment, card payment needing a refund and consultation payment (course or expert, amount, link; no student details). The expert now gets the `consultationNewBooking` email and an in-app notification as soon as someone books and pays, not only after approval. No migration (en/ar/fr) | Pending |

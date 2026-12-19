@@ -1,7 +1,7 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { createHmac } from 'node:crypto';
 import request from 'supertest';
-import { PAYMENT_CLOSED_PAID_BY_CARD } from '../src/applications/workflow.service';
+import { ApplicationWorkflow, PAYMENT_CLOSED_PAID_BY_CARD } from '../src/applications/workflow.service';
 import { verifyXpaySignature, XpayClient, type XpaySession } from '../src/payments/xpay.client';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { createCourse, createTestApp, createUser } from './helpers';
@@ -258,7 +258,8 @@ describe('card payments through XPay (e2e)', () => {
 
     const b = await awaitingPayment();
     const idB = await startCheckout(b.student.cookie, b.applicationId);
-    await http().post(`/api/me/applications/${b.applicationId}/withdraw`).set('Cookie', b.student.cookie).expect(200);
+    // (Students can't withdraw a paid application themselves; deleting the account withdraws it.)
+    await app.get(ApplicationWorkflow).transition(b.applicationId, 'WITHDRAW', { id: b.student.id, role: 'STUDENT' });
     jest.spyOn(xpay, 'getSession').mockResolvedValue(paid(idB, b.applicationId));
     await webhook(event('checkout.session.completed', idB)).expect(200);
     expect((await prisma.cardCheckout.findUniqueOrThrow({ where: { sessionId: idB } })).status).toBe('NEEDS_REFUND');

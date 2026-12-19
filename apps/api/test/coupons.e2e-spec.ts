@@ -1,5 +1,6 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
+import { ApplicationWorkflow } from '../src/applications/workflow.service';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { createCourse, createTestApp, createUser } from './helpers';
 
@@ -114,7 +115,8 @@ describe('course coupons (e2e)', () => {
     expect((await tryCode(second, 'ONCE').expect(400)).body.code).toBe('COUPON_USED_UP');
 
     // A withdrawn application gives its use back.
-    await http().post(`/api/me/applications/${first.applicationId}/withdraw`).set('Cookie', first.student.cookie).send({}).expect(200);
+    // (Students can't withdraw a paid application themselves; deleting the account withdraws it.)
+    await app.get(ApplicationWorkflow).transition(first.applicationId, 'WITHDRAW', { id: first.student.id, role: 'STUDENT' });
     await tryCode(second, 'ONCE').expect(200);
 
     const list = await http().get(`/api/admin/courses/${course.id}/coupons`).set('Cookie', admin.cookie).expect(200);

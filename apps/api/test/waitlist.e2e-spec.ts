@@ -71,6 +71,27 @@ describe('waiting list (e2e)', () => {
     expect(csv.text).toContain('+966501234567');
   });
 
+  it('moves a whole list to another course: fresh there, one entry per person, admins only', async () => {
+    const [from, to] = [await comingSoon(), await comingSoon()];
+    const admin = await createUser(app, prisma, { role: 'ADMIN', prefix: 'admin' });
+    const student = await createUser(app, prisma);
+    const [a, b, both] = [uniqueEmail('mv'), uniqueEmail('mv'), uniqueEmail('mv')];
+    await guestEntry(from.id, a);
+    await prisma.courseInterest.create({ data: { courseId: from.id, email: b, whatsapp: '+201001234567', notifiedAt: new Date(), deliveryStatus: 'SENT' } });
+    await guestEntry(from.id, both);
+    await guestEntry(to.id, both);
+
+    await http().post(`/api/admin/courses/${from.id}/waitlist/move`).set('Cookie', student.cookie).send({ toCourseId: to.id }).expect(403);
+    await http().post(`/api/admin/courses/${from.id}/waitlist/move`).set('Cookie', admin.cookie).send({ toCourseId: from.id }).expect(400);
+    const r = await http().post(`/api/admin/courses/${from.id}/waitlist/move`).set('Cookie', admin.cookie).send({ toCourseId: to.id }).expect(200);
+    expect(r.body).toEqual({ moved: 2, alreadyThere: 1 });
+    expect(await prisma.courseInterest.count({ where: { courseId: from.id } })).toBe(0);
+    const there = await prisma.courseInterest.findMany({ where: { courseId: to.id }, orderBy: { email: 'asc' } });
+    expect(there.map((e) => e.email).sort()).toEqual([a, b, both].sort());
+    const moved = there.find((e) => e.email === b)!;
+    expect(moved).toMatchObject({ whatsapp: '+201001234567', notifiedAt: null, deliveryStatus: null });
+  });
+
   it('refuses an account whose email is not confirmed yet, like applying', async () => {
     const course = await comingSoon();
     const student = await createUser(app, prisma, { verified: false });

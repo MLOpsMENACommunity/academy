@@ -7,6 +7,7 @@ import {
   type Locale,
   type WaitlistDto,
   type WaitlistLeaveResult,
+  type WaitlistMoveResultDto,
   type WaitlistNotifyInput,
 } from '@academy/shared';
 import { Prisma } from '@prisma/client';
@@ -231,6 +232,41 @@ export class WaitlistService {
         r.notifiedAt?.toISOString() ?? '',
       ]),
     );
+  }
+
+  /**
+   * Moves every entry of this course's waiting list to another course, so the people are told
+   * when that one opens. Each moved entry starts fresh there (not notified yet). Someone already
+   * on the other list is kept there once, and their entry here is removed. Nothing else is lost.
+   */
+  async move(courseId: string, toCourseId: string, admin: Actor): Promise<WaitlistMoveResultDto> {
+    if (courseId === toCourseId) throw new BadRequestException({ code: 'SAME_COURSE', message: 'Pick another course' });
+    const [from, to] = await Promise.all([this.adminCourse(courseId), this.adminCourse(toCourseId)]);
+    const result = await this.prisma.$transaction(async (tx) => {
+      const rows = await tx.courseInterest.findMany({ where: { courseId }, select: { id: true, email: true } });
+      const there = await tx.courseInterest.findMany({ where: { courseId: toCourseId, email: { in: rows.map((r) => r.email) } }, select: { email: true } });
+      const dup = new Set(there.map((r) => r.email));
+      const moveIds = rows.filter((r) => !dup.has(r.email)).map((r) => r.id);
+      const dupIds = rows.filter((r) => dup.has(r.email)).map((r) => r.id);
+      const moved = moveIds.length
+        ? (
+            await tx.courseInterest.updateMany({
+              where: { id: { in: moveIds } },
+              data: { courseId: toCourseId, notifiedAt: null, announcementId: null, deliveryStatus: null, attempts: 0 },
+            })
+          ).count
+        : 0;
+      if (dupIds.length) await tx.courseInterest.deleteMany({ where: { id: { in: dupIds } } });
+      return { moved, alreadyThere: dupIds.length };
+    });
+    await this.audit.log({
+      actorId: admin.id,
+      action: 'waitlist.moved',
+      entityType: 'Course',
+      entityId: courseId,
+      metadata: { from: from.slug, to: to.slug, ...result },
+    });
+    return result;
   }
 
   async remove(courseId: string, entryId: string, admin: Actor): Promise<void> {

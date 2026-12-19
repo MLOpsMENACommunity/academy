@@ -1,6 +1,6 @@
 'use client';
 
-import { answerDetail, applicationStatusLabels, SELF_WITHDRAWABLE_STATUSES, type AnswerValue, type MyApplicationDetailDto } from '@academy/shared';
+import { answerDetail, applicationStatusLabels, canSelfWithdraw, type AnswerValue, type MyApplicationDetailDto } from '@academy/shared';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
@@ -48,7 +48,9 @@ function Inner() {
   if (!app) return <PageSpinner />;
 
   const title = locale === 'ar' ? app.course.titleAr : app.course.titleEn;
-  const canWithdraw = SELF_WITHDRAWABLE_STATUSES.includes(app.status);
+  // Never on a paid course: the section isn't shown at all.
+  const paid = app.course.type === 'PAID';
+  const canWithdraw = canSelfWithdraw(app.status, app.course.type);
 
   const slug = app.course.slug;
   async function withdraw() {
@@ -110,7 +112,7 @@ function Inner() {
         </div>
       </section>
 
-      {(canWithdraw || app.status === 'PAYMENT_SUBMITTED') && (
+      {!paid && (canWithdraw || app.status === 'PAYMENT_SUBMITTED') && (
         <section className="mt-4 rounded-card border border-line bg-card p-5" aria-labelledby="withdraw-title">
           <h2 id="withdraw-title" className="text-base">
             {t('applications.withdraw')}

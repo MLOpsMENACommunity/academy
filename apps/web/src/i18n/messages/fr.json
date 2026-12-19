@@ -1402,6 +1402,13 @@
       "importedHint": "Ajouté par l’import des archives. Vos modifications sont conservées : l’import ne change jamais un cours après qu’un administrateur a modifié le cours ou ses sessions.",
       "waitlist": "Liste d’attente",
       "wl": {
+        "moveTitle": "Déplacer cette liste vers un autre cours",
+        "moveHelp": "Pour un cours remplacé par un autre : toutes les personnes d'ici passent sur la liste d'attente de ce cours et seront prévenues à son ouverture. Les personnes déjà sur cette liste n'y figurent qu'une fois.",
+        "moveTo": "Cours",
+        "movePick": "Choisir un cours",
+        "move": "Déplacer la liste",
+        "moveConfirm": "Déplacer les {count} personnes vers la liste d'attente de {course} ?",
+        "moved": "{count} déplacées vers {course}. {already} étaient déjà sur sa liste.",
         "title": "Liste d’attente",
         "help": "Les étudiants qui ont appuyé sur « Me prévenir » sur la page du cours. Rejoindre nécessite un compte à l’académie ; les entrées marquées « Sans compte » ont rejoint avant cela et sont conservées. Personne ne reçoit d’e-mail tant que vous n’envoyez pas le message ci-dessous.",
         "total": "Sur la liste",
