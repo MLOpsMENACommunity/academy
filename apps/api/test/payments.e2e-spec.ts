@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
 import { EmailService } from '../src/email/email.service';
@@ -92,6 +93,33 @@ describe('payments (e2e)', () => {
     expect(view.body.flags).toEqual({ duplicateRef: true, duplicateScreenshot: true, amountMismatch: true });
     expect(view.body.duplicates.length).toBeGreaterThanOrEqual(1);
     expect(view.body.student.googleEmail).toMatch(/^g\./);
+  });
+
+  it('flags a course payment that reuses a consultation payment\'s screenshot or reference', async () => {
+    const ref = `CX-${Date.now()}`;
+    const shot = png(ref);
+    const { admin, student, applicationId } = await awaitingPayment();
+    const expert = await createUser(app, prisma, { prefix: 'cx-expert' });
+    const instructor = await prisma.instructor.create({
+      data: { slug: `cx-${Date.now()}`, name: 'Reuse Expert', titleEn: 'x', bioEn: 'x', userId: expert.id, consultant: { create: {} } },
+      include: { consultant: true },
+    });
+    const call = await prisma.consultationBooking.create({
+      data: {
+        reference: `C-X${Date.now().toString(36).slice(-5).toUpperCase()}`,
+        consultantId: instructor.consultant!.id,
+        studentId: student.id,
+        durationMin: 30,
+        priceEgp: 500,
+        method: 'INSTAPAY',
+        transactionRef: ref,
+        screenshotSha256: createHash('sha256').update(shot).digest('hex'),
+      },
+    });
+    const p = await submit(student.cookie, applicationId, proof(ref.toLowerCase()), shot).expect(201);
+    const view = await http().get(`/api/admin/payments/${p.body.id}`).set('Cookie', admin.cookie).expect(200);
+    expect(view.body.flags).toMatchObject({ duplicateRef: true, duplicateScreenshot: true });
+    expect(view.body.consultationDuplicates).toEqual([expect.objectContaining({ id: call.id, reference: call.reference })]);
   });
 
   it('shows what was paid only to finance and super admins, never to admissions or academic', async () => {
