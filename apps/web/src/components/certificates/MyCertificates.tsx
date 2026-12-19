@@ -8,9 +8,10 @@ import { api } from '@/lib/api';
 import { formatDate } from '@/lib/format';
 import { pick } from '@/lib/sessions';
 import { CertificateActions } from './CertificateActions';
+import { WhatNext, type WhatNextData } from './WhatNext';
 
-/** Dashboard: "My certificates". Hidden until the student has one. */
-export function MyCertificates() {
+/** Dashboard: "My certificates", then "What to learn next" when `next` is given. Hidden until the student has one. */
+export function MyCertificates({ next, taken = [] }: { next?: WhatNextData; taken?: string[] } = {}) {
   const { locale, t } = useI18n();
   const [items, setItems] = useState<MyCertificateDto[] | null>(null);
   useEffect(() => {
@@ -42,6 +43,7 @@ export function MyCertificates() {
           </li>
         ))}
       </ul>
+      {next && <WhatNext certificates={items} data={next} taken={taken} />}
     </section>
   );
 }

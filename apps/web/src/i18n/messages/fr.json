@@ -1457,7 +1457,9 @@
         "PAGE_LEFT_VIDEO": "A quitté pendant la vidéo",
         "PAGE_LEFT_QUESTION": "A quitté pendant une question",
         "COPY_QUESTION": "A tenté de copier une question"
-      }
+      },
+      "freePreview": "Leçon d'essai gratuite : tout le monde peut la regarder ou la lire depuis la page du cours, sans s'inscrire (vidéos YouTube et leçons de lecture uniquement)",
+      "badgeFreePreview": "Essai gratuit"
     },
     "settings": {
       "title": "Paramètres",
@@ -5139,5 +5141,41 @@
     "days": "{count, plural, one {# jour} other {# jours}}",
     "cta": "Voir l'offre",
     "hide": "Masquer l'offre"
+  },
+  "streak": {
+    "title": "Série d'apprentissage",
+    "days": "{count, plural, one {# jour} other {# jours}}",
+    "start": "Terminez une leçon, un quiz ou un jeu aujourd'hui pour lancer une série.",
+    "doneToday": "Vous avez appris aujourd'hui. À demain.",
+    "keepItUp": "Apprenez quelque chose aujourd'hui pour garder votre série.",
+    "lastWeek": "Les 7 derniers jours",
+    "state": {
+      "done": "Appris",
+      "frozen": "Couvert par un gel",
+      "missed": "Manqué",
+      "today": "Aujourd'hui, pas encore"
+    },
+    "freezeReady": "Un jour manqué cette semaine est couvert par un gel gratuit.",
+    "freezeUsed": "Le gel de la semaine est utilisé : ne manquez pas un autre jour.",
+    "next": "Badge à {count} jours."
+  },
+  "whatNext": {
+    "title": "Quoi apprendre ensuite",
+    "intro": "Vous avez terminé {course}. Ces cours prolongent ce que vous avez appris.",
+    "inPath": "Suivant dans {path}",
+    "sameTopic": "Mêmes sujets, un cran au-dessus",
+    "roadmap": "Voir votre feuille de route personnelle"
+  },
+  "freeLessons": {
+    "title": "Essayez une leçon gratuite",
+    "intro": "Regardez ou lisez ces leçons avant de vous inscrire.",
+    "video": "Vidéo",
+    "reading": "Lecture",
+    "freeLesson": "Leçon gratuite de {course}",
+    "ctaTitle": "Ça vous a plu ? Le cours complet en contient bien plus.",
+    "ctaFree": "S'inscrire gratuitement",
+    "ctaPaid": "Voir le cours complet",
+    "more": "Autres leçons gratuites",
+    "back": "Retour au cours"
   }
 }

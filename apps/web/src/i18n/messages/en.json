@@ -1457,7 +1457,9 @@
         "PAGE_LEFT_VIDEO": "Left during video",
         "PAGE_LEFT_QUESTION": "Left during a question",
         "COPY_QUESTION": "Tried to copy a question"
-      }
+      },
+      "freePreview": "Free sample lesson: anyone can watch or read it from the course page, without enrolling (YouTube videos and reading lessons only)",
+      "badgeFreePreview": "Free sample"
     },
     "settings": {
       "title": "Settings",
@@ -5139,5 +5141,41 @@
     "days": "{count, plural, one {# day} other {# days}}",
     "cta": "See the offer",
     "hide": "Hide the offer"
+  },
+  "streak": {
+    "title": "Learning streak",
+    "days": "{count, plural, one {# day} other {# days}}",
+    "start": "Finish a lesson, a quiz or a game today to start a streak.",
+    "doneToday": "You learned today. See you tomorrow.",
+    "keepItUp": "Learn something today to keep your streak going.",
+    "lastWeek": "The last 7 days",
+    "state": {
+      "done": "Learned",
+      "frozen": "Covered by a freeze",
+      "missed": "Missed",
+      "today": "Today, not yet"
+    },
+    "freezeReady": "One missed day this week is covered by a free freeze.",
+    "freezeUsed": "This week's freeze is used: don't miss another day.",
+    "next": "Badge at {count} days."
+  },
+  "whatNext": {
+    "title": "What to learn next",
+    "intro": "You finished {course}. These courses build on it.",
+    "inPath": "Next in {path}",
+    "sameTopic": "Same topics, the next step up",
+    "roadmap": "See your personal roadmap"
+  },
+  "freeLessons": {
+    "title": "Try a free lesson",
+    "intro": "Watch or read these lessons before you enrol.",
+    "video": "Video",
+    "reading": "Reading",
+    "freeLesson": "Free lesson from {course}",
+    "ctaTitle": "Liked it? The full course has much more.",
+    "ctaFree": "Enrol for free",
+    "ctaPaid": "See the full course",
+    "more": "More free lessons",
+    "back": "Back to the course"
   }
 }

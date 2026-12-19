@@ -1,4 +1,4 @@
-import { Controller, Get, Header, NotFoundException, Param, Query, Res } from '@nestjs/common';
+import { Controller, Get, Header, NotFoundException, Param, ParseIntPipe, Query, Res } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { SkipThrottle } from '@nestjs/throttler';
 import {
@@ -6,6 +6,7 @@ import {
   type CatalogQuery,
   type CourseDetailDto,
   type CourseSummaryDto,
+  type LessonPreviewDto,
   type MyCourseStatusDto,
   type PrivateCourseFlagDto,
 } from '@academy/shared';
@@ -55,6 +56,15 @@ export class CoursesController {
     }
     if (r.private) res.setHeader('Cache-Control', 'private, no-store');
     return r.course;
+  }
+
+  /** A free sample lesson of a public course (FEATURES.md 2.1); 404 for any other lesson. */
+  @Public()
+  @SkipThrottle()
+  @Get(':slug/lessons/:order/preview')
+  @Header('Cache-Control', 'public, max-age=60')
+  lessonPreview(@Param('slug') slug: string, @Param('order', ParseIntPipe) order: number): Promise<LessonPreviewDto> {
+    return this.courses.lessonPreview(slug, order);
   }
 
   /**
