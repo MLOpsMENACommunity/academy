@@ -9,6 +9,7 @@ import { Card } from '@/components/ui/Card';
 import { useI18n } from '@/i18n/client';
 import { api } from '@/lib/api';
 import { formatDateTime, viewerTimezone } from '@/lib/format';
+import { LoadingLine } from '@/components/ui/LogoLoader';
 
 /** Teaching → {course} → Announcements (ANNOUNCE): write to the enrolled students, sent at once; what the staff sent. */
 export function TeachAnnouncements({ courseId, title }: { courseId: string; title: string }) {
@@ -37,7 +38,7 @@ export function TeachAnnouncements({ courseId, title }: { courseId: string; titl
     return () => clearInterval(timer);
   }, [sending, load]);
 
-  if (!data) return error ? <Alert tone="danger">{error}</Alert> : <p className="text-muted">{t('admin.common.loading')}</p>;
+  if (!data) return error ? <Alert tone="danger">{error}</Alert> : <LoadingLine>{t('admin.common.loading')}</LoadingLine>;
   const pick = (en: string, ar: string) => (locale === 'ar' ? ar || en : en);
   const dayFull = data.limits.sentTodayByMe >= data.limits.perDay;
 

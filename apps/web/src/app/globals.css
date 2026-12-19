@@ -668,3 +668,36 @@ html[lang='ar'] {
     display: none;
   }
 }
+
+/* LogoLoader: a light runs along the infinity sign of the logo. */
+.logo-loader {
+  overflow: visible;
+  height: auto;
+}
+.logo-loader-base {
+  opacity: 0.22;
+}
+/* On buttons (already dimmed while busy) the resting logo needs a little more ink. */
+.logo-loader-current .logo-loader-base {
+  opacity: 0.4;
+}
+.logo-loader-trail {
+  animation: logo-loader-run 1.6s linear infinite;
+}
+@keyframes logo-loader-run {
+  from {
+    stroke-dashoffset: 100;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  /* A still, full logo instead of the moving light. */
+  .logo-loader-base {
+    opacity: 1;
+  }
+  .logo-loader-light {
+    display: none;
+  }
+}

@@ -13,6 +13,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Button, buttonClass } from '@/components/ui/Button';
 import { useI18n } from '@/i18n/client';
 import { api, ApiError } from '@/lib/api';
+import { LoadingLine } from '@/components/ui/LogoLoader';
 
 export default function EditSession() {
   const { locale, t } = useI18n();
@@ -32,7 +33,7 @@ export default function EditSession() {
   }, [id, version]);
 
   if (error) return <Alert tone="danger">{t(error === 'notFound' ? 'errors.notFound' : 'errors.generic')}</Alert>;
-  if (!event) return <p className="text-muted">{t('admin.common.loading')}</p>;
+  if (!event) return <LoadingLine>{t('admin.common.loading')}</LoadingLine>;
 
   const booking = event.speakingSlot ?? null;
   const kind = booking?.kind ?? null;

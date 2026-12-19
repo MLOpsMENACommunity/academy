@@ -11,6 +11,7 @@ import { api, ApiError } from '@/lib/api';
 import { downloadViaApi } from '@/lib/download';
 import { errorMessage } from '@/lib/errors';
 import { formatDate } from '@/lib/format';
+import { LoadingLine } from '@/components/ui/LogoLoader';
 
 type Translate = (key: string, vars?: Record<string, string | number>) => string;
 /** API error codes of this panel in the admin's language, else the generic message. */
@@ -292,7 +293,7 @@ export function CertificatesPanel({
     }
   }
 
-  if (!data) return error ? <Alert tone="danger">{error}</Alert> : <p className="text-muted">{t('admin.common.loading')}</p>;
+  if (!data) return error ? <Alert tone="danger">{error}</Alert> : <LoadingLine>{t('admin.common.loading')}</LoadingLine>;
 
   const pct = (n: number | null) => (n === null ? '—' : `${n}%`);
   const signals = (r: CertificateRosterRow) => {

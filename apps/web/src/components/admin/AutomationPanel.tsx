@@ -25,6 +25,7 @@ import { api, ApiError } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
 import { formatDateTime } from '@/lib/format';
 import { issuesToErrors } from '@/lib/zod-errors';
+import { LoadingLine } from '@/components/ui/LogoLoader';
 
 const DEFS = AUTOMATION_RULES as readonly AutomationRuleDef[];
 const AUDIENCE_TONE: Record<AutomationAudience, Tone> = { student: 'primary', staff: 'accent', both: 'info' };
@@ -95,7 +96,7 @@ export function AutomationPanel({ courseId, apiBase }: { courseId: string; apiBa
     }
   }
 
-  if (!data) return error ? <Alert tone="danger">{error}</Alert> : <p className="text-muted">{t('admin.common.loading')}</p>;
+  if (!data) return error ? <Alert tone="danger">{error}</Alert> : <LoadingLine>{t('admin.common.loading')}</LoadingLine>;
 
   const byType = new Map(data.rules.map((r) => [r.type as string, r]));
   const on = data.rules.filter((r) => r.enabled).length;
