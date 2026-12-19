@@ -1,6 +1,6 @@
 'use client';
 
-import { waitlistNotifySchema, whatsappUrl, type CourseStatus, type WaitlistDto } from '@academy/shared';
+import { waitlistNotifySchema, whatsappUrl, type CourseStatus, type WaitlistDto, type WaitlistMoveResultDto } from '@academy/shared';
 import { useCallback, useEffect, useState } from 'react';
 import { SelectField, TextAreaField, TextField } from '@/components/forms/fields';
 import { Alert } from '@/components/ui/Alert';
@@ -92,6 +92,36 @@ export function Waitlist({ courseId, status, titleEn, titleAr, apiBase }: { cour
     }
   }
 
+  // Admin only (not course staff): move the whole list to another course.
+  const [courses, setCourses] = useState<{ id: string; titleEn: string; titleAr: string }[]>([]);
+  const [moveTo, setMoveTo] = useState('');
+  useEffect(() => {
+    if (apiBase) return;
+    api<{ id: string; titleEn: string; titleAr: string }[]>('/admin/courses')
+      .then(setCourses)
+      .catch(() => undefined);
+  }, [apiBase]);
+
+  async function moveList() {
+    const target = courses.find((c) => c.id === moveTo);
+    if (!target || !data?.count) return;
+    const name = locale === 'ar' ? target.titleAr || target.titleEn : target.titleEn;
+    if (!window.confirm(w('moveConfirm', { count: data.count, course: name }))) return;
+    setError(null);
+    setDone(null);
+    setBusy(true);
+    try {
+      const r = await api<WaitlistMoveResultDto>(`${courseApi}/waitlist/move`, { method: 'POST', json: { toCourseId: target.id } });
+      setDone(w('moved', { count: r.moved, already: r.alreadyThere, course: name }));
+      setMoveTo('');
+      load();
+    } catch (err) {
+      setError(errorMessage(err, t));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function exportCsv() {
     setError(null);
     try {
@@ -157,6 +187,27 @@ export function Waitlist({ courseId, status, titleEn, titleAr, apiBase }: { cour
           </Button>
         </div>
       </Card>
+
+      {!apiBase && data.count > 0 && (
+        <Card>
+          <h2 className="text-lg">{w('moveTitle')}</h2>
+          <p className="mt-1 text-sm text-muted">{w('moveHelp')}</p>
+          <div className="mt-4 flex flex-wrap items-end gap-3">
+            <div className="min-w-64 flex-1">
+              <SelectField
+                label={w('moveTo')}
+                value={moveTo}
+                onChange={(v) => setMoveTo(v ?? '')}
+                placeholder={w('movePick')}
+                options={courses.filter((c) => c.id !== courseId).map((c) => ({ value: c.id, label: locale === 'ar' ? c.titleAr || c.titleEn : c.titleEn }))}
+              />
+            </div>
+            <Button type="button" variant="secondary" loading={busy} disabled={!moveTo} onClick={moveList}>
+              {w('move')}
+            </Button>
+          </div>
+        </Card>
+      )}
 
       {data.entries.length > 0 && (
         <div className="max-w-xs">

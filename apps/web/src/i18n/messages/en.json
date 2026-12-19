@@ -656,6 +656,7 @@
     "goToCourse": "Go to course"
   },
   "payment": {
+    "paused": "This course isn't taking payments right now, so please don't send any money. We'll let you know when it opens.",
     "title": "Payment",
     "amountDue": "Amount due",
     "howTo": "How to pay",
@@ -691,6 +692,7 @@
     "statusLabel": "Status",
     "rejectedReason": "Reason: {reason}",
     "errors": {
+      "PAYMENTS_PAUSED": "This course isn't taking payments right now.",
       "NOT_AWAITING_PAYMENT": "This application isn't waiting for a payment.",
       "GOOGLE_EMAIL_REQUIRED": "Add your Google account email to your profile first.",
       "FILE_TYPE": "Upload a JPG, PNG or PDF file.",
@@ -736,6 +738,7 @@
         "COUPON_USED_UP": "This code has been used the maximum number of times.",
         "COUPON_NO_DISCOUNT": "This code gives no discount on this course.",
         "COUPON_LOCKED": "A Fawry payment is waiting, so the coupon can't be changed now. Pay the Fawry reference, or wait for it to expire.",
+        "PAYMENTS_PAUSED": "This course isn't taking payments right now.",
         "NOT_AWAITING_PAYMENT": "The coupon can't be changed after you've sent a payment."
       }
     }
@@ -1401,6 +1404,13 @@
       "importedHint": "Added by the archive import. Your edits are kept: the import never changes a course after an admin edits it or its sessions.",
       "waitlist": "Waiting list",
       "wl": {
+        "moveTitle": "Move this list to another course",
+        "moveHelp": "For a course that is replaced by another one: everyone here moves to that course's waiting list and is told when it opens. People already on that list stay there once.",
+        "moveTo": "Course",
+        "movePick": "Choose a course",
+        "move": "Move the list",
+        "moveConfirm": "Move all {count} people to the waiting list of {course}?",
+        "moved": "Moved {count} to {course}. {already} were already on its list.",
         "title": "Waiting list",
         "help": "Students who pressed \"Notify me\" on the course page. Joining needs an academy account; entries marked \"No account\" joined before that and are kept. Nobody is emailed until you send the message below.",
         "total": "On the list",

@@ -82,6 +82,23 @@ describe('payments (e2e)', () => {
     expect((await submit(student.cookie, applicationId, proof(`${ref}b`), png(`${ref}b`)).expect(409)).body.code).toBe('NOT_AWAITING_PAYMENT');
   });
 
+  it('takes no payment or coupon while the course is Coming soon or Closed, even from accepted applicants', async () => {
+    const { course, student, applicationId } = await awaitingPayment();
+    await prisma.course.update({ where: { id: course.id }, data: { status: 'COMING_SOON' } });
+    const ins = await http().get(`/api/me/applications/${applicationId}/payment-instructions`).set('Cookie', student.cookie).expect(200);
+    expect(ins.body.paymentsPaused).toBe(true);
+    const ref = `CS-${Date.now()}`;
+    expect((await submit(student.cookie, applicationId, proof(ref), png(ref)).expect(409)).body.code).toBe('PAYMENTS_PAUSED');
+    expect((await http().post(`/api/me/applications/${applicationId}/coupon`).set('Cookie', student.cookie).send({ code: 'ANY' }).expect(409)).body.code).toBe('PAYMENTS_PAUSED');
+    await prisma.course.update({ where: { id: course.id }, data: { status: 'CLOSED' } });
+    expect((await submit(student.cookie, applicationId, proof(ref), png(ref)).expect(409)).body.code).toBe('PAYMENTS_PAUSED');
+    expect(await prisma.payment.count({ where: { applicationId } })).toBe(0);
+    // Opened again: payment works as before.
+    await prisma.course.update({ where: { id: course.id }, data: { status: 'OPEN' } });
+    expect((await http().get(`/api/me/applications/${applicationId}/payment-instructions`).set('Cookie', student.cookie).expect(200)).body.paymentsPaused).toBe(false);
+    await submit(student.cookie, applicationId, proof(ref), png(ref)).expect(201);
+  });
+
   it('flags duplicate references, reused screenshots and wrong amounts', async () => {
     const ref = `DUP-${Date.now()}`;
     const shot = png(ref);

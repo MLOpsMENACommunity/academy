@@ -7,7 +7,7 @@ import {
   NotFoundException,
   ServiceUnavailableException,
 } from '@nestjs/common';
-import { normalizeTransactionRef, type CardCheckoutDto, type CardCheckoutStartDto, type Locale } from '@academy/shared';
+import { courseTakesPayments, normalizeTransactionRef, PAYMENTS_PAUSED_ERROR, type CardCheckoutDto, type CardCheckoutStartDto, type Locale } from '@academy/shared';
 import type { CardCheckout } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 import { ApplicationWorkflow, PAYMENT_CLOSED_PAID_BY_CARD } from '../applications/workflow.service';
@@ -80,7 +80,7 @@ export class CardPaymentsService {
   private async ownApplication(userId: string, applicationId: string) {
     const app = await this.prisma.application.findFirst({
       where: { id: applicationId, userId },
-      include: { course: { select: { id: true, type: true, price: true, currency: true, titleEn: true, titleAr: true, recordingsPlatform: true } } },
+      include: { course: { select: { id: true, type: true, status: true, price: true, currency: true, titleEn: true, titleAr: true, recordingsPlatform: true } } },
     });
     if (!app) throw new NotFoundException('Application not found');
     if (app.course.type !== 'PAID') throw new BadRequestException({ code: 'NOT_PAID', message: 'This course is free' });
@@ -93,6 +93,7 @@ export class CardPaymentsService {
     if (!(PAYABLE as readonly string[]).includes(app.status)) {
       throw new ConflictException({ code: 'NOT_AWAITING_PAYMENT', message: 'This application is not awaiting payment' });
     }
+    if (!courseTakesPayments(app.course.status)) throw new ConflictException(PAYMENTS_PAUSED_ERROR);
     if (!this.xpay.enabled) {
       throw new ServiceUnavailableException({ code: 'CARD_PAYMENTS_OFF', message: 'Online payment is not available' });
     }

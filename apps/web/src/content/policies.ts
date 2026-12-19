@@ -773,7 +773,7 @@ export const policies: Record<PolicySlug, Record<Locale, Policy>> = {
         {
           heading: 'How to cancel',
           body: [
-            'Open the application from your dashboard and withdraw, or write to us through {contact} with your name, the course and the email of your academy account. Withdrawing frees your seat for someone on the waiting list.',
+            'Write to us through {contact} with your name, the course and the email of your academy account. Applications to paid courses can’t be withdrawn from the dashboard; the team cancels yours and frees your seat for someone on the waiting list.',
             'If you cancel before paying, nothing is charged.',
             'We confirm your cancellation and your refund by email.',
           ],
@@ -826,7 +826,7 @@ export const policies: Record<PolicySlug, Record<Locale, Policy>> = {
         {
           heading: 'كيف تلغي',
           body: [
-            'افتح الطلب من لوحة التحكم الخاصة بك وانسحب، أو راسلنا عبر {contact} باسمك واسم الدورة والبريد الإلكتروني لحسابك في الأكاديمية. انسحابك يتيح مقعدك لأحد المنتظرين.',
+            'راسلنا عبر {contact} باسمك واسم الدورة والبريد الإلكتروني لحسابك في الأكاديمية. لا يمكن سحب طلبات الدورات المدفوعة من لوحة التحكم؛ يلغي الفريق طلبك ويتيح مقعدك لأحد المنتظرين.',
             'إذا ألغيت قبل الدفع، فلن يُخصم منك أي مبلغ.',
             'نؤكد لك الإلغاء والاسترداد بالبريد الإلكتروني.',
           ],
@@ -879,7 +879,7 @@ export const policies: Record<PolicySlug, Record<Locale, Policy>> = {
         {
           heading: 'Comment annuler',
           body: [
-            'Ouvrez la candidature depuis votre tableau de bord et retirez-la, ou écrivez-nous via {contact} en indiquant votre nom, le cours et l’e-mail de votre compte. Retirer votre candidature libère votre place pour une personne sur liste d’attente.',
+            'Écrivez-nous via {contact} en indiquant votre nom, le cours et l’e-mail de votre compte. Les candidatures aux cours payants ne peuvent pas être retirées depuis le tableau de bord ; l’équipe annule la vôtre et libère votre place pour une personne sur liste d’attente.',
             'Si vous annulez avant de payer, rien ne vous est facturé.',
             'Nous confirmons votre annulation et votre remboursement par e-mail.',
           ],

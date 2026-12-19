@@ -2,6 +2,8 @@ import { BadRequestException, ConflictException, Injectable, NotFoundException }
 import {
   COUPON_RELEASED_STATUSES,
   couponDiscount,
+  courseTakesPayments,
+  PAYMENTS_PAUSED_ERROR,
   couponState,
   type AdminCouponDto,
   type AppliedCouponDto,
@@ -67,13 +69,14 @@ export class CouponsService {
   private async payableApplication(userId: string, applicationId: string) {
     const app = await this.prisma.application.findFirst({
       where: { id: applicationId, userId },
-      select: { id: true, status: true, courseId: true, course: { select: { type: true, price: true } } },
+      select: { id: true, status: true, courseId: true, course: { select: { type: true, status: true, price: true } } },
     });
     if (!app) throw new NotFoundException('Application not found');
     if (app.course.type !== 'PAID') throw couponError('NOT_PAID', 'This course is free');
     if (!(PAYABLE as readonly string[]).includes(app.status)) {
       throw new ConflictException({ code: 'NOT_AWAITING_PAYMENT', message: 'This application is not awaiting payment' });
     }
+    if (!courseTakesPayments(app.course.status)) throw new ConflictException(PAYMENTS_PAUSED_ERROR);
     // A Fawry reference already issued for the old amount: changing the price now could leave it unpaid or wrong.
     const pending = await this.prisma.cardCheckout.count({ where: { applicationId, status: 'PENDING' } });
     if (pending) throw new ConflictException({ code: 'COUPON_LOCKED', message: 'A Fawry payment is waiting: the coupon can’t be changed now' });
