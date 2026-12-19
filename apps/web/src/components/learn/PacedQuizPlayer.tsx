@@ -8,7 +8,7 @@ import { useI18n } from '@/i18n/client';
 import { api, ApiError } from '@/lib/api';
 import { assessmentError } from './assessment-errors';
 import { GuardedQuestions, useQuizGuard } from './QuizGuard';
-import { clock, Question } from './QuizPlayer';
+import { clock, ElapsedTimer, Question } from './QuizPlayer';
 
 /**
  * A quiz with a countdown per question: one question at a time, no going back. The server sends
@@ -133,8 +133,11 @@ export function PacedQuizPlayer({
       <div className="sticky top-0 z-10 -mx-1 flex flex-col gap-2 border-b border-line bg-page/95 px-1 py-3 backdrop-blur">
         <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
           <span className="font-medium text-fg">{t('assessments.player.questionOf', { n: Math.min(paced.index + 1, paced.total), total: paced.total })}</span>
-          <span role="timer" aria-live="off" className={`rounded-md px-2.5 py-0.5 font-semibold tabular-nums ${lowTime ? 'bg-danger-soft text-danger' : 'bg-muted-bg text-fg'}`}>
-            {t('assessments.paced.questionTime')}: <span dir="ltr">{clock(remaining)}</span>
+          <span className="flex flex-wrap items-center gap-2">
+            <ElapsedTimer startedAt={attempt.startedAt} now={now} />
+            <span role="timer" aria-live="off" className={`rounded-md px-2.5 py-0.5 font-semibold tabular-nums ${lowTime ? 'bg-danger-soft text-danger' : 'bg-muted-bg text-fg'}`}>
+              {t('assessments.paced.questionTime')}: <span dir="ltr">{clock(remaining)}</span>
+            </span>
           </span>
         </div>
         <div aria-hidden className="h-2 overflow-hidden rounded-full bg-track">

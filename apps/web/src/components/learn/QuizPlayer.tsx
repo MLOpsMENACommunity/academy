@@ -37,6 +37,19 @@ export function clock(ms: number): string {
   return `${m}:${String(s % 60).padStart(2, '0')}`;
 }
 
+/** Time spent on the attempt so far (from when it was opened, on the server's clock), always running. */
+export function ElapsedTimer({ startedAt, now }: { startedAt: string; now: number }) {
+  const { t } = useI18n();
+  const ms = Math.max(0, now - new Date(startedAt).getTime());
+  const h = Math.floor(ms / 3_600_000);
+  const text = h > 0 ? `${h}:${clock(ms - h * 3_600_000).padStart(5, '0')}` : clock(ms);
+  return (
+    <span role="timer" aria-live="off" className="rounded-md bg-muted-bg px-2.5 py-0.5 font-semibold text-fg tabular-nums">
+      {t('assessments.player.timeSpent')}: <span dir="ltr">{text}</span>
+    </span>
+  );
+}
+
 export function Question({
   q,
   n,
@@ -205,12 +218,11 @@ export function QuizPlayer({
     }
   }, [answers, assessmentId, attempt.submissionId, onClosed, onSubmitted, slug, t]);
 
-  // The countdown, and an automatic submit when it reaches zero.
+  // The running clock (time spent, and the countdown when there is one), and an automatic submit at zero.
   useEffect(() => {
-    if (!deadline) return;
     const id = setInterval(() => setNow(Date.now() + skew), 1000);
     return () => clearInterval(id);
-  }, [deadline, skew]);
+  }, [skew]);
   // Once, when time is up; if that fails the student can still press Submit (within the grace period).
   useEffect(() => {
     if (shouldAutoSubmit({ remaining, restored, submitted: submitted.current, tried: autoTried.current })) {
@@ -254,11 +266,14 @@ export function QuizPlayer({
       <div className="sticky top-0 z-10 -mx-1 flex flex-col gap-2 border-b border-line bg-page/95 px-1 py-3 backdrop-blur">
         <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
           <span className="font-medium text-fg">{t('assessments.player.answered', { answered, total })}</span>
-          {remaining !== null && (
-            <span role="timer" aria-live="off" className={`rounded-md px-2.5 py-0.5 font-semibold tabular-nums ${lowTime ? 'bg-danger-soft text-danger' : 'bg-muted-bg text-fg'}`}>
-              {t('assessments.player.timeLeft')}: <span dir="ltr">{clock(remaining)}</span>
-            </span>
-          )}
+          <span className="flex flex-wrap items-center gap-2">
+            <ElapsedTimer startedAt={attempt.startedAt} now={now} />
+            {remaining !== null && (
+              <span role="timer" aria-live="off" className={`rounded-md px-2.5 py-0.5 font-semibold tabular-nums ${lowTime ? 'bg-danger-soft text-danger' : 'bg-muted-bg text-fg'}`}>
+                {t('assessments.player.timeLeft')}: <span dir="ltr">{clock(remaining)}</span>
+              </span>
+            )}
+          </span>
         </div>
         <div
           role="progressbar"
