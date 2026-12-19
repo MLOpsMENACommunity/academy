@@ -185,7 +185,9 @@ each course card here (`/courses/<slug>?ref=main-site`, see [INTEGRATION.md](../
   (name, Arabic name, photo) for this.
 - **Course page** (`/courses/<slug>`): outline, schedule in the visitor's own time zone, instructors
   (linked to their speaker pages), price, seats left, who it's for and not for, prerequisites,
-  "Before the course starts", what's included, FAQ, and the certificate rule.
+  "Before the course starts", what's included, FAQ, and the certificate rule. When the course has a
+  cover image (Admin → Courses → Edit, or Admin → Media), it is the background of the page header,
+  faded on the title side so the text stays readable; course names and covers need no code change.
 - **Enrolled count and seats left:** the course page (under the title) and its cards in the catalog
   and on the home page say "**N students enrolled**", plus "**X seats left**" (or "**Course
   full**") while applications are open and the course has a capacity. Only the number is public,
@@ -2270,6 +2272,7 @@ One entry per pull request in the academy repository. Newest first.
 
 | PR | Change | Status |
 |---|---|---|
+| #218 | **Course cover as the course page background** ([2.1](#21-course-catalog-and-course-pages)): the cover image set in Admin is now also the background of the course page header (faded on the title side; flipped for Arabic). Admin hint updated. No migration (en/ar/fr) | Pending |
 | #217 | **Course cards redesigned** ([2.1](#21-course-catalog-and-course-pages)): a coloured banner with the status, the price and the instructors' names, showing the course's cover image, or else the instructors' speaker photos side by side (up to four), or else the course colour and a topic icon; facts as plain text with icons; three cards per row on `/courses`. Public course summary gains `cardInstructors` (name, Arabic name, photo). The course page no longer shows "You pay after you apply, by InstaPay or Vodafone Cash. See the Refund & Cancellation Policy." No migration (en/ar/fr) | Pending |
 | #215 | **No self-withdraw on paid courses** ([4.2](#42-application-statuses)): the Withdraw section is gone from paid course applications and `POST /api/me/applications/:id/withdraw` answers `409 PAID_NO_WITHDRAW`; the refund policy now says to write to the team. Admins can still withdraw. No migration (en/ar/fr) | Pending |
 | #215 | **Move a waiting list to another course** ([4.8](#48-waiting-list-notify-me)): Admin → course → Waiting list → **Move this list to another course** (admins only). New `POST /api/admin/courses/:id/waitlist/move`. No migration (en/ar/fr) | Pending |
