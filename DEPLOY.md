@@ -81,6 +81,13 @@ deployed migration.
 Every change reaches production the same way: **merge to `main` → tag → release that tag.**
 Nothing deploys from a branch.
 
+### Getting into the VPS by hand
+
+Use `ssh academy-vps` (Cloudflare Tunnel + Access email login), or https://ssh-academy.mlopsmena.com
+in a browser; the hPanel browser terminal is the emergency route. Setup and the `~/.ssh/config`
+entry: [deploy/vps/README.md, "SSH through the Cloudflare Tunnel"](deploy/vps/README.md#ssh-through-the-cloudflare-tunnel).
+GitHub deploys use the same tunnel with an Access service token.
+
 ### Deploy now (one click, for urgent changes)
 
 **Actions → Deploy now → Run workflow** (from `main`), or
