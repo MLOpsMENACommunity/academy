@@ -1781,6 +1781,7 @@
         "timeLimit": "Time limit (minutes)",
         "timeLimitHint": "Empty = no limit. Checked on the server.",
         "shuffle": "Shuffle questions and options for each attempt",
+        "shuffleHint": "Recommended: each student gets the questions and answers in a different order, so a screenshot helps nobody else.",
         "save": "Save assessment",
         "errors": {
           "questions": "Add at least one question before publishing.",
@@ -1802,6 +1803,8 @@
         "practicePresetApplied": "Practice exam settings applied. Check the draw count and the time limit, then save.",
         "drawCount": "Questions per attempt",
         "drawCountHint": "Empty = every question. Otherwise each attempt draws this many from the questions below (a question bank).",
+        "secondsPerQuestion": "Seconds per question",
+        "secondsPerQuestionHint": "Empty = no per-question timer. Otherwise students see one question at a time, with no going back, and a question ends when its time runs out (10–600).",
         "balanceByTopic": "Balance the draw across topics (each topic in proportion to its number of questions)"
       },
       "builder": {
@@ -1871,7 +1874,13 @@
         "open": "Open",
         "file": "PDF",
         "none": "No students match.",
-        "by": "by {name}"
+        "by": "by {name}",
+        "integrity": {
+          "hint": "Possible cheating, reported by the student's browser during the quiz: a signal, not proof.",
+          "PAGE_LEFT": "Left the page: {count}",
+          "COPY": "Copy attempts: {count}",
+          "SCREENSHOT": "Screenshot keys: {count}"
+        }
       },
       "grading": {
         "title": "Submission",
@@ -3982,7 +3991,20 @@
     "true": "True",
     "false": "False",
     "practice": "Practice exam",
-    "drawnFromBank": "Each attempt draws different questions from a bank."
+    "drawnFromBank": "Each attempt draws different questions from a bank.",
+    "guard": {
+      "copy": "Copying quiz questions isn't allowed. The course team can see copy attempts.",
+      "hiddenTitle": "Questions hidden",
+      "hiddenLeft": "You left the quiz page, so the questions were hidden. The course team can see how often this happens. The timer keeps running.",
+      "hiddenScreenshot": "A screenshot key was pressed, so the questions were hidden. Screenshots of quizzes are not allowed, and every question shows your name and email.",
+      "continue": "Continue the quiz"
+    },
+    "paced": {
+      "questionTime": "Time for this question",
+      "noGoingBack": "One question at a time. You can't go back to a question.",
+      "finish": "Finish the quiz",
+      "perQuestion": "{seconds} seconds per question, one at a time"
+    }
   },
   "points": {
     "title": "Points & badges",

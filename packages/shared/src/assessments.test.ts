@@ -12,8 +12,12 @@ import {
   gradeQuiz,
   hasPassed,
   isDriveUrl,
+  PACED_GRACE_SECONDS,
+  pacedAnswerSchema,
+  pacedPosition,
   parseGithubRepoUrl,
   quizClosedReason,
+  quizIntegritySchema,
   seededShuffle,
   summarizeResults,
   workClosedReason,
@@ -141,6 +145,52 @@ describe('attemptEnd', () => {
     expect(attemptEnd({ timeLimitMin: 20, dueAt: '2026-11-10T10:05:00Z', allowLate: false }, start)?.toISOString()).toBe('2026-11-10T10:05:00.000Z');
     expect(attemptEnd({ timeLimitMin: null, dueAt: '2026-11-10T10:05:00Z', allowLate: true }, start)).toBeNull();
     expect(attemptEnd({ timeLimitMin: null, dueAt: '2026-11-10T11:00:00Z', allowLate: false }, start)?.toISOString()).toBe('2026-11-10T11:00:00.000Z');
+  });
+
+  it('with a per-question timer, ends after the last question\'s slot', () => {
+    const slot = (30 + PACED_GRACE_SECONDS) * 1000;
+    expect(attemptEnd({ timeLimitMin: null, dueAt: null, allowLate: true, secondsPerQuestion: 30 }, start, 10)?.getTime()).toBe(start.getTime() + 10 * slot);
+    // The quiz's own time limit still wins when it is shorter.
+    expect(attemptEnd({ timeLimitMin: 1, dueAt: null, allowLate: true, secondsPerQuestion: 30 }, start, 10)?.toISOString()).toBe('2026-11-10T10:01:00.000Z');
+  });
+});
+
+describe('pacedPosition', () => {
+  const start = new Date('2026-11-10T10:00:00Z');
+  const at = (ms: number) => new Date(start.getTime() + ms);
+  const slot = (20 + PACED_GRACE_SECONDS) * 1000;
+
+  it('stays on the question during its countdown and grace', () => {
+    const p = pacedPosition(20, { index: 2, questionStartedAt: start }, 5, at(slot));
+    expect(p).toMatchObject({ index: 2, finished: false });
+    expect(p.deadline.toISOString()).toBe('2026-11-10T10:00:20.000Z');
+  });
+
+  it('skips questions whose time ran out while away', () => {
+    const p = pacedPosition(20, { index: 1, questionStartedAt: start }, 5, at(2 * slot + 1000));
+    expect(p.index).toBe(3);
+    expect(p.questionStartedAt.getTime()).toBe(start.getTime() + 2 * slot);
+  });
+
+  it('is finished once every question is over', () => {
+    expect(pacedPosition(20, { index: 4, questionStartedAt: start }, 5, at(slot + 1))).toMatchObject({ index: 5, finished: true });
+    expect(pacedPosition(20, { index: 0, questionStartedAt: start }, 5, at(100 * slot)).index).toBe(5);
+  });
+});
+
+describe('quiz integrity and timed answers', () => {
+  it('accepts only known signals and well-formed answers', () => {
+    expect(quizIntegritySchema.safeParse({ kind: 'SCREENSHOT' }).success).toBe(true);
+    expect(quizIntegritySchema.safeParse({ kind: 'OTHER' }).success).toBe(false);
+    expect(pacedAnswerSchema.safeParse({ questionId: 'q1', answer: [] }).success).toBe(true);
+    expect(pacedAnswerSchema.safeParse({ questionId: 'q1', answer: ['a'], extra: 1 }).success).toBe(false);
+  });
+
+  it('limits seconds per question', () => {
+    const base = { type: 'QUIZ', titleEn: 'Quiz' };
+    expect(assessmentInputSchema.safeParse({ ...base, secondsPerQuestion: 30 }).success).toBe(true);
+    expect(assessmentInputSchema.safeParse({ ...base, secondsPerQuestion: 5 }).success).toBe(false);
+    expect(assessmentInputSchema.parse(base).secondsPerQuestion).toBeNull();
   });
 });
 

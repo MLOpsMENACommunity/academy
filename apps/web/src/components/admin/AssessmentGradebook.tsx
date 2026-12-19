@@ -1,6 +1,6 @@
 'use client';
 
-import { SUBMISSION_FILTERS, type AdminSubmissionDto, type GradebookRow, type SubmissionFilter } from '@academy/shared';
+import { QUIZ_INTEGRITY_KINDS, SUBMISSION_FILTERS, type AdminSubmissionDto, type GradebookRow, type SubmissionFilter } from '@academy/shared';
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { TextAreaField, TextField } from '@/components/forms/fields';
 import { QuizReview } from '@/components/learn/QuizReview';
@@ -16,6 +16,23 @@ import { adminAssessmentEndpoints, type AssessmentEndpoints } from './assessment
 interface Book {
   assessment: { id: string; type: string; titleEn: string; titleAr: string; maxPoints: number; dueAt: string | null; submissionKind: string | null };
   rows: GradebookRow[];
+}
+
+/** Quizzes: possible-cheating signals (left the page, copy, screenshot keys), only those that happened. */
+function IntegrityBadges({ counts }: { counts: GradebookRow['integrity'] }) {
+  const { t } = useI18n();
+  if (!counts) return null;
+  const kinds = QUIZ_INTEGRITY_KINDS.filter((k) => counts[k] > 0);
+  if (!kinds.length) return null;
+  return (
+    <span className="flex flex-wrap gap-1" title={t('admin.assessments.book.integrity.hint')}>
+      {kinds.map((k) => (
+        <Badge key={k} tone="warning">
+          {t(`admin.assessments.book.integrity.${k}`, { count: counts[k] })}
+        </Badge>
+      ))}
+    </span>
+  );
 }
 
 const stateTone: Record<GradebookRow['state'], Tone> = { MISSING: 'danger', IN_PROGRESS: 'info', SUBMITTED: 'warning', GRADED: 'success' };
@@ -273,6 +290,7 @@ export function AssessmentGradebook({ assessmentId, courseId, endpoints: given, 
               {r.late && <Badge tone="warning">{t('assessments.late')}</Badge>}
               {r.hasFile && <Badge>{b('file')}</Badge>}
               {r.repoCheck && <Badge tone={repoTone[r.repoCheck]}>{b(`repo.${r.repoCheck}`)}</Badge>}
+              <IntegrityBadges counts={r.integrity} />
               {r.submittedAt && <span className="text-xs text-muted">{formatDateTime(r.submittedAt, locale)}</span>}
             </div>
             {r.submissionId && (
@@ -314,7 +332,10 @@ export function AssessmentGradebook({ assessmentId, courseId, endpoints: given, 
                   </p>
                 </td>
                 <td className="p-3">
-                  <Badge tone={stateTone[r.state]}>{b(`stateOpt.${r.state}`)}</Badge>
+                  <div className="flex flex-wrap items-center gap-1">
+                    <Badge tone={stateTone[r.state]}>{b(`stateOpt.${r.state}`)}</Badge>
+                    <IntegrityBadges counts={r.integrity} />
+                  </div>
                 </td>
                 <td className="p-3 whitespace-nowrap">
                   {r.submittedAt ? formatDateTime(r.submittedAt, locale) : '—'}
