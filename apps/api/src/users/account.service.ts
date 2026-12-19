@@ -677,6 +677,10 @@ export class AccountService {
       this.prisma.leaderboardOptIn.deleteMany({ where: { userId } }),
       // Challenge entries (links, notes, feedback) go with the points and badges they earned; finisher counts never included deleted accounts.
       this.prisma.challengeEntry.deleteMany({ where: { userId } }),
+      // Quiz games: their rounds, and their name, scores and answers in live games.
+      this.prisma.gameRound.deleteMany({ where: { userId } }),
+      this.prisma.liveGameAnswer.deleteMany({ where: { userId } }),
+      this.prisma.liveGamePlayer.deleteMany({ where: { userId } }),
       // Certificates stay on record (serial, course, dates: the public page says "no longer
       // available"); the printed name and the PDF go.
       this.prisma.certificate.updateMany({ where: { enrollment: { userId } }, data: { nameOnCertificate: '', nameOnCertificateAr: null, pdfKey: null, revokeReason: null } }),
