@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import type { ComponentProps, ReactNode } from 'react';
+import { LogoLoader } from './LogoLoader';
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'accent';
 type Size = 'sm' | 'md' | 'lg';
@@ -41,12 +42,7 @@ export function Button({
       disabled={loading || disabled}
       aria-busy={loading || undefined}
     >
-      {loading && (
-        <span
-          aria-hidden
-          className="size-4 animate-spin rounded-full border-2 border-current border-e-transparent"
-        />
-      )}
+      {loading && <LogoLoader tone="current" className="w-8 shrink-0" />}
       {children}
     </button>
   );

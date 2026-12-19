@@ -29,6 +29,15 @@ function analyticsOrigin(): string | null {
 const analytics = analyticsOrigin();
 /** Umami Cloud serves its script from cloud.umami.is but sends events to gateway.umami.is. */
 const analyticsConnect = analytics === 'https://cloud.umami.is' ? `${analytics} https://gateway.umami.is` : analytics;
+/**
+ * Microsoft Clarity (heatmaps and recordings, production only): www.clarity.ms serves the tag,
+ * scripts.clarity.ms the recorder, *.clarity.ms and c.bing.com receive the data
+ * (learn.microsoft.com/clarity/setup-and-installation/clarity-csp).
+ */
+const clarity =
+  process.env.NEXT_PUBLIC_ACADEMY_ENVIRONMENT === 'production' && /^[a-z0-9]{6,16}$/.test(process.env.NEXT_PUBLIC_CLARITY_ID ?? '')
+    ? { script: 'https://*.clarity.ms', connect: 'https://*.clarity.ms https://c.bing.com' }
+    : null;
 // Cloudflare Web Analytics (cookieless) is injected by Cloudflare when enabled on the zone.
 const cfInsights = { script: 'https://static.cloudflareinsights.com', connect: 'https://cloudflareinsights.com' };
 // The AgentSpace chat assistant (src/components/layout/ChatWidget.tsx): its script and the API it talks to.
@@ -44,7 +53,7 @@ const chatAgent = { script: 'https://agentspace.pro', connect: 'https://agentspa
  */
 const csp = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline' ${cfInsights.script} ${chatAgent.script}${isDev ? " 'unsafe-eval'" : ''}${analytics ? ` ${analytics}` : ''}`,
+  `script-src 'self' 'unsafe-inline' ${cfInsights.script} ${chatAgent.script}${isDev ? " 'unsafe-eval'" : ''}${analytics ? ` ${analytics}` : ''}${clarity ? ` ${clarity.script}` : ''}`,
   "style-src 'self' 'unsafe-inline'",
   // Signed storage URLs: R2 over https in production, MinIO on localhost in the local stacks only.
   `img-src 'self' data: blob: https:${localImages ? ' http://localhost:* http://127.0.0.1:*' : ''}`,
@@ -52,7 +61,7 @@ const csp = [
   `media-src 'self'${storage ? ` ${storage}` : ''}${localImages ? ' http://localhost:* http://127.0.0.1:*' : ''}`,
   "font-src 'self' data:",
   // Admins upload hosted lesson videos straight to the private R2 bucket (signed PUT links).
-  `connect-src 'self'${storage ? ` ${storage}` : ''} ${cfInsights.connect} ${chatAgent.connect}${analyticsConnect ? ` ${analyticsConnect}` : ''}${isDev ? ' ws:' : ''}${localImages ? ' http://localhost:* http://127.0.0.1:*' : ''}`,
+  `connect-src 'self'${storage ? ` ${storage}` : ''} ${cfInsights.connect} ${chatAgent.connect}${analyticsConnect ? ` ${analyticsConnect}` : ''}${clarity ? ` ${clarity.connect}` : ''}${isDev ? ' ws:' : ''}${localImages ? ' http://localhost:* http://127.0.0.1:*' : ''}`,
   'frame-src https://www.youtube-nocookie.com',
   "object-src 'none'",
   "base-uri 'self'",
@@ -94,7 +103,7 @@ const nextConfig: NextConfig = {
   outputFileTracingRoot: path.resolve(process.cwd(), '../..'),
   // The open-source roadmaps are read from Markdown when a page renders (the header's Learn
   // menu lists them on every page, and ISR re-renders pages at run time): ship the files.
-  outputFileTracingIncludes: { '/**': ['./src/content/roadmaps/*.md'] },
+  outputFileTracingIncludes: { '/**': ['./src/content/roadmaps/**/*.md'] },
   poweredByHeader: false,
   // Inline the (small) CSS into the HTML: no render-blocking stylesheet round trips on slow mobile networks.
   experimental: { inlineCss: true },

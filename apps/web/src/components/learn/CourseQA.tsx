@@ -26,6 +26,7 @@ import { api, ApiError } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
 import { formatDateTime, viewerTimezone } from '@/lib/format';
 import { useSearchParam } from '@/lib/use-search-param';
+import { LoadingLine } from '@/components/ui/LogoLoader';
 
 export interface QaSession {
   id: string;
@@ -216,7 +217,7 @@ export function CourseQA({
       </form>
 
       {error && <Alert tone="danger">{error}</Alert>}
-      {!data && !error && <p className="text-muted">{t('admin.common.loading')}</p>}
+      {!data && !error && <LoadingLine>{t('admin.common.loading')}</LoadingLine>}
       {data && (
         <>
           <p role="status" className="text-sm text-muted">
@@ -430,7 +431,7 @@ function Thread({ slug, id, sessions, onBack }: { slug: string; id: string; sess
     return (
       <div className="flex flex-col gap-4">
         {back}
-        {error ? <Alert tone="danger">{error}</Alert> : <p className="text-muted">{t('admin.common.loading')}</p>}
+        {error ? <Alert tone="danger">{error}</Alert> : <LoadingLine>{t('admin.common.loading')}</LoadingLine>}
       </div>
     );
   }

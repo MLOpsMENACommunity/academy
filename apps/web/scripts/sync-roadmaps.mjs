@@ -5,10 +5,16 @@
 //
 // Never edit the copies here: change the roadmap in the CMS, then run this script and commit.
 //
+// The academy's Arabic translations of the bodies (src/content/roadmaps/ar/<slug>.md) are not
+// in the CMS and this script never writes them. Each records the hash of the English body it
+// translates (`source:`); the script lists the ones a sync made out of date, and those pages
+// show the English body in Arabic until the translation and its hash are updated.
+//
 //   pnpm roadmaps:sync                          fetch https://admin.mlopsmena.com/api/public/content
 //   pnpm roadmaps:sync --check                  exit 1 if the copies differ, change nothing
 //   CMS_API_URL=http://localhost:8787 pnpm roadmaps:sync     another CMS (e.g. the website's local one)
 //   pnpm roadmaps:sync --file snapshot.json     a saved /api/public/content answer, offline
+import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -108,6 +114,22 @@ const local = existsSync(to) ? readdirSync(to).filter((f) => f.endsWith('.md')) 
 for (const name of local.filter((f) => !wanted.has(f)).sort()) {
   changed.push(`- ${name}`);
   if (!check) rmSync(join(to, name));
+}
+
+// The same hash as roadmapSourceHash in src/lib/roadmaps.ts.
+const sourceHash = (body) =>
+  createHash('sha256').update(body.replace(/\r\n/g, '\n').trim()).digest('hex').slice(0, 16);
+const stale = [];
+for (const r of published) {
+  const target = join(to, 'ar', `${r.slug}.md`);
+  if (!existsSync(target)) continue;
+  const m = /^source:\s*"?([0-9a-f]+)"?\s*$/m.exec(readFileSync(target, 'utf8'));
+  if (m?.[1] !== sourceHash(r.body)) stale.push(`ar/${r.slug}.md (source: ${sourceHash(r.body)})`);
+}
+if (stale.length > 0) {
+  console.warn(
+    `roadmaps:sync: these Arabic translations no longer match the English body, so the Arabic pages show English until they are updated:\n${stale.join('\n')}`,
+  );
 }
 
 const source = file ?? api;

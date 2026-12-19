@@ -96,7 +96,10 @@
     "notFoundBody": "The page you're looking for doesn't exist or has moved.",
     "goHome": "Go to the homepage",
     "generic": "Something went wrong. Please try again.",
-    "network": "We couldn't reach the server. Check your connection and try again."
+    "network": "We couldn't reach the server. Check your connection and try again.",
+    "pageCrashTitle": "This page didn’t load",
+    "pageCrashBody": "The site was just updated, or the connection dropped. Reload the page to get the latest version.",
+    "reload": "Reload the page"
   },
   "forms": {
     "choose": "Choose…",
@@ -3552,6 +3555,11 @@
       "referralMemberName": "Member's name",
       "referralMemberHint": "The MLOps MENA community member who told you about us.",
       "referredBy": "referred by {name}"
+    },
+    "consultation": {
+      "title": "Book a consultation",
+      "body": "Book a 1:1 call with {name}: an architecture review, a career question or a second opinion on your ML system.",
+      "cta": "Book a consultation"
     }
   },
   "policy": {
@@ -3854,6 +3862,7 @@
     "whoFor": "Who it is for",
     "published": "First published by MLOps MENA on {date}",
     "englishNotice": "The full roadmap below is published in English. The overview, phases, and every resource link work the same in both languages.",
+    "translatedNotice": "This is the MLOps MENA Academy's translation of the English roadmap. Resource titles, tools and code stay in English, and most of the linked resources are in English.",
     "otherRoadmaps": "Other roadmaps",
     "pathsTitle": "Prefer a guided route?",
     "pathsBody": "The MLOps MENA learning paths put academy courses and free recordings in order, one step at a time.",

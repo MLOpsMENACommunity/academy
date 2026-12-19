@@ -9,7 +9,7 @@ import { isLocale } from '@/i18n/config';
 import { createTranslator } from '@/i18n/translator';
 import { formatDate } from '@/lib/format';
 import { jsonLd } from '@/lib/jsonld';
-import { getRoadmap, getRoadmaps, localizeRoadmap, phaseLabel, websiteRoadmapUrl } from '@/lib/roadmaps';
+import { getRoadmap, getRoadmaps, localizeRoadmap, phaseLabel, roadmapBody, websiteRoadmapUrl } from '@/lib/roadmaps';
 import { DEFAULT_OG_IMAGE, notFoundMetadata } from '@/lib/seo';
 import { absoluteUrl, community } from '@/lib/site';
 
@@ -64,6 +64,7 @@ export default async function RoadmapPage({ params }: Props) {
   if (!isLocale(locale) || !raw) notFound();
   const t = createTranslator(locale);
   const r = localizeRoadmap(raw, locale);
+  const body = roadmapBody(slug, locale)!;
   const a = accentStyle[r.accent];
   const others = getRoadmaps()
     .filter((o) => o.slug !== slug)
@@ -75,7 +76,7 @@ export default async function RoadmapPage({ params }: Props) {
     learningResourceType: 'Reading list',
     headline: r.title,
     description: r.tagline,
-    inLanguage: 'en',
+    inLanguage: body.lang,
     datePublished: r.published || undefined,
     url: absoluteUrl(`/${locale}/roadmaps/${slug}`),
     mainEntityOfPage: websiteRoadmapUrl(slug, locale),
@@ -138,9 +139,10 @@ export default async function RoadmapPage({ params }: Props) {
       <Container className="py-10 sm:py-14">
         <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_16rem] lg:gap-14">
           <div className="min-w-0">
-            {locale !== 'en' && <p className="mb-8 max-w-[70ch] rounded-card bg-info-soft p-4 text-[0.9375rem] leading-relaxed text-body">{t('roadmaps.englishNotice')}</p>}
-            {/* The body is English on both editions (as on mlopsmena.com): laid out left to right, read as English. */}
-            <article dir="ltr" lang="en" className={`prose-academy prose-roadmap ${a.rule}`} dangerouslySetInnerHTML={{ __html: raw.html }} />
+            {locale !== body.lang && <p className="mb-8 max-w-[70ch] rounded-card bg-info-soft p-4 text-[0.9375rem] leading-relaxed text-body">{t('roadmaps.englishNotice')}</p>}
+            {body.lang === 'ar' && <p className="mb-8 max-w-[70ch] rounded-card bg-info-soft p-4 text-[0.9375rem] leading-relaxed text-body">{t('roadmaps.translatedNotice')}</p>}
+            {/* Arabic pages show the academy's Arabic translation when there is a current one; otherwise the English body, laid out left to right. */}
+            <article dir={body.lang === 'ar' ? 'rtl' : 'ltr'} lang={body.lang} className={`prose-academy prose-roadmap ${a.rule}`} dangerouslySetInnerHTML={{ __html: body.html }} />
           </div>
 
           <aside className="hidden lg:block">

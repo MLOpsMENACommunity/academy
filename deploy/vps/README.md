@@ -94,6 +94,42 @@ gh workflow run vps-secrets.yml --ref vYYYY.MM.DD-N -f copy_database=true # and 
   window, never after the cutover.
 - New values apply at the next deploy (`deploy <current tag>`).
 
+## SSH through the Cloudflare Tunnel
+
+GitHub's runners get a different Azure IP on every run and the hosting firewall drops SSH from
+some of them, so a deploy over `189.105.38.238:22` fails at random. SSH therefore goes through a
+Cloudflare Tunnel: `cloudflared` on the VPS connects out to Cloudflare, and Cloudflare Access
+lets in only the GitHub service token and the core team. Port 22 is then closed to the internet.
+
+- **Server:** `cloudflared` runs as a service (`sudo cloudflared service install <tunnel token>`),
+  tunnel `academy-vps-ssh`, ingress `ssh-academy.mlopsmena.com → ssh://localhost:22` (a
+  one-level subdomain, so Universal SSL covers it). The tunnel token and the service token are in
+  `~/.config/mlops-academy/tunnel.env` on Aya's laptop.
+- **Access application** `ssh-academy.mlopsmena.com`: a Service Auth policy for the service token
+  `github-actions-deploy`, and an Allow policy for aya@ and hossam@mlopsmena.com (one-time PIN).
+- **GitHub** (production environment secrets): `VPS_SSH_HOSTNAME=ssh-academy.mlopsmena.com`,
+  `CF_ACCESS_CLIENT_ID`, `CF_ACCESS_CLIENT_SECRET`. With these set, `deploy-vps.yml` installs
+  `cloudflared` and connects through it (`HostKeyAlias` keeps the pinned host key check);
+  without them it falls back to `VPS_HOST:22`.
+- **Aya and Hossam:** `brew install cloudflared`, then in `~/.ssh/config`:
+
+  ```
+  Host academy-vps
+    HostName ssh-academy.mlopsmena.com
+    User aya            # or hossam
+    HostKeyAlias 189.105.38.238
+    ProxyCommand cloudflared access ssh --hostname %h
+  ```
+
+- **From a browser** (any computer, nothing to install): open https://ssh-academy.mlopsmena.com,
+  sign in with the email code, then log in as `aya` or `hossam` with your key. The Access app is
+  type `ssh` (browser-rendered terminal).
+- **Emergency:** the Hostinger hPanel → VPS → Browser terminal works even if the tunnel is down.
+
+  `ssh academy-vps` opens a browser once for the email code. Check this works **before** closing
+  port 22 (`sudo ufw delete limit 22/tcp`). To undo: `sudo ufw limit 22/tcp`, or the Hostinger
+  browser console if nothing else works.
+
 ## Deploy user (CI)
 
 CI deploys with its own SSH key, on its own user `deploy`, never with Aya's or Hossam's keys.

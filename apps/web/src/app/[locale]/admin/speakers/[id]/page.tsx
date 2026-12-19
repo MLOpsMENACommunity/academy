@@ -15,6 +15,7 @@ import { useI18n } from '@/i18n/client';
 import { api, ApiError } from '@/lib/api';
 import { useSearchParam } from '@/lib/use-search-param';
 import type { AdminSpeaker } from '../types';
+import { LoadingLine } from '@/components/ui/LogoLoader';
 
 export default function EditSpeaker() {
   const { locale, t } = useI18n();
@@ -34,7 +35,7 @@ export default function EditSpeaker() {
   }, [id, version]);
 
   if (error) return <Alert tone="danger">{t(error === 'notFound' ? 'errors.notFound' : 'errors.generic')}</Alert>;
-  if (!speaker) return <p className="text-muted">{t('admin.common.loading')}</p>;
+  if (!speaker) return <LoadingLine>{t('admin.common.loading')}</LoadingLine>;
   const visible = Boolean(speaker.slug) && speaker.courses + speaker.events > 0;
 
   return (

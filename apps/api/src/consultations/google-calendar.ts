@@ -4,8 +4,15 @@ import { OAuth2Client } from 'google-auth-library';
 import { ENV } from '../config/config.module';
 import type { Env } from '../config/env';
 
-/** Read busy times (free/busy only, never event details) and add, move and remove the calls' own events. */
-export const GOOGLE_CALENDAR_SCOPES = ['openid', 'email', 'https://www.googleapis.com/auth/calendar.freebusy', 'https://www.googleapis.com/auth/calendar.events'];
+/**
+ * Read busy times (free/busy only, never event details) and add, move and remove the calls' own events.
+ * `calendar.events.owned` (calendars the expert owns) is the narrowest scope that can put a Meet event in
+ * their primary calendar; it is what the Google Cloud consent screen declares for verification.
+ */
+export const GOOGLE_CALENDAR_EVENTS_SCOPE = 'https://www.googleapis.com/auth/calendar.events.owned';
+export const GOOGLE_CALENDAR_SCOPES = ['openid', 'email', 'https://www.googleapis.com/auth/calendar.freebusy', GOOGLE_CALENDAR_EVENTS_SCOPE];
+/** Scopes that let us manage the calls' events: the current one, or the broader one experts granted before. */
+export const GOOGLE_CALENDAR_EVENT_SCOPES_ACCEPTED = [GOOGLE_CALENDAR_EVENTS_SCOPE, 'https://www.googleapis.com/auth/calendar.events'];
 const CONNECT_LINK_TTL_MS = 10 * 60_000;
 const API = 'https://www.googleapis.com/calendar/v3';
 

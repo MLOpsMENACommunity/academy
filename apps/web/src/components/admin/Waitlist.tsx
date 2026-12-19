@@ -14,6 +14,7 @@ import { downloadViaApi } from '@/lib/download';
 import { errorMessage } from '@/lib/errors';
 import { formatDate } from '@/lib/format';
 import { issuesToErrors } from '@/lib/zod-errors';
+import { LoadingLine } from '@/components/ui/LogoLoader';
 
 const newKey = () => crypto.randomUUID();
 
@@ -100,7 +101,7 @@ export function Waitlist({ courseId, status, titleEn, titleAr, apiBase }: { cour
     }
   }
 
-  if (!data) return error ? <Alert tone="danger">{error}</Alert> : <p className="text-muted">{t('admin.common.loading')}</p>;
+  if (!data) return error ? <Alert tone="danger">{error}</Alert> : <LoadingLine>{t('admin.common.loading')}</LoadingLine>;
 
   const guests = data.entries.filter((e) => !e.student).length;
   const entries = show ? data.entries.filter((e) => (show === 'guests' ? !e.student : e.student)) : data.entries;
