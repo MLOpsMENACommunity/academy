@@ -2559,6 +2559,15 @@ model ConsultantProfile {
   /// Degrees and schools, one per line.
   educationEn        String     @default("")
   educationAr        String     @default("")
+  /// "APPROVED" | "PENDING" | "DENIED" (CHECK constraint). A speaker's own request to offer
+  /// consultations starts PENDING; the speakers team approves or denies it. Only APPROVED can be listed.
+  status             String     @default("APPROVED")
+  /// What the speaker wrote when asking to offer consultations.
+  applicationMessage String     @default("")
+  appliedAt          DateTime?
+  /// Why the request was denied (shown to the speaker).
+  decisionNote       String?
+  reviewedAt         DateTime?
   createdAt          DateTime   @default(now())
   updatedAt          DateTime   @updatedAt
 
@@ -2719,6 +2728,8 @@ model ConsultationCoupon {
   active       Boolean               @default(true)
   /// For the team only.
   note         String?
+  /// Made by the expert on their own page (consultations/expert), not by an admin.
+  createdByExpert Boolean            @default(false)
   createdAt    DateTime              @default(now())
   updatedAt    DateTime              @updatedAt
   bookings     ConsultationBooking[]
