@@ -1,11 +1,11 @@
 'use client';
 
-import type { LiveGameStateDto, LivePlayerDto } from '@academy/shared';
+import { LIVE_POLL_LIMITS, type LiveGameStateDto, type LivePlayerDto } from '@academy/shared';
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { RequireAuth } from '@/components/auth/RequireAuth';
 import { Alert } from '@/components/ui/Alert';
-import { buttonClass } from '@/components/ui/Button';
+import { Button, buttonClass } from '@/components/ui/Button';
 import { PageSpinner } from '@/components/ui/Spinner';
 import { useI18n } from '@/i18n/client';
 import { intlLocale } from '@/i18n/config';
@@ -17,8 +17,14 @@ import {
   Countdown,
   CountUp,
   GameStage,
+  PollResults,
   Podium,
   questionText,
+  TeamBadge,
+  TeamBoard,
+  TEAMS,
+  tile,
+  tileStyle,
   useCountdown,
 } from './game-ui';
 import { useLiveStream } from './live-stream';
@@ -77,7 +83,25 @@ function Player({ gameId }: { gameId: string }) {
     fired.current = key;
   }, [state, me, fire]);
 
-  const pick = async (optionId: string) => {
+  const [ticks, setTicks] = useState<string[]>([]);
+  useEffect(() => setTicks([]), [step]);
+  const [pollText, setPollText] = useState('');
+
+  const vote = async (body: { option: number } | { text: string }) => {
+    if (sending) return;
+    setSending(true);
+    setError(null);
+    try {
+      setMe(await api<LivePlayerDto>(`/live-games/${id}/poll`, { method: 'POST', json: body }));
+      setPollText('');
+    } catch (err) {
+      setError(errorMessage(err, t));
+    } finally {
+      setSending(false);
+    }
+  };
+
+  const pick = async (optionIds: string[]) => {
     if (!state || sending) return;
     setSending(true);
     setError(null);
@@ -85,7 +109,7 @@ function Player({ gameId }: { gameId: string }) {
       setMe(
         await api<LivePlayerDto>(`/live-games/${id}/answer`, {
           method: 'POST',
-          json: { index: state.index, optionId },
+          json: { index: state.index, optionIds },
         }),
       );
     } catch (err) {
@@ -110,7 +134,14 @@ function Player({ gameId }: { gameId: string }) {
   const answer = me.answer && me.answer.index === state.index ? me.answer : null;
   const header = (
     <div className="flex items-center justify-between gap-3 text-sm font-semibold">
-      <bdi className="truncate">{me.name}</bdi>
+      <span className="flex min-w-0 items-center gap-2">
+        <bdi className="truncate">{me.name}</bdi>
+        {me.team !== null && (
+          <span aria-hidden title={t(`games.teams.t${me.team}`)}>
+            {TEAMS[me.team % TEAMS.length]!.emoji}
+          </span>
+        )}
+      </span>
       <span className="flex items-center gap-3 tabular-nums">
         {state.index >= 0 && (
           <span className="text-soft">
@@ -123,6 +154,96 @@ function Player({ gameId }: { gameId: string }) {
       </span>
     </div>
   );
+
+  // ------------------------------------------------------------------ a quick poll or word cloud
+  const poll = state.poll;
+  if (poll) {
+    const canAnswer = !poll.closed && !me.pollAnswered;
+    return (
+      <Shell fx={fx}>
+        {header}
+        <section className="glass g-pop mt-6 rounded-3xl p-5 sm:p-6">
+          <p className="text-soft text-sm font-semibold">
+            {poll.kind === 'POLL' ? `📊 ${t('games.poll.poll')}` : `☁️ ${t('games.poll.cloud')}`}
+          </p>
+          <h1 className="mt-2 text-xl leading-relaxed text-white" dir="auto">
+            {poll.prompt}
+          </h1>
+          {canAnswer && poll.kind === 'POLL' && (
+            <ul className="mt-5 grid gap-3">
+              {poll.options.map((o, i) => (
+                <li key={i}>
+                  <button
+                    type="button"
+                    disabled={sending}
+                    onClick={() => void vote({ option: i })}
+                    style={tileStyle(i)}
+                    className="game-tile flex min-h-16 w-full items-center gap-3 rounded-2xl px-4 text-start text-lg font-bold"
+                  >
+                    <span
+                      aria-hidden
+                      className="grid size-9 place-items-center rounded-xl bg-white/20"
+                    >
+                      {tile(i).shape}
+                    </span>
+                    <span className="relative" dir="auto">
+                      {o}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {canAnswer && poll.kind === 'WORDS' && (
+            <form
+              className="mt-5 space-y-3"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (pollText.trim()) void vote({ text: pollText });
+              }}
+            >
+              <label className="block">
+                <span className="mb-1 block text-sm font-semibold">{t('games.poll.yourWord')}</span>
+                <input
+                  value={pollText}
+                  maxLength={LIVE_POLL_LIMITS.word}
+                  onChange={(e) => setPollText(e.target.value)}
+                  dir="auto"
+                  autoComplete="off"
+                  className="min-h-14 w-full rounded-xl border-2 border-white/30 bg-white px-4 text-lg font-semibold text-fg focus:border-[#16c6d8] focus:outline-none"
+                />
+              </label>
+              <Button
+                type="submit"
+                size="lg"
+                className="w-full"
+                loading={sending}
+                disabled={!pollText.trim()}
+              >
+                {t('games.poll.send')}
+              </Button>
+            </form>
+          )}
+          {!canAnswer && (
+            <div className="mt-5">
+              <p role="status" className="mb-4 font-semibold">
+                {me.pollAnswered ? `🙌 ${t('games.poll.thanks')}` : t('games.poll.closed')}
+              </p>
+              <PollResults poll={poll} />
+            </div>
+          )}
+          <p className="text-soft mt-4 text-xs">
+            {t('games.poll.answered', { count: poll.answered })}
+          </p>
+        </section>
+        {error && (
+          <Alert tone="danger" className="mt-4">
+            {error}
+          </Alert>
+        )}
+      </Shell>
+    );
+  }
 
   // ------------------------------------------------------------------ lobby
   if (state.status === 'LOBBY') {
@@ -140,6 +261,12 @@ function Player({ gameId }: { gameId: string }) {
           />
           <h1 className="g-rise mt-6 text-3xl text-white">{t('games.player.youreIn')}</h1>
           <p className="text-soft mt-2">{t('games.player.seeName', { name: me.name })}</p>
+          {me.team !== null && (
+            <p className="g-pop mt-5">
+              <span className="text-soft me-2 text-sm">{t('games.teams.yourTeam')}</span>
+              <TeamBadge team={me.team} />
+            </p>
+          )}
           <p className="glass mx-auto mt-6 inline-block rounded-full px-4 py-2 text-sm">
             {t('games.player.waiting', { count: state.players })}
           </p>
@@ -168,6 +295,11 @@ function Player({ gameId }: { gameId: string }) {
         <div className="mt-10">
           <Podium rows={state.board} />
         </div>
+        {state.teamBoard.length > 0 && (
+          <div className="mt-8">
+            <TeamBoard rows={state.teamBoard} />
+          </div>
+        )}
         <Link
           href={`/${locale}/learn/${state.course.slug}/games`}
           className={buttonClass('secondary', 'lg', 'mt-10 w-full')}
@@ -222,6 +354,11 @@ function Player({ gameId }: { gameId: string }) {
                 {t('games.player.rankNow', { rank: me.rank })}
               </p>
             </div>
+            {state.teamBoard.length > 0 && (
+              <div className="mt-6">
+                <TeamBoard rows={state.teamBoard} />
+              </div>
+            )}
           </div>
         </div>
       </GameStage>
@@ -263,12 +400,31 @@ function Player({ gameId }: { gameId: string }) {
             </div>
           ) : (
             <div className="mt-5">
+              {q.kind === 'MULTIPLE' && (
+                <p className="text-soft mb-3 text-sm font-semibold">☑️ {t('games.pickAll')}</p>
+              )}
               <AnswerTiles
                 options={q.options}
-                onPick={(o) => void pick(o)}
+                onPick={(o) =>
+                  q.kind === 'MULTIPLE'
+                    ? setTicks((x) => (x.includes(o) ? x.filter((y) => y !== o) : [...x, o]))
+                    : void pick([o])
+                }
                 disabled={sending || msLeft === 0}
                 large
+                selected={q.kind === 'MULTIPLE' ? ticks : undefined}
               />
+              {q.kind === 'MULTIPLE' && (
+                <Button
+                  size="lg"
+                  className="mt-4 w-full"
+                  loading={sending}
+                  disabled={!ticks.length || msLeft === 0}
+                  onClick={() => void pick(ticks)}
+                >
+                  {t('games.submit')}
+                </Button>
+              )}
             </div>
           )}
           {error && (

@@ -31,6 +31,20 @@ export const LIVE_GAME_SECONDS = { min: 10, max: 60, default: 20 } as const;
 export const LIVE_GAME_MAX_PLAYERS = 500;
 /** A live game left without a move for this long ends by itself. */
 export const LIVE_GAME_IDLE_MIN = 60;
+/** Team mode: 0 = everyone for themselves, or 2-4 teams (players go to the smallest team). */
+export const LIVE_GAME_TEAMS = [0, 2, 3, 4] as const;
+/** Quick polls and word clouds between questions: no points, just the room's view. */
+export const LIVE_POLL_KINDS = ['POLL', 'WORDS'] as const;
+export type LivePollKind = (typeof LIVE_POLL_KINDS)[number];
+export const LIVE_POLL_LIMITS = {
+  prompt: 140,
+  option: 60,
+  options: 4,
+  word: 30,
+  cloud: 40,
+} as const;
+/** Up to 9 options can be ticked in a multiple-select question. */
+export const MAX_PICKS = 9;
 /** Answers this late after the deadline still count (slow networks). */
 export const ANSWER_GRACE_MS = 1_500;
 
@@ -123,7 +137,29 @@ export function livePoints(correct: number, rank: number | null): number {
 
 // ------------------------------------------------------------------ requests
 
-export const gameAnswerSchema = z.object({ optionId: z.string().min(1).max(40) });
+/**
+ * One option (single choice, true/false), several (multiple select: right only when exactly the
+ * right set is ticked), or `none` when the time ran out.
+ */
+const picks = {
+  optionId: z.string().min(1).max(40).optional(),
+  optionIds: z.array(z.string().min(1).max(40)).min(1).max(MAX_PICKS).optional(),
+};
+const onePick = (v: { optionId?: string; optionIds?: string[] }) =>
+  Boolean(v.optionId) !== Boolean(v.optionIds);
+const pickMessage = { message: 'Send optionId or optionIds' };
+
+/** The options a request picked, without duplicates. */
+export function pickedIds(v: { optionId?: string; optionIds?: string[] }): string[] {
+  return [...new Set(v.optionIds ?? (v.optionId ? [v.optionId] : []))];
+}
+
+/** Multiple select is right only when exactly the right options are ticked. */
+export function isRightPick(picked: readonly string[], right: readonly string[]): boolean {
+  return picked.length === right.length && right.every((id) => picked.includes(id));
+}
+
+export const gameAnswerSchema = z.object(picks).refine(onePick, pickMessage);
 export type GameAnswerInput = z.infer<typeof gameAnswerSchema>;
 
 export const liveGameCreateSchema = z.object({
@@ -139,6 +175,11 @@ export const liveGameCreateSchema = z.object({
     .min(LIVE_GAME_SECONDS.min)
     .max(LIVE_GAME_SECONDS.max)
     .default(LIVE_GAME_SECONDS.default),
+  teams: z
+    .number()
+    .int()
+    .refine((n) => (LIVE_GAME_TEAMS as readonly number[]).includes(n), 'Pick 0, 2, 3 or 4 teams')
+    .default(0),
 });
 export type LiveGameCreateInput = z.infer<typeof liveGameCreateSchema>;
 
@@ -147,15 +188,81 @@ export const liveGameJoinSchema = z.object({
 });
 export type LiveGameJoinInput = z.infer<typeof liveGameJoinSchema>;
 
-export const liveGameAnswerSchema = z.object({
-  index: z.number().int().min(0).max(LIVE_GAME_QUESTIONS.max),
-  optionId: z.string().min(1).max(40),
-});
+export const liveGameAnswerSchema = z
+  .object({ index: z.number().int().min(0).max(LIVE_GAME_QUESTIONS.max), ...picks })
+  .refine(onePick, pickMessage);
 export type LiveGameAnswerInput = z.infer<typeof liveGameAnswerSchema>;
 
 export const LIVE_HOST_ACTIONS = ['START', 'NEXT', 'REVEAL', 'END'] as const;
 export const liveGameActionSchema = z.object({ action: z.enum(LIVE_HOST_ACTIONS) });
 export type LiveGameAction = z.infer<typeof liveGameActionSchema>['action'];
+
+const pollText = (max: number) => z.string().trim().min(1).max(max);
+/** The host opens a quick poll (2-4 options) or a word cloud. */
+export const livePollCreateSchema = z.discriminatedUnion('kind', [
+  z.object({
+    kind: z.literal('POLL'),
+    prompt: pollText(LIVE_POLL_LIMITS.prompt),
+    options: z.array(pollText(LIVE_POLL_LIMITS.option)).min(2).max(LIVE_POLL_LIMITS.options),
+  }),
+  z.object({ kind: z.literal('WORDS'), prompt: pollText(LIVE_POLL_LIMITS.prompt) }),
+]);
+export type LivePollCreateInput = z.infer<typeof livePollCreateSchema>;
+
+export const LIVE_POLL_ACTIONS = ['CLOSE', 'CLEAR', 'HIDE_WORD'] as const;
+export const livePollActionSchema = z.object({
+  action: z.enum(LIVE_POLL_ACTIONS),
+  word: z.string().max(LIVE_POLL_LIMITS.word).optional(),
+});
+export type LivePollActionInput = z.infer<typeof livePollActionSchema>;
+
+/** A player's poll answer: the option's number, or a word or short phrase for a word cloud. */
+export const livePollAnswerSchema = z
+  .object({
+    option: z
+      .number()
+      .int()
+      .min(0)
+      .max(LIVE_POLL_LIMITS.options - 1)
+      .optional(),
+    text: pollText(LIVE_POLL_LIMITS.word).optional(),
+  })
+  .refine((v) => (v.option === undefined) !== (v.text === undefined), {
+    message: 'Send option or text',
+  });
+export type LivePollAnswerInput = z.infer<typeof livePollAnswerSchema>;
+
+/** How a word-cloud answer is counted: lower case, single spaces, no edge punctuation. */
+export function cloudWord(text: string): string {
+  return text
+    .toLocaleLowerCase()
+    .replace(/[\s\u200f\u200e]+/g, ' ')
+    .replace(/^[\p{P}\p{S}\s]+|[\p{P}\p{S}\s]+$/gu, '')
+    .slice(0, LIVE_POLL_LIMITS.word);
+}
+
+/** Team scores are the average of the members' scores, so a big team doesn't win by size alone. */
+export function teamScores(
+  teams: number,
+  players: readonly { team: number | null; score: number }[],
+): { team: number; score: number; players: number }[] {
+  const out = Array.from({ length: teams }, (_, team) => ({ team, score: 0, players: 0 }));
+  for (const p of players) {
+    if (p.team === null || p.team >= teams) continue;
+    out[p.team]!.score += p.score;
+    out[p.team]!.players += 1;
+  }
+  return out
+    .map((t) => ({ ...t, score: t.players ? Math.round(t.score / t.players) : 0 }))
+    .sort((a, b) => b.score - a.score || a.team - b.team);
+}
+
+/** The team a new player joins: the smallest, the first on a tie. */
+export function smallestTeam(teams: number, sizes: readonly number[]): number {
+  let best = 0;
+  for (let t = 1; t < teams; t++) if ((sizes[t] ?? 0) < (sizes[best] ?? 0)) best = t;
+  return best;
+}
 
 // ------------------------------------------------------------------ responses
 
@@ -169,7 +276,8 @@ export interface GameOptionDto {
 export interface GameQuestionDto {
   promptEn: string;
   promptAr: string;
-  kind: 'SINGLE' | 'TRUE_FALSE';
+  /** MULTIPLE: tick every right option, then send. */
+  kind: 'SINGLE' | 'TRUE_FALSE' | 'MULTIPLE';
   options: GameOptionDto[];
 }
 
@@ -267,6 +375,35 @@ export interface LiveGameStateDto {
   answered: number;
   /** Top 5 (the podium when ended). */
   board: { rank: number; name: string; score: number }[];
+  /** Team mode: number of teams (0 = none) and, after a question and at the end, their scores. */
+  teams: number;
+  teamBoard: { team: number; score: number; players: number }[];
+  /** A quick poll or word cloud the host opened (no points). */
+  poll: LivePollDto | null;
+}
+
+export interface LivePollDto {
+  id: string;
+  kind: LivePollKind;
+  prompt: string;
+  options: string[];
+  closed: boolean;
+  answered: number;
+  /** POLL: votes per option, in order. */
+  counts: number[];
+  /** WORDS: the most given answers (hidden ones left out). */
+  words: { word: string; count: number }[];
+}
+
+/** One question in the host's end-of-game report, hardest first. */
+export interface LiveReportRowDto {
+  index: number;
+  promptEn: string;
+  promptAr: string;
+  answered: number;
+  right: number;
+  /** The wrong option picked most, if anyone picked a wrong one. */
+  topWrong: { labelEn: string; labelAr: string; count: number } | null;
 }
 
 export interface LivePlayerDto {
@@ -275,10 +412,14 @@ export interface LivePlayerDto {
   rank: number;
   streak: number;
   correct: number;
+  /** Team mode: this player's team (0-based). */
+  team: number | null;
+  /** Whether this player answered the open poll. */
+  pollAnswered: boolean;
   /** This player's answer to the current question, if any. */
   answer: {
     index: number;
-    optionId: string;
+    optionIds: string[];
     correct: boolean | null;
     points: number | null;
   } | null;
@@ -286,6 +427,19 @@ export interface LivePlayerDto {
 
 export interface LiveHostDto extends LiveGameStateDto {
   /** Lobby: everyone who joined (newest first, up to 100). */
-  names: string[];
+  names: { name: string; team: number | null }[];
   poolSize: number;
+  /** When ended: every question, the most missed first. */
+  report: LiveReportRowDto[] | null;
+}
+
+/** Teaching → Games: the course's recent live games. */
+export interface LiveGameSummaryDto {
+  id: string;
+  createdAt: string;
+  endedAt: string | null;
+  status: LiveGameStatus;
+  players: number;
+  questions: number;
+  teams: number;
 }

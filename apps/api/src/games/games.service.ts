@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import {
   answerPoints,
+  isRightPick,
   boardName,
   dayStreak,
   GAME_DAILY_POINTS_CAP,
@@ -36,6 +37,8 @@ import {
 interface StoredAnswer {
   questionId: string;
   optionId: string | null;
+  /** Every option ticked (multiple select). */
+  optionIds?: string[];
   correct: boolean;
   points: number;
   ms: number;
@@ -224,7 +227,7 @@ export class GamesService {
   async answer(
     user: AuthUser,
     roundId: string,
-    optionId: string,
+    picked: string[],
     now = new Date(),
   ): Promise<GameAnswerResultDto> {
     const round = await this.own(user, roundId);
@@ -239,9 +242,11 @@ export class GamesService {
     const right = q ? correctIds(q) : [];
     const limitMs = GAME_RULES[round.mode].seconds * 1000;
     const ms = now.getTime() - round.shownAt.getTime();
-    // An option that isn't this question's (or "time's up", sent as "none") is a wrong answer.
-    const chosen = q?.options.some((o) => o.id === optionId) ? optionId : null;
-    const correct = chosen !== null && right.includes(chosen);
+    // Options that aren't this question's (or "time's up", sent as "none") don't count.
+    const chosen = picked.filter((id) => q?.options.some((o) => o.id === id));
+    const correct =
+      chosen.length > 0 &&
+      (q?.kind === 'MULTIPLE' ? isRightPick(chosen, right) : chosen.length === 1 && right.includes(chosen[0]!));
     const late = ms > limitMs + 1_500;
     const points = answerPoints(correct, ms, limitMs, round.streak);
     const streak = points > 0 ? round.streak + 1 : 0;
@@ -251,7 +256,8 @@ export class GamesService {
       ...((round.answers as unknown as StoredAnswer[]) ?? []),
       {
         questionId: round.questionIds[round.index]!,
-        optionId: chosen,
+        optionId: chosen[0] ?? null,
+        optionIds: chosen,
         correct: points > 0,
         points,
         ms,

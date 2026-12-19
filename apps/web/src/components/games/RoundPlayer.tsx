@@ -34,7 +34,9 @@ function Round({ slug, roundId }: { slug: string; roundId: string }) {
   const router = useRouter();
   const [round, setRound] = useState<GameRoundDto | null>(null);
   const [endsAt, setEndsAt] = useState<number | null>(null);
-  const [picked, setPicked] = useState<string | null>(null);
+  const [picked, setPicked] = useState<string[] | null>(null);
+  /** Multiple select: ticked but not sent yet. */
+  const [ticks, setTicks] = useState<string[]>([]);
   const [result, setResult] = useState<GameAnswerResultDto | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [again, setAgain] = useState(false);
@@ -47,6 +49,7 @@ function Round({ slug, roundId }: { slug: string; roundId: string }) {
   const load = useCallback(() => {
     setResult(null);
     setPicked(null);
+    setTicks([]);
     api<GameRoundDto>(`/games/rounds/${encodeURIComponent(roundId)}`)
       .then((r) => {
         setRound(r);
@@ -57,14 +60,14 @@ function Round({ slug, roundId }: { slug: string; roundId: string }) {
   useEffect(load, [load]);
 
   const send = useCallback(
-    async (optionId: string) => {
+    async (ids: string[] | 'none') => {
       if (sending.current || result) return;
       sending.current = true;
-      setPicked(optionId);
+      setPicked(ids === 'none' ? ['none'] : ids);
       try {
         const r = await api<GameAnswerResultDto>(
           `/games/rounds/${encodeURIComponent(roundId)}/answer`,
-          { method: 'POST', json: { optionId } },
+          { method: 'POST', json: ids === 'none' ? { optionId: 'none' } : { optionIds: ids } },
         );
         setResult(r);
         setEndsAt(null);
@@ -182,10 +185,11 @@ function Round({ slug, roundId }: { slug: string; roundId: string }) {
     for (const o of q.options)
       marks[o.id] = result.correctOptionIds.includes(o.id)
         ? 'right'
-        : o.id === picked
+        : picked?.includes(o.id)
           ? 'wrong'
           : 'faded';
-  else if (picked) marks[picked] = 'picked';
+  else if (picked) for (const id of picked) marks[id] = 'picked';
+  const multi = q?.kind === 'MULTIPLE';
 
   return (
     <GameStage>
@@ -246,12 +250,30 @@ function Round({ slug, roundId }: { slug: string; roundId: string }) {
               </div>
             )}
             <div className="mt-6">
+              {multi && !result && (
+                <p className="text-soft mb-3 text-sm font-semibold">☑️ {t('games.pickAll')}</p>
+              )}
               <AnswerTiles
                 options={q.options}
-                onPick={(id) => void send(id)}
+                onPick={(id) =>
+                  multi
+                    ? setTicks((x) => (x.includes(id) ? x.filter((y) => y !== id) : [...x, id]))
+                    : void send([id])
+                }
                 disabled={Boolean(picked) || Boolean(result)}
                 marks={marks}
+                selected={multi && !picked ? ticks : undefined}
               />
+              {multi && !result && (
+                <Button
+                  size="lg"
+                  className="mt-4 w-full sm:w-auto"
+                  disabled={!ticks.length || Boolean(picked)}
+                  onClick={() => void send(ticks)}
+                >
+                  {t('games.submit')}
+                </Button>
+              )}
             </div>
             {!q.options.length && !result && (
               <Button className="mt-4" variant="secondary" onClick={() => void send('none')}>
@@ -269,7 +291,7 @@ function Round({ slug, roundId }: { slug: string; roundId: string }) {
             <p className="text-2xl font-bold text-white">
               {result.correct
                 ? `✓ ${t('games.correct')}`
-                : picked === 'none'
+                : picked?.[0] === 'none'
                   ? `⏰ ${t('games.timeUp')}`
                   : result.late
                     ? `⏰ ${t('games.tooLate')}`

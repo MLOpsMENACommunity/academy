@@ -4,8 +4,13 @@ import { Throttle } from '@nestjs/throttler';
 import {
   liveGameActionSchema,
   liveGameCreateSchema,
+  livePollActionSchema,
+  livePollCreateSchema,
   type LiveGameCreateInput,
+  type LiveGameSummaryDto,
   type LiveHostDto,
+  type LivePollActionInput,
+  type LivePollCreateInput,
 } from '@academy/shared';
 import type { Response } from 'express';
 import { CurrentUser, type AuthUser } from '../common/decorators';
@@ -30,6 +35,14 @@ export class TeachLiveGamesController {
   @Header('Cache-Control', 'private, no-store')
   async pool(@Param('courseId') courseId: string): Promise<{ poolSize: number }> {
     return { poolSize: await this.live.poolSize(courseId) };
+  }
+
+  /** The course's last 10 live games (to open a finished one's report). */
+  @Get(':courseId/live-games')
+  @CourseCan('MANAGE_ASSESSMENTS')
+  @Header('Cache-Control', 'private, no-store')
+  list(@Param('courseId') courseId: string): Promise<LiveGameSummaryDto[]> {
+    return this.live.list(courseId);
   }
 
   /** 409 GAMES_NOT_READY. Ends any game of the course still open. */
@@ -61,6 +74,30 @@ export class TeachLiveGamesController {
     @Body(new ZodPipe(liveGameActionSchema)) body: { action: 'START' | 'NEXT' | 'REVEAL' | 'END' },
   ): Promise<LiveHostDto> {
     return this.live.act(courseId, id, body.action);
+  }
+
+  /** Opens a quick poll or word cloud (in the lobby or after a question). 409 LIVE_POLL_NOW. */
+  @Post(':courseId/live-games/:id/poll')
+  @CourseCan('MANAGE_ASSESSMENTS')
+  @Throttle(WRITE_LIMIT)
+  openPoll(
+    @Param('courseId') courseId: string,
+    @Param('id') id: string,
+    @Body(new ZodPipe(livePollCreateSchema)) body: LivePollCreateInput,
+  ): Promise<LiveHostDto> {
+    return this.live.openPoll(courseId, id, body);
+  }
+
+  /** CLOSE (stop answers, keep the results up), CLEAR (back to the game), HIDE_WORD (take a word off the cloud). */
+  @Post(':courseId/live-games/:id/poll/action')
+  @CourseCan('MANAGE_ASSESSMENTS')
+  @Throttle(WRITE_LIMIT)
+  pollAction(
+    @Param('courseId') courseId: string,
+    @Param('id') id: string,
+    @Body(new ZodPipe(livePollActionSchema)) body: LivePollActionInput,
+  ): Promise<LiveHostDto> {
+    return this.live.pollAction(courseId, id, body);
   }
 
   @Get(':courseId/live-games/:id/events')

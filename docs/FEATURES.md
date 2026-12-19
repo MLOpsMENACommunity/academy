@@ -1490,7 +1490,8 @@ and no cost: everything runs on the academy's API and database.
 
 **Where the questions come from:** quizzes marked **Use its questions in the course's quiz games**
 (Assessments → quiz → the box under the draw settings). Only published quizzes, and only their
-single-choice and true/false questions with a right option. A quiz that counts for the certificate
+single-choice, multiple-select and true/false questions with a right option. A multiple-select
+question is right only when exactly the right options are ticked (then **Send my answer**). A quiz that counts for the certificate
 can't be marked (the games show each answer at once). The games open when the course has at least
 5 such questions; the learn page then shows a **Quiz games** card (Play, Join with a PIN).
 
@@ -1529,6 +1530,26 @@ can't be marked (the games show each answer at once). The games open when the co
    per right answer plus 10/6/3 for the top three (source `LIVE_GAME`, once per game). A game left
    for 60 minutes ends by itself.
 
+**Live game extras:**
+
+- **Teams:** the host picks no teams or 2–4 teams. Players go to the smallest team as they join and
+  see their team on their phone. After each question and at the end, **Team scores** show each
+  team's average score (so a bigger team doesn't win by size). Course points stay per player.
+- **Quick poll and word cloud:** in the lobby or after a question the host opens a **Quick poll**
+  (question + 2–4 options) or a **Word cloud** (question; each player sends one word or short
+  phrase, up to 30 characters, counted the same whatever the case or punctuation). No points, no
+  right answer. Every screen shows it; a phone shows the live results once it answered. The host
+  can **Stop answers**, take a word off the cloud (✕) and go **Back to the game**. Starting a
+  question or ending the game closes it.
+- **Most missed questions:** when the game ends the host screen lists every question asked with
+  the share who got it right, the hardest first, and the wrong option picked most. **Teaching →
+  Games → Recent live games** lists the last 10 games with a link to each report.
+
+**Look:** the game screens are a dark "glass arena" (frosted panels over slow aurora colours of the
+logo), with confetti, emoji rain and the MLOps MENA community stickers (`public/stickers`, about
+10 KB each) popping up for right answers, streaks, wrong answers and wins. Nothing animates for
+people who ask their device for less motion, and text never fades (contrast holds mid-animation).
+
 **Load:** the live screens get updates over one server-sent-events stream each (no polling); a
 change is built once and sent to everyone, and the "answered" counter is sent at most every 0.4 s.
 
@@ -1537,7 +1558,10 @@ change is built once and sent to everyone, and the "answered" counter is sent at
 `GET /api/live-games/:id`, `GET /api/live-games/:id/events` (SSE), `POST /api/live-games/:id/answer`;
 staff: `GET /api/teach/courses/:courseId/live-games/pool`, `POST …/live-games`,
 `GET …/live-games/:id`, `POST …/live-games/:id/action` (START, REVEAL, NEXT, END),
-`GET …/live-games/:id/events` (SSE).
+`GET …/live-games/:id/events` (SSE), `GET …/live-games` (recent games),
+`POST …/live-games/:id/poll` (open a poll or word cloud), `POST …/live-games/:id/poll/action`
+(CLOSE, CLEAR, HIDE_WORD); players: `POST /api/live-games/:id/poll`. Answers send `optionId` or
+`optionIds` (multiple select).
 
 ---
 
@@ -2186,7 +2210,7 @@ One entry per pull request in the academy repository. Newest first.
 
 | PR | Change | Status |
 |---|---|---|
-| #198 | **Quiz games** ([8.2](#82-quiz-games)): a speed round, a daily challenge and Kahoot-style live games built from the questions of quizzes marked **Use in games** (single choice and true/false; not certificate quizzes). Server-timed answers, streaks, boards, up to 20 course points a day from solo games and points for live game players (new ledger reason `GAME`). Teaching → **Games** tab hosts a live game with a 6-digit PIN; students join at `/play`; live screens update over server-sent events. Migration `20261226090000_quiz_games` (tables `GameRound`, `LiveGame`, `LiveGamePlayer`, `LiveGameAnswer`; `Assessment.useInGames`; `PointsReason` gains `GAME`) (en/ar/fr) | Pending |
+| #198 | **Quiz games** ([8.2](#82-quiz-games)): a speed round, a daily challenge and Kahoot-style live games built from the questions of quizzes marked **Use in games** (single choice and true/false; not certificate quizzes). Server-timed answers, streaks, boards, up to 20 course points a day from solo games and points for live game players (new ledger reason `GAME`). Teaching → **Games** tab hosts a live game with a 6-digit PIN; students join at `/play`; live screens update over server-sent events. Live game extras: teams (2–4, average score), quick polls and word clouds, multiple-select questions, and a "most missed questions" report. Glass look with animation and the community stickers. Migrations `20261226090000_quiz_games` (tables `GameRound`, `LiveGame`, `LiveGamePlayer`, `LiveGameAnswer`; `Assessment.useInGames`; `PointsReason` gains `GAME`) and `20261226100000_live_game_extras` (`LiveGame.teams/pollId`, `LiveGamePlayer.team`, `LiveGameAnswer.optionIds`, tables `LivePoll`, `LivePollAnswer`) (en/ar/fr) | Pending |
 | #193 | **One transfer, one purchase** ([4.5](#45-payments-paid-courses)): a course payment whose screenshot or reference was already used for a consultation payment is now flagged as a duplicate in Admin → Payments, and its page lists those calls (consultations already checked course payments the other way). No migration (en/ar/fr) | Pending |
 | #191 | **Home page speakers: 7 and See more** ([2.4](#24-speakers)): the home page shows the first 7 speakers by Order on the home page, then a **See more speakers** tile ("+N") that opens /speakers. No migration | Pending |
 | #190 | **Expert settings save** ([9.5](#95-consultations-paid-11-calls)): Save on /consultations/expert answered "Not found" (wrong API path); experts can now save their sessions, prices, hours and meeting link. No migration | Pending |

@@ -1,11 +1,21 @@
 import { describe, expect, it } from 'vitest';
 import {
   answerPoints,
+  cloudWord,
   dayStreak,
+  gameAnswerSchema,
   gameDayKey,
+  isRightPick,
+  liveGameAnswerSchema,
+  liveGameCreateSchema,
   livePoints,
+  livePollAnswerSchema,
+  livePollCreateSchema,
+  pickedIds,
   pickQuestions,
   previousDayKey,
+  smallestTeam,
+  teamScores,
 } from './games';
 
 describe('quiz games', () => {
@@ -44,5 +54,59 @@ describe('quiz games', () => {
     expect(livePoints(4, 3)).toBe(7);
     expect(livePoints(4, 4)).toBe(4);
     expect(livePoints(0, null)).toBe(0);
+  });
+});
+
+describe('live game extras', () => {
+  it('multiple select is right only with exactly the right options', () => {
+    expect(isRightPick(['a', 'b'], ['b', 'a'])).toBe(true);
+    expect(isRightPick(['a'], ['a', 'b'])).toBe(false);
+    expect(isRightPick(['a', 'b', 'c'], ['a', 'b'])).toBe(false);
+    expect(isRightPick([], ['a'])).toBe(false);
+  });
+
+  it('reads one or several picks, without duplicates', () => {
+    expect(pickedIds({ optionId: 'a' })).toEqual(['a']);
+    expect(pickedIds({ optionIds: ['a', 'b', 'a'] })).toEqual(['a', 'b']);
+    expect(gameAnswerSchema.safeParse({ optionId: 'a', optionIds: ['b'] }).success).toBe(false);
+    expect(gameAnswerSchema.safeParse({}).success).toBe(false);
+    expect(liveGameAnswerSchema.safeParse({ index: 0, optionIds: ['a', 'b'] }).success).toBe(true);
+  });
+
+  it('puts a new player in the smallest team', () => {
+    expect(smallestTeam(3, [2, 1, 1])).toBe(1);
+    expect(smallestTeam(2, [0, 0])).toBe(0);
+    expect(smallestTeam(4, [1, 1, 1])).toBe(3);
+  });
+
+  it('scores teams by their average', () => {
+    const board = teamScores(2, [
+      { team: 0, score: 1000 },
+      { team: 0, score: 0 },
+      { team: 1, score: 800 },
+      { team: null, score: 5000 },
+    ]);
+    expect(board).toEqual([
+      { team: 1, score: 800, players: 1 },
+      { team: 0, score: 500, players: 2 },
+    ]);
+  });
+
+  it('counts word-cloud answers the same however they are typed', () => {
+    expect(cloudWord('  Feature   Store!! ')).toBe('feature store');
+    expect(cloudWord('MLflow')).toBe('mlflow');
+    expect(cloudWord('«الـ Pipeline»')).toBe('الـ pipeline');
+  });
+
+  it('checks polls and team counts', () => {
+    expect(
+      livePollCreateSchema.safeParse({ kind: 'POLL', prompt: 'Which?', options: ['A'] }).success,
+    ).toBe(false);
+    expect(livePollCreateSchema.safeParse({ kind: 'WORDS', prompt: 'One word' }).success).toBe(
+      true,
+    );
+    expect(livePollAnswerSchema.safeParse({ option: 1, text: 'x' }).success).toBe(false);
+    expect(liveGameCreateSchema.parse({}).teams).toBe(0);
+    expect(liveGameCreateSchema.safeParse({ teams: 1 }).success).toBe(false);
   });
 });

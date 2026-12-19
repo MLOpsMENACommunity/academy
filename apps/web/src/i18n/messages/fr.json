@@ -278,7 +278,12 @@
       "LIVE_GAME_FULL": "Ce jeu est complet.",
       "LIVE_GAME_CLOSED": "Le temps est écoulé pour cette question.",
       "LIVE_GAME_ANSWERED": "Vous avez déjà répondu.",
-      "LIVE_GAME_ENDED": "Ce jeu est terminé."
+      "LIVE_GAME_ENDED": "Ce jeu est terminé.",
+      "LIVE_POLL_NOW": "Ouvrez un sondage dans la salle d’attente ou après une question.",
+      "LIVE_POLL_CLOSED": "Ce sondage est fermé.",
+      "LIVE_POLL_ANSWERED": "Vous avez déjà répondu à ce sondage.",
+      "LIVE_POLL_INVALID": "Choisissez une option ou tapez un mot.",
+      "LIVE_GAME_OPTION": "Choisissez une des options."
     },
     "termsNotice": "En créant un compte, vous acceptez les {terms} et la {privacy}.",
     "googleHint": "Si vous vous êtes inscrit avec Google, utilisez « Continuer avec Google ».",
@@ -5227,7 +5232,11 @@
       "winners": "Les gagnants",
       "pointsGiven": "Les points du cours ont été ajoutés pour chaque joueur.",
       "newGame": "Retour à l’onglet Jeux",
-      "picked": "{count, plural, one {# a choisi} other {# ont choisi}}"
+      "picked": "{count, plural, one {# a choisi} other {# ont choisi}}",
+      "pastGames": "Jeux en direct récents",
+      "pastSummary": "{players} joueurs · {questions} questions",
+      "openReport": "Voir le rapport",
+      "openGame": "Ouvrir"
     },
     "fx": {
       "s1": "🚀 Déployé !",
@@ -5244,6 +5253,52 @@
       "win1": "🎉 Champion !",
       "win2": "👑 En tête",
       "win3": "⭐ Superstar"
+    },
+    "pickAll": "Cochez toutes les bonnes réponses, puis envoyez.",
+    "submit": "Envoyer ma réponse",
+    "teams": {
+      "t0": "Fusées",
+      "t1": "Étincelles de feu",
+      "t2": "Éclairs",
+      "t3": "Sempervirents",
+      "title": "Scores des équipes",
+      "members": "{count, plural, one {# joueur} other {# joueurs}}",
+      "howScored": "Le score d’une équipe est la moyenne de ses joueurs : une grande équipe ne gagne pas par sa taille.",
+      "yourTeam": "Votre équipe :",
+      "mode": "Équipes",
+      "none": "Sans équipes : chacun pour soi",
+      "count": "{count} équipes",
+      "modeHint": "Chaque joueur rejoint l’équipe la plus petite à son arrivée."
+    },
+    "poll": {
+      "poll": "Sondage rapide",
+      "cloud": "Nuage de mots",
+      "noWordsYet": "En attente des premiers mots…",
+      "hide": "Masquer « {word} »",
+      "yourWord": "Votre mot ou courte expression",
+      "send": "Envoyer",
+      "thanks": "Merci ! Voici ce que la salle a répondu jusqu’ici.",
+      "closed": "Ce sondage est fermé.",
+      "answered": "{count, plural, =0 {Aucune réponse} one {# réponse} other {# réponses}}",
+      "between": "Entre les questions :",
+      "newPoll": "Sondage rapide",
+      "newCloud": "Nuage de mots",
+      "question": "Question",
+      "pollExample": "ex. Quel outil utilisez-vous le plus ?",
+      "cloudExample": "ex. En un mot : que représente le MLOps pour vous ?",
+      "options": "Options",
+      "optionN": "Option {n}",
+      "addOption": "Ajouter une option",
+      "open": "Afficher sur tous les écrans",
+      "cancel": "Annuler",
+      "close": "Arrêter les réponses",
+      "backToGame": "Retour au jeu"
+    },
+    "report": {
+      "title": "Questions les plus manquées",
+      "intro": "Toutes les questions de ce jeu, la plus difficile d’abord : à revoir à la prochaine séance.",
+      "right": "{right} sur {answered} ont bien répondu",
+      "topWrong": "Mauvaise réponse la plus choisie ({count}) :"
     }
   }
 }

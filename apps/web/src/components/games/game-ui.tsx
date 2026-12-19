@@ -1,6 +1,12 @@
 'use client';
 
-import type { GameBoardRowDto, GameOptionDto, GameQuestionDto, Locale } from '@academy/shared';
+import type {
+  GameBoardRowDto,
+  GameOptionDto,
+  GameQuestionDto,
+  LivePollDto,
+  Locale,
+} from '@academy/shared';
 import { useEffect, useRef, useState } from 'react';
 import { useI18n } from '@/i18n/client';
 import { intlLocale } from '@/i18n/config';
@@ -164,6 +170,7 @@ export function AnswerTiles({
   marks,
   showLabels = true,
   large,
+  selected,
 }: {
   options: GameOptionDto[];
   onPick?: (id: string) => void;
@@ -171,6 +178,8 @@ export function AnswerTiles({
   marks?: Record<string, 'picked' | 'right' | 'wrong' | 'faded'>;
   showLabels?: boolean;
   large?: boolean;
+  /** Multiple select: the ticked options (the tiles become checkboxes). */
+  selected?: string[];
 }) {
   const { locale, t } = useI18n();
   return (
@@ -179,13 +188,15 @@ export function AnswerTiles({
         const look = tile(i);
         const mark = marks?.[o.id];
         const label = optionLabel(locale, o);
+        const ticked = selected?.includes(o.id);
         return (
           <li key={o.id} className="g-pop" style={{ animationDelay: `${i * 70}ms` }}>
             <button
               type="button"
               disabled={disabled || !onPick}
               onClick={() => onPick?.(o.id)}
-              data-mark={mark}
+              aria-pressed={selected ? Boolean(ticked) : undefined}
+              data-mark={mark ?? (ticked ? 'picked' : undefined)}
               style={tileStyle(i)}
               aria-label={showLabels ? undefined : `${t(`games.shape.${look.name}`)}: ${label}`}
               className={`game-tile flex w-full items-center gap-3 rounded-2xl px-4 text-start font-bold disabled:cursor-default ${large ? 'min-h-24 text-xl sm:min-h-28 sm:text-2xl' : 'min-h-18 text-lg'}`}
@@ -199,6 +210,14 @@ export function AnswerTiles({
               {showLabels && (
                 <span className="relative min-w-0 flex-1 break-words" dir="auto">
                   {label}
+                </span>
+              )}
+              {selected && !mark && (
+                <span
+                  aria-hidden
+                  className={`ms-auto grid size-8 shrink-0 place-items-center rounded-lg border-2 border-white text-lg ${ticked ? 'bg-white text-[#111a2b]' : 'bg-white/10'}`}
+                >
+                  {ticked ? '✓' : ''}
                 </span>
               )}
               {mark === 'right' && (
@@ -312,5 +331,141 @@ export function Podium({ rows }: { rows: { rank: number; name: string; score: nu
         ),
       )}
     </ol>
+  );
+}
+
+/** Team mode: each team's colour and emoji (names come from games.teams.{n}). */
+export const TEAMS = [
+  { colour: '#0b8796', emoji: '🚀' },
+  { colour: '#d14b16', emoji: '🔥' },
+  { colour: '#b26f0a', emoji: '⚡' },
+  { colour: '#2f8a3c', emoji: '🌿' },
+] as const;
+
+export function TeamBadge({ team }: { team: number }) {
+  const { t } = useI18n();
+  const look = TEAMS[team % TEAMS.length]!;
+  return (
+    <span
+      className="inline-flex items-center gap-1.5 rounded-full border border-white/30 px-3 py-1 text-sm font-semibold text-white"
+      style={{ background: look.colour }}
+    >
+      <span aria-hidden>{look.emoji}</span>
+      {t(`games.teams.t${team}`)}
+    </span>
+  );
+}
+
+/** Team scores as bars (average score per member). */
+export function TeamBoard({ rows }: { rows: { team: number; score: number; players: number }[] }) {
+  const { locale, t } = useI18n();
+  const fmt = new Intl.NumberFormat(intlLocale(locale));
+  const max = Math.max(1, ...rows.map((r) => r.score));
+  return (
+    <section className="glass rounded-3xl p-5">
+      <h2 className="text-lg text-white">{t('games.teams.title')}</h2>
+      <ol className="mt-3 space-y-3">
+        {rows.map((r, i) => {
+          const look = TEAMS[r.team % TEAMS.length]!;
+          return (
+            <li key={r.team} className="g-pop" style={{ animationDelay: `${i * 120}ms` }}>
+              <div className="flex items-center justify-between gap-3 text-sm font-semibold">
+                <span>
+                  {i === 0 ? '👑 ' : ''}
+                  <span aria-hidden>{look.emoji}</span> {t(`games.teams.t${r.team}`)}
+                  <span className="text-soft ms-2 font-normal">
+                    {t('games.teams.members', { count: r.players })}
+                  </span>
+                </span>
+                <span className="tabular-nums">{fmt.format(r.score)}</span>
+              </div>
+              <span className="mt-1 block h-4 overflow-hidden rounded-full bg-white/10">
+                <span
+                  className="g-grow block h-full rounded-full"
+                  style={{ width: `${(r.score / max) * 100}%`, background: look.colour }}
+                />
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+      <p className="text-soft mt-3 text-xs">{t('games.teams.howScored')}</p>
+    </section>
+  );
+}
+
+/** A quick poll's votes as bars, or a word cloud (bigger = more people said it). */
+export function PollResults({
+  poll,
+  onHide,
+}: {
+  poll: LivePollDto;
+  onHide?: (word: string) => void;
+}) {
+  const { t } = useI18n();
+  if (poll.kind === 'POLL') {
+    const total = Math.max(1, poll.answered);
+    return (
+      <ul className="space-y-3">
+        {poll.options.map((o, i) => {
+          const n = poll.counts[i] ?? 0;
+          const look = tile(i);
+          return (
+            <li key={i}>
+              <div className="flex items-center justify-between gap-3 font-semibold">
+                <span dir="auto">
+                  <span aria-hidden className="me-2">
+                    {look.shape}
+                  </span>
+                  {o}
+                </span>
+                <span className="tabular-nums">{Math.round((n / total) * 100)}%</span>
+              </div>
+              <span className="mt-1 block h-5 overflow-hidden rounded-full bg-white/10">
+                <span
+                  className="block h-full rounded-full transition-[width] duration-500 motion-reduce:transition-none"
+                  style={{ width: `${(n / total) * 100}%`, background: look.tint }}
+                />
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    );
+  }
+  if (!poll.words.length) return <p className="text-soft">{t('games.poll.noWordsYet')}</p>;
+  const max = Math.max(...poll.words.map((w) => w.count));
+  const colours = ['#7fe3ee', '#ffd166', '#a9dcae', '#ffb866', '#f6a6c8', '#c9b8ff'];
+  return (
+    <ul
+      className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2"
+      aria-label={t('games.poll.cloud')}
+    >
+      {poll.words.map((w, i) => (
+        <li key={w.word} className="g-pop" style={{ animationDelay: `${(i % 10) * 50}ms` }}>
+          <span
+            dir="auto"
+            className="font-extrabold"
+            style={{
+              fontSize: `${1 + (w.count / max) * 2.4}rem`,
+              color: colours[i % colours.length],
+            }}
+          >
+            {w.word}
+          </span>
+          <span className="sr-only"> ({w.count})</span>
+          {onHide && (
+            <button
+              type="button"
+              onClick={() => onHide(w.word)}
+              className="text-soft ms-1 align-super text-xs hover:text-white"
+              aria-label={t('games.poll.hide', { word: w.word })}
+            >
+              ✕
+            </button>
+          )}
+        </li>
+      ))}
+    </ul>
   );
 }

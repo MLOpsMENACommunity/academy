@@ -16,11 +16,22 @@ import {
   livePoints,
   pickQuestions,
   POINTS_SOURCES,
+  cloudWord,
+  isRightPick,
+  LIVE_POLL_LIMITS,
+  smallestTeam,
+  teamScores,
   type LiveGameAction,
   type LiveGameCreateInput,
   type LiveGameStateDto,
+  type LiveGameSummaryDto,
   type LiveHostDto,
   type LivePlayerDto,
+  type LivePollActionInput,
+  type LivePollAnswerInput,
+  type LivePollCreateInput,
+  type LivePollDto,
+  type LiveReportRowDto,
 } from '@academy/shared';
 import { Prisma, type LiveGame } from '@prisma/client';
 import type { Response } from 'express';
@@ -99,6 +110,7 @@ export class LiveGamesService implements OnModuleDestroy {
             pin: String(randomInt(100_000, 1_000_000)),
             questionIds: pickQuestions(pool, input.questions),
             secondsPerQuestion: input.seconds,
+            teams: input.teams,
             createdAt: now,
           },
         });
@@ -110,6 +122,24 @@ export class LiveGamesService implements OnModuleDestroy {
       }
     }
     throw new ConflictException({ code: 'LIVE_GAME_PIN', message: 'Try again' });
+  }
+
+  async list(courseId: string): Promise<LiveGameSummaryDto[]> {
+    const games = await this.prisma.liveGame.findMany({
+      where: { courseId },
+      orderBy: { createdAt: 'desc' },
+      take: 10,
+      include: { _count: { select: { players: true } } },
+    });
+    return games.map((g) => ({
+      id: g.id,
+      createdAt: g.createdAt.toISOString(),
+      endedAt: g.endedAt?.toISOString() ?? null,
+      status: g.status,
+      players: g._count.players,
+      questions: g.questionIds.length,
+      teams: g.teams,
+    }));
   }
 
   async hostState(courseId: string, gameId: string, now = new Date()): Promise<LiveHostDto> {
@@ -170,12 +200,26 @@ export class LiveGamesService implements OnModuleDestroy {
       const count = await this.prisma.liveGamePlayer.count({ where: { gameId: game.id } });
       if (count >= LIVE_GAME_MAX_PLAYERS)
         throw new ConflictException({ code: 'LIVE_GAME_FULL', message: 'This game is full' });
+      let team: number | null = null;
+      if (game.teams > 0) {
+        const sizes = await this.prisma.liveGamePlayer.groupBy({
+          by: ['team'],
+          where: { gameId: game.id },
+          _count: { _all: true },
+        });
+        const bySize = Array.from(
+          { length: game.teams },
+          (_, t) => sizes.find((x) => x.team === t)?._count._all ?? 0,
+        );
+        team = smallestTeam(game.teams, bySize);
+      }
       await this.prisma.liveGamePlayer.upsert({
         where: { gameId_userId: { gameId: game.id, userId: user.id } },
         create: {
           gameId: game.id,
           userId: user.id,
           name: await playerName(this.prisma, user.id),
+          team,
           joinedAt: now,
         },
         update: {},
@@ -205,7 +249,7 @@ export class LiveGamesService implements OnModuleDestroy {
     user: AuthUser,
     gameId: string,
     index: number,
-    optionId: string,
+    picked: string[],
     now = new Date(),
   ): Promise<LivePlayerDto> {
     const game = await this.load(gameId, now);
@@ -230,14 +274,26 @@ export class LiveGamesService implements OnModuleDestroy {
       where: { id: game.questionIds[index]! },
       include: questionWithOptions,
     });
-    if (!q?.options.some((o) => o.id === optionId))
+    if (!q || !picked.length || !picked.every((id) => q.options.some((o) => o.id === id)))
       throw new ConflictException({ code: 'LIVE_GAME_OPTION', message: 'Pick one of the options' });
-    const correct = correctIds(q).includes(optionId);
+    if (q.kind !== 'MULTIPLE' && picked.length > 1)
+      throw new ConflictException({ code: 'LIVE_GAME_OPTION', message: 'Pick one option' });
+    const correct = isRightPick(picked, correctIds(q));
     const points = answerPoints(correct, ms, limitMs, me.streak);
     try {
       await this.prisma.$transaction([
         this.prisma.liveGameAnswer.create({
-          data: { gameId, userId: user.id, index, optionId, correct, points, ms, at: now },
+          data: {
+            gameId,
+            userId: user.id,
+            index,
+            optionId: picked[0]!,
+            optionIds: picked,
+            correct,
+            points,
+            ms,
+            at: now,
+          },
         }),
         this.prisma.liveGamePlayer.update({
           where: { gameId_userId: { gameId, userId: user.id } },
@@ -267,12 +323,137 @@ export class LiveGamesService implements OnModuleDestroy {
     return this.player(await this.load(gameId), user.id);
   }
 
+  // ------------------------------------------------------------------ quick polls and word clouds
+
+  async openPoll(
+    courseId: string,
+    gameId: string,
+    input: LivePollCreateInput,
+    now = new Date(),
+  ): Promise<LiveHostDto> {
+    const game = await this.load(gameId, now);
+    if (game.courseId !== courseId) throw notFound();
+    // Not over a running question: the room would answer two things at once.
+    if (game.status === 'QUESTION' || game.status === 'ENDED')
+      throw new ConflictException({
+        code: 'LIVE_POLL_NOW',
+        message: 'Open a poll in the lobby or after a question',
+      });
+    const poll = await this.prisma.livePoll.create({
+      data: {
+        gameId,
+        kind: input.kind,
+        prompt: input.prompt,
+        options: input.kind === 'POLL' ? input.options : [],
+        createdAt: now,
+      },
+    });
+    // Opening a poll counts as activity, so a long chat in the lobby doesn't end the game.
+    await this.prisma.liveGame.update({
+      where: { id: gameId },
+      data: { pollId: poll.id, ...(game.status === 'LOBBY' ? { createdAt: now } : {}) },
+    });
+    await this.publish(gameId);
+    return this.hostState(courseId, gameId, now);
+  }
+
+  async pollAction(
+    courseId: string,
+    gameId: string,
+    input: LivePollActionInput,
+    now = new Date(),
+  ): Promise<LiveHostDto> {
+    const game = await this.load(gameId, now);
+    if (game.courseId !== courseId) throw notFound();
+    if (game.pollId) {
+      if (input.action === 'CLEAR')
+        await this.prisma.liveGame.update({ where: { id: gameId }, data: { pollId: null } });
+      else if (input.action === 'CLOSE')
+        await this.prisma.livePoll.updateMany({
+          where: { id: game.pollId, closedAt: null },
+          data: { closedAt: now },
+        });
+      else if (input.word) {
+        const word = cloudWord(input.word);
+        const poll = await this.prisma.livePoll.findUnique({ where: { id: game.pollId } });
+        if (poll && !poll.hiddenWords.includes(word))
+          await this.prisma.livePoll.update({
+            where: { id: poll.id },
+            data: { hiddenWords: { push: word } },
+          });
+      }
+      await this.publish(gameId);
+    }
+    return this.hostState(courseId, gameId, now);
+  }
+
+  async pollAnswer(
+    user: AuthUser,
+    gameId: string,
+    input: LivePollAnswerInput,
+    now = new Date(),
+  ): Promise<LivePlayerDto> {
+    const game = await this.load(gameId, now);
+    const poll = game.pollId
+      ? await this.prisma.livePoll.findUnique({ where: { id: game.pollId } })
+      : null;
+    if (!poll || poll.closedAt)
+      throw new ConflictException({ code: 'LIVE_POLL_CLOSED', message: 'This poll is closed' });
+    await this.player(game, user.id); // only players of this game
+    const option =
+      poll.kind === 'POLL' && input.option !== undefined && input.option < poll.options.length
+        ? input.option
+        : null;
+    const word = poll.kind === 'WORDS' && input.text ? cloudWord(input.text) : null;
+    if (option === null && !word)
+      throw new ConflictException({ code: 'LIVE_POLL_INVALID', message: 'Pick an option' });
+    try {
+      await this.prisma.livePollAnswer.create({
+        data: { pollId: poll.id, userId: user.id, option, word, at: now },
+      });
+    } catch (err) {
+      if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002')
+        throw new ConflictException({ code: 'LIVE_POLL_ANSWERED', message: 'You already answered' });
+      throw err;
+    }
+    this.schedulePublish(gameId);
+    return this.player(game, user.id);
+  }
+
+  private async pollDto(pollId: string | null): Promise<LivePollDto | null> {
+    if (!pollId) return null;
+    const poll = await this.prisma.livePoll.findUnique({ where: { id: pollId } });
+    if (!poll) return null;
+    const answers = await this.prisma.livePollAnswer.findMany({
+      where: { pollId },
+      select: { option: true, word: true },
+    });
+    const counts = poll.options.map((_, i) => answers.filter((a) => a.option === i).length);
+    const tally = new Map<string, number>();
+    for (const a of answers)
+      if (a.word && !poll.hiddenWords.includes(a.word))
+        tally.set(a.word, (tally.get(a.word) ?? 0) + 1);
+    return {
+      id: poll.id,
+      kind: poll.kind,
+      prompt: poll.prompt,
+      options: poll.options,
+      closed: Boolean(poll.closedAt),
+      answered: answers.length,
+      counts,
+      words: [...tally.entries()]
+        .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+        .slice(0, LIVE_POLL_LIMITS.cloud)
+        .map(([word, count]) => ({ word, count })),
+    };
+  }
+
   // ------------------------------------------------------------------ the game's steps
 
   private async ask(game: LiveGame, index: number, now: Date): Promise<void> {
     const moved = await this.prisma.liveGame.updateMany({
       where: { id: game.id, status: index === 0 ? 'LOBBY' : 'REVEAL', index: index - 1 },
-      data: { status: 'QUESTION', index, questionStartedAt: now },
+      data: { status: 'QUESTION', index, questionStartedAt: now, pollId: null },
     });
     if (!moved.count) return;
     this.clearTimer(game.id);
@@ -313,7 +494,7 @@ export class LiveGamesService implements OnModuleDestroy {
   private async end(gameId: string, now: Date): Promise<void> {
     const moved = await this.prisma.liveGame.updateMany({
       where: { id: gameId, status: { not: 'ENDED' } },
-      data: { status: 'ENDED', endedAt: now },
+      data: { status: 'ENDED', endedAt: now, pollId: null },
     });
     if (!moved.count) return;
     this.clearTimer(gameId);
@@ -388,15 +569,25 @@ export class LiveGamesService implements OnModuleDestroy {
     ]);
     // Whether it was right stays hidden until the question closes, as on the big screen.
     const open = game.status === 'QUESTION';
+    const pollAnswered = game.pollId
+      ? Boolean(
+          await this.prisma.livePollAnswer.findUnique({
+            where: { pollId_userId: { pollId: game.pollId, userId } },
+            select: { userId: true },
+          }),
+        )
+      : false;
     return {
       name: me.name,
       score: me.score,
       rank: ahead + 1,
       streak: me.streak,
       correct: me.correct,
+      team: me.team,
+      pollAnswered,
       answer: ans && {
         index: ans.index,
-        optionId: ans.optionId,
+        optionIds: ans.optionIds.length ? ans.optionIds : [ans.optionId],
         correct: open ? null : ans.correct,
         points: open ? null : ans.points,
       },
@@ -411,7 +602,8 @@ export class LiveGamesService implements OnModuleDestroy {
           include: questionWithOptions,
         })
       : null;
-    const [players, answered, top, counts] = await Promise.all([
+    const scored = game.status === 'REVEAL' || game.status === 'ENDED';
+    const [players, answered, top, picks, teamRows, poll] = await Promise.all([
       this.prisma.liveGamePlayer.count({ where: { gameId: game.id } }),
       showQuestion
         ? this.prisma.liveGameAnswer.count({ where: { gameId: game.id, index: game.index } })
@@ -425,13 +617,23 @@ export class LiveGamesService implements OnModuleDestroy {
           })
         : [],
       game.status === 'REVEAL'
-        ? this.prisma.liveGameAnswer.groupBy({
-            by: ['optionId'],
+        ? this.prisma.liveGameAnswer.findMany({
             where: { gameId: game.id, index: game.index },
-            _count: { _all: true },
+            select: { optionId: true, optionIds: true },
           })
         : [],
+      game.teams > 0 && scored
+        ? this.prisma.liveGamePlayer.findMany({
+            where: { gameId: game.id },
+            select: { team: true, score: true },
+          })
+        : [],
+      this.pollDto(game.pollId),
     ]);
+    const counts: Record<string, number> = {};
+    for (const a of picks)
+      for (const id of a.optionIds.length ? a.optionIds : [a.optionId])
+        counts[id] = (counts[id] ?? 0) + 1;
     return {
       id: game.id,
       pin: game.pin,
@@ -452,7 +654,7 @@ export class LiveGamesService implements OnModuleDestroy {
         game.status === 'REVEAL' && q
           ? {
               correctOptionIds: correctIds(q),
-              counts: Object.fromEntries(counts.map((c) => [c.optionId, c._count._all])),
+              counts,
               explanationEn: q.explanationEn,
               explanationAr: q.explanationAr,
             }
@@ -460,7 +662,53 @@ export class LiveGamesService implements OnModuleDestroy {
       players,
       answered,
       board: top.map((p, i) => ({ rank: i + 1, name: p.name, score: p.score })),
+      teams: game.teams,
+      teamBoard: game.teams > 0 && scored ? teamScores(game.teams, teamRows) : [],
+      poll,
     };
+  }
+
+  /** Every question of a finished game with how many got it right, the most missed first. */
+  private async report(game: LiveGame): Promise<LiveReportRowDto[]> {
+    const asked = game.questionIds.slice(0, game.index + 1);
+    if (!asked.length) return [];
+    const [questions, answers] = await Promise.all([
+      this.prisma.quizQuestion.findMany({
+        where: { id: { in: asked } },
+        include: questionWithOptions,
+      }),
+      this.prisma.liveGameAnswer.findMany({
+        where: { gameId: game.id },
+        select: { index: true, correct: true, optionId: true, optionIds: true },
+      }),
+    ]);
+    const byId = new Map(questions.map((q) => [q.id, q]));
+    const rows: LiveReportRowDto[] = [];
+    asked.forEach((qid, index) => {
+      const q = byId.get(qid);
+      if (!q) return;
+      const mine = answers.filter((a) => a.index === index);
+      const right = new Set(correctIds(q));
+      const wrong = new Map<string, number>();
+      for (const a of mine)
+        if (!a.correct)
+          for (const id of a.optionIds.length ? a.optionIds : [a.optionId])
+            if (!right.has(id)) wrong.set(id, (wrong.get(id) ?? 0) + 1);
+      const [topId, topCount] = [...wrong.entries()].sort((a, b) => b[1] - a[1])[0] ?? [];
+      const top = topId ? q.options.find((o) => o.id === topId) : undefined;
+      rows.push({
+        index,
+        promptEn: q.promptEn,
+        promptAr: q.promptAr,
+        answered: mine.length,
+        right: mine.filter((a) => a.correct).length,
+        topWrong: top
+          ? { labelEn: top.labelEn, labelAr: top.labelAr, count: topCount ?? 0 }
+          : null,
+      });
+    });
+    const share = (r: LiveReportRowDto) => (r.answered ? r.right / r.answered : 1);
+    return rows.sort((a, b) => share(a) - share(b) || a.index - b.index);
   }
 
   private async buildHost(game: GameWithCourse, now: Date): Promise<LiveHostDto> {
@@ -470,11 +718,16 @@ export class LiveGamesService implements OnModuleDestroy {
         where: { gameId: game.id },
         orderBy: { joinedAt: 'desc' },
         take: 100,
-        select: { name: true },
+        select: { name: true, team: true },
       }),
       this.poolSize(game.courseId),
     ]);
-    return { ...state, names: names.map((n) => n.name), poolSize };
+    return {
+      ...state,
+      names,
+      poolSize,
+      report: game.status === 'ENDED' ? await this.report(game) : null,
+    };
   }
 
   /** Builds the state once and pushes it to every open screen of the game. */

@@ -13,6 +13,9 @@ import {
   type LiveGameJoinInput,
   type LiveGameStateDto,
   type LivePlayerDto,
+  livePollAnswerSchema,
+  pickedIds,
+  type LivePollAnswerInput,
 } from '@academy/shared';
 import type { Response } from 'express';
 import { CurrentUser, type AuthUser } from '../common/decorators';
@@ -65,7 +68,7 @@ export class GamesController {
     @Param('id') id: string,
     @Body(new ZodPipe(gameAnswerSchema)) body: GameAnswerInput,
   ): Promise<GameAnswerResultDto> {
-    return this.games.answer(user, id, body.optionId);
+    return this.games.answer(user, id, pickedIds(body));
   }
 
   /** 404 LIVE_GAME_NOT_FOUND, 403 LIVE_GAME_NOT_ENROLLED, 409 LIVE_GAME_FULL. */
@@ -105,6 +108,17 @@ export class GamesController {
     @Param('id') id: string,
     @Body(new ZodPipe(liveGameAnswerSchema)) body: LiveGameAnswerInput,
   ): Promise<LivePlayerDto> {
-    return this.live.answer(user, id, body.index, body.optionId);
+    return this.live.answer(user, id, body.index, pickedIds(body));
+  }
+
+  /** A vote in the host's quick poll, or a word for the word cloud. 409 LIVE_POLL_CLOSED, LIVE_POLL_ANSWERED. */
+  @Post('live-games/:id/poll')
+  @Throttle(ANSWER_LIMIT)
+  pollAnswer(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+    @Body(new ZodPipe(livePollAnswerSchema)) body: LivePollAnswerInput,
+  ): Promise<LivePlayerDto> {
+    return this.live.pollAnswer(user, id, body);
   }
 }

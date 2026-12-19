@@ -278,7 +278,12 @@
       "LIVE_GAME_FULL": "This game is full.",
       "LIVE_GAME_CLOSED": "Time’s up for this question.",
       "LIVE_GAME_ANSWERED": "You already answered.",
-      "LIVE_GAME_ENDED": "This game has ended."
+      "LIVE_GAME_ENDED": "This game has ended.",
+      "LIVE_POLL_NOW": "Open a poll in the lobby or after a question.",
+      "LIVE_POLL_CLOSED": "This poll is closed.",
+      "LIVE_POLL_ANSWERED": "You already answered this poll.",
+      "LIVE_POLL_INVALID": "Pick an option or type a word.",
+      "LIVE_GAME_OPTION": "Pick one of the options."
     },
     "termsNotice": "By creating an account you agree to the {terms} and {privacy}.",
     "googleHint": "If you signed up with Google, use “Continue with Google”.",
@@ -5227,7 +5232,11 @@
       "winners": "The winners",
       "pointsGiven": "Course points have been added for every player.",
       "newGame": "Back to the games tab",
-      "picked": "{count, plural, one {# picked this} other {# picked this}}"
+      "picked": "{count, plural, one {# picked this} other {# picked this}}",
+      "pastGames": "Recent live games",
+      "pastSummary": "{players} players · {questions} questions",
+      "openReport": "See the report",
+      "openGame": "Open"
     },
     "fx": {
       "s1": "🚀 Deployed!",
@@ -5244,6 +5253,52 @@
       "win1": "🎉 Champion!",
       "win2": "👑 Top of the board",
       "win3": "⭐ Superstar"
+    },
+    "pickAll": "Tick every right answer, then send.",
+    "submit": "Send my answer",
+    "teams": {
+      "t0": "Rockets",
+      "t1": "Firestarters",
+      "t2": "Sparks",
+      "t3": "Evergreens",
+      "title": "Team scores",
+      "members": "{count, plural, one {# player} other {# players}}",
+      "howScored": "A team’s score is the average of its players’ scores, so bigger teams don’t win by size.",
+      "yourTeam": "Your team:",
+      "mode": "Teams",
+      "none": "No teams: everyone for themselves",
+      "count": "{count} teams",
+      "modeHint": "Players are put in the smallest team as they join."
+    },
+    "poll": {
+      "poll": "Quick poll",
+      "cloud": "Word cloud",
+      "noWordsYet": "Waiting for the first words…",
+      "hide": "Hide “{word}”",
+      "yourWord": "Your word or short phrase",
+      "send": "Send",
+      "thanks": "Thanks! Here’s what the room said so far.",
+      "closed": "This poll is closed.",
+      "answered": "{count, plural, =0 {No answers yet} one {# answer} other {# answers}}",
+      "between": "Between questions:",
+      "newPoll": "Quick poll",
+      "newCloud": "Word cloud",
+      "question": "Question",
+      "pollExample": "e.g. Which tool do you use most?",
+      "cloudExample": "e.g. One word: what is MLOps to you?",
+      "options": "Options",
+      "optionN": "Option {n}",
+      "addOption": "Add an option",
+      "open": "Show on every screen",
+      "cancel": "Cancel",
+      "close": "Stop answers",
+      "backToGame": "Back to the game"
+    },
+    "report": {
+      "title": "Most missed questions",
+      "intro": "Every question of this game, the hardest first: worth going over in the next session.",
+      "right": "{right} of {answered} got it right",
+      "topWrong": "Most picked wrong answer ({count}):"
     }
   }
 }

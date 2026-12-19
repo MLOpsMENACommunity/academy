@@ -409,6 +409,7 @@ model User {
   gameRounds                  GameRound[]
   liveGamesHosted             LiveGame[]                 @relation("LiveGameHost")
   liveGamePlays               LiveGamePlayer[]
+  livePollAnswers             LivePollAnswer[]
   challengeEntriesReviewed    ChallengeEntry[]           @relation("ChallengeReviewer")
   certificatesIssued          Certificate[]              @relation("CertificateIssuer")
   earlierCertificates         ExternalCertificate[]      @relation("ExternalCertificateHolder")
@@ -3046,9 +3047,14 @@ model LiveGame {
   questionStartedAt  DateTime?
   createdAt          DateTime       @default(now())
   endedAt            DateTime?
+  /// Team mode: 0 = no teams, else 2-4.
+  teams              Int            @default(0)
+  /// The quick poll or word cloud on screen now, if any.
+  pollId             String?
 
   players LiveGamePlayer[]
   answers LiveGameAnswer[]
+  polls   LivePoll[]
 
   @@index([pin, status])
   @@index([courseId, createdAt])
@@ -3064,6 +3070,8 @@ model LiveGamePlayer {
   score    Int      @default(0)
   streak   Int      @default(0)
   correct  Int      @default(0)
+  /// Team mode: 0-based team.
+  team     Int?
   joinedAt DateTime @default(now())
 
   @@id([gameId, userId])
@@ -3072,15 +3080,57 @@ model LiveGamePlayer {
 }
 
 model LiveGameAnswer {
-  gameId   String
-  game     LiveGame @relation(fields: [gameId], references: [id], onDelete: Cascade)
-  userId   String
-  index    Int
-  optionId String
-  correct  Boolean
-  points   Int
-  ms       Int
-  at       DateTime @default(now())
+  gameId    String
+  game      LiveGame @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  userId    String
+  index     Int
+  /// The first option picked, or "none" (kept for single-choice reports).
+  optionId  String
+  /// Every option picked (several for a multiple-select question).
+  optionIds String[] @default([])
+  correct   Boolean
+  points    Int
+  ms        Int
+  at        DateTime @default(now())
 
   @@id([gameId, userId, index])
+}
+
+enum LivePollKind {
+  POLL
+  WORDS
+}
+
+/// A quick poll or word cloud the host opened during a live game: no points, no right answer.
+model LivePoll {
+  id          String       @id @default(cuid())
+  gameId      String
+  game        LiveGame     @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  kind        LivePollKind
+  prompt      String
+  options     String[]
+  /// Word-cloud entries the host took off the screen.
+  hiddenWords String[]     @default([])
+  createdAt   DateTime     @default(now())
+  closedAt    DateTime?
+
+  answers LivePollAnswer[]
+
+  @@index([gameId, createdAt])
+}
+
+model LivePollAnswer {
+  pollId String
+  poll   LivePoll @relation(fields: [pollId], references: [id], onDelete: Cascade)
+  userId String
+  user   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// POLL: the option's number.
+  option Int?
+  /// WORDS: the answer as counted (see cloudWord).
+  word   String?
+  at     DateTime @default(now())
+
+  @@id([pollId, userId])
+  @@index([pollId, word])
+  @@index([userId])
 }

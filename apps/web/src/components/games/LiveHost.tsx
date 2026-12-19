@@ -3,6 +3,12 @@
 import {
   LIVE_GAME_QUESTIONS,
   LIVE_GAME_SECONDS,
+  LIVE_GAME_TEAMS,
+  LIVE_POLL_LIMITS,
+  type LiveGameSummaryDto,
+  type LivePollCreateInput,
+  type LivePollDto,
+  type LiveReportRowDto,
   GAME_MIN_QUESTIONS,
   type LiveGameAction,
   type LiveHostDto,
@@ -24,6 +30,9 @@ import {
   Countdown,
   GameStage,
   localText,
+  PollResults,
+  TeamBoard,
+  TEAMS,
   Podium,
   questionText,
   tile,
@@ -39,6 +48,8 @@ export function LiveGameLauncher({ courseId }: { courseId: string }) {
   const [pool, setPool] = useState<number | null>(null);
   const [questions, setQuestions] = useState<number>(LIVE_GAME_QUESTIONS.default);
   const [seconds, setSeconds] = useState<number>(LIVE_GAME_SECONDS.default);
+  const [teams, setTeams] = useState<number>(0);
+  const [past, setPast] = useState<LiveGameSummaryDto[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const base = `/teach/courses/${encodeURIComponent(courseId)}/live-games`;
@@ -52,13 +63,19 @@ export function LiveGameLauncher({ courseId }: { courseId: string }) {
         );
       })
       .catch((err: unknown) => setError(errorMessage(err, t)));
+    api<LiveGameSummaryDto[]>(base)
+      .then(setPast)
+      .catch(() => undefined);
   }, [base, t]);
 
   const start = async () => {
     setBusy(true);
     setError(null);
     try {
-      const g = await api<LiveHostDto>(base, { method: 'POST', json: { questions, seconds } });
+      const g = await api<LiveHostDto>(base, {
+        method: 'POST',
+        json: { questions, seconds, teams },
+      });
       router.push(`/${locale}/teach/courses/${courseId}/live/${g.id}`);
     } catch (err) {
       setError(errorMessage(err, t));
@@ -110,6 +127,21 @@ export function LiveGameLauncher({ courseId }: { courseId: string }) {
                 ))}
               </select>
             </label>
+            <label className="block text-sm sm:col-span-2">
+              <span className="mb-1 block font-semibold">{t('games.teams.mode')}</span>
+              <select
+                value={teams}
+                onChange={(e) => setTeams(Number(e.target.value))}
+                className="min-h-11 w-full rounded-lg border border-line bg-card px-3"
+              >
+                {LIVE_GAME_TEAMS.map((n) => (
+                  <option key={n} value={n}>
+                    {n === 0 ? t('games.teams.none') : t('games.teams.count', { count: n })}
+                  </option>
+                ))}
+              </select>
+              <span className="mt-1 block text-xs text-muted">{t('games.teams.modeHint')}</span>
+            </label>
           </div>
           <Button size="lg" onClick={start} loading={busy}>
             🎮 {t('games.host.start')}
@@ -118,6 +150,33 @@ export function LiveGameLauncher({ courseId }: { courseId: string }) {
         </div>
       )}
       {error && <Alert tone="danger">{error}</Alert>}
+      {past.length > 0 && (
+        <section className="rounded-card border border-line bg-card p-5">
+          <h3 className="text-lg">{t('games.host.pastGames')}</h3>
+          <ul className="mt-3 divide-y divide-line text-sm">
+            {past.map((g) => (
+              <li key={g.id} className="flex flex-wrap items-center justify-between gap-3 py-2">
+                <span>
+                  {new Intl.DateTimeFormat(intlLocale(locale), {
+                    dateStyle: 'medium',
+                    timeStyle: 'short',
+                  }).format(new Date(g.createdAt))}
+                  <span className="ms-3 text-muted">
+                    {t('games.host.pastSummary', { players: g.players, questions: g.questions })}
+                    {g.teams > 0 && ` · ${t('games.teams.count', { count: g.teams })}`}
+                  </span>
+                </span>
+                <Link
+                  href={`/${locale}/teach/courses/${courseId}/live/${g.id}`}
+                  className="font-semibold text-primary hover:underline"
+                >
+                  {g.status === 'ENDED' ? t('games.host.openReport') : t('games.host.openGame')}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </div>
   );
 }
@@ -161,6 +220,21 @@ function Host({ courseId, gameId }: { courseId: string; gameId: string }) {
       setBusy(false);
     }
   };
+
+  const send = async (path: string, json: object) => {
+    setBusy(true);
+    setError(null);
+    try {
+      setActed(await api<LiveHostDto>(`${base}/${path}`, { method: 'POST', json }));
+      return true;
+    } catch (err) {
+      setError(errorMessage(err, t));
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  };
+  const [composer, setComposer] = useState<'POLL' | 'WORDS' | null>(null);
 
   const moment = state ? `${state.status}:${state.index}` : '';
   useEffect(() => {
@@ -213,7 +287,37 @@ function Host({ courseId, gameId }: { courseId: string; gameId: string }) {
           </Alert>
         )}
 
-        {state.status === 'LOBBY' && (
+        {state.poll && (
+          <PollPanel
+            poll={state.poll}
+            busy={busy}
+            onAction={(action, word) => void send('poll/action', { action, word })}
+          />
+        )}
+
+        {!state.poll && (state.status === 'LOBBY' || state.status === 'REVEAL') && (
+          <div className="mt-5 flex flex-wrap items-center gap-3">
+            <span className="text-soft text-sm">{t('games.poll.between')}</span>
+            <Button variant="secondary" size="sm" onClick={() => setComposer('POLL')}>
+              📊 {t('games.poll.newPoll')}
+            </Button>
+            <Button variant="secondary" size="sm" onClick={() => setComposer('WORDS')}>
+              ☁️ {t('games.poll.newCloud')}
+            </Button>
+          </div>
+        )}
+        {composer && !state.poll && (
+          <PollComposer
+            kind={composer}
+            busy={busy}
+            onCancel={() => setComposer(null)}
+            onOpen={async (input) => {
+              if (await send('poll', input)) setComposer(null);
+            }}
+          />
+        )}
+
+        {!state.poll && state.status === 'LOBBY' && (
           <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_1fr]">
             <section className="glass glass-sheen glass-strong relative rounded-3xl p-8 text-center">
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -273,11 +377,19 @@ function Host({ courseId, gameId }: { courseId: string; gameId: string }) {
                 <ul className="mt-5 flex flex-wrap gap-2">
                   {state.names.map((n, i) => (
                     <li
-                      key={`${n}-${i}`}
+                      key={`${n.name}-${i}`}
                       className="g-pop rounded-full border border-white/30 px-4 py-1.5 font-semibold text-white"
-                      style={{ background: ['#0b8796', '#d14b16', '#b26f0a', '#2f8a3c'][i % 4] }}
+                      style={{
+                        background:
+                          n.team !== null ? TEAMS[n.team % TEAMS.length]!.colour : tile(i).tint,
+                      }}
                     >
-                      <bdi>{n}</bdi>
+                      {n.team !== null && (
+                        <span aria-hidden className="me-1.5">
+                          {TEAMS[n.team % TEAMS.length]!.emoji}
+                        </span>
+                      )}
+                      <bdi>{n.name}</bdi>
                     </li>
                   ))}
                 </ul>
@@ -286,7 +398,7 @@ function Host({ courseId, gameId }: { courseId: string; gameId: string }) {
           </div>
         )}
 
-        {(state.status === 'QUESTION' || state.status === 'REVEAL') && q && (
+        {!state.poll && (state.status === 'QUESTION' || state.status === 'REVEAL') && q && (
           <div className="mt-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <p className="text-soft text-sm font-semibold">
@@ -339,6 +451,11 @@ function Host({ courseId, gameId }: { courseId: string; gameId: string }) {
                   {localText(locale, state.reveal.explanationEn ?? '', state.reveal.explanationAr)}
                 </p>
               )}
+            {state.status === 'REVEAL' && state.teamBoard.length > 0 && (
+              <div className="mt-6">
+                <TeamBoard rows={state.teamBoard} />
+              </div>
+            )}
             <div className="mt-6 flex flex-wrap items-start justify-between gap-6">
               {state.status === 'REVEAL' && (
                 <ol className="min-w-64 flex-1 space-y-2">
@@ -383,7 +500,13 @@ function Host({ courseId, gameId }: { courseId: string; gameId: string }) {
             <div className="mt-10">
               <Podium rows={state.board} />
             </div>
+            {state.teamBoard.length > 0 && (
+              <div className="mx-auto mt-10 max-w-xl text-start">
+                <TeamBoard rows={state.teamBoard} />
+              </div>
+            )}
             <p className="text-soft mt-8 text-sm">{t('games.host.pointsGiven')}</p>
+            {state.report && state.report.length > 0 && <Report rows={state.report} />}
             <Link
               href={`/${locale}/teach/courses/${courseId}?tab=games`}
               className={buttonClass('primary', 'lg', 'mt-6')}
@@ -434,5 +557,180 @@ function Distribution({
         );
       })}
     </div>
+  );
+}
+
+/** The host types a quick poll (2-4 options) or a word-cloud question and puts it on every screen. */
+function PollComposer({
+  kind,
+  busy,
+  onOpen,
+  onCancel,
+}: {
+  kind: 'POLL' | 'WORDS';
+  busy: boolean;
+  onOpen: (input: LivePollCreateInput) => void;
+  onCancel: () => void;
+}) {
+  const { t } = useI18n();
+  const [prompt, setPrompt] = useState('');
+  const [options, setOptions] = useState(['', '']);
+  const filled = options.map((o) => o.trim()).filter(Boolean);
+  const ready = prompt.trim() && (kind === 'WORDS' || filled.length >= 2);
+  const field =
+    'min-h-11 w-full rounded-xl border border-white/30 bg-white px-3 text-fg focus:border-[#16c6d8] focus:outline-none';
+  return (
+    <form
+      className="glass g-pop mt-4 max-w-2xl space-y-3 rounded-3xl p-5"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!ready) return;
+        onOpen(
+          kind === 'POLL'
+            ? { kind, prompt: prompt.trim(), options: filled }
+            : { kind, prompt: prompt.trim() },
+        );
+      }}
+    >
+      <h2 className="text-lg text-white">
+        {kind === 'POLL' ? `📊 ${t('games.poll.newPoll')}` : `☁️ ${t('games.poll.newCloud')}`}
+      </h2>
+      <label className="block text-sm">
+        <span className="mb-1 block font-semibold">{t('games.poll.question')}</span>
+        <input
+          value={prompt}
+          maxLength={LIVE_POLL_LIMITS.prompt}
+          onChange={(e) => setPrompt(e.target.value)}
+          placeholder={kind === 'POLL' ? t('games.poll.pollExample') : t('games.poll.cloudExample')}
+          dir="auto"
+          className={field}
+        />
+      </label>
+      {kind === 'POLL' && (
+        <fieldset className="space-y-2">
+          <legend className="mb-1 text-sm font-semibold">{t('games.poll.options')}</legend>
+          {options.map((o, i) => (
+            <input
+              key={i}
+              value={o}
+              maxLength={LIVE_POLL_LIMITS.option}
+              aria-label={t('games.poll.optionN', { n: i + 1 })}
+              onChange={(e) => setOptions((x) => x.map((y, j) => (j === i ? e.target.value : y)))}
+              dir="auto"
+              className={field}
+            />
+          ))}
+          {options.length < LIVE_POLL_LIMITS.options && (
+            <button
+              type="button"
+              onClick={() => setOptions((x) => [...x, ''])}
+              className="text-sm font-semibold text-[#7fe3ee] hover:underline"
+            >
+              + {t('games.poll.addOption')}
+            </button>
+          )}
+        </fieldset>
+      )}
+      <div className="flex flex-wrap gap-3">
+        <Button type="submit" loading={busy} disabled={!ready}>
+          {t('games.poll.open')}
+        </Button>
+        <Button type="button" variant="secondary" onClick={onCancel}>
+          {t('games.poll.cancel')}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+/** The poll or word cloud on the big screen, with its live results. */
+function PollPanel({
+  poll,
+  busy,
+  onAction,
+}: {
+  poll: LivePollDto;
+  busy: boolean;
+  onAction: (action: 'CLOSE' | 'CLEAR' | 'HIDE_WORD', word?: string) => void;
+}) {
+  const { t } = useI18n();
+  return (
+    <section className="glass glass-sheen g-pop mt-6 rounded-3xl p-6 sm:p-8">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-soft font-semibold">
+          {poll.kind === 'POLL' ? `📊 ${t('games.poll.poll')}` : `☁️ ${t('games.poll.cloud')}`}
+        </p>
+        <p key={poll.answered} className="g-pop glass rounded-full px-3 py-1 text-sm font-semibold">
+          {t('games.poll.answered', { count: poll.answered })}
+        </p>
+      </div>
+      <h1 className="mt-3 text-2xl leading-relaxed text-white sm:text-4xl" dir="auto">
+        {poll.prompt}
+      </h1>
+      <div className="mt-8 min-h-40">
+        <PollResults
+          poll={poll}
+          onHide={poll.kind === 'WORDS' ? (word) => onAction('HIDE_WORD', word) : undefined}
+        />
+      </div>
+      <div className="mt-8 flex flex-wrap gap-3">
+        {!poll.closed && (
+          <Button variant="secondary" onClick={() => onAction('CLOSE')} loading={busy}>
+            {t('games.poll.close')}
+          </Button>
+        )}
+        <Button onClick={() => onAction('CLEAR')} loading={busy}>
+          {t('games.poll.backToGame')} →
+        </Button>
+      </div>
+    </section>
+  );
+}
+
+/** After the game: every question with how many got it right, the most missed first. */
+function Report({ rows }: { rows: LiveReportRowDto[] }) {
+  const { locale, t } = useI18n();
+  return (
+    <section className="glass mx-auto mt-10 max-w-3xl rounded-3xl p-5 text-start sm:p-6">
+      <h2 className="text-xl text-white">🔍 {t('games.report.title')}</h2>
+      <p className="text-soft mt-1 text-sm">{t('games.report.intro')}</p>
+      <ol className="mt-4 space-y-3">
+        {rows.map((r) => {
+          const share = r.answered ? Math.round((r.right / r.answered) * 100) : 0;
+          const tone = share < 50 ? '#ff8a8a' : share < 75 ? '#ffd166' : '#7ee28d';
+          return (
+            <li key={r.index} className="rounded-2xl bg-white/6 p-4">
+              <div className="flex items-start justify-between gap-4">
+                <p className="font-semibold" dir="auto">
+                  <span className="text-soft me-2 tabular-nums">Q{r.index + 1}</span>
+                  {localText(locale, r.promptEn, r.promptAr)}
+                </p>
+                <span className="shrink-0 text-lg font-black tabular-nums" style={{ color: tone }}>
+                  {share}%
+                </span>
+              </div>
+              <span className="mt-2 block h-2 overflow-hidden rounded-full bg-white/10">
+                <span
+                  className="block h-full rounded-full"
+                  style={{ width: `${share}%`, background: tone }}
+                />
+              </span>
+              <p className="text-soft mt-2 text-sm">
+                {t('games.report.right', { right: r.right, answered: r.answered })}
+                {r.topWrong && (
+                  <>
+                    {' · '}
+                    {t('games.report.topWrong', { count: r.topWrong.count })}{' '}
+                    <q dir="auto" className="text-white">
+                      {localText(locale, r.topWrong.labelEn, r.topWrong.labelAr)}
+                    </q>
+                  </>
+                )}
+              </p>
+            </li>
+          );
+        })}
+      </ol>
+    </section>
   );
 }

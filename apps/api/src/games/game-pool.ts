@@ -9,9 +9,9 @@ import type { Course, Prisma } from '@prisma/client';
 import type { AuthUser } from '../common/decorators';
 import type { PrismaService } from '../prisma/prisma.service';
 
-/** Questions that feed a course's games: single choice and true/false from published quizzes marked "Use in games". */
+/** Questions that feed a course's games: single choice, multiple select and true/false from published quizzes marked "Use in games". */
 export const poolWhere = (courseId: string): Prisma.QuizQuestionWhereInput => ({
-  kind: { in: ['SINGLE', 'TRUE_FALSE'] },
+  kind: { in: ['SINGLE', 'MULTIPLE', 'TRUE_FALSE'] },
   assessment: { courseId, type: 'QUIZ', status: 'PUBLISHED', useInGames: true },
   options: { some: { correct: true } },
 });
@@ -30,7 +30,7 @@ export const questionWithOptions = {
 export type PoolQuestion = Prisma.QuizQuestionGetPayload<{ include: typeof questionWithOptions }>;
 
 /**
- * What a player sees: the wording and the options, never which one is right. Single-choice
+ * What a player sees: the wording and the options, never which ones are right. Choice
  * options are shuffled with `seed` (the same order for everyone in a live game, and on every
  * reload of a round), so the right answer isn't always in the same tile; true/false keeps its order.
  */
@@ -47,7 +47,7 @@ export function questionDto(q: PoolQuestion, seed: string): GameQuestionDto {
   return {
     promptEn: q.promptEn,
     promptAr: q.promptAr,
-    kind: q.kind === 'TRUE_FALSE' ? 'TRUE_FALSE' : 'SINGLE',
+    kind: q.kind,
     options: order
       .map((id) => byId.get(id)!)
       .map((o) => ({ id: o.id, labelEn: o.labelEn, labelAr: o.labelAr })),
