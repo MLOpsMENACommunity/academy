@@ -15,7 +15,7 @@ import { issuesToErrors } from '@/lib/zod-errors';
 import { LoadingLine } from '@/components/ui/LogoLoader';
 
 const GROUPS: { title: string; keys: (keyof Settings)[] }[] = [
-  { title: 'payment', keys: ['instapayHandle', 'instapayName', 'vodafoneCashNumber', 'vodafoneCashName', 'orangeCashNumber', 'orangeCashName', 'etisalatCashNumber', 'etisalatCashName'] },
+  { title: 'payment', keys: ['instapayHandle', 'instapayName', 'instapayLink', 'vodafoneCashNumber', 'vodafoneCashName', 'orangeCashNumber', 'orangeCashName', 'etisalatCashNumber', 'etisalatCashName'] },
   { title: 'support', keys: ['supportEmail', 'supportWhatsapp'] },
   { title: 'windows', keys: ['liveLinkRevealMinutes', 'screenshotRetentionDays'] },
   { title: 'speakers', keys: ['speakerMaxOpenBookings', 'speakerCancelDays'] },
@@ -25,7 +25,7 @@ const NUMERIC = new Set<keyof Settings>(['liveLinkRevealMinutes', 'screenshotRet
 /** Points settings keep their strings with the rest of points (admin.points.settings.*). */
 const POINTS_KEYS = new Set<string>(['points', 'sessionCompletedPoints', 'certificatePoints', 'speakerPointsCap']);
 /** Fields that explain what an empty value does. */
-const HINTS = new Set<keyof Settings>(['instapayHandle', 'vodafoneCashNumber', 'orangeCashNumber', 'etisalatCashNumber', 'supportEmail', 'supportWhatsapp', 'speakerCancelDays']);
+const HINTS = new Set<keyof Settings>(['instapayHandle', 'instapayLink', 'vodafoneCashNumber', 'orangeCashNumber', 'etisalatCashNumber', 'supportEmail', 'supportWhatsapp', 'speakerCancelDays']);
 
 export default function AdminSettings() {
   const { t } = useI18n();
@@ -79,7 +79,7 @@ export default function AdminSettings() {
                   key={k}
                   label={t(POINTS_KEYS.has(k) ? `admin.points.settings.${k}` : `admin.settings.${k}`)}
                   hint={HINTS.has(k) ? t(`admin.settings.hints.${k}`) : undefined}
-                  type={NUMERIC.has(k) ? 'number' : k === 'supportEmail' ? 'email' : k === 'supportWhatsapp' ? 'tel' : 'text'}
+                  type={NUMERIC.has(k) ? 'number' : k === 'supportEmail' ? 'email' : k === 'supportWhatsapp' ? 'tel' : k === 'instapayLink' ? 'url' : 'text'}
                   dir={NUMERIC.has(k) ? undefined : 'ltr'}
                   value={String(values[k])}
                   error={errors[k]}

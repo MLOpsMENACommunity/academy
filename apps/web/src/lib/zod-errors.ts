@@ -45,6 +45,7 @@ function translateIssue(i: ZodIssue, t: Translate): string {
       if (m.includes('live link')) return t('forms.errors.liveLinkToPublish');
       if (m.includes('to publish')) return t('forms.errors.arabicToPublish');
       if (m.includes('required') || m.includes('choose at least')) return t('forms.errors.required');
+      if (m.includes('instapay payment link')) return t('forms.errors.instapayLink');
       if (m.includes('drive.google.com')) return t('forms.errors.driveUrl');
       if (m.includes('linkedin.com')) return t('forms.errors.linkedinUrl');
       if (m.includes('github.com')) return t('forms.errors.githubUrl');
