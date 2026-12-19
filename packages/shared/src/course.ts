@@ -1,4 +1,5 @@
 import type { CourseRatingDto, PublicTestimonialDto } from './testimonials';
+import type { VideoClip } from './video-clip';
 import { z } from 'zod';
 import {
   APPLICATION_STATUSES,
@@ -282,6 +283,8 @@ export interface LessonPreviewDto {
   descriptionAr: string | null;
   /** The YouTube video, or null for a reading lesson. */
   videoUrl: string | null;
+  /** Only this part of the video plays (video-clip.ts); null: the whole video. */
+  clip: VideoClip | null;
   /** A reading lesson's Markdown (Arabic falls back to English). */
   readingEn: string | null;
   readingAr: string | null;

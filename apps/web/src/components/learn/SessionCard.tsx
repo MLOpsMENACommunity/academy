@@ -127,6 +127,7 @@ export function SessionCard({
             checkpoints={s.checkpoints}
             answerCheckpoint={course.canTrackProgress ? answerCheckpoint : undefined}
             reportIntegrity={course.canTrackProgress && course.selfPaced ? reportIntegrity : undefined}
+            clip={s.clip}
           />
           {resumeNote}
         </div>

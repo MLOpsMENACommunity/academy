@@ -142,7 +142,7 @@ export function PrivateCourse({ slug }: { slug: string }) {
           <ol className="mt-4">
             {c.outline.map((m, i) => (
               <li key={i} className="border-t border-line py-4 last:border-b">
-                <p className="text-sm font-medium text-primary">{t('course.module', { n: i + 1 })}</p>
+                <p className="text-sm font-medium text-primary">{m.week ? t('course.weekModule', { week: m.week, n: i + 1 }) : t('course.module', { n: i + 1 })}</p>
                 <h3 className="mt-1 text-[1.0625rem]">{pick(locale, m.titleEn, m.titleAr)}</h3>
                 {(m.descriptionEn || m.descriptionAr) && <p className="mt-1.5 leading-relaxed text-muted">{pick(locale, m.descriptionEn ?? '', m.descriptionAr)}</p>}
               </li>

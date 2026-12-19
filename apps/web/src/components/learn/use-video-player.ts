@@ -1,6 +1,8 @@
 'use client';
 
+import type { VideoClip } from '@academy/shared';
 import { useEffect, useRef, type RefObject } from 'react';
+import { clipPlayer } from './clip-player';
 import { createWatchSession, type PlayerControls, type WatchHandlers } from './watch-session';
 import { PLAYER_STATE, type PlayerInfo } from './youtube-messages';
 
@@ -29,7 +31,11 @@ export function useVideoPlayer(
   key: string,
   active: boolean,
   handlers: WatchHandlers,
+  /** Only this part of the video is the lesson (clip-player.ts); null: the whole video. */
+  clip: VideoClip | null = null,
 ): RefObject<PlayerControls | null> {
+  const clipStart = clip?.startSec ?? null;
+  const clipEnd = clip?.endSec ?? null;
   const latest = useRef(handlers);
   const controls = useRef<PlayerControls | null>(null);
   useEffect(() => {
@@ -39,7 +45,7 @@ export function useVideoPlayer(
   useEffect(() => {
     const el = video.current;
     if (!active || !el) return;
-    const session = createWatchSession(
+    const part = clipPlayer(
       {
         play: () => void el.play().catch(() => undefined),
         pause: () => el.pause(),
@@ -56,10 +62,11 @@ export function useVideoPlayer(
           if (ios.webkitDisplayingFullscreen) ios.webkitExitFullscreen?.();
         },
       },
-      () => latest.current,
+      clipStart === null ? null : { startSec: clipStart, endSec: clipEnd },
     );
+    const session = createWatchSession(part.driver, () => latest.current);
     controls.current = session.controls;
-    const report = () => session.onInfo(videoInfo(el));
+    const report = () => session.onInfo(part.map(videoInfo(el)));
     const end = session.start();
     VIDEO_EVENTS.forEach((e) => el.addEventListener(e, report));
     return () => {
@@ -67,6 +74,6 @@ export function useVideoPlayer(
       VIDEO_EVENTS.forEach((e) => el.removeEventListener(e, report));
       controls.current = null;
     };
-  }, [video, key, active]);
+  }, [video, key, active, clipStart, clipEnd]);
   return controls;
 }

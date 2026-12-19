@@ -267,6 +267,31 @@ describe('self-paced courses (e2e)', () => {
     await http().put(`/api/admin/courses/${c.course.id}/sessions/${c.required1.id}`).set('Cookie', admin.cookie).send(base).expect(400);
   });
 
+  it('splits one long video into parts: the admin sets start and end, the part is the whole lesson', async () => {
+    const c = await setup({ quiz: false });
+    const admin = await createUser(app, prisma, { role: 'ADMIN' });
+    const base = { titleEn: 'Session 3, part 2', titleAr: 'الجلسة 3، الجزء 2', startsAt: past.toISOString(), durationMin: 90, recordingUrl: video('aaaaaaaaaaa') };
+    // A 20-minute part: its length is the part's, below the 15-minute minimum of a whole video too.
+    const res = await http().post(`/api/admin/courses/${c.course.id}/sessions`).set('Cookie', admin.cookie).send({ ...base, videoStartSec: 1800, videoEndSec: 3000 }).expect(201);
+    expect(res.body).toMatchObject({ videoStartSec: 1800, videoEndSec: 3000, durationMin: 20 });
+    const short = await http().post(`/api/admin/courses/${c.course.id}/sessions`).set('Cookie', admin.cookie).send({ ...base, durationMin: 1, videoStartSec: 0, videoEndSec: 600 }).expect(201);
+    expect(short.body).toMatchObject({ videoStartSec: null, videoEndSec: 600, durationMin: 10 });
+    // An end before (or right after) the start, and a reading with a part, are refused.
+    await http().post(`/api/admin/courses/${c.course.id}/sessions`).set('Cookie', admin.cookie).send({ ...base, videoStartSec: 600, videoEndSec: 630 }).expect(400);
+    await http().post(`/api/admin/courses/${c.course.id}/sessions`).set('Cookie', admin.cookie).send({ ...base, recordingUrl: null, readingEn: 'word '.repeat(100), videoEndSec: 600 }).expect(400);
+
+    const lesson = (await learn(c)).sessions.find((s: { id: string }) => s.id === res.body.id);
+    expect(lesson).toMatchObject({ clip: { startSec: 1800, endSec: 3000 }, durationMin: 20 });
+    // The player reports the whole video's length: the part's (1,200 s) counts for the 95% rule.
+    await prisma.lessonWatch.create({ data: { userId: c.student.id, sessionId: res.body.id, positionSec: 0, durationSec: 5400, updatedAt: new Date(Date.now() - 20 * 60_000) } });
+    await position(c, res.body.id, { positionSec: 1140, durationSec: 5400, watched: [[0, 1140]] }).expect(204);
+    const row = await prisma.lessonWatch.findUniqueOrThrow({ where: { userId_sessionId: { userId: c.student.id, sessionId: res.body.id } } });
+    expect(row).toMatchObject({ durationSec: 1200, watchedSec: 1140 });
+    expect((await learn(c)).sessions.find((s: { id: string }) => s.id === res.body.id)).toMatchObject({ lessonCompletion: 'WATCHED', watch: { percent: 95 } });
+    // A whole-video lesson has no part.
+    expect((await learn(c)).sessions.find((s: { id: string }) => s.id === c.required1.id).clip).toBeNull();
+  });
+
   it('refuses a lesson with no video, a live course, a stranger and an invalid source', async () => {
     const c = await setup();
     await put(c, c.noVideo.id, { completed: true, source: 'MANUAL' }).expect(409);

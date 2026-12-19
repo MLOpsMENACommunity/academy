@@ -1,6 +1,6 @@
 'use client';
 
-import { ANALYTICS_EVENTS, rewatchFrom, type CheckpointAnswerDto, type IntegrityKind, type LearnCheckpointDto } from '@academy/shared';
+import { ANALYTICS_EVENTS, rewatchFrom, type CheckpointAnswerDto, type IntegrityKind, type LearnCheckpointDto, type VideoClip } from '@academy/shared';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useI18n } from '@/i18n/client';
 import { CheckpointCard } from './CheckpointCard';
@@ -39,6 +39,7 @@ export function LessonPlayer({
   checkpoints = [],
   answerCheckpoint,
   reportIntegrity,
+  clip = null,
 }: {
   id: string;
   /** A video the academy hosts (played in <video>), instead of the YouTube video `id`. */
@@ -54,12 +55,21 @@ export function LessonPlayer({
   checkpoints?: LearnCheckpointDto[];
   answerCheckpoint?: (id: string, option: number) => Promise<CheckpointAnswerDto>;
   reportIntegrity?: (kind: IntegrityKind) => void;
+  /** Only this part of the video is the lesson: `start`, positions and question times count from its start. */
+  clip?: VideoClip | null;
 }) {
   const { t } = useI18n();
   const frame = useRef<HTMLIFrameElement>(null);
   const video = useRef<HTMLVideoElement>(null);
   // Read once, like the embed's start (a media fragment: the browser seeks there itself).
-  const [src] = useState(() => (videoUrl ? `${videoUrl}${start > 0 ? `#t=${Math.floor(start)}` : ''}` : youtubeEmbedUrl(id, window.location.origin, { start })));
+  const [src] = useState(() => {
+    const from = (clip?.startSec ?? 0) + start;
+    const to = clip?.endSec ?? null;
+    if (!videoUrl) return youtubeEmbedUrl(id, window.location.origin, { start: from, end: to });
+    // A media fragment: the browser seeks there itself (and pauses at the part's end).
+    const fragment = from > 0 || to ? `#t=${Math.floor(from)}${to ? `,${Math.ceil(to)}` : ''}` : '';
+    return `${videoUrl}${fragment}`;
+  });
   const [note, setNote] = useState<'away' | 'skip' | 'leftQuestion' | 'copy' | null>(null);
   const report = useRef(reportIntegrity);
   useEffect(() => {
@@ -88,8 +98,8 @@ export function LessonPlayer({
   const pending = useMemo(() => checkpoints.filter((c) => !c.answered && !done.has(c.id)).map((c) => ({ id: c.id, atSec: c.atSec })), [checkpoints, done]);
   const checkpointWatch = useMemo(() => (asking ? { pending, open, onReach: (cid: string) => setOpen(cid) } : null), [asking, pending, open]);
   const rules = { onEnded, onPosition, trackWatched: Boolean(onPosition), guard: watchGuard, checkpoints: checkpointWatch, onFirstPlay: () => trackEvent(ANALYTICS_EVENTS.lessonPlay, { video: id }) };
-  const youtube = useYouTubePlayer(frame, id, !videoUrl, rules);
-  const own = useVideoPlayer(video, id, Boolean(videoUrl), rules);
+  const youtube = useYouTubePlayer(frame, id, !videoUrl, rules, clip);
+  const own = useVideoPlayer(video, id, Boolean(videoUrl), rules, clip);
   const controls = videoUrl ? own : youtube;
   const current = open ? checkpoints.find((c) => c.id === open) : undefined;
   const rewatchAt = current ? rewatchFrom(current.atSec, checkpoints.map((c) => c.atSec)) : 0;

@@ -13,6 +13,7 @@ import {
   type CourseSummaryDto,
   type MyCourseStatusDto,
   PUBLIC_COURSE_STATUSES,
+  videoClip,
 } from '@academy/shared';
 import type { Prisma } from '@prisma/client';
 import { CourseStaffService } from '../course-staff/course-staff.service';
@@ -150,6 +151,7 @@ export class CoursesService {
       descriptionEn: lesson.descriptionEn,
       descriptionAr: lesson.descriptionAr,
       videoUrl: reading ? null : lesson.recordingUrl,
+      clip: reading ? null : videoClip(lesson),
       readingEn: reading ? lesson.readingEn : null,
       readingAr: reading ? lesson.readingAr : null,
       others: lessons.filter((s) => s.order !== order).map((s) => ({ order: s.order, titleEn: s.titleEn, titleAr: s.titleAr })),

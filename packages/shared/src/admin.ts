@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { CLIP_MAX_SEC } from './video-clip';
 import { topicsSchema } from './archive';
 import {
   APPLICATION_STATUSES,
@@ -313,6 +314,12 @@ export const sessionFieldsSchema = z.object({
   freePreview: z.boolean().default(false),
   /** The course outline module this lesson belongs to (1-based); null: none. */
   module: z.coerce.number().int().min(1).max(50).nullish().or(z.literal('').transform(() => null)),
+  /**
+   * Self-paced video lessons: play only this part of the video, in seconds (video-clip.ts). Null:
+   * from the start / to the end. With an end, the lesson's length is the part's length.
+   */
+  videoStartSec: z.coerce.number().int().min(0).max(CLIP_MAX_SEC).nullish(),
+  videoEndSec: z.coerce.number().int().min(1).max(CLIP_MAX_SEC).nullish(),
   materials: z.array(materialSchema).max(20).default([]),
   topics: topicsSchema.default([]),
   /** Self-paced courses: a reading lesson's text in Markdown (no video). Arabic falls back to English. */
@@ -320,7 +327,9 @@ export const sessionFieldsSchema = z.object({
   readingAr: z.string().trim().max(50_000).nullish().transform((v) => v || null),
 });
 export const sessionInputSchema = sessionFieldsSchema
-  .refine((s) => Boolean(s.readingEn) || s.durationMin >= 15, { path: ['durationMin'], message: 'At least 15 minutes' })
+  .refine((s) => Boolean(s.readingEn) || s.videoEndSec != null || s.durationMin >= 15, { path: ['durationMin'], message: 'At least 15 minutes' })
+  .refine((s) => s.videoEndSec == null || s.videoEndSec >= (s.videoStartSec ?? 0) + 60, { path: ['videoEndSec'], message: 'The part must end at least a minute after it starts' })
+  .refine((s) => !s.readingEn || (s.videoStartSec == null && s.videoEndSec == null), { path: ['videoStartSec'], message: 'A reading lesson has no video part' })
   .refine((s) => !s.readingAr || s.readingEn, { path: ['readingEn'], message: 'Write the English text too' })
   .refine((s) => !s.readingEn || !s.recordingUrl, { path: ['readingEn'], message: 'A reading lesson has no video: remove the recording link or the text' });
 export type SessionInput = z.infer<typeof sessionInputSchema>;

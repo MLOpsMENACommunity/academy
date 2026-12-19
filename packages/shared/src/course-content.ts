@@ -13,6 +13,8 @@ export const outlineModuleSchema = z.object({
   titleAr: z.string().min(1),
   descriptionEn: z.string().optional(),
   descriptionAr: z.string().optional(),
+  /** Self-paced courses: the suggested study week of this module (1-based); absent: no week shown. */
+  week: z.number().int().min(1).max(52).optional(),
 });
 export type OutlineModule = z.infer<typeof outlineModuleSchema>;
 

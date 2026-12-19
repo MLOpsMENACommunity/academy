@@ -353,13 +353,21 @@ export class AdminCoursesService {
       descriptionAr: s.descriptionAr ?? null,
       startsAt: s.startsAt,
       // A reading lesson's length is its reading time (the course page and study plan add it up).
-      durationMin: s.readingEn && !s.recordingUrl ? readingMinutes(s.readingEn) : s.durationMin,
+      // A video part's length is the part's (rounded up to a minute).
+      durationMin:
+        s.readingEn && !s.recordingUrl
+          ? readingMinutes(s.readingEn)
+          : s.videoEndSec != null
+            ? Math.max(1, Math.ceil((s.videoEndSec - (s.videoStartSec ?? 0)) / 60))
+            : s.durationMin,
       liveUrl: s.liveUrl ?? null,
       recordingUrl: s.recordingUrl ?? null,
       assignmentUrl: s.assignmentUrl ?? null,
       optional: s.optional,
       freePreview: s.freePreview,
       module: s.module ?? null,
+      videoStartSec: s.videoStartSec || null,
+      videoEndSec: s.videoEndSec ?? null,
       readingEn: s.readingEn ?? null,
       readingAr: s.readingAr ?? null,
       materials: s.materials as Json,

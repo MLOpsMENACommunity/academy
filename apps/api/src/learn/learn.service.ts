@@ -26,6 +26,8 @@ import {
   recordingKind,
   sessionPhase,
   youtubeId,
+  videoClip,
+  clipLengthSec,
   type FeedbackDueDto,
   type FeedbackInput,
   type LearnAnnouncementDto,
@@ -213,7 +215,7 @@ export class LearnService {
       announcements,
       lastWatched: last ? { sessionId: last.sessionId, positionSec: last.positionSec } : null,
       canModerateQA,
-      modules: (course.outline as OutlineModule[]).map((m) => ({ titleEn: m.titleEn, titleAr: m.titleAr })),
+      modules: (course.outline as OutlineModule[]).map((m) => ({ titleEn: m.titleEn, titleAr: m.titleAr, week: m.week })),
       sessions: sessions.map((x) => {
         const hostedVideoUrl = hostedUrls.get(x.id) ?? null;
         const visible = hasAdminPermission(user, ['ACADEMIC']) || liveLinkVisible(x.startsAt, x.durationMin, reveal, now);
@@ -234,6 +236,7 @@ export class LearnService {
           recording: x.recordingUrl
             ? { url: x.recordingUrl, kind: recordingKind(x.recordingUrl), youtubeId: youtubeId(x.recordingUrl) }
             : null,
+          clip: course.selfPaced ? videoClip(x) : null,
           hostedVideoUrl,
           materials: (x.materials as Material[] | null) ?? [],
           files: x.files.map(toLessonFile),
@@ -505,8 +508,12 @@ export class LearnService {
       where: key,
       select: { durationSec: true, watchedRanges: true, watchedSec: true, updatedAt: true },
     });
-    // The length never shrinks: a smaller one reported later can't make 95% easier to reach.
-    const durationSec = Math.max(existing?.durationSec ?? 0, input.durationSec ?? 0) || null;
+    // A video part with an end has the part's length, whatever the player says (the student's
+    // seconds count from the part's start). Otherwise the length never shrinks: a smaller one
+    // reported later can't make 95% easier to reach.
+    const clip = course.selfPaced ? videoClip(session) : null;
+    const clipSec = clip ? clipLengthSec(clip) : null;
+    const durationSec = clipSec ?? (Math.max(existing?.durationSec ?? 0, input.durationSec ?? 0) || null);
     const data: { positionSec: number; durationSec: number | null; watchedRanges?: [number, number][]; watchedSec?: number; maxReachedSec?: number } = {
       positionSec: input.positionSec,
       durationSec,

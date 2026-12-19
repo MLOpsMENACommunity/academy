@@ -62,7 +62,7 @@ export default async function FreeLessonPage({ params }: Props) {
       </header>
 
       {l.videoUrl ? (
-        <RecordingPlayer url={l.videoUrl} youtubeId={youtubeId(l.videoUrl)} title={title} locale={locale} sizes="(min-width: 768px) 720px, calc(100vw - 40px)" />
+        <RecordingPlayer url={l.videoUrl} youtubeId={youtubeId(l.videoUrl)} clip={l.clip} title={title} locale={locale} sizes="(min-width: 768px) 720px, calc(100vw - 40px)" />
       ) : (
         <article className="rounded-card border border-line bg-card p-5 sm:p-8" dir={locale === 'ar' && l.readingAr ? 'rtl' : 'ltr'}>
           <Markdown gfm>{reading}</Markdown>

@@ -70,12 +70,13 @@ export function isVideoEndedMessage(raw: unknown): boolean {
 /**
  * The embed's address: YouTube's privacy-enhanced player with the JS API on (for our postMessage
  * channel, answering only to `origin`), never autoplay unless asked (a click on our thumbnail), and
- * starting at `start` seconds when above 0.
+ * starting at `start` seconds when above 0 and stopping at `end` seconds when given (a video part).
  */
-export function youtubeEmbedUrl(id: string, origin: string, opts: { start?: number; autoplay?: boolean } = {}): string {
+export function youtubeEmbedUrl(id: string, origin: string, opts: { start?: number; end?: number | null; autoplay?: boolean } = {}): string {
   const q = new URLSearchParams({ enablejsapi: '1', rel: '0', origin });
   if (opts.autoplay) q.set('autoplay', '1');
   const start = Math.floor(opts.start ?? 0);
   if (start > 0) q.set('start', String(start));
+  if (opts.end) q.set('end', String(Math.ceil(opts.end)));
   return `${YOUTUBE_EMBED_ORIGIN}/embed/${encodeURIComponent(id)}?${q.toString()}`;
 }
