@@ -177,7 +177,7 @@ export interface LearnCourseDto {
   canReview: boolean;
   sessions: LearnSessionDto[];
   /** The course outline's module titles, in order; a session's `module` is its 1-based position here. */
-  modules: { titleEn: string; titleAr: string }[];
+  modules: { titleEn: string; titleAr: string; week?: number }[];
   /** The video the student watched most recently and can resume (resumeAt above 0); null when none. */
   lastWatched: { sessionId: string; positionSec: number } | null;
   /** The latest LEARN_PAGE_ANNOUNCEMENTS announcements (all of them: GET /learn/:slug/announcements). */

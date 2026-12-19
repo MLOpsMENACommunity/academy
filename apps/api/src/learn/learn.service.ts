@@ -209,7 +209,7 @@ export class LearnService {
       announcements,
       lastWatched: last ? { sessionId: last.sessionId, positionSec: last.positionSec } : null,
       canModerateQA,
-      modules: (course.outline as OutlineModule[]).map((m) => ({ titleEn: m.titleEn, titleAr: m.titleAr })),
+      modules: (course.outline as OutlineModule[]).map((m) => ({ titleEn: m.titleEn, titleAr: m.titleAr, week: m.week })),
       sessions: sessions.map((x) => {
         const hostedVideoUrl = hostedUrls.get(x.id) ?? null;
         const visible = hasAdminPermission(user, ['ACADEMIC']) || liveLinkVisible(x.startsAt, x.durationMin, reveal, now);

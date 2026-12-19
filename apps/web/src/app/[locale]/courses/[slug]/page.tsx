@@ -513,7 +513,7 @@ export default async function CoursePage({ params }: Props) {
                   const lessons = curriculum ? c.sessions.filter((s) => s.module === i + 1) : [];
                   return (
                     <li key={i} className={`${rowClass} py-5`}>
-                      <p className="text-sm font-medium text-primary">{t('course.module', { n: i + 1 })}</p>
+                      <p className="text-sm font-medium text-primary">{m.week ? t('course.weekModule', { week: m.week, n: i + 1 }) : t('course.module', { n: i + 1 })}</p>
                       <h3 className="mt-1 text-[1.0625rem]">{pick(locale, m.titleEn, m.titleAr)}</h3>
                       {(m.descriptionEn || m.descriptionAr) && (
                         <p className="mt-1.5 leading-relaxed text-muted">{pick(locale, m.descriptionEn ?? '', m.descriptionAr)}</p>

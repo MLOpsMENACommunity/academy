@@ -855,6 +855,11 @@ on YouTube (unlisted for a paid course), so views count on our channel.
   reordered or a module removed, each lesson follows its module (matched by title) or moves to no module. Live courses are
   unchanged. Course staff with **Manage sessions** keep a lesson's module when they edit it; choosing it
   is in Admin for now.
+- **Study weeks:** Admin → Courses → course → Details → Outline → a module → **Week** (optional, 1–52) gives
+  the module a suggested study week. The syllabus on the course page then labels it "**Week 2 · Module 3**"
+  (AR "الأسبوع 2 · الوحدة 3", FR "Semaine 2 · Module 3") and the learn page's module headings do the same.
+  Students still start any time and go at their own pace; the week is only a suggested pace. Modules
+  with no week keep "**Module 3**". Several modules can share a week.
 - **Reading lessons:** Admin → Courses → a self-paced course → Sessions → a lesson → **Lesson type** →
   **Reading** swaps the video links for **Lesson text** in English and Arabic (Markdown with tables, code and
   links; the preview shows it as students will; Arabic falls back to English). Its length is worked out from
@@ -2062,6 +2067,7 @@ One entry per pull request in the academy repository. Newest first.
 
 | PR | Change | Status |
 |---|---|---|
+| #TBD | **Study weeks** ([Self-paced courses](#self-paced-courses-free-or-paid)): each outline module can have a suggested study week, shown as "Week 2 · Module 3" on the course syllabus and learn page. Stored in the outline JSON, no migration | Pending |
 | #181 | **Order on the home page** ([2.4](#24-speakers)): a number on each speaker in Admin → Speakers puts the most senior instructors first on the home page and /speakers; the home page now shows 8 speakers (4 per row). Migration `20261221090000_speaker_featured_order` adds `Instructor.featuredOrder` | Pending |
 | #180 | **Show on the speakers page** ([2.4](#24-speakers)): a switch on each speaker in Admin → Speakers lists them on /speakers (and gives them a page) before they have a public course or session. Off by default. Migration `20261220110000_speaker_show_on_page` adds `Instructor.showOnSpeakersPage` | Pending |
 | #179 | **Microsoft Clarity and the cookie banner removed** ([13](#13-privacy-and-data)): the site no longer loads Clarity, so the "Accept/Decline" banner and the footer's **Cookie settings** link are gone. Heatmaps come from the first-party **Admin → Analytics** (#173); Umami (cookieless) stays. Privacy Policy (en/ar/fr) no longer mentions Clarity and says only essential cookies are used; CSP no longer allows `*.clarity.ms` or `c.bing.com`; the `NEXT_PUBLIC_CLARITY_ID` build argument is gone. No migration | Pending |

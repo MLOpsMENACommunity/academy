@@ -315,6 +315,17 @@ export function CourseForm({ initial, courseId, onSaved, staffEndpoint }: { init
               <TextField label={f('moduleTitleAr')} required value={m.titleAr} onChange={(x) => change({ ...m, titleAr: x })} />
               <TextField label={f('moduleDescEn')} value={m.descriptionEn ?? ''} onChange={(x) => change({ ...m, descriptionEn: x || undefined })} />
               <TextField label={f('moduleDescAr')} value={m.descriptionAr ?? ''} onChange={(x) => change({ ...m, descriptionAr: x || undefined })} />
+              <TextField
+                label={f('moduleWeek')}
+                hint={f('moduleWeekHint')}
+                type="number"
+                inputMode="numeric"
+                dir="ltr"
+                min={1}
+                max={52}
+                value={m.week ? String(m.week) : ''}
+                onChange={(x) => change({ ...m, week: x ? Math.max(1, Math.min(52, Math.trunc(Number(x)) || 1)) : undefined })}
+              />
             </div>
           )}
         />

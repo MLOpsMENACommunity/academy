@@ -406,7 +406,7 @@ function Inner({ user }: { user: MeResponse }) {
                 <section key={gi} aria-label={title}>
                   <div className="mb-1.5 flex items-baseline justify-between gap-3 px-2">
                     <h3 className="text-[0.875rem] font-semibold text-fg">
-                      {mod && <span className="text-primary">{t('course.module', { n: g.module! })} · </span>}
+                      {mod && <span className="text-primary">{mod.week ? t('course.weekModule', { week: mod.week, n: g.module! }) : t('course.module', { n: g.module! })} · </span>}
                       {title}
                     </h3>
                     <span className="shrink-0 text-[0.75rem] text-muted">{t('learn.moduleDone', { done: counted(g.sessions).filter((x) => x.completed).length, total: counted(g.sessions).length })}</span>
