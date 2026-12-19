@@ -129,6 +129,12 @@ Everything here is public, needs no account, works in English, Arabic (full righ
 layout) and French (`/fr`; text the team writes per course, session or speaker shows in English there until a French version exists), and is fast for everyone because pages are cached at the edge (an admin edit shows publicly
 within about 2–3 minutes).
 
+**After a deploy (stale tabs).** **Status:** Pending. A tab opened before a deploy still runs the old
+build's JavaScript; when it opens another page, that page's code is gone from the new server. Instead of
+Next's "Application error: a client-side exception" screen, the page reloads once by itself and shows the
+new version. Any other page crash in the browser shows "This page didn't load" with a **Reload the page**
+button inside the site's header and footer (en/ar/fr).
+
 **Motion (animations).** **Status:** Pending. Light CSS animations, no animation library:
 
 - **Home hero:** the eyebrow, title (word by word), subtitle, buttons and trust list rise in; soft
@@ -251,7 +257,9 @@ speaker.
 anyone an admin ticked **Show on the speakers page** (Admin → Speakers → edit). Speakers with an
 **Order on the home page** number come first (1 first), on the home page (the first 7, then a **See more speakers** tile with how many others there are) and on
 `/speakers`; the rest follow, most active first. `/speakers/<slug>` shows photo, title,
-bio, LinkedIn/GitHub, their courses and sessions (upcoming and past, with recordings). The page links
+bio, LinkedIn/GitHub, their courses and sessions (upcoming and past, with recordings). A speaker who
+takes consultations (an enabled expert in Admin → Consultations → Experts, so listed on `/consultations`)
+gets a **Book a consultation** box right under the bio, linking to their `/consultations/<slug>` page. The page links
 to the speaker portal sign-up ("I'm a speaker"). Old slugs redirect to the new one. Speaker records
 come from Admin → Speakers, the speaker portal (approved applications) and the archive import of the
 community website.
@@ -1835,6 +1843,13 @@ The community team's InstaPay, bank and Vodafone Cash details, for paying or rei
 They used to sit in the internal site's repository; they now live only here.
 - **Who:** admins given TEAM_PAYMENTS in Team. The preset is exclusive (SUPER does not include it);
   any number of admins may have it.
+- **On the internal team site:** the Board (founders and community directors) of
+  internal.mlopsmena.com see a member's details on that member's profile there. The site asks the
+  API server to server (`POST /api/internal/team-payments/lookup`, header `x-team-lookup-token` =
+  `TEAM_LOOKUP_TOKEN`, over the server's private Docker network; `/api/internal/*` is never public).
+  It sends the member's work and personal emails and who is looking; each answer is logged as
+  `team_payment.viewed` with `via: internal-site` and the viewer's email. Without the token the
+  endpoint answers 404.
 - **Stored encrypted:** the API encrypts each detail (AES-256-GCM) with `TEAM_DATA_KEY`, which is
   only in the server's environment, never in the database or a backup of it. The person's email is
   bound into each value, so a value copied to another row doesn't decrypt. If the key is missing the
@@ -2108,9 +2123,13 @@ same email is never sent twice.
   run on admin, teach, speaker, sign-in, password, profile, dashboard, onboarding, apply/notify, expert
   pages with the booking forms and bookings, event check-in, event share images, certificates, contact,
   unsubscribe, waitlist or quiz pages (`ANALYTICS_EXCLUDED_ROUTES` in `packages/shared/src/analytics.ts`).
-  No name, email or user id is sent. Retention: 6 months. Heatmaps come from the first-party **Site
-  analytics** below; Microsoft Clarity and its cookie banner were removed, so there is no cookie banner.
-  Only essential cookies are used (session, language).
+  No name, email or user id is sent. Retention: 6 months. **Microsoft Clarity** (heatmaps, anonymised
+  recordings, typed text masked) runs on the same pages, with **no cookie banner**: no consent signal is
+  sent, so Clarity sets no cookies for visitors from the EEA, UK and Switzerland and its usual cookies
+  elsewhere; it is skipped when Do Not Track or GPC is on, and stopped with the page masked on a
+  client-side move to an excluded page. Retention 30 days. The Privacy Policy names Clarity (en/ar/fr),
+  as Clarity's terms require; nothing else on the site mentions it. Heatmaps also come from the
+  first-party **Site analytics** below.
 - **Site analytics** (first party, Admin → Analytics, one account only): page views, time, scroll and
   click positions in our own database, linked to the account when signed in; no cookie; not on staff
   screens or secret links; click text dropped on personal pages; Do Not Track / GPC respected; in "download my
@@ -2153,6 +2172,10 @@ One entry per pull request in the academy repository. Newest first.
 | PR | Change | Status |
 |---|---|---|
 | #200 | **Quizzes harder to screenshot or share** ([6](#6-assessments-quizzes-labs-assignments)): questions hide when the page loses focus or a screenshot key is pressed (Continue to show them again); a name-and-email watermark on every question; no selecting, copying, right-click or printing; a running **Time spent** clock on every quiz; left-page, copy and screenshot-key counts per attempt in the gradebook and the data export. New **Seconds per question** setting: one question at a time, no going back, timed and enforced on the server (`POST /api/learn/:slug/assessments/:id/answer`). Shuffle is on by default for new quizzes. New `POST /api/learn/:slug/assessments/:id/integrity`. Migration `20261227090000_quiz_screenshot_protection` (`Assessment.secondsPerQuestion`; `Submission` question position and signal counters, all additive) (en/ar/fr) | Pending |
+| #204 | **Book a consultation on speaker pages** ([2.4](#24-speakers)): a speaker who is listed on /consultations gets a **Book a consultation** box right under their bio on `/speakers/<slug>`, opening their consultations page. `GET /api/speakers/:slug` returns `consultations: boolean`. No migration (en/ar/fr) | Pending |
+| #203 | **Team payments on the internal site** ([11](#11-the-admin-panel)): new server-to-server `POST /api/internal/team-payments/lookup` (new optional env `TEAM_LOOKUP_TOKEN`; off without it) so the internal site's Board sees a member's payment details on their profile; each lookup is in the audit log with who looked. No migration | Pending |
+| #201 | **No crash after a deploy** ([2](#2-public-site)): a tab opened before a deploy that opened another page (e.g. Live → Recordings) showed "Application error: a client-side exception"; the page now reloads once by itself and shows the new version. Other browser-side page crashes show a "This page didn't load" message with a reload button (en/ar/fr). No migration | Pending |
+| #199 | **Microsoft Clarity back, without a banner** ([13](#13-privacy-and-data)): Clarity heatmaps and recordings run again on public pages, with no cookie banner and no footer link. EEA/UK/Swiss visitors get Clarity's cookieless mode; Do Not Track/GPC visitors are not recorded. Privacy Policy (en/ar/fr) names Clarity again. CSP allows `*.clarity.ms` and `c.bing.com`; `NEXT_PUBLIC_CLARITY_ID` build argument is back. No migration | Pending |
 | #193 | **One transfer, one purchase** ([4.5](#45-payments-paid-courses)): a course payment whose screenshot or reference was already used for a consultation payment is now flagged as a duplicate in Admin → Payments, and its page lists those calls (consultations already checked course payments the other way). No migration (en/ar/fr) | Pending |
 | #191 | **Home page speakers: 7 and See more** ([2.4](#24-speakers)): the home page shows the first 7 speakers by Order on the home page, then a **See more speakers** tile ("+N") that opens /speakers. No migration | Pending |
 | #192 | **Google Calendar app verification** ([9.5](#95-consultations-paid-11-calls), [13](#13-privacy-and-data)): experts connect with the narrower `calendar.events.owned` scope instead of `calendar.events` (earlier connections still accepted), and the Privacy Policy (en/ar/fr) gets a **Google Calendar for consultation experts** section: what is accessed, why, storage, no sharing/ads/AI training, how to disconnect, and Google's Limited Use statement. Needed for Google's OAuth verification, which removes the "Google hasn't verified this app" screen. No migration | Pending |
