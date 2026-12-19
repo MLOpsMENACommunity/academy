@@ -7,6 +7,7 @@ import { useI18n } from '@/i18n/client';
 import { api } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
 import { formatDate } from '@/lib/format';
+import { LoadingLine } from '@/components/ui/LogoLoader';
 
 /** Teaching → {course} → Roster (VIEW_ROSTER): the enrolled students and how to reach them. */
 export function TeachRoster({ courseId }: { courseId: string }) {
@@ -29,7 +30,7 @@ export function TeachRoster({ courseId }: { courseId: string }) {
   }, [rows, q]);
 
   if (error) return <Alert tone="danger">{error}</Alert>;
-  if (!rows || !shown) return <p className="text-muted">{t('admin.common.loading')}</p>;
+  if (!rows || !shown) return <LoadingLine>{t('admin.common.loading')}</LoadingLine>;
 
   return (
     <section aria-labelledby="roster-h" className="space-y-4">

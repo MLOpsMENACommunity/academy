@@ -18,6 +18,7 @@ Every feature carries one status. As of 27 Oct 2026:
 
 | Status | Meaning | What it contains |
 |---|---|---|
+| #206 | **Logo loading animation** ([2. Public site](#2-public-site), Motion): the round spinner is replaced by the academy logo with a light running along its infinity sign, on page loading, busy buttons and the "Loading…" lines across admin, teach, learn and points. SVG/CSS (`LogoLoader`), plain logo under "reduce motion". No migration | Pending |
 | — | **All the website's roadmaps in the academy** ([2.3](#23-roadmaps)): `/roadmaps` shows the eight published roadmaps of the mlopsmena.com CMS instead of three: classical machine learning, deep learning/NLP/CV/generative AI, AI architecture and design patterns, GPU utilization and AWS AI Practitioner (AIF-C01) are new, in English and Arabic. `pnpm roadmaps:sync` now reads the CMS (`https://admin.mlopsmena.com/api/public/content`; `CMS_API_URL`, `--file` for a saved snapshot) because the website moved its roadmaps from `content/roadmaps/*.md` to the CMS; the Arabic overview moved from `content/roadmaps-ar.ts` into each file's front matter; order follows the CMS. The Learn menu lists the first four roadmaps. No migration | Pending |
 | — | **Business address on Contact and About** (Paymob checklist): the business details show the full office address (Nasr City, Administrative Office F, 7th Floor, 1 Mostafa El Nahas St., intersection with Main Abbas El Akkad St., Cairo) in English and Arabic instead of "Cairo, Egypt", under the label Address / العنوان. No migration | Pending |
 | — | **Tax registration number on Contact and About** (Paymob website checklist): the business details on `/contact` and `/about` add the company on the tax card (Opsedia) and its tax registration number, 774-206-292, in both languages (the number stays left-to-right in Arabic). One place to edit: `apps/web/src/content/business-details.ts`. No migration | Pending |
@@ -151,6 +152,10 @@ button inside the site's header and footer (en/ar/fr).
 - **Progress:** progress bars (learn page, my courses, learning paths, topic scores) grow from empty on
   load; each domain plan on **My roadmap** rises in one after another.
 - **Badges:** badges on the dashboard, Profile → Points and a challenge page pop in.
+- **Loading:** every loading state shows the logo with a light running along its infinity sign: the
+  page loader, a busy button (in the button's text colour, beside "Loading…"/"Paying…" etc.) and the
+  "Loading…" lines of admin, teach, learn and points sections. With "reduce motion" the plain logo
+  is shown instead.
 - **Scroll reveal:** home sections rise in as they scroll into view, in browsers that support
   scroll-driven animations (others show them at once).
 - **Reduced motion:** with the system's "reduce motion" setting, none of this runs: the page is shown
