@@ -18,6 +18,7 @@ Every feature carries one status. As of 27 Oct 2026:
 
 | Status | Meaning | What it contains |
 |---|---|---|
+| #190 | **Expert settings save** ([9.5](#95-consultations-paid-11-calls)): Save on /consultations/expert answered "Not found" (wrong API path); experts can now save their sessions, prices, hours and meeting link. No migration | Pending |
 | — | **All the website's roadmaps in the academy** ([2.3](#23-roadmaps)): `/roadmaps` shows the eight published roadmaps of the mlopsmena.com CMS instead of three: classical machine learning, deep learning/NLP/CV/generative AI, AI architecture and design patterns, GPU utilization and AWS AI Practitioner (AIF-C01) are new, in English and Arabic. `pnpm roadmaps:sync` now reads the CMS (`https://admin.mlopsmena.com/api/public/content`; `CMS_API_URL`, `--file` for a saved snapshot) because the website moved its roadmaps from `content/roadmaps/*.md` to the CMS; the Arabic overview moved from `content/roadmaps-ar.ts` into each file's front matter; order follows the CMS. The Learn menu lists the first four roadmaps. No migration | Pending |
 | — | **Business address on Contact and About** (Paymob checklist): the business details show the full office address (Nasr City, Administrative Office F, 7th Floor, 1 Mostafa El Nahas St., intersection with Main Abbas El Akkad St., Cairo) in English and Arabic instead of "Cairo, Egypt", under the label Address / العنوان. No migration | Pending |
 | — | **Tax registration number on Contact and About** (Paymob website checklist): the business details on `/contact` and `/about` add the company on the tax card (Opsedia) and its tax registration number, 774-206-292, in both languages (the number stays left-to-right in Arabic). One place to edit: `apps/web/src/content/business-details.ts`. No migration | Pending |
@@ -240,7 +241,7 @@ speaker.
 
 `/speakers` lists every instructor and live-session speaker with a public course or session, plus
 anyone an admin ticked **Show on the speakers page** (Admin → Speakers → edit). Speakers with an
-**Order on the home page** number come first (1 first), on the home page (8 speakers) and on
+**Order on the home page** number come first (1 first), on the home page (the first 7, then a **See more speakers** tile with how many others there are) and on
 `/speakers`; the rest follow, most active first. `/speakers/<slug>` shows photo, title,
 bio, LinkedIn/GitHub, their courses and sessions (upcoming and past, with recordings). The page links
 to the speaker portal sign-up ("I'm a speaker"). Old slugs redirect to the new one. Speaker records
@@ -2093,6 +2094,7 @@ One entry per pull request in the academy repository. Newest first.
 
 | PR | Change | Status |
 |---|---|---|
+| #191 | **Home page speakers: 7 and See more** ([2.4](#24-speakers)): the home page shows the first 7 speakers by Order on the home page, then a **See more speakers** tile ("+N") that opens /speakers. No migration | Pending |
 | #192 | **Google Calendar app verification** ([9.5](#95-consultations-paid-11-calls), [13](#13-privacy-and-data)): experts connect with the narrower `calendar.events.owned` scope instead of `calendar.events` (earlier connections still accepted), and the Privacy Policy (en/ar/fr) gets a **Google Calendar for consultation experts** section: what is accessed, why, storage, no sharing/ads/AI training, how to disconnect, and Google's Limited Use statement. Needed for Google's OAuth verification, which removes the "Google hasn't verified this app" screen. No migration | Pending |
 | #184 | **Course builder preset and payments for finance only** ([1](#1-who-can-do-what)): new `COURSE_BUILDER` admin preset (Admin → Courses: Details, Questions, Sessions, Assessments; create, edit, duplicate; quizzes without grading; private-course email list hidden and kept). Admins without FINANCE or SUPER no longer get payment records in an application's detail, nor the pending-payments count on the dashboard; a course builder sees no application or enrolled numbers. Migration: `AdminPermission` gains `COURSE_BUILDER` (additive) (en/ar/fr) | Pending |
 | #182 | **Experts list order** ([9.5](#95-consultations-paid-11-calls)): `/consultations` lists experts by their speaker's Order on the home page (1 first), then by name, so senior experts come first. No migration | Pending |
