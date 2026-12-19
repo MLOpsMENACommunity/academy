@@ -828,6 +828,8 @@ model CourseSession {
   assignmentUrl String?
   /// Self-paced courses: this video doesn't count toward the certificate.
   optional      Boolean  @default(false)
+  /// A free sample lesson: shown to anyone from the course page (YouTube or reading lessons only).
+  freePreview   Boolean  @default(false)
   /// The course outline module this lesson belongs to (1-based position in Course.outline); null: none.
   module        Int?
   /// Self-paced reading lesson (no video): its text in Markdown. Arabic falls back to English.
