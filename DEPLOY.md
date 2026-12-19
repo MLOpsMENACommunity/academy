@@ -81,6 +81,23 @@ deployed migration.
 Every change reaches production the same way: **merge to `main` → tag → release that tag.**
 Nothing deploys from a branch.
 
+### Deploy now (one click, for urgent changes)
+
+**Actions → Deploy now → Run workflow** (from `main`), or
+`gh workflow run deploy-now.yml --repo MLOpsMENACommunity/academy --ref main`.
+
+It tags the current `main` commit with the next tag of the day (`vYYYY.MM.DD-N`, Cairo date;
+if `main` is already tagged it reuses that tag) and starts **Release to production** on it
+with `target=vps` and `ci=merged-prs`. With `ci=merged-prs`, CI is not run again when every
+commit `main` gained since the last GitHub Release is a pull request (merge or squash) whose
+own CI passed, a commit with its own passing CI run, or a docs-only change. If any commit
+doesn't qualify, CI runs on the tag as usual. The deploy still waits for the `production`
+approvers. It deploys all of `main`, so anything merged but not yet released goes out too.
+Typical time: about 3 minutes plus the approval, instead of about 30.
+
+The manual steps below still work and are the way to release a commit other than the tip of
+`main`, or to roll back.
+
 **Tags** are dated: `vYYYY.MM.DD-N`, where `N` counts the releases of that day
 (`v2026.10.08-1`, `v2026.10.08-2`, …). Tag a commit on `main`.
 
