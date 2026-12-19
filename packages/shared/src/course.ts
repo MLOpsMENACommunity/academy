@@ -245,6 +245,8 @@ export interface CardInstructorDto {
   name: string;
   nameAr: string | null;
   photoUrl: string | null;
+  /** Their public speaker profile (who they are and their courses), when they have one. */
+  slug: string | null;
 }
 
 /** Public schedule entry: never includes live links or materials. */
@@ -305,6 +307,8 @@ export interface ScreeningQuestionDto {
 }
 
 export interface CourseDetailDto extends CourseSummaryDto {
+  /** A short YouTube intro set in Admin; the header shows it instead of the banner. */
+  introVideoUrl: string | null;
   longDescriptionEn: string;
   longDescriptionAr: string;
   requiresApproval: boolean;

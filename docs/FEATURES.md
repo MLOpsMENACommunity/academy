@@ -175,24 +175,32 @@ each course card here (`/courses/<slug>?ref=main-site`, see [INTEGRATION.md](../
   Senior, Lead), price (free/paid), language, status. Filters run in the browser and live in the URL,
   so a filtered view can be shared. A filter applies as soon as it changes (the Apply button is only
   there before the page is interactive). Three cards per row on wide screens.
-- **Course card** (catalog, home, "Courses for you"): a coloured banner on top with the status
-  ("Start any time", "Opening soon", "Applications closed"…) and the price, and the instructors'
-  names ("With …", Arabic names on the Arabic site). The banner shows, in this order: the course's
-  **Cover image** (Admin → Courses → {course}, or Admin → Media); otherwise the instructors' speaker
-  photos (Admin → Speakers), up to four, side by side across the banner with a gap between them, blended into
-  the course colour; otherwise the course colour and a line icon picked from its topics. Each course
-  keeps its own colour (one hue, picked from its slug). Under the banner: title, a two-line
-  description, the facts as plain text with small icons (level, duration or "Self-paced",
-  language, start date, seats left), then the rating and the call to action. The number of
-  enrolled students sits on the banner, in a white pill at the bottom end corner ("78 students",
-  read out as "78 students enrolled").
-  A closed course's banner is muted. The public API's course summary has `cardInstructors`
-  (name, Arabic name, photo) for this.
+- **Course card** (catalog, home, "Courses for you"): a coloured thumbnail on top with the status
+  ("Start any time", "Opening soon", "Applications closed"…) and the price. The thumbnail shows, in
+  this order: the course's **Cover image** (Admin → Courses → {course}, or Admin → Media); otherwise
+  the instructors' speaker photos (Admin → Speakers), up to four, side by side with a gap between
+  them, blended into the course colour; otherwise the course colour and a line icon picked from its
+  topics. No names are written on the thumbnail. Each course keeps its own colour (one hue, picked
+  from its slug). Under the thumbnail: **who teaches it**, each instructor's round photo and name
+  (Arabic name on the Arabic site); an instructor with a speaker profile is a link to it (who they
+  are and their courses). Then the title, a two-line description, the facts as plain text with small
+  icons (level, duration or "Self-paced", language, start date, seats left), then the rating and the
+  call to action. The number of enrolled students sits on the thumbnail, in a white pill at the
+  bottom end corner ("78 students", read out as "78 students enrolled").
+  A closed course's thumbnail is muted. The public API's course summary has `cardInstructors`
+  (name, Arabic name, photo, speaker profile slug) for this.
 - **Course page** (`/courses/<slug>`): outline, schedule in the visitor's own time zone, instructors
   (linked to their speaker pages), price, seats left, who it's for and not for, prerequisites,
-  "Before the course starts", what's included, FAQ, and the certificate rule. When the course has a
-  cover image (Admin → Courses → Edit, or Admin → Media), it is the background of the page header,
-  faded on the title side so the text stays readable; course names and covers need no code change.
+  "Before the course starts", what's included, FAQ, and the certificate rule.
+  **Header:** two columns on wide screens. On the start side: status and price, title, rating,
+  enrolled count, short description, the instructors (round photo and name, linked to their speaker
+  profile), and the facts (format or duration, level, language, price…) separated by thin lines. On
+  the end side: the course's **intro video** when Admin sets one (Admin → Courses → {course} →
+  **Intro video**, a YouTube link of about a minute on what the course covers; it plays in place,
+  loading YouTube only when pressed); otherwise the course's banner, larger: status and price on top,
+  "With <instructors>" on the start side and the photos (or the cover image, or the course colour and
+  icon) kept to the end side, so the words never sit on anyone's face. On phones the video or banner
+  comes first, under "← Courses", and the status line is not repeated.
 - **Enrolled count and seats left:** the course page (under the title) and its cards in the catalog
   and on the home page say "**N students enrolled**" (on a card: "**N students**" on the banner), plus "**X seats left**" (or "**Course
   full**") while applications are open and the course has a capacity. Only the number is public,
@@ -2446,6 +2454,7 @@ One entry per pull request in the academy repository. Newest first.
 
 | PR | Change | Status |
 |---|---|---|
+| — | **Course page header reorganized + intro video** ([2.1](#21-course-catalog-and-course-pages)): the header is two columns: the course's words, instructors (photo + name, linked to their profile) and facts on one side; on the other the course's **intro video** (new Admin field **Intro video**, a YouTube link) or, without one, the course banner, larger, with the names never over a face. The cover image is no longer the header background (it shows in the banner). Course cards: no names on the thumbnail; under it each instructor's photo and name, linking to their speaker profile. Public course detail gains `introVideoUrl`; `cardInstructors` gains `slug`. Migration `20270102100000_course_intro_video` (`Course.introVideoUrl`). Text in en/ar/fr | Pending |
 | #220 | **Video parts** ([Self-paced courses](#self-paced-courses-free-or-paid)): a self-paced video lesson can play only part of its video (start and end times in Admin → Sessions), to split a long recording into ~20-30 min lessons; tracking and the 95% rule count from the part's start. Migration `20270102090000_lesson_video_clip` adds `CourseSession.videoStartSec` and `videoEndSec` (en/ar/fr) | Pending |
 | #220 | **Study weeks** ([Self-paced courses](#self-paced-courses-free-or-paid)): each outline module can have a suggested study week, shown as "Week 2 · Module 3" on the course syllabus and learn page. Stored in the outline JSON, no migration | Pending |
 | #219 | **Talents** ([11](#11-the-admin-panel)): **Show them** in Who we can staff now scrolls to Top talents and says which role is shown, with Clear. It used to apply the filter with no visible change. No migration (en/ar/fr) | Pending |
