@@ -115,6 +115,16 @@ describe('card payments through XPay (e2e)', () => {
     expect(create).not.toHaveBeenCalled();
   });
 
+  it('opens no checkout while the course is Coming soon', async () => {
+    const { course, student, applicationId } = await awaitingPayment();
+    await prisma.course.update({ where: { id: course.id }, data: { status: 'COMING_SOON' } });
+    const create = jest.spyOn(xpay, 'createSession');
+    create.mockClear();
+    const res = await http().post(`/api/me/applications/${applicationId}/card-checkout`).set('Cookie', student.cookie).send({ locale: 'en' }).expect(409);
+    expect(res.body.code).toBe('PAYMENTS_PAUSED');
+    expect(create).not.toHaveBeenCalled();
+  });
+
   it('charges the amount due after a coupon, and enrols when that amount is paid', async () => {
     const { course, student, applicationId } = await awaitingPayment();
     const admin = await createUser(app, prisma, { role: 'ADMIN', prefix: 'admin' });
