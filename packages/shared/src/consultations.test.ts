@@ -185,3 +185,14 @@ describe('profileLines', () => {
     expect(profileLines('- MLOps\n\n • Computer vision  \n* LLM deployment\n')).toEqual(['MLOps', 'Computer vision', 'LLM deployment']);
   });
 });
+
+describe('consultant requests', () => {
+  it('needs a real message to ask, and a reason to deny', async () => {
+    const { consultantApplicationSchema, consultantDecisionSchema } = await import('./consultations');
+    expect(consultantApplicationSchema.safeParse({ message: 'too short' }).success).toBe(false);
+    expect(consultantApplicationSchema.safeParse({ message: 'I can help with MLOps careers and platform design.' }).success).toBe(true);
+    expect(consultantDecisionSchema.safeParse({ decision: 'APPROVE' }).success).toBe(true);
+    expect(consultantDecisionSchema.safeParse({ decision: 'DENY', note: '' }).success).toBe(false);
+    expect(consultantDecisionSchema.safeParse({ decision: 'DENY', note: 'Add your LinkedIn first' }).success).toBe(true);
+  });
+});

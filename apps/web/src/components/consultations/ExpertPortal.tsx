@@ -1,10 +1,11 @@
 'use client';
 
-import type { ConsultantSettingsDto, ConsultationBookingAdminDto, ExpertOverviewDto, GoogleCalendarStatusDto } from '@academy/shared';
+import { consultantApplicationSchema, type ConsultantEligibilityDto, type ConsultantSettingsDto, type ConsultationBookingAdminDto, type ExpertOverviewDto, type GoogleCalendarStatusDto } from '@academy/shared';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '@/components/auth/AuthProvider';
-import { TextField } from '@/components/forms/fields';
+import { CouponsPanel } from '@/components/admin/CouponsPanel';
+import { TextAreaField, TextField } from '@/components/forms/fields';
 import { Alert } from '@/components/ui/Alert';
 import { Button, buttonClass } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -12,6 +13,7 @@ import { PageSpinner } from '@/components/ui/Spinner';
 import { useI18n } from '@/i18n/client';
 import { api, ApiError } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
+import { issuesToErrors } from '@/lib/zod-errors';
 import { viewerTimezone } from '@/lib/format';
 import { ConsultantSettingsForm } from './ConsultantSettingsForm';
 import { egp, StatusBadge, whenLabel } from './shared';
@@ -19,26 +21,44 @@ import { pick } from '@/lib/sessions';
 
 type Overview = ExpertOverviewDto;
 
-/** On /speaker and /consultations: a short card for experts only (nothing for anyone else). */
+/**
+ * On /speaker and /consultations: a short card for experts (their upcoming calls, or where their
+ * request stands), and for speakers not set up yet an invitation to ask. Nothing for anyone else.
+ */
 export function ExpertPortalCard() {
   const { locale, t } = useI18n();
   const { user } = useAuth();
-  const [upcoming, setUpcoming] = useState<number | null>(null);
+  const [card, setCard] = useState<{ title: string; body: string; action: string } | null>(null);
   useEffect(() => {
     if (!user) return;
     api<Overview>('/consultations/expert')
-      .then((o) => setUpcoming(o.bookings.filter((b) => b.status === 'CONFIRMED' && b.startsAt !== null && new Date(b.startsAt).getTime() > Date.now()).length))
-      .catch(() => setUpcoming(null));
-  }, [user]);
-  if (upcoming === null) return null;
+      .then((o) => {
+        const upcoming = o.bookings.filter((b) => b.status === 'CONFIRMED' && b.startsAt !== null && new Date(b.startsAt).getTime() > Date.now()).length;
+        const body =
+          o.application.status === 'PENDING'
+            ? t('consultations.portal.pendingBody')
+            : o.application.status === 'DENIED'
+              ? t('consultations.portal.deniedBody')
+              : t('consultations.portal.cardBody', { count: upcoming });
+        setCard({ title: t('consultations.portal.title'), body, action: t('consultations.portal.open') });
+      })
+      .catch((err) => {
+        if (!(err instanceof ApiError && err.status === 404)) return setCard(null);
+        // Not set up: speakers may ask to offer consultations.
+        api<ConsultantEligibilityDto>('/consultations/expert/application')
+          .then((e) => setCard(e.eligible ? { title: t('consultations.portal.offerTitle'), body: t('consultations.portal.offerBody'), action: t('consultations.portal.offerOpen') } : null))
+          .catch(() => setCard(null));
+      });
+  }, [user, t]);
+  if (!card) return null;
   return (
     <Card className="flex flex-wrap items-center justify-between gap-3">
-      <div>
-        <h2 className="text-xl">{t('consultations.portal.title')}</h2>
-        <p className="mt-1 text-muted">{t('consultations.portal.cardBody', { count: upcoming })}</p>
+      <div className="max-w-2xl">
+        <h2 className="text-xl">{card.title}</h2>
+        <p className="mt-1 text-muted">{card.body}</p>
       </div>
       <Link href={`/${locale}/consultations/expert`} className={buttonClass('secondary', 'md')}>
-        {t('consultations.portal.open')}
+        {card.action}
       </Link>
     </Card>
   );
@@ -48,32 +68,49 @@ export function ExpertPortalCard() {
 export function ExpertPortal() {
   const { locale, t } = useI18n();
   const [data, setData] = useState<Overview | null>(null);
-  const [state, setState] = useState<'loading' | 'ready' | 'notSetUp' | 'error'>('loading');
+  const [state, setState] = useState<'loading' | 'ready' | 'notSetUp' | 'canApply' | 'error'>('loading');
   const [error, setError] = useState<string | null>(null);
   const [tz, setTz] = useState('Africa/Cairo');
   const [cancelling, setCancelling] = useState<string | null>(null);
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
 
-  useEffect(() => {
-    setTz(viewerTimezone());
+  const load = useCallback(() => {
     api<Overview>('/consultations/expert')
       .then((o) => {
         setData(o);
         setState('ready');
       })
-      .catch((err) => {
-        if (err instanceof ApiError && err.status === 404) setState('notSetUp');
-        else {
+      .catch(async (err) => {
+        if (err instanceof ApiError && err.status === 404) {
+          // Not set up: a speaker may ask to offer consultations.
+          const e = await api<ConsultantEligibilityDto>('/consultations/expert/application').catch(() => null);
+          setState(e?.eligible ? 'canApply' : 'notSetUp');
+        } else {
           setError(errorMessage(err, t));
           setState('error');
         }
       });
   }, [t]);
+  useEffect(() => {
+    setTz(viewerTimezone());
+    load();
+  }, [load]);
 
   if (state === 'loading') return <PageSpinner />;
   if (state === 'notSetUp') return <Alert tone="info">{t('consultations.portal.notSetUp')}</Alert>;
+  if (state === 'canApply')
+    return (
+      <div className="flex flex-col gap-6">
+        <Link href={`/${locale}/consultations`} className="text-[0.9375rem] text-muted hover:text-fg">
+          {t('consultations.portal.back')}
+        </Link>
+        <ApplyCard onSent={load} />
+      </div>
+    );
   if (state === 'error' || !data) return <Alert tone="danger">{error}</Alert>;
+  const { application } = data;
+  const approved = application.status === 'APPROVED';
 
   const now = Date.now();
   // Booked calls still ahead, then paid ones the student hasn't booked a time for yet.
@@ -104,8 +141,17 @@ export function ExpertPortal() {
           {t('consultations.portal.back')}
         </Link>
         <h1 className="mt-3 text-3xl">{t('consultations.portal.title')}</h1>
-        <p className="mt-2 max-w-2xl text-muted">{t(data.settings.enabled ? 'consultations.portal.listed' : 'consultations.portal.notListed')}</p>
+        {approved && <p className="mt-2 max-w-2xl text-muted">{t(data.settings.enabled ? 'consultations.portal.listed' : 'consultations.portal.notListed')}</p>}
       </div>
+
+      {application.status === 'PENDING' && <Alert tone="info">{t('consultations.portal.status.PENDING')}</Alert>}
+      {application.status === 'DENIED' && (
+        <div className="flex flex-col gap-3">
+          <Alert tone="warning">{t('consultations.portal.status.DENIED', { reason: application.decisionNote ?? '' })}</Alert>
+          <ApplyCard onSent={load} again initial={application.message} />
+        </div>
+      )}
+      {approved && <ListingCard settings={data.settings} onChange={(settings) => setData((d) => d && { ...d, settings })} />}
 
       <section aria-labelledby="bookings" className="flex flex-col gap-3">
         <h2 id="bookings" className="text-xl">
@@ -173,7 +219,92 @@ export function ExpertPortal() {
           />
         </Card>
       </section>
+
+      {approved && (
+        <section aria-labelledby="coupons" className="flex flex-col gap-3">
+          <h2 id="coupons" className="text-xl">
+            {t('consultations.portal.coupons.title')}
+          </h2>
+          <CouponsPanel expert />
+        </section>
+      )}
     </div>
+  );
+}
+
+/** A speaker asks to offer consultations (again, after a denial); the speakers team answers. */
+function ApplyCard({ onSent, again = false, initial = '' }: { onSent: () => void; again?: boolean; initial?: string }) {
+  const { t } = useI18n();
+  const [message, setMessage] = useState(initial);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function send() {
+    const parsed = consultantApplicationSchema.safeParse({ message });
+    if (!parsed.success) {
+      setError(issuesToErrors(parsed.error.issues, t).message ?? null);
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      await api('/consultations/expert/application', { method: 'POST', json: parsed.data });
+      onSent();
+    } catch (err) {
+      setError(errorMessage(err, t));
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Card className="flex flex-col gap-4">
+      {!again && (
+        <div>
+          <h1 className="text-2xl">{t('consultations.portal.apply.title')}</h1>
+          <p className="mt-2 max-w-2xl text-muted">{t('consultations.portal.apply.intro')}</p>
+        </div>
+      )}
+      <TextAreaField label={t('consultations.portal.apply.message')} hint={t('consultations.portal.apply.messageHint')} value={message} onChange={setMessage} maxLength={1500} rows={5} required />
+      {error && <Alert tone="danger">{error}</Alert>}
+      <Button type="button" className="self-start" loading={busy} onClick={() => void send()}>
+        {t(again ? 'consultations.portal.status.askAgain' : 'consultations.portal.apply.send')}
+      </Button>
+    </Card>
+  );
+}
+
+/** An approved expert shows or hides themselves on the consultations page. */
+function ListingCard({ settings, onChange }: { settings: ConsultantSettingsDto; onChange: (s: ConsultantSettingsDto) => void }) {
+  const { t } = useI18n();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function toggle() {
+    setBusy(true);
+    setError(null);
+    try {
+      onChange(await api<ConsultantSettingsDto>('/consultations/expert/listing', { method: 'PUT', json: { enabled: !settings.enabled } }));
+    } catch (err) {
+      setError(errorMessage(err, t));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section aria-labelledby="listing" className="flex flex-col gap-3">
+      <h2 id="listing" className="text-xl">
+        {t('consultations.portal.listing.title')}
+      </h2>
+      <Card className="flex flex-col gap-3">
+        <p className="text-body">{t(settings.enabled ? 'consultations.portal.listing.on' : 'consultations.portal.listing.off')}</p>
+        {!settings.enabled && <p className="text-[0.875rem] text-muted">{t('consultations.portal.listing.needs')}</p>}
+        {error && <Alert tone="danger">{error}</Alert>}
+        <Button type="button" variant={settings.enabled ? 'secondary' : 'primary'} className="self-start" loading={busy} onClick={() => void toggle()}>
+          {t(settings.enabled ? 'consultations.portal.listing.hide' : 'consultations.portal.listing.show')}
+        </Button>
+      </Card>
+    </section>
   );
 }
 

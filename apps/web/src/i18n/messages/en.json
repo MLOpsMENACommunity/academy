@@ -268,7 +268,14 @@
       "TEAM_DATA_KEY_MISSING": "Team payment details are switched off on this server. Ask whoever runs the server to set TEAM_DATA_KEY.",
       "TEAM_EMAIL_TAKEN": "Someone else on this list already has this email.",
       "COUPON_CODE_TAKEN": "This code is already in use. Choose another one.",
-      "EXPERT_NOT_FOUND": "Set this speaker up as an expert first."
+      "EXPERT_NOT_FOUND": "Set this speaker up as an expert first.",
+      "NOT_A_SPEAKER": "Only speakers can offer consultations.",
+      "ALREADY_APPLIED": "Your request is already with the academy team.",
+      "CONSULTANT_NOT_APPROVED": "The academy team hasn't approved your consultations yet.",
+      "LISTING_NEEDS_PRICE": "Add a price or a session type before showing yourself.",
+      "TOO_MANY_COUPONS": "You can keep up to 20 promo codes. Delete or reuse one.",
+      "ALREADY_APPROVED": "This expert is already approved.",
+      "ALREADY_DENIED": "This request is already denied."
     },
     "termsNotice": "By creating an account you agree to the {terms} and {privacy}.",
     "googleHint": "If you signed up with Google, use “Continue with Google”.",
@@ -2753,7 +2760,8 @@
         "intro": "Promo codes for consultations. A code is for one expert or for every expert; the student types it at the payment step after picking a time. Amounts are in EGP, and at least 1 EGP stays due.",
         "for": "For",
         "everyExpert": "Every expert",
-        "paid": "{count, plural, =0 {no paid calls yet} one {# paid call} other {# paid calls}}"
+        "paid": "{count, plural, =0 {no paid calls yet} one {# paid call} other {# paid calls}}",
+        "byExpert": "made by the expert"
       }
     },
     "hostedVideos": {
@@ -4724,11 +4732,41 @@
       "notSetUp": "Consultations aren't set up for your profile. Ask the academy team if you'd like to offer calls.",
       "back": "Consultations",
       "listed": "You're listed: students can book calls with you in the hours below.",
-      "notListed": "You're not listed right now: students can't book new calls. The academy team turns listing on.",
+      "notListed": "You're not shown on the consultations page right now: students can't book new calls.",
       "upcoming": "Upcoming calls",
       "none": "No calls booked yet.",
       "settings": "Your hours, link and prices",
-      "noTimeYet": "paid, no time yet"
+      "noTimeYet": "paid, no time yet",
+      "offerTitle": "Offer consultations",
+      "offerBody": "Give paid 1:1 calls with the academy. Ask the team once; then you set your own hours, prices, calendar and promo codes.",
+      "offerOpen": "Ask to offer consultations",
+      "pendingBody": "Your request to offer consultations is with the academy team.",
+      "deniedBody": "Your request to offer consultations wasn't approved. You can ask again.",
+      "apply": {
+        "title": "Ask to offer consultations",
+        "intro": "Not every speaker gives consultations, so the academy team reviews each request. Once approved, you manage everything yourself: hours, prices, session types, Google Calendar, your listing and your promo codes.",
+        "message": "What would you help with?",
+        "messageHint": "Topics, who it's for, and your experience. The team reads this.",
+        "send": "Send request",
+        "sent": "Request sent. You'll get a notice here when the team answers."
+      },
+      "status": {
+        "PENDING": "Your request is with the academy team. Meanwhile, set up your hours, prices and calendar below so you're ready the moment it's approved.",
+        "DENIED": "Your request wasn't approved. Reason: {reason}",
+        "askAgain": "Ask again"
+      },
+      "listing": {
+        "title": "Your listing",
+        "on": "You're shown on the consultations page: students can book calls with you.",
+        "off": "You're hidden: students can't book new calls. Calls already paid for stay as they are.",
+        "show": "Show me on the consultations page",
+        "hide": "Hide me",
+        "needs": "To show yourself you need a price or a session type, and a meeting link or a connected Google Calendar."
+      },
+      "coupons": {
+        "title": "Your promo codes",
+        "intro": "Codes for your calls only. Students type them at the payment step after picking a time. Amounts are in EGP, and at least 1 EGP stays due."
+      }
     },
     "admin": {
       "title": "Consultations",
@@ -4782,7 +4820,21 @@
         "CLOSED": "Close"
       },
       "heldAt": "Time held for the student: {time}",
-      "promo": "Promo code {code}: −{discount}"
+      "promo": "Promo code {code}: −{discount}",
+      "status": {
+        "PENDING": "Waiting for approval",
+        "APPROVED": "Approved",
+        "DENIED": "Denied"
+      },
+      "applicationsTitle": "Requests to offer consultations",
+      "applied": "asked {time}",
+      "approveHint": "Approving doesn't list them: they set up their hours, prices and calendar, then show themselves when ready.",
+      "approveExpert": "Approve",
+      "denyExpert": "Deny",
+      "stopExpert": "Stop their consultations",
+      "denyReason": "Reason (the speaker sees it)",
+      "denyYes": "Deny",
+      "deniedNote": "Denied: {reason}"
     },
     "google": {
       "title": "Google Calendar",

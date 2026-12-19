@@ -257,6 +257,54 @@ export type ConsultationQuoteInput = z.infer<typeof consultationQuoteSchema>;
 export const consultationCouponInputSchema = couponInputSchema.and(z.object({ instructorId: z.string().trim().min(1).max(40).nullable().default(null) }));
 export type ConsultationCouponInput = z.infer<typeof consultationCouponInputSchema>;
 
+/** An expert's own promo code (their page): always for their calls only. Amounts are EGP. */
+export const expertCouponInputSchema = couponInputSchema;
+/** How many promo codes one expert may keep on their own page. */
+export const CONSULTATION_MAX_EXPERT_COUPONS = 20;
+
+/**
+ * Who may be listed: a speaker's own request starts PENDING and the speakers team approves or
+ * denies it. Experts the admins set up are APPROVED. Only APPROVED experts can be listed.
+ */
+export const CONSULTANT_STATUSES = ['PENDING', 'APPROVED', 'DENIED'] as const;
+export type ConsultantStatus = (typeof CONSULTANT_STATUSES)[number];
+
+/** A speaker asking to offer consultations: what they would help with and their experience. */
+export const consultantApplicationSchema = z.object({
+  message: z.string().trim().min(20, 'Tell the team a little more (at least 20 characters)').max(1500),
+});
+export type ConsultantApplicationInput = z.infer<typeof consultantApplicationSchema>;
+
+/** The speakers team's answer to a request. A denial needs a reason, which the speaker sees. */
+export const consultantDecisionSchema = z
+  .object({
+    decision: z.enum(['APPROVE', 'DENY']),
+    note: z.string().trim().max(500).default(''),
+  })
+  .refine((d) => d.decision === 'APPROVE' || d.note.length >= 3, { message: 'Write the reason the speaker will see', path: ['note'] });
+export type ConsultantDecisionInput = z.infer<typeof consultantDecisionSchema>;
+
+/** An approved expert showing or hiding themselves on the consultations page. */
+export const expertListingSchema = z.object({ enabled: z.boolean() });
+export type ExpertListingInput = z.infer<typeof expertListingSchema>;
+
+/** A speaker's request to offer consultations, as they and the admins see it. */
+export interface ConsultantApplicationDto {
+  status: ConsultantStatus;
+  message: string;
+  appliedAt: string | null;
+  /** Why it was denied. */
+  decisionNote: string | null;
+  reviewedAt: string | null;
+}
+
+/** On the expert page before consultations are set up: may this account ask to offer them? */
+export interface ConsultantEligibilityDto {
+  /** True when the account has a speaker profile (only speakers can offer consultations). */
+  eligible: boolean;
+  application: ConsultantApplicationDto | null;
+}
+
 /** Requesting a REQUEST offering (e.g. a company consultation): the team follows up and invoices. */
 export const consultationRequestSchema = z.object({
   offeringId: z.string().trim().min(1).max(40),
@@ -553,6 +601,8 @@ export interface ConsultationCouponDto extends AdminCouponDto {
   /** null = every expert. */
   instructorId: string | null;
   expertName: string | null;
+  /** Made by the expert on their own page. */
+  createdByExpert: boolean;
 }
 
 /** The price of a call with a promo code, shown before paying. */
@@ -575,6 +625,7 @@ export interface GoogleCalendarStatusDto {
 
 export interface ExpertOverviewDto {
   settings: ConsultantSettingsDto;
+  application: ConsultantApplicationDto;
   google: GoogleCalendarStatusDto;
   bookings: ConsultationBookingAdminDto[];
 }
@@ -585,6 +636,8 @@ export interface AdminConsultantRowDto {
   name: string;
   hasAccount: boolean;
   settings: ConsultantSettingsDto | null;
+  /** null = not set up for consultations. */
+  application: ConsultantApplicationDto | null;
   google: Omit<GoogleCalendarStatusDto, 'available'> | null;
   upcoming: number;
 }

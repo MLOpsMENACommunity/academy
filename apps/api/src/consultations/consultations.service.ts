@@ -14,6 +14,10 @@ import {
   studentCanReschedule,
   UNBOOKED_CONSULTATION_STATUSES,
   type AdminConsultantInput,
+  type ConsultantApplicationDto,
+  type ConsultantDecisionInput,
+  type ConsultantEligibilityDto,
+  type ConsultantStatus,
   type ConsultationOfferingDto,
   type ConsultationOfferingInput,
   type ConsultationRequestDto,
@@ -135,6 +139,16 @@ function settingsOf(p: ConsultantProfile & { offerings: ConsultationOffering[] }
     educationEn: p.educationEn,
     educationAr: p.educationAr,
     listOrder: p.listOrder,
+  };
+}
+
+function applicationOf(p: Pick<ConsultantProfile, 'status' | 'applicationMessage' | 'appliedAt' | 'decisionNote' | 'reviewedAt'>): ConsultantApplicationDto {
+  return {
+    status: p.status as ConsultantStatus,
+    message: p.applicationMessage,
+    appliedAt: p.appliedAt?.toISOString() ?? null,
+    decisionNote: p.decisionNote,
+    reviewedAt: p.reviewedAt?.toISOString() ?? null,
   };
 }
 
@@ -657,7 +671,61 @@ export class ConsultationsService {
       include: bookingInclude,
       orderBy: [{ startsAt: 'asc' }, { createdAt: 'asc' }],
     });
-    return { settings: settingsOf(p), google: this.googleStatus(p), bookings: rows.map((b) => this.expertDto(b, now)) };
+    return { settings: settingsOf(p), application: applicationOf(p), google: this.googleStatus(p), bookings: rows.map((b) => this.expertDto(b, now)) };
+  }
+
+  /** The expert's profile when the team approved it: listing and promo codes need that. */
+  async ownApprovedProfile(userId: string): Promise<Profile> {
+    const p = await this.ownProfile(userId);
+    if (p.status !== 'APPROVED') throw new ForbiddenException({ code: 'CONSULTANT_NOT_APPROVED', message: 'The academy team hasn’t approved your consultations yet' });
+    return p;
+  }
+
+  /** Before consultations are set up: only a speaker (an account with a speaker profile) may ask. */
+  async eligibility(userId: string): Promise<ConsultantEligibilityDto> {
+    const i = await this.prisma.instructor.findUnique({ where: { userId }, select: { consultant: true } });
+    return { eligible: Boolean(i), application: i?.consultant ? applicationOf(i.consultant) : null };
+  }
+
+  /**
+   * A speaker asks to offer consultations. Starts PENDING (not listed); they can set up their hours,
+   * prices and calendar meanwhile. After a denial they may ask again. The speakers team is told in
+   * the app (no email).
+   */
+  async apply(userId: string, message: string, now = new Date()): Promise<ConsultantEligibilityDto> {
+    const i = await this.prisma.instructor.findUnique({ where: { userId }, select: { id: true, name: true, consultant: { select: { id: true, status: true } } } });
+    if (!i) throw new ForbiddenException({ code: 'NOT_A_SPEAKER', message: 'Only speakers can offer consultations' });
+    if (i.consultant && i.consultant.status !== 'DENIED') {
+      throw new ConflictException({ code: 'ALREADY_APPLIED', message: i.consultant.status === 'APPROVED' ? 'Consultations are already set up for you' : 'Your request is already with the team' });
+    }
+    const data = { status: 'PENDING', enabled: false, applicationMessage: message, appliedAt: now, decisionNote: null, reviewedAt: null };
+    const p = await this.prisma.consultantProfile.upsert({ where: { instructorId: i.id }, create: { instructorId: i.id, ...data }, update: data });
+    await this.audit.log({ actorId: userId, action: 'consultant.applied', entityType: 'ConsultantProfile', entityId: p.id });
+    await this.notifications.notifyAdmins(
+      {
+        type: 'admin.consultant_application',
+        titleEn: `${i.name} asks to offer consultations`,
+        titleAr: `${i.name} يطلب تقديم استشارات`,
+        bodyEn: 'Approve or deny it in Admin → Consultations → Experts.',
+        bodyAr: 'وافق عليه أو ارفضه من الإدارة ← الاستشارات ← الخبراء.',
+        link: '/admin/consultations',
+      },
+      ['SPEAKERS'],
+    );
+    return this.eligibility(userId);
+  }
+
+  /** An approved expert shows or hides themselves on the consultations page. */
+  async setListing(userId: string, enabled: boolean): Promise<ConsultantSettingsDto> {
+    const p = await this.ownApprovedProfile(userId);
+    if (enabled) {
+      if (!p.instructor.slug) throw new BadRequestException({ code: 'NO_PUBLIC_PAGE', message: 'Your speaker page isn’t public yet. Ask the academy team.' });
+      if (!offersAnything(p)) throw new BadRequestException({ code: 'LISTING_NEEDS_PRICE', message: 'Add a price or a session type before showing yourself' });
+      this.requireLinkWhenListed(true, p.meetingUrl, p);
+    }
+    const updated = await this.prisma.consultantProfile.update({ where: { id: p.id }, data: { enabled }, include: { offerings: { orderBy: { position: 'asc' } } } });
+    await this.audit.log({ actorId: userId, action: enabled ? 'consultant.listed' : 'consultant.unlisted', entityType: 'ConsultantProfile', entityId: p.id });
+    return settingsOf(updated);
   }
 
   async updateExpertSettings(userId: string, input: ConsultantSettingsInput): Promise<ConsultantSettingsDto> {
@@ -771,6 +839,7 @@ export class ConsultationsService {
       name: i.name,
       hasAccount: Boolean(i.userId),
       settings: i.consultant ? settingsOf(i.consultant) : null,
+      application: i.consultant ? applicationOf(i.consultant) : null,
       google: i.consultant ? { connected: Boolean(i.consultant.googleRefreshToken), email: i.consultant.googleEmail, error: i.consultant.googleError } : null,
       upcoming: i.consultant ? (count.get(i.consultant.id) ?? 0) : 0,
     }));
@@ -783,9 +852,11 @@ export class ConsultationsService {
     const existing = await this.prisma.consultantProfile.findUnique({ where: { instructorId } });
     this.requireLinkWhenListed(input.enabled, input.meetingUrl, existing ?? { googleRefreshToken: null, googleError: null });
     const { offerings, ...rest } = input;
+    // Listing an expert approves them (an admin setting someone up is their approval).
+    const approval = input.enabled && existing?.status !== 'APPROVED' ? { status: 'APPROVED', reviewedAt: new Date(), decisionNote: null } : {};
     const data = { ...rest, availability: rest.availability as Prisma.InputJsonValue };
     const p = await this.prisma.$transaction(async (tx) => {
-      const saved = await tx.consultantProfile.upsert({ where: { instructorId }, create: { instructorId, ...data }, update: data });
+      const saved = await tx.consultantProfile.upsert({ where: { instructorId }, create: { instructorId, ...data, status: 'APPROVED' }, update: { ...data, ...approval } });
       if (offerings) await this.saveOfferings(tx, saved.id, offerings);
       const full = await tx.consultantProfile.findUniqueOrThrow({ where: { id: saved.id }, include: { offerings: { orderBy: { position: 'asc' } } } });
       if (input.enabled && !offersAnything(full)) {
@@ -799,6 +870,50 @@ export class ConsultationsService {
     });
     await this.audit.log({ actorId: admin.id, action: 'consultant.updated', entityType: 'ConsultantProfile', entityId: p.id, metadata: { instructorId, enabled: input.enabled } });
     return settingsOf(p);
+  }
+
+  /**
+   * The speakers team approves or denies a speaker's request (or later stops an approved expert:
+   * DENY unlists them; calls already paid for stay). The speaker is told in the app (no email).
+   */
+  async decide(admin: AuthUser, instructorId: string, input: ConsultantDecisionInput, now = new Date()): Promise<ConsultantApplicationDto> {
+    const p = await this.prisma.consultantProfile.findUnique({ where: { instructorId }, include: { instructor: { select: { userId: true } } } });
+    if (!p) throw new NotFoundException('Expert not found');
+    const approve = input.decision === 'APPROVE';
+    if (approve && p.status === 'APPROVED') throw new ConflictException({ code: 'ALREADY_APPROVED', message: 'This expert is already approved' });
+    if (!approve && p.status === 'DENIED') throw new ConflictException({ code: 'ALREADY_DENIED', message: 'This request is already denied' });
+    const updated = await this.prisma.$transaction(async (tx) => {
+      const u = await tx.consultantProfile.update({
+        where: { id: p.id },
+        data: approve ? { status: 'APPROVED', decisionNote: null, reviewedAt: now } : { status: 'DENIED', enabled: false, decisionNote: input.note, reviewedAt: now },
+      });
+      if (p.instructor.userId) {
+        await this.notifications.create(
+          p.instructor.userId,
+          approve
+            ? {
+                type: 'consultant.approved',
+                titleEn: 'You can now offer consultations',
+                titleAr: 'تقدر دلوقتي تقدّم استشارات',
+                bodyEn: 'Set your hours, prices and calendar, then show yourself on the consultations page.',
+                bodyAr: 'حدد مواعيدك وأسعارك وتقويمك، وبعدها اظهر في صفحة الاستشارات.',
+                link: '/consultations/expert',
+              }
+            : {
+                type: 'consultant.denied',
+                titleEn: 'Your consultations request was not approved',
+                titleAr: 'طلبك لتقديم الاستشارات لم تتم الموافقة عليه',
+                bodyEn: `Reason: ${input.note}`,
+                bodyAr: `السبب: ${input.note}`,
+                link: '/consultations/expert',
+              },
+          tx,
+        );
+      }
+      return u;
+    });
+    await this.audit.log({ actorId: admin.id, action: approve ? 'consultant.approved' : 'consultant.denied', entityType: 'ConsultantProfile', entityId: p.id, metadata: { instructorId } });
+    return applicationOf(updated);
   }
 
   // ------------------------------------------------------------------ requests (invoiced by hand)

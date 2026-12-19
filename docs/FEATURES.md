@@ -1623,7 +1623,24 @@ The wallet numbers and names live in Admin → Settings (the database), never in
    the time zone, weekly hours (on the hour or half hour), minimum notice (default 24 h, at least 3 h)
    and how far ahead students can book (default 30 days). Listing needs a price, and a link or a
    connected Google Calendar. An expert with a linked account can change all of this on
-   `/consultations/expert` (not whether they're listed); admins can be experts too.
+   `/consultations/expert`; admins can be experts too. Setting an expert up here approves them.
+1a. **Speakers ask to offer consultations** (`/consultations/expert`, any account with a speaker
+   profile): a speaker who isn't an expert yet sees **Offer consultations** on `/speaker` and asks
+   with a short message (20 to 1,500 characters; `POST /api/consultations/expert/application`).
+   The request is **waiting for approval** (SPEAKERS admins get an in-app notice, no email) and the
+   speaker can already set hours, prices, session types and Google Calendar. In Admin →
+   Consultations → Experts, **Requests to offer consultations** lists them with the message;
+   SPEAKERS admins **Approve** or **Deny** with a reason the speaker sees
+   (`POST /api/admin/consultations/experts/:instructorId/decision`); the speaker is told in the app.
+   A denied speaker may ask again. **Stop their consultations** (deny on an approved expert) unlists
+   them; calls already paid for stay. Experts set up before this are approved.
+1b. **The expert controls their own listing and codes** (approved experts only): **Show me on the
+   consultations page / Hide me** (`PUT /api/consultations/expert/listing`; showing needs a price or
+   a session type and a link or a connected Google Calendar), and **Your promo codes**, the same
+   fields as 3a but always for their own calls only, up to 20
+   (`GET/POST/PUT/DELETE /api/consultations/expert/coupons`). They see and edit only codes for
+   their calls (also ones an admin made for them), never codes for every expert or for another
+   expert. Admin → Consultations → Promo codes marks codes **made by the expert**.
 2. **The booking journey** (`/consultations/<expert>`): the expert's experience, education, what
    they can help with and bio, and a panel in three steps: **1. Choose a session** (the session
    types and plain call lengths, with descriptions and length, no price), **2. Pick a day and time**
@@ -1696,8 +1713,9 @@ The wallet numbers and names live in Admin → Settings (the database), never in
 **Pages:** **Consultations** in the top menu (`/consultations`); `/consultations/<expert>` (session,
 time, then price, promo code and payment); **My consultations** in the account menu (`/consultations/bookings` and each
 booking: review status, rejection reason, book a time, the link and calendar buttons, change time);
-`/consultations/expert` (the expert's paid and booked calls, Google Calendar, hours, link and prices;
-a card on `/speaker` and `/consultations` for experts); **Admin → Consultations** (Bookings, Requests and Promo codes for FINANCE;
+`/consultations/expert` (the expert's paid and booked calls, listing switch, Google Calendar, hours,
+link, prices and promo codes, or the request form for speakers who aren't experts yet; a card on
+`/speaker` and `/consultations` for experts and for speakers who may ask); **Admin → Consultations** (Bookings, Requests and Promo codes for FINANCE;
 Experts for SPEAKERS, with each expert's Google status). Admin → Settings has the Orange Cash and e&
 money fields.
 
@@ -2143,6 +2161,7 @@ One entry per pull request in the academy repository. Newest first.
 
 | PR | Change | Status |
 |---|---|---|
+| #TBD | **Speakers ask to offer consultations and run them themselves** ([9.5](#95-consultations-paid-11-calls)): a speaker asks from `/consultations/expert` (card on `/speaker`); SPEAKERS admins approve or deny with a reason in Admin → Consultations → Experts (in-app notices only, no emails). Approved experts show or hide themselves on `/consultations` and make their own promo codes (their calls only, up to 20); admins see which codes the expert made. New `GET/POST /api/consultations/expert/application`, `PUT /api/consultations/expert/listing`, `GET/POST/PUT/DELETE /api/consultations/expert/coupons`, `POST /api/admin/consultations/experts/:instructorId/decision`. Migration `20261230090000_consultant_applications` (status, request and decision columns on `ConsultantProfile`, existing experts approved; `createdByExpert` on `ConsultationCoupon`) (en/ar/fr) | Pending |
 | #203 | **Team payments on the internal site** ([11](#11-the-admin-panel)): new server-to-server `POST /api/internal/team-payments/lookup` (new optional env `TEAM_LOOKUP_TOKEN`; off without it) so the internal site's Board sees a member's payment details on their profile; each lookup is in the audit log with who looked. No migration | Pending |
 | #199 | **Microsoft Clarity back, without a banner** ([13](#13-privacy-and-data)): Clarity heatmaps and recordings run again on public pages, with no cookie banner and no footer link. EEA/UK/Swiss visitors get Clarity's cookieless mode; Do Not Track/GPC visitors are not recorded. Privacy Policy (en/ar/fr) names Clarity again. CSP allows `*.clarity.ms` and `c.bing.com`; `NEXT_PUBLIC_CLARITY_ID` build argument is back. No migration | Pending |
 | #193 | **One transfer, one purchase** ([4.5](#45-payments-paid-courses)): a course payment whose screenshot or reference was already used for a consultation payment is now flagged as a duplicate in Admin → Payments, and its page lists those calls (consultations already checked course payments the other way). No migration (en/ar/fr) | Pending |
