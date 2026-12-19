@@ -166,7 +166,7 @@ export function ExpertPortal() {
             initial={data.settings}
             withEnabled={false}
             onSave={async (body) => {
-              const next = await api<ConsultantSettingsDto>('/speaker/consultations/settings', { method: 'PUT', json: body });
+              const next = await api<ConsultantSettingsDto>('/consultations/expert/settings', { method: 'PUT', json: body });
               setData((d) => d && { ...d, settings: next });
               return next;
             }}
