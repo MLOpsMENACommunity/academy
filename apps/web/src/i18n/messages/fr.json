@@ -266,7 +266,9 @@
       "FILE_TOO_BIG": "Le fichier dépasse 100 Mo.",
       "TRY_AGAIN": "Un autre fichier a été joint au même moment. Réessayez.",
       "TEAM_DATA_KEY_MISSING": "Les coordonnées de paiement de l'équipe sont désactivées sur ce serveur. Demandez à la personne qui gère le serveur de définir TEAM_DATA_KEY.",
-      "TEAM_EMAIL_TAKEN": "Une autre personne de cette liste a déjà cette adresse."
+      "TEAM_EMAIL_TAKEN": "Une autre personne de cette liste a déjà cette adresse.",
+      "COUPON_CODE_TAKEN": "Ce code est déjà utilisé. Choisissez-en un autre.",
+      "EXPERT_NOT_FOUND": "Configurez d'abord cet intervenant comme expert."
     },
     "termsNotice": "En créant un compte, vous acceptez les {terms} et la {privacy}.",
     "googleHint": "Si vous vous êtes inscrit avec Google, utilisez « Continuer avec Google ».",
@@ -2745,6 +2747,12 @@
       "site": {
         "title": "Codes valables sur tout le site",
         "intro": "Un code pour tous les cours payants, en pourcentage (par ex. NEWYEAR27 pour 30 % de réduction). Le code propre à un cours avec le même texte l'emporte sur ce cours. Les étudiants le saisissent à l'étape du paiement, ou ouvrent une page avec ?coupon=CODE (la bannière et les liens sociaux) et il est rempli pour eux."
+      },
+      "consultations": {
+        "intro": "Codes promo pour les consultations. Un code vaut pour un expert ou pour tous ; l'étudiant le saisit à l'étape du paiement après avoir choisi un horaire. Les montants sont en EGP, et au moins 1 EGP reste dû.",
+        "for": "Pour",
+        "everyExpert": "Tous les experts",
+        "paid": "{count, plural, =0 {aucun appel payé} one {# appel payé} other {# appels payés}}"
       }
     },
     "hostedVideos": {
@@ -4539,9 +4547,9 @@
   "consultations": {
     "title": "Consultations",
     "intro": "Réservez un appel individuel avec un ingénieur senior de notre communauté : une revue d'architecture, une question de carrière, un second avis sur votre système de ML.",
-    "how1": "Consultez les créneaux libres de l'expert et choisissez une durée d'appel.",
-    "how2": "Payez par InstaPay ou portefeuille mobile et téléversez ici la capture du virement.",
-    "how3": "Une fois vérifié, vous réservez votre horaire et recevez le lien de réunion.",
+    "how1": "Choisissez un expert, puis la séance dont vous avez besoin.",
+    "how2": "Choisissez un jour et une heure : nous les gardons pour vous pendant la vérification du paiement.",
+    "how3": "Payez par InstaPay ou Vodafone Cash, envoyez la capture d'écran et recevez le lien de l'appel.",
     "empty": "Aucun expert ne prend de réservations pour le moment. Revenez bientôt.",
     "bookCta": "Réserver un appel",
     "priceLine": "{min} min · {price}",
@@ -4570,7 +4578,7 @@
       "timesIn": "Les horaires sont dans votre fuseau horaire ({tz}).",
       "note": "De quoi aimeriez-vous parler ?",
       "noteHint": "Facultatif. L'expert le voit avant l'appel.",
-      "signIn": "Connectez-vous pour payer un appel",
+      "signIn": "Connectez-vous pour payer",
       "openTimes": "Créneaux libres",
       "openTimesHint": "Les créneaux libres actuels de l'expert, dans votre fuseau horaire. Vous choisissez le vôtre après la confirmation de votre paiement.",
       "paymentsClosed": "Les paiements ne sont pas encore ouverts. Revenez bientôt.",
@@ -4579,8 +4587,31 @@
       "reference": "Référence de la transaction",
       "referenceHint": "Le numéro que votre application affiche pour le virement, le cas échéant.",
       "submitPayment": "Envoyer la preuve de paiement",
-      "afterPay": "Nous vérifions les paiements sous un jour. Vous recevez ensuite un e-mail pour réserver votre horaire.",
-      "kind": "Type de session"
+      "afterPay": "Votre horaire est gardé pendant la vérification du paiement (en général sous un jour). Une fois confirmé, l'appel est réservé et vous recevez le lien par e-mail.",
+      "kind": "Type de session",
+      "plainCall": "Appel de {min} minutes",
+      "stepSession": "Choisissez une séance",
+      "stepTime": "Choisissez un jour et une heure",
+      "stepPrice": "Prix et paiement",
+      "when": "Votre horaire",
+      "discount": "Code promo {code}",
+      "total": "Total",
+      "coupon": "Vous avez un code promo ?",
+      "couponApply": "Appliquer",
+      "couponRemove": "Retirer",
+      "couponApplied": "Code {code} appliqué.",
+      "couponErrors": {
+        "COUPON_NOT_FOUND": "Ce code n'est pas valable pour cet expert.",
+        "COUPON_OFF": "Ce code n'est plus valable.",
+        "COUPON_NOT_STARTED": "Ce code n'est pas encore valable.",
+        "COUPON_EXPIRED": "Ce code a expiré.",
+        "COUPON_USED_UP": "Ce code a été utilisé le nombre maximal de fois.",
+        "COUPON_NO_DISCOUNT": "Ce code ne donne pas de réduction sur cette séance."
+      },
+      "bookSub": "Choisissez une séance et un créneau : vous voyez le prix avant de payer.",
+      "linkedin": "LinkedIn",
+      "progress": "Progression de la réservation",
+      "progressText": "Étape {step} sur {total}"
     },
     "mine": {
       "title": "Mes consultations",
@@ -4624,7 +4655,9 @@
       "bookTitle": "Réservez votre horaire",
       "bookBody": "Votre paiement est confirmé. Choisissez l'un des créneaux libres de l'expert.",
       "bookYes": "Réserver cet horaire",
-      "refundNote": "Cet appel était payé : nous vous contacterons sur WhatsApp au sujet de votre remboursement."
+      "refundNote": "Cet appel était payé : nous vous contacterons sur WhatsApp au sujet de votre remboursement.",
+      "promo": "Code promo",
+      "reviewHeld": "Votre horaire, {time}, est gardé pour vous. Une fois le paiement confirmé, l'appel est réservé et vous recevez un e-mail avec le lien."
     },
     "settings": {
       "enabled": "Affiché sur la page Consultations",
@@ -4669,7 +4702,18 @@
       "offeringPrice": "Prix",
       "offeringCurrency": "Devise",
       "removeOffering": "Retirer le type de session",
-      "addOffering": "Ajouter un type de session"
+      "addOffering": "Ajouter un type de session",
+      "listOrder": "Ordre sur la page des consultations",
+      "listOrderHint": "1 apparaît en premier ; les six premiers s'affichent avant « Voir plus ». Laissez vide pour venir après les experts numérotés.",
+      "helpsWithEn": "Peut aider sur (anglais)",
+      "helpsWithAr": "Peut aider sur (arabe)",
+      "helpsWithHint": "Un élément par ligne, 6 au maximum. Affiché sur la carte et la page de l'expert.",
+      "experienceEn": "Expérience (anglais)",
+      "experienceAr": "Expérience (arabe)",
+      "experienceHint": "Un poste par ligne, le plus récent d'abord, 6 au maximum. Les trois premiers s'affichent sur la carte.",
+      "educationEn": "Formation (anglais)",
+      "educationAr": "Formation (arabe)",
+      "educationHint": "Un diplôme par ligne, 6 au maximum. Les deux premiers s'affichent sur la carte."
     },
     "portal": {
       "title": "Consultations",
@@ -4686,11 +4730,12 @@
     },
     "admin": {
       "title": "Consultations",
-      "intro": "Vérifiez chaque capture de paiement, puis approuvez-la (l'étudiant réserve un horaire) ou refusez-la avec un motif.",
+      "intro": "Vérifiez chaque capture de paiement, puis approuvez-la (l'appel est réservé à l'horaire choisi par l'étudiant) ou refusez-la en donnant la raison.",
       "tabs": {
         "bookings": "Réservations",
         "experts": "Experts",
-        "requests": "Demandes"
+        "requests": "Demandes",
+        "coupons": "Codes promo"
       },
       "filter": "Afficher",
       "all": "Toutes les réservations",
@@ -4715,7 +4760,7 @@
       "waitingForTime": "Approuvé : en attente de la réservation d'un horaire par l'étudiant.",
       "sameProof": "La même capture ou référence a été utilisée pour : {refs}",
       "viewProof": "Voir la capture du paiement",
-      "confirmApprove": "Confirmer que {price} est bien arrivé pour {ref} ? L'étudiant sera invité à réserver un horaire.",
+      "confirmApprove": "Confirmez-vous que {price} est arrivé pour {ref} ? Si l'étudiant a choisi un horaire, l'appel est réservé à ce moment ; sinon il est invité à en réserver un.",
       "approve": "Approuver le paiement",
       "reject": "Refuser",
       "approveYes": "Oui, approuver",
@@ -4733,7 +4778,9 @@
         "NEW": "Marquer comme nouvelle",
         "CONTACTED": "Marquer comme contacté",
         "CLOSED": "Fermer"
-      }
+      },
+      "heldAt": "Horaire gardé pour l'étudiant : {time}",
+      "promo": "Code promo {code} : −{discount}"
     },
     "google": {
       "title": "Google Agenda",
@@ -4763,7 +4810,26 @@
       "message": "Sur quoi avez-vous besoin d'aide ?",
       "messageHint": "Vos systèmes (CRM, ERP, autres), le problème et votre calendrier. Au moins 20 caractères.",
       "submit": "Envoyer la demande"
-    }
+    },
+    "helpsWith": "Peut vous aider sur",
+    "sessions": "Séances",
+    "seeMore": "Voir plus d'experts ({count})",
+    "seeLess": "Afficher moins d'experts",
+    "bookWith": "Réserver un appel avec {name}",
+    "experience": "Expérience",
+    "education": "Formation",
+    "howTitle": "Comment ça marche",
+    "searchLabel": "Rechercher un expert",
+    "searchPlaceholder": "Rechercher par nom, compétence ou entreprise",
+    "filterLabel": "Afficher",
+    "filterAll": "Tous les experts",
+    "filterCalls": "Appels 1:1",
+    "filterCompanies": "Pour les entreprises",
+    "noMatch": "Aucun expert ne correspond à votre recherche.",
+    "clearSearch": "Effacer la recherche",
+    "viewProfile": "Voir le profil",
+    "moreHelps": "+{count} de plus",
+    "count": "{count, plural, one {# expert} other {# experts}}"
   },
   "challenges": {
     "title": "Défis",

@@ -214,6 +214,23 @@ html[lang='ar'] {
   }
 }
 
+@keyframes a-card-in {
+  from {
+    transform: translateY(1.75rem) scale(0.97);
+  }
+}
+/* A new booking step unrolls from the top: clip-path and transform only, never opacity. */
+@keyframes a-unroll {
+  from {
+    clip-path: inset(0 0 100% 0);
+    transform: translateY(-0.5rem);
+  }
+  to {
+    clip-path: inset(-1rem);
+    transform: none;
+  }
+}
+
 @layer components {
   .prose-academy {
     color: var(--text-body);
@@ -595,6 +612,32 @@ html[lang='ar'] {
   .stagger-in {
     animation: a-fadeup 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
     animation-delay: calc(var(--i, 0) * 120ms);
+  }
+  /* Consultations: cards rise in one after another; a booking step unrolls when it opens. */
+  .cons-card-in {
+    animation: a-card-in 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+    animation-delay: calc(var(--i, 0) * 70ms);
+  }
+  .cons-step-in {
+    animation: a-unroll 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  .cons-avatar {
+    transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .group:hover .cons-avatar {
+    transform: translateY(-4px) scale(1.04);
+  }
+  .cons-progress {
+    transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .cons-arrow {
+    transition: transform 0.25s ease-out;
+  }
+  .group\/cta:hover .cons-arrow {
+    transform: translateX(3px);
+  }
+  [dir='rtl'] .group\/cta:hover .cons-arrow {
+    transform: translateX(-3px);
   }
   /* Sections rise in as they scroll into view, where the browser can do it without script. */
   @supports (animation-timeline: view()) {

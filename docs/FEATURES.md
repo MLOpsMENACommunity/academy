@@ -18,7 +18,6 @@ Every feature carries one status. As of 27 Oct 2026:
 
 | Status | Meaning | What it contains |
 |---|---|---|
-| #190 | **Expert settings save** ([9.5](#95-consultations-paid-11-calls)): Save on /consultations/expert answered "Not found" (wrong API path); experts can now save their sessions, prices, hours and meeting link. No migration | Pending |
 | — | **All the website's roadmaps in the academy** ([2.3](#23-roadmaps)): `/roadmaps` shows the eight published roadmaps of the mlopsmena.com CMS instead of three: classical machine learning, deep learning/NLP/CV/generative AI, AI architecture and design patterns, GPU utilization and AWS AI Practitioner (AIF-C01) are new, in English and Arabic. `pnpm roadmaps:sync` now reads the CMS (`https://admin.mlopsmena.com/api/public/content`; `CMS_API_URL`, `--file` for a saved snapshot) because the website moved its roadmaps from `content/roadmaps/*.md` to the CMS; the Arabic overview moved from `content/roadmaps-ar.ts` into each file's front matter; order follows the CMS. The Learn menu lists the first four roadmaps. No migration | Pending |
 | — | **Business address on Contact and About** (Paymob checklist): the business details show the full office address (Nasr City, Administrative Office F, 7th Floor, 1 Mostafa El Nahas St., intersection with Main Abbas El Akkad St., Cairo) in English and Arabic instead of "Cairo, Egypt", under the label Address / العنوان. No migration | Pending |
 | — | **Tax registration number on Contact and About** (Paymob website checklist): the business details on `/contact` and `/about` add the company on the tax card (Opsedia) and its tax registration number, 774-206-292, in both languages (the number stays left-to-right in Arabic). One place to edit: `apps/web/src/content/business-details.ts`. No migration | Pending |
@@ -1593,28 +1592,57 @@ actions a minute, 30 new assessments per 24 hours, 5 announcements per course an
 **Who:** speakers the team lists as experts (Aya, Sameh and Hossam to start), signed-in students with a
 confirmed email, SPEAKERS admins (who is listed) and FINANCE admins (payments and bookings).
 **Business use:** paid 1:1 calls with senior engineers, paid by InstaPay or a mobile wallet and
-checked by hand until Paymob arrives. **Pay first, then book.**
+checked by hand until Paymob arrives. **Pick a time, pay, and the time is held until the payment is checked.**
+The wallet numbers and names live in Admin → Settings (the database), never in the code.
 
-0. **Order of the experts list** (`/consultations`): by the speaker's **Order on the home page**
-   (Admin → Speakers; 1 first), then by name for those without one.
+0. **The experts list** (`/consultations`): a search (name, skill, company, school) and filters
+   (**All experts**, **1:1 calls**, **For companies** when an expert takes company requests), then
+   one card per expert: photo, name, title, the first line of **Experience** (current role) and of
+   **Education**, up to 4 **Can help with** chips (+N more), the names of their session types,
+   **View profile** and **Book a call** (straight to the booking panel); **no prices**. The expert's
+   page shows every "can help with" line, the experience as a timeline, the education, the bio and
+   the booking panel. Order: **Order on the consultations page** (Admin → Consultations → Experts;
+   1 first), then the speaker's Order on the home page, then by name. The first six show; **See more
+   experts** shows the rest (a search or filter shows every match). Experience, education and "can
+   help with" are one item per line, up to 6 each (100 characters a line), in English and Arabic,
+   edited by the expert (`/consultations/expert`) or SPEAKERS admins. A new expert needs no code:
+   add the speaker (name, photo, bio, LinkedIn) in Admin → Speakers, then list them, write their
+   profile lines and set their sessions and prices in Admin → Consultations → Experts.
 1. **Listing an expert** (Admin → Consultations → Experts, SPEAKERS): on a speaker profile with a
    public page, set the prices (EGP, from 1, for 30 and/or 60 minutes), a fixed Meet or Zoom link,
    the time zone, weekly hours (on the hour or half hour), minimum notice (default 24 h, at least 3 h)
    and how far ahead students can book (default 30 days). Listing needs a price, and a link or a
    connected Google Calendar. An expert with a linked account can change all of this on
    `/consultations/expert` (not whether they're listed); admins can be experts too.
-2. **Before paying** (`/consultations/<expert>`): anyone sees the expert's bio, prices and **open
-   times** for each call length, in their own time zone. Nothing is held.
-3. **Paying:** a signed-in student picks the call length and a wallet (InstaPay, Vodafone Cash,
+2. **The booking journey** (`/consultations/<expert>`): the expert's experience, education, what
+   they can help with and bio, and a panel in three steps: **1. Choose a session** (the session
+   types and plain call lengths, with descriptions and length, no price), **2. Pick a day and time**
+   (open times in the visitor's time zone), **3. Price and payment** (the price, the picked time, a
+   **promo code** field and the total). A request session (e.g. company consultation) shows its
+   price and the request form after step 1. Signing in from step 3 comes back with the same
+   session and time (`?session=…&time=…`).
+3. **Paying:** a signed-in student, after picking a time, picks a wallet (InstaPay, Vodafone Cash,
    Orange Cash or e& money, each shown once its number is set in Settings), sends the amount,
    and uploads the transfer screenshot (JPG, PNG or PDF, up to 5 MB) with an optional reference
    and a note for the expert. The booking is **Payment being checked**; the student gets
    `consultationPayment` (received) and FINANCE admins an in-app notification. At most 3 calls
-   paid but not booked per student; 5 uploads a minute.
+   paid but not booked per student; 5 uploads a minute. The **picked time is held** for them while
+   the payment is under review (other students don't see it; a rejection or cancellation gives it
+   back).
+3a. **Promo codes** (Admin → Consultations → Promo codes, FINANCE): a code for **one expert** or for
+   **every expert**, percentage (1 to 99) or a fixed EGP amount, optional maximum uses, start and
+   end, on/off and a team note; codes are unique across consultations (separate from course
+   coupons). The student applies it at step 3 (`POST /api/consultations/experts/:slug/quote`,
+   10 a minute) and it is checked again when paying (under a lock, so the limit holds); at least
+   1 EGP stays due. The booking keeps the code and the discount; rejected and cancelled bookings
+   give their use back. A used code can only be switched off.
 4. **Review** (Admin → Consultations → Bookings, FINANCE): the queue (oldest first) shows the student,
    wallet, reference, the screenshot (opened through a short-lived link, every view audited) and a
-   warning when the same screenshot or reference was used on another booking. **Approve**: the
-   booking is **Paid**, the student gets an email and a notification to book a time. **Reject**
+   warning when the same screenshot or reference was used on another booking, the held time and
+   the promo code. **Approve**: the call is **Booked** at the held time straight away (even inside
+   the expert's notice period) and both sides get the confirmation; without a held time, or if it
+   can't be booked any more, it is **Paid** and the student gets an email and a notification to
+   book a time. **Reject**
    (reason required): the student sees why. An admin can't review their own payment.
 5. **Booking a time:** on the booking page the student picks one of the expert's open times (also
    reachable if the expert was unlisted since). The call is **Booked** and both sides get
@@ -1640,7 +1668,7 @@ checked by hand until Paymob arrives. **Pay first, then book.**
    speaker profile with bookings can't be deleted, only unlisted.
 10. **Session types (optional, per expert):** besides the plain 30/60-minute prices, an expert can
     have up to 6 named session types, each with an English and Arabic name and description, a
-    length (30 or 60 minutes) and a price. Two kinds:
+    length (15, 30, 45, 60, 90 or 120 minutes) and a price. Two kinds:
     - **Book and pay on the site** (EGP only): works like any call (pick a time, pay, review, book);
       the booking keeps the type's name and price even if the type changes or is removed later.
     - **Request, then invoice** (EGP or USD), e.g. company consultations: no payment and no time on
@@ -1653,11 +1681,11 @@ checked by hand until Paymob arrives. **Pay first, then book.**
     and deleted on anonymisation. A speaker profile with requests can't be deleted, only unlisted. A
     settings save without session types (an older page) keeps the saved ones.
 
-**Pages:** **Consultations** in the top menu (`/consultations`); `/consultations/<expert>` (open times,
-then the payment form); **My consultations** in the account menu (`/consultations/bookings` and each
+**Pages:** **Consultations** in the top menu (`/consultations`); `/consultations/<expert>` (session,
+time, then price, promo code and payment); **My consultations** in the account menu (`/consultations/bookings` and each
 booking: review status, rejection reason, book a time, the link and calendar buttons, change time);
 `/consultations/expert` (the expert's paid and booked calls, Google Calendar, hours, link and prices;
-a card on `/speaker` and `/consultations` for experts); **Admin → Consultations** (Bookings and Requests for FINANCE;
+a card on `/speaker` and `/consultations` for experts); **Admin → Consultations** (Bookings, Requests and Promo codes for FINANCE;
 Experts for SPEAKERS, with each expert's Google status). Admin → Settings has the Orange Cash and e&
 money fields.
 
@@ -2093,6 +2121,8 @@ One entry per pull request in the academy repository. Newest first.
 | PR | Change | Status |
 |---|---|---|
 | #191 | **Home page speakers: 7 and See more** ([2.4](#24-speakers)): the home page shows the first 7 speakers by Order on the home page, then a **See more speakers** tile ("+N") that opens /speakers. No migration | Pending |
+| #190 | **Expert settings save** ([9.5](#95-consultations-paid-11-calls)): Save on /consultations/expert answered "Not found" (wrong API path); experts can now save their sessions, prices, hours and meeting link. No migration | Pending |
+| #188 | **Consultations booking journey and promo codes** ([9.5](#95-consultations-paid-11-calls)): `/consultations` shows one card per expert (experience, education, what they can help with, session names, **Book a call**) with no prices, in the order set in Admin → Consultations → Experts (filled: Aya, Sameh, Hossam, Omar Salah, Radwa, Basem, then Mohamed Samy and Ahmed Abdelaal behind **See more experts**). The expert page is a 3-step journey: choose a session, pick a day and time, then see the price, apply a promo code and pay by InstaPay or Vodafone Cash. The picked time is held while the payment is reviewed and booked automatically on approval. New **Admin → Consultations → Promo codes** (FINANCE): codes for one expert or every expert, % or EGP, limits and dates. New `POST /api/consultations/experts/:slug/quote` and `GET/POST/PUT/DELETE /api/admin/consultations/coupons`. Migration `20261225090000_consultation_booking_journey` (table `ConsultationCoupon`; booking columns for the held time and the code; expert order, experience, education and "can help with", filled for the 8 experts from their LinkedIn profiles when blank; session types may last 15 to 120 minutes). The list has a search, filters and redesigned cards (View profile, Book a call); the expert page has a profile header, experience timeline and a booking panel with a progress bar. Motion (off with reduced motion, no text opacity fades): cards rise in and lift on hover, the title words rise, each booking step unrolls and on phones scrolls into view (en/ar/fr) | Pending |
 | #184 | **Course builder preset and payments for finance only** ([1](#1-who-can-do-what)): new `COURSE_BUILDER` admin preset (Admin → Courses: Details, Questions, Sessions, Assessments; create, edit, duplicate; quizzes without grading; private-course email list hidden and kept). Admins without FINANCE or SUPER no longer get payment records in an application's detail, nor the pending-payments count on the dashboard; a course builder sees no application or enrolled numbers. Migration: `AdminPermission` gains `COURSE_BUILDER` (additive) (en/ar/fr) | Pending |
 | #182 | **Experts list order** ([9.5](#95-consultations-paid-11-calls)): `/consultations` lists experts by their speaker's Order on the home page (1 first), then by name, so senior experts come first. No migration | Pending |
 | #178 | **Team payment details** ([11](#11-the-admin-panel)): new **Admin → Team payments** for admins with the new exclusive `TEAM_PAYMENTS` preset (SUPER doesn't get it). The community team's InstaPay, bank and Vodafone Cash details, encrypted with AES-256-GCM (`TEAM_DATA_KEY`, new optional env; page off without it); list without the details, **Show details** logged in the audit log every time, add, edit, delete, and import from the team directory spreadsheet (read in the browser). New routes `GET/POST /api/admin/team-payments`, `GET/PUT/DELETE /api/admin/team-payments/:id`, `POST /api/admin/team-payments/import`. Migration `20261223090000_team_payments` (table `TeamPaymentDetail`, enum value `AdminPermission.TEAM_PAYMENTS`) | Pending |
@@ -2124,7 +2154,7 @@ One entry per pull request in the academy repository. Newest first.
 | #160 | **Course coupons** ([4.5](#45-payments-paid-courses), items 11 to 14): per-course discount codes (percent or fixed amount, maximum uses, start and end dates, on/off) managed by FINANCE in a new course tab; students enter a code at the payment step and the amount due drops for transfers and XPay alike; FINANCE can now open Courses (read-only) to reach the tab. New routes `POST/DELETE /api/me/applications/:id/coupon`, `GET/POST/PUT/DELETE /api/admin/courses/:id/coupons`. Migration `20261215090000_course_coupons` (new tables `Coupon`, `CouponRedemption`) | Pending |
 | #157 | **Course pages and catalog: UI fixes** ([2.1](#21-course-catalog-and-course-pages), [2.10](#210-chat-assistant)): no "No students enrolled yet" on a course with no enrolments; course cards name the instructors; catalog filters apply on change; paid courses without screening say "Enrolled as soon as your payment is confirmed" instead of "Instant enrolment", and the payment note no longer says "after you're accepted"; the chat launcher no longer covers the Apply bar on phones; the footer uses two columns on phones; two Google Slides links in the MLOps Engineer learning path that returned 404 are removed until replaced. No migration | Pending |
 | #158 | **Self-paced lessons count only what was really watched** ([Self-paced courses](#self-paced-courses-free-or-paid)): a lesson completes by itself at 95% of its video really played (seeks don't count, at most 2x); **Mark as complete** is gone; seeking past the furthest point watched is sent back and the video pauses when the student leaves the page, until the lesson is completed; under the video, the percent watched. Earlier completions stay. Migration `20261214150000_lesson_watched_ranges` (three columns on `LessonWatch`) | Pending |
-| #TBD | **Pay online with XPay** ([4.5](#45-payments-paid-courses)): paid-course students can pay by card (Visa, Mastercard, Meeza), Fawry or Apple Pay on XPay's hosted page and are enrolled automatically once XPay confirms it (signed webhook at `/api/webhooks/xpay`, or the student's return, always read back from XPay); InstaPay and Vodafone Cash stay. New state-machine event `CONFIRM_CARD_PAYMENT`, new settings `XPAY_SECRET_KEY`, `XPAY_WEBHOOK_SECRET`, `XPAY_PAYMENT_METHODS` (off until set). Migration `20261213090000_xpay_card_checkout` (new table `CardCheckout`) | Pending |
+| #188 | **Pay online with XPay** ([4.5](#45-payments-paid-courses)): paid-course students can pay by card (Visa, Mastercard, Meeza), Fawry or Apple Pay on XPay's hosted page and are enrolled automatically once XPay confirms it (signed webhook at `/api/webhooks/xpay`, or the student's return, always read back from XPay); InstaPay and Vodafone Cash stay. New state-machine event `CONFIRM_CARD_PAYMENT`, new settings `XPAY_SECRET_KEY`, `XPAY_WEBHOOK_SECRET`, `XPAY_PAYMENT_METHODS` (off until set). Migration `20261213090000_xpay_card_checkout` (new table `CardCheckout`) | Pending |
 | #153 | **Chat assistant** ([2.10](#210-chat-assistant)): the AgentSpace chat widget on every page, in the page's language, with the same agent as mlopsmena.com; CSP allows `agentspace.pro` for scripts and connections. No migration | Pending |
 | #151 | **Admin fixes for community events**: attendees and session registrations made with a team (admin) account show a "Team account" badge instead of a link to Admin → Students (which lists students and speakers only, so the link said "Student not found"); Back on an event's Certificates and Final projects pages goes to the event in Admin → Live sessions (it pointed to a page that doesn't exist), and `/admin/events` and `/admin/events/<id>` forward there. |
 | #150 | **Light sign-up** (3.1, 3.5, 4.1): sign-up asks only for the full name, email, password (or Google) and the Terms checkbox (stamps `acceptedTermsAt`); student/speaker choice kept. Nobody is forced through onboarding: after sign-up or Google sign-in they go to the `returnTo` (e.g. an event check-in) or their home. Every profile step saves with empty fields (filled-in fields are checked as before) and every onboarding step can be skipped; the dashboard and profile show a "Complete your profile" card with the completeness %, hidden for the session on request. Applying decides what is needed: a free course the full profile as before (LinkedIn, GitHub, Telegram, Discord included), a paid course only name, phone, country, time zone, preferred language and Terms (plus the Google email for Drive courses); the Apply page lists the missing items with links to fill them and come back, and the API refuses with `PROFILE_INCOMPLETE` and the `missing` list. Admin edits accept empty fields too. Students with a complete profile are unaffected. No migration | Pending |
@@ -2132,7 +2162,7 @@ One entry per pull request in the academy repository. Newest first.
 | #148 | **Event certificates and final projects** (`apps/api/src/event-certificates`, `/admin/events/{id}/certificates`, `/admin/events/{id}/projects`, `EventProjectPanel` on the event page): Certificate of Attendance (Send now to all, selected or one) and Certificate of Completion (passing graded project) for community events, revoke and re-issue, CSV, the same PDF designs (English only), ID space, verification page, LinkedIn link and My certificates as course certificates; new emails `eventCertificateIssued` (English) and `eventProjectGraded`. Final project: brief, rubric, deadline and data file for attendees only, submission (repository, demo, extra link, notes) until graded, closed after the deadline unless changes are requested; grading with the rubric. Account export and anonymisation cover both. No migration | Pending |
 | #147 | **Events: share image (I attended …)**: attendees of a community event get a panel on the event page that draws an "I attended <event> with MLOps MENA" image in the browser (`classic` template: photo or logo in a ring of the logo colours, name, headline, date, venue, partner), downloads it square (1080×1080) or landscape (1200×627), and shares it on LinkedIn from their own account through a public page `/events/share/<id>` whose preview is the image. New module `apps/api/src/event-share` (PNG upload ≤ 2 MB, exactly 1200×627; random 22-character ids; 404 once deleted). Cards are in the data export and deleted with the account. robots.txt allows `/api/event-share/cards/` for LinkedIn's crawler. No migration (uses `EventShareCard` from #146) | Pending |
 | #144 | **Worker forwards to the VPS only; Cloudflare Containers removed** (`deploy/cloudflare/`): the origin (`ORIGIN_URL`, the VPS) is the only backend and the `ACADEMY_BACKEND` switch is gone (a leftover `containers` value fails the deploy). `wrangler.jsonc` drops the containers, the Durable Object bindings and the cron trigger, and a `v2` migration deletes the `ApiContainer` and `WebContainer` classes; `@cloudflare/containers`, the container code and the Worker's jobs cron are removed (the API on the VPS runs its own jobs). The release deploys only the Worker (no images), always requires `ORIGIN_SHARED_SECRET`, and uploads only the Worker's own secrets. Redirects, early answers, the edge cache, robots and admin-edit revalidation behave exactly as in origin mode. The Worker now needs nothing from Workers Paid. Rollback to the containers is no longer possible. No user-facing change, no migration | Pending |
-| #TBD | **VPS settings: optional values commented out** (`deploy/vps/env.example`): optional settings (seed admin, bot token, Drive service account, Sentry, Brevo, Mailjet) are commented out instead of left empty, because the API refuses to start on an empty value that has a format; found on the first VPS start. No production change, no user-facing change, no migration | Pending |
+| #188 | **VPS settings: optional values commented out** (`deploy/vps/env.example`): optional settings (seed admin, bot token, Drive service account, Sentry, Brevo, Mailjet) are commented out instead of left empty, because the API refuses to start on an empty value that has a format; found on the first VPS start. No production change, no user-facing change, no migration | Pending |
 | #142 | **VPS database on Postgres 18** (`deploy/vps/compose.yml`): the VPS Postgres moves from 16 to 18, the same major version as Neon, so the cutover copy can be restored (a dump can't go to an older version); the volume is mounted at `/var/lib/postgresql` as Postgres 18 requires. The VPS database was empty, so nothing is migrated. No production change, no user-facing change, no migration | Pending |
 | #141 | **VPS secrets from GitHub** (`deploy/vps/`): a manual **Copy secrets to the VPS** workflow, approved like a deploy, copies the production secrets from the GitHub `production` environment into the VPS `.env` over the restricted deploy key (stdin only, a fixed list of names, never `DATABASE_URL` or any switch, never printed), and can also copy the Neon database into the VPS Postgres for the test copy and the cutover (`bin/neon-copy`, Neon only read). No production change, no user-facing change, no migration | Pending |
 | #140 | **Worker origin mode for the VPS** (`deploy/cloudflare/`, in progress): with the variable `ACADEMY_BACKEND=origin` the Worker sends every request that went to the containers to the VPS (`ORIGIN_URL`, default `https://academy-origin.mlopsmena.com`) with the same method, path, query and body, plus the shared secret (`X-Origin-Auth`, Worker secret `ORIGIN_SHARED_SECRET`) and the visitor's IP (`X-Academy-Client-IP`); copies of either header from the visitor are dropped. Redirects, early answers, the edge cache, robots and admin-edit revalidation (now of the VPS web app, then the edge purge) work the same; the jobs cron does nothing in origin mode (the API on the VPS runs its own). If the VPS can't answer, visitors get a 503 page in English and Arabic (JSON for `/api`). Origin mode needs no Container, Durable Object, email binding or cron. Containers stay the default, and rollback is the variable back to `containers`. No production change until the variable is switched, no migration | Pending |

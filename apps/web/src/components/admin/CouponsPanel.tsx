@@ -1,6 +1,6 @@
 'use client';
 
-import { couponInputSchema, siteCouponInputSchema, type AdminCouponDto, type CouponState } from '@academy/shared';
+import { consultationCouponInputSchema, couponInputSchema, siteCouponInputSchema, type AdminCouponDto, type AdminConsultantRowDto, type ConsultationCouponDto, type CouponState } from '@academy/shared';
 import { useCallback, useEffect, useState } from 'react';
 import { CheckboxField, SelectField, TextField } from '@/components/forms/fields';
 import { Alert } from '@/components/ui/Alert';
@@ -23,13 +23,15 @@ interface Draft {
   endsAt: string;
   active: boolean;
   note: string;
+  /** Consultation codes: one expert (instructor id), or '' for every expert. */
+  instructorId: string;
 }
 
-const EMPTY: Draft = { code: '', discountType: 'PERCENT', value: '', maxUses: '', startsAt: '', endsAt: '', active: true, note: '' };
+const EMPTY: Draft = { code: '', discountType: 'PERCENT', value: '', maxUses: '', startsAt: '', endsAt: '', active: true, note: '', instructorId: '' };
 
 const STATE_TONE: Record<CouponState, Tone> = { ACTIVE: 'success', SCHEDULED: 'info', EXPIRED: 'neutral', USED_UP: 'warning', OFF: 'neutral' };
 
-function toDraft(c: AdminCouponDto): Draft {
+function toDraft(c: AdminCouponDto | ConsultationCouponDto): Draft {
   return {
     code: c.code,
     discountType: c.discountType,
@@ -39,25 +41,48 @@ function toDraft(c: AdminCouponDto): Draft {
     endsAt: toLocalInput(c.endsAt),
     active: c.active,
     note: c.note ?? '',
+    instructorId: 'instructorId' in c ? (c.instructorId ?? '') : '',
   };
 }
 
 /**
  * Admin → Courses → {course} → Coupons: discount codes students type at the payment step.
  * Without a course (Admin → Payments → Site-wide codes): codes for every paid course, percentage only.
+ * `consultations` (Admin → Consultations → Promo codes): codes for one expert or for every expert, in EGP.
  */
-export function CouponsPanel({ courseId, paid = true, price = 0, currency = '' }: { courseId?: string; paid?: boolean; price?: number; currency?: string }) {
+export function CouponsPanel({
+  courseId,
+  paid = true,
+  price = 0,
+  currency: courseCurrency = '',
+  consultations = false,
+}: {
+  courseId?: string;
+  paid?: boolean;
+  price?: number;
+  currency?: string;
+  consultations?: boolean;
+}) {
   const { locale, t } = useI18n();
   const c = (k: string, v?: Record<string, string | number>) => t(`admin.coupons.${k}`, v);
-  const [list, setList] = useState<AdminCouponDto[] | null>(null);
+  const [list, setList] = useState<(AdminCouponDto | ConsultationCouponDto)[] | null>(null);
+  const [experts, setExperts] = useState<AdminConsultantRowDto[]>([]);
+  const currency = consultations ? 'EGP' : courseCurrency;
   const [error, setError] = useState<string | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
 
-  const site = !courseId;
-  const base = site ? '/admin/coupons' : `/admin/courses/${courseId}/coupons`;
+  const site = !courseId && !consultations;
+  const base = consultations ? '/admin/consultations/coupons' : site ? '/admin/coupons' : `/admin/courses/${courseId}/coupons`;
+  useEffect(() => {
+    if (!consultations) return;
+    // The experts list needs SPEAKERS; without it only "every expert" can be picked.
+    api<AdminConsultantRowDto[]>('/admin/consultations/experts')
+      .then((rows) => setExperts(rows.filter((r) => r.settings)))
+      .catch(() => setExperts([]));
+  }, [consultations]);
   const load = useCallback(() => {
     api<AdminCouponDto[]>(base)
       .then(setList)
@@ -70,11 +95,11 @@ export function CouponsPanel({ courseId, paid = true, price = 0, currency = '' }
   async function save() {
     if (!draft) return;
     setError(null);
-    const parsed = (site ? siteCouponInputSchema : couponInputSchema).safeParse({
-      ...draft,
-      startsAt: fromLocalInput(draft.startsAt),
-      endsAt: fromLocalInput(draft.endsAt),
-    });
+    const { instructorId, ...fields } = draft;
+    const values = { ...fields, startsAt: fromLocalInput(draft.startsAt), endsAt: fromLocalInput(draft.endsAt) };
+    const parsed = consultations
+      ? consultationCouponInputSchema.safeParse({ ...values, instructorId: instructorId || null })
+      : (site ? siteCouponInputSchema : couponInputSchema).safeParse(values);
     if (!parsed.success) {
       setErrors(issuesToErrors(parsed.error.issues, t));
       return;
@@ -114,7 +139,7 @@ export function CouponsPanel({ courseId, paid = true, price = 0, currency = '' }
 
   return (
     <div className="space-y-5">
-      <p className="max-w-2xl text-sm text-muted">{site ? c('site.intro') : c('intro')}</p>
+      <p className="max-w-2xl text-sm text-muted">{consultations ? c('consultations.intro') : site ? c('site.intro') : c('intro')}</p>
       {error && <Alert tone="danger">{error}</Alert>}
 
       {draft ? (
@@ -122,6 +147,21 @@ export function CouponsPanel({ courseId, paid = true, price = 0, currency = '' }
           <h3 className="text-base font-semibold">{editing ? c('editTitle') : c('newTitle')}</h3>
           <div className="grid gap-4 sm:grid-cols-2">
             <TextField label={c('code')} hint={c('codeHint')} value={draft.code} onChange={set('code')} error={errors.code} required autoCapitalize="characters" dir="ltr" />
+            {consultations && (
+              <SelectField
+                label={c('consultations.for')}
+                value={draft.instructorId}
+                onChange={(v) => set('instructorId')(v ?? '')}
+                placeholder={c('consultations.everyExpert')}
+                hideOptional
+                options={[
+                  ...experts.map((x) => ({ value: x.instructorId, label: x.name })),
+                  ...(draft.instructorId && !experts.some((x) => x.instructorId === draft.instructorId)
+                    ? [{ value: draft.instructorId, label: (list?.find((x) => 'instructorId' in x && x.instructorId === draft.instructorId) as ConsultationCouponDto | undefined)?.expertName ?? draft.instructorId }]
+                    : []),
+                ]}
+              />
+            )}
             {!site && (
             <SelectField
               label={c('type')}
@@ -192,12 +232,13 @@ export function CouponsPanel({ courseId, paid = true, price = 0, currency = '' }
                 <tr key={x.id} className="border-t border-line align-top">
                   <td className="px-3 py-2">
                     <span className="font-mono font-semibold" dir="ltr">{x.code}</span>
+                    {consultations && 'instructorId' in x && <p className="text-xs text-body">{x.expertName ?? c('consultations.everyExpert')}</p>}
                     {x.note && <p className="text-xs text-muted">{x.note}</p>}
                   </td>
                   <td className="px-3 py-2">{discountText(x)}</td>
                   <td className="px-3 py-2">
                     {x.maxUses === null ? c('usedUnlimited', { used: x.used }) : c('usedOf', { used: x.used, max: x.maxUses })}
-                    <p className="text-xs text-muted">{c('enrolled', { count: x.enrolled })}</p>
+                    <p className="text-xs text-muted">{consultations ? c('consultations.paid', { count: x.enrolled }) : c('enrolled', { count: x.enrolled })}</p>
                   </td>
                   <td className="px-3 py-2 text-xs">
                     {x.startsAt ? formatDateTime(x.startsAt, locale) : c('now')} → {x.endsAt ? formatDateTime(x.endsAt, locale) : c('noEnd')}

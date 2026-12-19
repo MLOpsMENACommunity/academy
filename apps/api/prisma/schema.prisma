@@ -2532,12 +2532,24 @@ model ConsultantProfile {
   googleConnectedAt  DateTime?
   /// Why the connection stopped working (e.g. "EXPIRED"); null while it works.
   googleError        String?
+  /// Place on the consultations page (1 first); null = after the numbered ones, by name.
+  listOrder          Int?
+  /// What the expert can help with, one item per line, shown on their card and page.
+  helpsWithEn        String     @default("")
+  helpsWithAr        String     @default("")
+  /// Where the expert worked and works, one role per line (most recent first).
+  experienceEn       String     @default("")
+  experienceAr       String     @default("")
+  /// Degrees and schools, one per line.
+  educationEn        String     @default("")
+  educationAr        String     @default("")
   createdAt          DateTime   @default(now())
   updatedAt          DateTime   @updatedAt
 
   bookings  ConsultationBooking[]
   offerings ConsultationOffering[]
   requests  ConsultationRequest[]
+  coupons   ConsultationCoupon[]
 }
 
 /// A named kind of call an expert offers (e.g. "Career coaching", "Company consultation"), besides
@@ -2636,6 +2648,16 @@ model ConsultationBooking {
   /// When the payment was approved.
   paidAt              DateTime?
   rejectionReason     String?
+  /// The time the student picked before paying: held for them while the payment is reviewed
+  /// (PAYMENT_REVIEW), and booked automatically when it is approved if it is still free.
+  requestedStartsAt   DateTime?
+  requestedEndsAt     DateTime?
+  /// The promo code used, if any. priceEgp is what was paid (after the discount).
+  couponId            String?
+  coupon              ConsultationCoupon?   @relation(fields: [couponId], references: [id], onDelete: SetNull)
+  couponCode          String?
+  /// EGP taken off the price by the promo code (0 without one).
+  discountEgp         Int                   @default(0)
   /// The call's time, once the student booked one (CONFIRMED).
   startsAt            DateTime?
   endsAt              DateTime?
@@ -2653,10 +2675,39 @@ model ConsultationBooking {
   updatedAt           DateTime              @updatedAt
 
   @@index([consultantId, startsAt])
+  @@index([consultantId, requestedStartsAt])
   @@index([studentId, createdAt])
   @@index([status, createdAt])
   @@index([status, startsAt])
   @@index([screenshotSha256])
+  @@index([couponId])
+}
+
+/// A consultation promo code (Admin → Consultations → Promo codes): for one expert, or for every
+/// expert when consultantId is null. Codes are unique across all consultation codes. Typed by the
+/// student at the payment step; the discount is fixed on the booking when they pay.
+model ConsultationCoupon {
+  id           String                @id @default(cuid())
+  /// null = every expert.
+  consultantId String?
+  consultant   ConsultantProfile?    @relation(fields: [consultantId], references: [id], onDelete: Cascade)
+  /// Upper case.
+  code         String                @unique
+  discountType CouponDiscountType
+  /// PERCENT: 1..99. AMOUNT: EGP.
+  value        Int
+  /// null = no limit. Counts bookings that use it, except rejected or cancelled ones.
+  maxUses      Int?
+  startsAt     DateTime?
+  endsAt       DateTime?
+  active       Boolean               @default(true)
+  /// For the team only.
+  note         String?
+  createdAt    DateTime              @default(now())
+  updatedAt    DateTime              @updatedAt
+  bookings     ConsultationBooking[]
+
+  @@index([consultantId])
 }
 
 /// A course's automation rule (packages/shared/src/automation.ts has the catalog of types). One row
