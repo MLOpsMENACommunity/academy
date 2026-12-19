@@ -9,6 +9,8 @@ import {
 } from '@nestjs/common';
 import {
   computePaymentFlags,
+  courseTakesPayments,
+  PAYMENTS_PAUSED_ERROR,
   normalizeTransactionRef,
   paymentsConfigured,
   configuredPaymentMethods,
@@ -77,7 +79,7 @@ export class PaymentsService {
   private async ownApplication(userId: string, applicationId: string) {
     const app = await this.prisma.application.findFirst({
       where: { id: applicationId, userId },
-      include: { course: { select: { type: true, price: true, currency: true, recordingsPlatform: true, titleEn: true, titleAr: true } } },
+      include: { course: { select: { type: true, status: true, price: true, currency: true, recordingsPlatform: true, titleEn: true, titleAr: true } } },
     });
     if (!app) throw new NotFoundException('Application not found');
     if (app.course.type !== 'PAID') throw new BadRequestException({ code: 'NOT_PAID', message: 'This course is free' });
@@ -104,6 +106,7 @@ export class PaymentsService {
       methods: configuredPaymentMethods(s),
       configured: paymentsConfigured(s),
       cardEnabled: this.xpay.enabled,
+      paymentsPaused: !courseTakesPayments(app.course.status),
     };
   }
 
@@ -124,6 +127,7 @@ export class PaymentsService {
     if (!(PAYABLE as readonly string[]).includes(app.status)) {
       throw new ConflictException({ code: 'NOT_AWAITING_PAYMENT', message: 'This application is not awaiting payment' });
     }
+    if (!courseTakesPayments(app.course.status)) throw new ConflictException(PAYMENTS_PAUSED_ERROR);
     if (app.course.recordingsPlatform === 'GOOGLE_DRIVE') {
       // Recordings are shared with this account, so it must exist before paying (Risk 1).
       const profile = await this.prisma.profile.findUnique({ where: { userId }, select: { googleEmail: true } });

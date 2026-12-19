@@ -218,6 +218,11 @@ export interface CourseSummaryDto {
   /** Seats still free, only while applications are open and the course has a capacity (0 = full); otherwise null. */
   seatsLeft: number | null;
   instructorNames: string[];
+  /**
+   * The same instructors, in order, for the course card's banner: the Arabic name when set
+   * and the public speaker photo when set (Admin → Speakers).
+   */
+  cardInstructors: CardInstructorDto[];
   /** Video lessons at the student's own pace: no schedule, dates or weeks to show; "Start any time" while open. */
   selfPaced: boolean;
   /** A past cohort kept public (status COMPLETED): no applications, recordings instead. */
@@ -232,6 +237,13 @@ export interface CourseSummaryDto {
   topics: string[];
   /** Average of the approved star ratings; null until RATING_MIN_TO_SHOW are approved. */
   rating: CourseRatingDto | null;
+}
+
+/** An instructor as the course card shows them (see CourseSummaryDto.cardInstructors). */
+export interface CardInstructorDto {
+  name: string;
+  nameAr: string | null;
+  photoUrl: string | null;
 }
 
 /** Public schedule entry: never includes live links or materials. */

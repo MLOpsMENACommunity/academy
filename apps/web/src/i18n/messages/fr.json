@@ -506,6 +506,8 @@
   },
   "catalog": {
     "taughtBy": "Avec {names}",
+    "with": "Avec",
+    "instructorsSoon": "Formateurs annoncés bientôt",
     "title": "Cours",
     "metaDescription": "Des cours en direct et en promotions sur le MLOps, le LLMOps, Kubernetes et l'ingénierie IA, donnés par des praticiens de la région MENA.",
     "subtitle": "Des promotions en direct animées par des praticiens. Des cours communautaires gratuits et des formations approfondies payantes, en arabe et en anglais.",
@@ -592,7 +594,6 @@
     "sessionsCount": "{count, plural, one {# session} other {# sessions}}",
     "minutes": "{count} min",
     "share": "Partager",
-    "paidNote": "Vous payez après avoir postulé, par InstaPay ou Vodafone Cash. Voir la {refund}.",
     "fit": "Ce cours est-il fait pour vous ?",
     "breadcrumbLabel": "Fil d'Ariane",
     "priceTba": "Prix à annoncer",
@@ -675,6 +676,7 @@
     "goToCourse": "Aller au cours"
   },
   "payment": {
+    "paused": "Ce cours n'accepte pas de paiement pour le moment : merci de ne rien envoyer. Nous vous préviendrons dès son ouverture.",
     "title": "Paiement",
     "amountDue": "Montant dû",
     "howTo": "Comment payer",
@@ -710,6 +712,7 @@
     "statusLabel": "Statut",
     "rejectedReason": "Motif : {reason}",
     "errors": {
+      "PAYMENTS_PAUSED": "Ce cours n'accepte pas de paiement pour le moment.",
       "NOT_AWAITING_PAYMENT": "Cette candidature n'attend pas de paiement.",
       "GOOGLE_EMAIL_REQUIRED": "Ajoutez d'abord l'e-mail de votre compte Google à votre profil.",
       "FILE_TYPE": "Téléversez un fichier JPG, PNG ou PDF.",
@@ -755,6 +758,7 @@
         "COUPON_USED_UP": "Ce code a été utilisé le nombre maximal de fois.",
         "COUPON_NO_DISCOUNT": "Ce code ne donne aucune réduction sur ce cours.",
         "COUPON_LOCKED": "Un paiement Fawry est en attente, le code ne peut donc pas être modifié maintenant. Payez la référence Fawry, ou attendez qu'elle expire.",
+        "PAYMENTS_PAUSED": "Ce cours n'accepte pas de paiement pour le moment.",
         "NOT_AWAITING_PAYMENT": "Le code ne peut plus être modifié après l'envoi d'un paiement."
       }
     }
@@ -1228,6 +1232,7 @@
         "durationWeeks": "Durée (semaines)",
         "hoursPerWeek": "Heures par semaine",
         "cover": "URL de l’image de couverture",
+        "coverHint": "Affichée en bannière de la carte du cours et en fond de l'en-tête de la page du cours. Laissez vide pour afficher les photos des formateurs sur la carte.",
         "audienceEn": "Pour qui (anglais)",
         "audienceAr": "Pour qui (arabe)",
         "notForEn": "Pas pour qui (anglais)",
@@ -1419,6 +1424,13 @@
       "importedHint": "Ajouté par l’import des archives. Vos modifications sont conservées : l’import ne change jamais un cours après qu’un administrateur a modifié le cours ou ses sessions.",
       "waitlist": "Liste d’attente",
       "wl": {
+        "moveTitle": "Déplacer cette liste vers un autre cours",
+        "moveHelp": "Pour un cours remplacé par un autre : toutes les personnes d'ici passent sur la liste d'attente de ce cours et seront prévenues à son ouverture. Les personnes déjà sur cette liste n'y figurent qu'une fois.",
+        "moveTo": "Cours",
+        "movePick": "Choisir un cours",
+        "move": "Déplacer la liste",
+        "moveConfirm": "Déplacer les {count} personnes vers la liste d'attente de {course} ?",
+        "moved": "{count} déplacées vers {course}. {already} étaient déjà sur sa liste.",
         "title": "Liste d’attente",
         "help": "Les étudiants qui ont appuyé sur « Me prévenir » sur la page du cours. Rejoindre nécessite un compte à l’académie ; les entrées marquées « Sans compte » ont rejoint avant cela et sont conservées. Personne ne reçoit d’e-mail tant que vous n’envoyez pas le message ci-dessous.",
         "total": "Sur la liste",
