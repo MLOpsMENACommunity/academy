@@ -161,6 +161,9 @@ jobs:
     permissions:
       contents: read
       actions: write # gha build cache
+      # ci.yml's `changes` job asks for pull-requests: read; a called workflow can't get more
+      # than its caller grants, so without this every release run failed to start.
+      pull-requests: read
     uses: ./.github/workflows/ci.yml
     with:
       ref: ${{ needs.resolve.outputs.sha }}
