@@ -163,7 +163,7 @@ describe('recordings library and speaker pages (e2e)', () => {
 
   it('serves a speaker page with their sessions and courses', async () => {
     const res = await http().get(`/api/speakers/speaker-${run}`).expect(200);
-    expect(res.body).toMatchObject({ slug: `speaker-${run}`, name: `Speaker ${run}`, githubUrl: 'https://github.com/x' });
+    expect(res.body).toMatchObject({ slug: `speaker-${run}`, name: `Speaker ${run}`, githubUrl: 'https://github.com/x', skills: [] });
     expect(res.body.events.map((e: { slug: string }) => e.slug)).toEqual([`soon-${run}`, `older-${run}`]);
     expect(res.body.events[0]).toMatchObject({ past: false, recordingUrl: null });
     expect(res.body.courses.map((c: { slug: string }) => c.slug).sort()).toEqual([`private-${run}`, `public-${run}`]);
@@ -273,7 +273,13 @@ describe('recordings library and speaker pages (e2e)', () => {
     expect(again.body.slug).toBe(`new-speaker-${run}-2`);
     await http().put(`/api/admin/instructors/${again.body.id}`).set('Cookie', admin.cookie).send({ name: 'x y', titleEn: 'Engineer', slug: `new-speaker-${run}`, linkedinUrl: 'https://www.linkedin.com/in/x' }).expect(409);
     const one = await http().get(`/api/admin/instructors/${created.body.id}`).set('Cookie', admin.cookie).expect(200);
-    expect(one.body).toMatchObject({ source: null, courses: 0, events: 0 });
+    expect(one.body).toMatchObject({ source: null, courses: 0, events: 0, skills: [] });
+    // Skills: cleaned, and a save that leaves them out keeps them.
+    const base = { name: `New Speaker ${run}`, titleEn: 'Engineer', linkedinUrl: 'https://www.linkedin.com/in/x' };
+    const withSkills = await http().put(`/api/admin/instructors/${created.body.id}`).set('Cookie', admin.cookie).send({ ...base, skills: [' Kubernetes ', 'kubernetes', 'MLflow'] }).expect(200);
+    expect(withSkills.body.skills).toEqual(['Kubernetes', 'MLflow']);
+    const kept = await http().put(`/api/admin/instructors/${created.body.id}`).set('Cookie', admin.cookie).send(base).expect(200);
+    expect(kept.body.skills).toEqual(['Kubernetes', 'MLflow']);
     await http().post('/api/admin/instructors').set('Cookie', admin.cookie).send({ name: 'Bad Photo', titleEn: 'x x', photoUrl: 'javascript:alert(1)', linkedinUrl: 'https://www.linkedin.com/in/x' }).expect(400);
   });
 

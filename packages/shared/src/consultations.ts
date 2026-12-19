@@ -448,6 +448,8 @@ export interface ConsultantCardDto {
 
 export interface ConsultantDetailDto extends ConsultantCardDto {
   linkedinUrl: string | null;
+  /** Their speaker skills (Admin → Speakers). */
+  skills: string[];
   minNoticeHours: number;
   horizonDays: number;
 }

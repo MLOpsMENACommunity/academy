@@ -404,8 +404,15 @@ model User {
   badges                      UserBadge[]                @relation("BadgeHolder")
   badgesAwarded               UserBadge[]                @relation("BadgeAwarder")
   leaderboardOptIns           LeaderboardOptIn[]
+  publicProfile               PublicProfile?
   challengesCreated           Challenge[]                @relation("ChallengeCreator")
   challengeEntries            ChallengeEntry[]           @relation("ChallengeEntrant")
+  gameRounds                  GameRound[]
+  liveGamesHosted             LiveGame[]                 @relation("LiveGameHost")
+  liveGamePlays               LiveGamePlayer[]
+  livePollAnswers             LivePollAnswer[]
+  reviewDone                  ReviewDone[]
+  shareCards                  ShareCard[]
   challengeEntriesReviewed    ChallengeEntry[]           @relation("ChallengeReviewer")
   certificatesIssued          Certificate[]              @relation("CertificateIssuer")
   earlierCertificates         ExternalCertificate[]      @relation("ExternalCertificateHolder")
@@ -542,6 +549,9 @@ model Profile {
   preferredTimes   SessionTime[]
   preferredFormat  LearningFormat?
 
+  /// Named on the academy-wide leaderboard (all courses). Off until the student turns it on.
+  showOnAcademyBoard Boolean @default(false)
+
   // ---- Links & portfolio
   linkedinUrl    String?
   githubUrl      String?
@@ -606,34 +616,36 @@ model SkillRating {
 
 /// A course instructor or a live-session speaker (one person, one public page at /speakers/{slug}).
 model Instructor {
-  id            String   @id @default(cuid())
+  id                 String   @id @default(cuid())
   /// Public page /speakers/{slug}. Null only for rows created before speaker pages existed.
-  slug          String?  @unique
+  slug               String?  @unique
   /// Former slugs: their pages redirect to the current one.
-  previousSlugs String[] @default([])
-  name          String
-  nameAr        String?
-  titleEn       String
-  titleAr       String?
-  bioEn         String
-  bioAr         String?
+  previousSlugs      String[] @default([])
+  name               String
+  nameAr             String?
+  titleEn            String
+  titleAr            String?
+  bioEn              String
+  bioAr              String?
   /// http(s) URL or a site path under /speakers/.
-  photoUrl      String?
-  linkedinUrl   String?
-  githubUrl     String?
+  photoUrl           String?
+  linkedinUrl        String?
+  githubUrl          String?
+  /// Admin → Speakers "Skills": short names shown on their speaker and consultation pages.
+  skills             String[] @default([])
   /// Admin → Speakers "Show on the speakers page": listed on /speakers even with no public course or session yet.
-  showOnSpeakersPage Boolean @default(false)
+  showOnSpeakersPage Boolean  @default(false)
   /// Admin → Speakers "Order on the home page": 1 comes first; null = after the ordered ones (most active first).
-  featuredOrder Int?
+  featuredOrder      Int?
   /// "import" when created by prisma/import-archive.ts; null when created by an admin or the seed.
-  source        String?
+  source             String?
   /// Hash of the imported entry: an unchanged entry is skipped on the next import.
-  importHash    String?
+  importHash         String?
   /// The speaker account behind this public profile (speaker portal), if any.
-  userId        String?  @unique
-  user          User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  userId             String?  @unique
+  user               User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
 
   courses    CourseInstructor[]
   /// Course staff rows that show this profile on a course page (see CourseStaff).
@@ -771,6 +783,9 @@ model Course {
   studyPlans          StudyPlan[]
   challenges          Challenge[]
   integrityEvents     IntegrityEvent[]
+  gameRounds          GameRound[]
+  liveGames           LiveGame[]
+  shareCards          ShareCard[]
 
   @@index([status])
 }
@@ -2107,6 +2122,10 @@ model Assessment {
   drawCount            Int?
   /// With drawCount: the draw takes questions from every topic, in proportion to its size.
   balanceByTopic       Boolean          @default(false)
+  /// Quizzes only: its single-choice and true/false questions feed the course's quiz games
+  /// (speed round, daily challenge, live game). Keep it off for quizzes that count for the
+  /// certificate, or the games would show their answers.
+  useInGames           Boolean          @default(false)
   /// Set once, the first time it is published: enrolled students were told (in-app and by email).
   publishedNotifiedAt  DateTime?
   /// Who saved it last (an admin or a teaching speaker): admins see "by {name}".
@@ -2138,6 +2157,7 @@ model QuizQuestion {
   /// A short label (≤60 characters) for per-topic scores and balanced draws; null = "General".
   topic         String?
   options       QuizOption[]
+  reviewDone    ReviewDone[]
 
   @@index([assessmentId, order])
 }
@@ -2224,6 +2244,7 @@ enum PointsReason {
   AUTOMATION
   QA_ANSWER
   CHALLENGE
+  GAME
 }
 
 enum BadgeKind {
@@ -2969,4 +2990,231 @@ model PlacementAttempt {
   finishedAt    DateTime?
 
   @@index([userId, domain, startedAt])
+}
+
+// ================================================================= Quiz games
+// Games reuse the course's quiz questions (from quizzes marked "Use in games"). Solo rounds
+// (a speed round, the daily challenge) and live games (a host runs them in a session, the
+// students play on their phones, like Kahoot). Game points go to the ledger with reason GAME
+// and never count for a certificate.
+
+enum GameMode {
+  SPEED
+  DAILY
+  CUP
+}
+
+enum LiveGameStatus {
+  LOBBY
+  QUESTION
+  REVEAL
+  ENDED
+}
+
+/// One solo round. The answer key never leaves the server before the student answers, and the
+/// time of each answer is measured from when the server sent that question.
+model GameRound {
+  id           String    @id @default(cuid())
+  userId       String
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  courseId     String
+  course       Course    @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  mode         GameMode
+  /// DAILY and CUP: the Cairo date (YYYY-MM-DD) of the challenge or the Friday Cup; null for speed rounds.
+  dayKey       String?
+  questionIds  String[]
+  /// The question being answered (questionIds.length when finished).
+  index        Int       @default(0)
+  /// When the current question was sent; null until it is.
+  shownAt      DateTime?
+  score        Int       @default(0)
+  streak       Int       @default(0)
+  bestStreak   Int       @default(0)
+  correctCount Int       @default(0)
+  /// [{ questionId, optionId, correct, points, ms }]
+  answers      Json      @default("[]")
+  startedAt    DateTime  @default(now())
+  finishedAt   DateTime?
+
+  @@unique([userId, courseId, mode, dayKey])
+  @@index([courseId, mode, dayKey, score])
+  @@index([userId, startedAt])
+}
+
+/// A live game run by course staff during a session. Players join with the PIN.
+model LiveGame {
+  id                 String         @id @default(cuid())
+  courseId           String
+  course             Course         @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  hostId             String?
+  host               User?          @relation("LiveGameHost", fields: [hostId], references: [id], onDelete: SetNull)
+  /// Six digits, unique among games that haven't ended.
+  pin                String
+  status             LiveGameStatus @default(LOBBY)
+  questionIds        String[]
+  secondsPerQuestion Int            @default(20)
+  /// -1 in the lobby.
+  index              Int            @default(-1)
+  questionStartedAt  DateTime?
+  createdAt          DateTime       @default(now())
+  endedAt            DateTime?
+  /// Team mode: 0 = no teams, else 2-4.
+  teams              Int            @default(0)
+  /// The quick poll or word cloud on screen now, if any.
+  pollId             String?
+
+  players LiveGamePlayer[]
+  answers LiveGameAnswer[]
+  polls   LivePoll[]
+
+  @@index([pin, status])
+  @@index([courseId, createdAt])
+}
+
+model LiveGamePlayer {
+  gameId   String
+  game     LiveGame @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  userId   String
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// First name + last initial, as on the leaderboards.
+  name     String
+  score    Int      @default(0)
+  streak   Int      @default(0)
+  correct  Int      @default(0)
+  /// Team mode: 0-based team.
+  team     Int?
+  joinedAt DateTime @default(now())
+
+  @@id([gameId, userId])
+  @@index([gameId, score])
+  @@index([userId])
+}
+
+model LiveGameAnswer {
+  gameId    String
+  game      LiveGame @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  userId    String
+  index     Int
+  /// The first option picked, or "none" (kept for single-choice reports).
+  optionId  String
+  /// Every option picked (several for a multiple-select question).
+  optionIds String[] @default([])
+  correct   Boolean
+  points    Int
+  ms        Int
+  at        DateTime @default(now())
+
+  @@id([gameId, userId, index])
+}
+
+enum LivePollKind {
+  POLL
+  WORDS
+}
+
+/// A quick poll or word cloud the host opened during a live game: no points, no right answer.
+model LivePoll {
+  id          String       @id @default(cuid())
+  gameId      String
+  game        LiveGame     @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  kind        LivePollKind
+  prompt      String
+  options     String[]
+  /// Word-cloud entries the host took off the screen.
+  hiddenWords String[]     @default([])
+  createdAt   DateTime     @default(now())
+  closedAt    DateTime?
+
+  answers LivePollAnswer[]
+
+  @@index([gameId, createdAt])
+}
+
+model LivePollAnswer {
+  pollId String
+  poll   LivePoll @relation(fields: [pollId], references: [id], onDelete: Cascade)
+  userId String
+  user   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// POLL: the option's number.
+  option Int?
+  /// WORDS: the answer as counted (see cloudWord).
+  word   String?
+  at     DateTime @default(now())
+
+  @@id([pollId, userId])
+  @@index([pollId, word])
+  @@index([userId])
+}
+
+enum ShareKind {
+  QUIZ
+  SPEED
+  DAILY
+  LIVE
+  CUP
+}
+
+/// A result a student chose to share publicly (LinkedIn, a link): a frozen snapshot behind a
+/// random id. Revoking hides it at once; deleting the account deletes it.
+model ShareCard {
+  /// 16 random URL-safe characters (not a cuid: the id is the only thing that makes it findable).
+  id            String    @id
+  userId        String
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind          ShareKind
+  /// The quiz submission, game round or live game it came from.
+  sourceId      String
+  courseId      String?
+  course        Course?   @relation(fields: [courseId], references: [id], onDelete: SetNull)
+  name          String
+  courseTitleEn String
+  courseTitleAr String
+  titleEn       String    @default("")
+  titleAr       String    @default("")
+  score         Int
+  right         Int?
+  total         Int?
+  rank          Int?
+  players       Int?
+  createdAt     DateTime  @default(now())
+  revokedAt     DateTime?
+
+  @@unique([userId, kind, sourceId])
+  @@index([userId])
+}
+
+/// Review cards: when a student ticked "Got it" on a question they had got wrong. The list itself
+/// is worked out from their quiz attempts and game answers; a wrong answer after the tick brings it back.
+model ReviewDone {
+  userId     String
+  user       User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  questionId String
+  question   QuizQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  at         DateTime     @default(now())
+
+  @@id([userId, questionId])
+}
+
+/// A student's public page (/u/{handle}): off until they turn it on; shows only what they chose.
+model PublicProfile {
+  userId           String    @id
+  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Lower-case letters, digits, hyphens. Unique.
+  handle           String    @unique
+  enabled          Boolean   @default(false)
+  headline         String    @default("")
+  bio              String    @default("")
+  /// Random key in the private bucket (served through the API, never a direct link).
+  photoKey         String?
+  showLinks        Boolean   @default(true)
+  showCertificates Boolean   @default(true)
+  showBadges       Boolean   @default(true)
+  showPoints       Boolean   @default(true)
+  /// Their rated skills and production tools on the page (off until they turn it on).
+  showSkills       Boolean   @default(false)
+  /// An admin took the page down (the student can't turn it back on).
+  hiddenAt         DateTime?
+  hiddenById       String?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
 }

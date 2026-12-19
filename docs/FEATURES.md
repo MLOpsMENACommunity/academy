@@ -48,6 +48,7 @@ When a release reaches staging, change its "Merged" entries to "Staging"; when i
 7. [Certificates](#7-certificates)
 8. [Points, badges and leaderboards](#8-points-badges-and-leaderboards)
    - [Cohort challenges](#81-cohort-challenges)
+   - [Quiz games](#82-quiz-games)
 9. [The speaker portal](#9-the-speaker-portal)
    - [Consultations](#95-consultations-paid-11-calls)
 10. [Live sessions (admin side)](#10-live-sessions-admin-side)
@@ -90,6 +91,8 @@ on, when their role there has the permission (see [9.4](#94-course-staff-and-the
 | Enter a challenge (open to all members, or of an enrolled course) | | own | own | own¹ | own¹ | own¹ | own¹ | own¹ | own¹ |
 | Course challenges: create and edit (Manage assessments), review entries (Grade) | | staff³ | staff³ | ✓ | ✓ | | | | |
 | Admin → Challenges: any challenge, review queue | | | | ✓ | ✓ | | | | |
+| Play quiz games (speed round, daily challenge, join a live game) of an enrolled course | | own | own | own¹ | own¹ | own¹ | own¹ | own¹ | own¹ |
+| Host a live quiz game (Teaching → Games, Manage assessments) | | staff³ | staff³ | ✓ | ✓ | | | | |
 | Edit session materials (what we cover, recording, links) | | staff³ | staff³ | ✓ | ✓ | ✓ (media fields only, S) | | | |
 | Courses: create, edit, sessions, questions, status | | | | ✓ | ✓ | | read | | |
 | Course staff and roles (Staff tab) | | | | ✓ | ✓ | | | | |
@@ -268,6 +271,17 @@ gets a **Book a consultation** box right under the bio, linking to their `/consu
 to the speaker portal sign-up ("I'm a speaker"). Old slugs redirect to the new one. Speaker records
 come from Admin → Speakers, the speaker portal (approved applications) and the archive import of the
 community website.
+
+**Profile layout (all profile pages, PR pending):** speaker pages, students' public pages (8.6) and the
+top of expert pages share one look: a cover in the logo colours (soft drifting blobs, the infinity sign
+drawing itself), the photo in a slowly turning colour ring, name and headline, role tags (Learner,
+Speaker, Consultant), actions, counters that count up (sessions given, courses), and a row of links to
+the sections below (About, Skills, Sessions, Courses). Sections rise in as they scroll into view. All
+motion stops for people who ask their device for less motion. **Skills:** Admin → Speakers → edit →
+**Skills** (comma-separated, up to 15, 40 characters each, duplicates dropped); shown as chips on
+`/speakers/<slug>` and `/consultations/<slug>`. A save that leaves skills out keeps them. My profile
+(`/profile`) opens with the same cover, initials and completeness bar. While a profile page loads, the
+logo loader shows.
 
 ### 2.5 Live sessions and the recordings archive
 
@@ -1501,6 +1515,148 @@ exist) and the names of the finishers **who chose to be shown**. Each challenge 
 
 **Community bot feed** (Merged): the Telegram community bot reads quiz submissions, practical tasks and attendance from the academy and sends the team a daily, weekly or monthly leaderboard of Telegram usernames and scores. It reads only the account id, Telegram username, course and timestamps, for enrolled students whose accounts still exist. The Telegram username stays with the team: it is shown in the group only for members who linked their account and did not opt out. Scores and rules live in the bot (`MLOpsMENACommunity/community-bot`), and academy points are unchanged. Off until `BOT_API_TOKEN` is set.
 
+### 8.2 Quiz games
+
+**Status:** Pending (this PR).
+
+**What:** short games built from the course's own quiz questions, so students practise between
+sessions and in them. Three games: a **speed round** (solo), a **daily challenge** (solo, the same
+questions for everyone) and a **live game** run by the instructor, like Kahoot. No outside service
+and no cost: everything runs on the academy's API and database.
+
+**Where the questions come from:** quizzes marked **Use its questions in the course's quiz games**
+(Assessments → quiz → the box under the draw settings). Only published quizzes, and only their
+single-choice, multiple-select and true/false questions with a right option. A multiple-select
+question is right only when exactly the right options are ticked (then **Send my answer**). A quiz that counts for the certificate
+can't be marked (the games show each answer at once). The games open when the course has at least
+5 such questions; the learn page then shows a **Quiz games** card (Play, Join with a PIN).
+
+**Students** (`/learn/{slug}/games`, enrolled students; ACADEMIC admins can look but not play):
+
+- **Speed round:** 10 random questions, 20 seconds each. After each answer: right or wrong, the
+  right option and the question's explanation. Up to 20 rounds a day per course.
+- **Daily challenge:** 5 questions a day, picked the same for everyone in the course (changes at
+  Cairo midnight), one try a day, with a **day streak** (days in a row).
+- **Scoring (all games):** a right answer is worth 500–1,000 by speed (1,000 at once, 500 at the
+  last second) plus 100 per right answer in a row before it (at most +500); wrong or late = 0. The
+  server times each answer from when it sent the question and never sends the answer key before
+  the answer. Single-choice options are shuffled per round (per game for live games).
+- **Boards:** today's daily challenge and the best speed rounds, top 10 plus your own row. Names
+  (first name + last initial) only for students who opted in to the course leaderboard; others
+  show as "A student".
+- **Course points** (ledger reason `GAME`): one per right answer in solo games, at most **20 a day**
+  per course (source `GAME_DAY`). They count toward points and leaderboards, never toward a
+  certificate rule.
+
+**Live game** (like Kahoot):
+
+1. Course staff with **Manage assessments** (and SUPER/ACADEMIC admins) open **Teaching → {course} →
+   Games**, choose the number of questions (3–30) and seconds per question (10–60) and press **Open a
+   live game**. Opening a new game ends the course's previous open one.
+2. The host screen (`/teach/courses/{id}/live/{gameId}`, for screen sharing or a projector) shows
+   the join address `/play` and a **6-digit PIN**, and the names as students join.
+3. Students open `/play` (or the Quiz games page), enter the PIN and see their name on the screen.
+   Only students enrolled in the course can join (up to 500).
+4. **Start**: everyone gets the same question with a countdown; the question and the four coloured
+   tiles (with shapes) show on the phones too, for online sessions. The question closes when the
+   time is up or everyone answered (or **Show the answer**). The host sees how many picked each
+   option, the right one, the explanation and the top 5; each phone shows right/wrong, the points,
+   the streak and its rank.
+5. **Next** until the last question, then the **podium**. Ending gives each player one course point
+   per right answer plus 10/6/3 for the top three (source `LIVE_GAME`, once per game). A game left
+   for 60 minutes ends by itself.
+
+**Live game extras:**
+
+- **Teams:** the host picks no teams or 2–4 teams. Players go to the smallest team as they join and
+  see their team on their phone. After each question and at the end, **Team scores** show each
+  team's average score (so a bigger team doesn't win by size). Course points stay per player.
+- **Quick poll and word cloud:** in the lobby or after a question the host opens a **Quick poll**
+  (question + 2–4 options) or a **Word cloud** (question; each player sends one word or short
+  phrase, up to 30 characters, counted the same whatever the case or punctuation). No points, no
+  right answer. Every screen shows it; a phone shows the live results once it answered. The host
+  can **Stop answers**, take a word off the cloud (✕) and go **Back to the game**. Starting a
+  question or ending the game closes it.
+- **Most missed questions:** when the game ends the host screen lists every question asked with
+  the share who got it right, the hardest first, and the wrong option picked most. **Teaching →
+  Games → Recent live games** lists the last 10 games with a link to each report.
+
+**Look:** the game screens are a dark "glass arena" (frosted panels over slow aurora colours of the
+logo), with confetti, emoji rain and the MLOps MENA community stickers (`public/stickers`, about
+10 KB each) popping up for right answers, streaks, wrong answers and wins. Nothing animates for
+people who ask their device for less motion, and text never fades (contrast holds mid-animation).
+
+**Load:** the live screens get updates over one server-sent-events stream each (no polling); a
+change is built once and sent to everyone, and the "answered" counter is sent at most every 0.4 s.
+
+**API:** `GET /api/learn/:slug/games`, `POST /api/learn/:slug/games/{speed|daily}`,
+`GET /api/games/rounds/:id`, `POST /api/games/rounds/:id/answer`, `POST /api/live-games/join`,
+`GET /api/live-games/:id`, `GET /api/live-games/:id/events` (SSE), `POST /api/live-games/:id/answer`;
+staff: `GET /api/teach/courses/:courseId/live-games/pool`, `POST …/live-games`,
+`GET …/live-games/:id`, `POST …/live-games/:id/action` (START, REVEAL, NEXT, END),
+`GET …/live-games/:id/events` (SSE), `GET …/live-games` (recent games),
+`POST …/live-games/:id/poll` (open a poll or word cloud), `POST …/live-games/:id/poll/action`
+(CLOSE, CLEAR, HIDE_WORD); players: `POST /api/live-games/:id/poll`. Answers send `optionId` or
+`optionIds` (multiple select).
+
+---
+
+#### Friday Cup
+
+- Once a week, on Friday (Cairo day, 00:00–23:59), every student of the course plays the same 15 questions, 20 seconds each, one try (the "Friday Cup" banner at the top of the games page; `POST /api/learn/{slug}/games/cup`, 409 `GAMES_CUP_CLOSED` on other days).
+- The banner shows the prizes, the board while the Cup is on, and the last Cup's top three (and the student's own place); names follow the course leaderboard opt-in like the other boards. On other days it says when the next Cup is.
+- Right answers count toward the usual solo game points (20 a day). Once the Friday is over, places 1–3 get **+15 / +10 / +5** course points (ledger reason `GAME`, source `GAME_CUP`); equal scores share the place and the prize, a zero score wins nothing. The scheduled job `fridayCupPoints` awards them and catches up on the last two Cups; running it again adds nothing.
+- A Cup result can be shared on LinkedIn like the other games (8.3).
+
+### 8.3 Share a result on LinkedIn
+
+Status: **Pending** (#198)
+
+- **Where:** a passed quiz's score screen, the end of a speed round or daily challenge (score above 0), and a player's screen when a live game ends.
+- **Share on LinkedIn** makes the result's public page, opens LinkedIn's share box with that link, and copies a ready caption (en/ar/fr) to paste into the post. **Copy link** makes the same page without opening LinkedIn.
+- **Public page** `/{locale}/s/{id}`: a frozen snapshot only (the student's name, the course, the quiz title or game, the score, right answers, the place in a live game, the date) behind a random 16-character id. No email, photo or other data. Kept out of search (noindex) and never cached. Its LinkedIn picture (Open Graph image, 1200×630) is drawn by the web app in English (Arabic-only names fall back to "An MLOps MENA student"). The course button links back with `utm_source=share_card`.
+- **Rules:** only the student's own result; quizzes only when submitted, graded and passed; live games only after they end. Sharing the same result again returns the same page.
+- **Stop sharing** (under the buttons, after sharing) takes the page down at once ("no longer shared"). Deleting the account deletes the student's share pages.
+- **Cost:** nothing extra: no image storage (the picture is drawn on request) and no third-party service.
+- API: `POST /api/share-cards` `{kind: QUIZ|SPEED|DAILY|LIVE, sourceId}`, `DELETE /api/share-cards/{id}`, public `GET /api/share-cards/{id}`.
+
+### 8.4 Review cards
+
+Status: **Pending** (#198)
+
+- **Where:** Profile → **Review** (only the student sees it), a summary card on the dashboard when there is something to revise, and a "See what to revise" link on a quiz result below 100% and at the end of a solo game with a wrong answer.
+- **What is on it:** every question the student got wrong in a quiz or a quiz game (speed round, daily challenge, live game) and has not answered right since, one card per course and question topic ("General" without a topic). Each question shows the quiz it comes from, where it was missed (quiz, game or both), how many times and when.
+- **The answer:** "Show answer" shows the right option(s) and the explanation only where the student can already see them: the quiz's answers are revealed to them, or the quiz is used in games (games show answers as they play). Otherwise "The answer shows once the quiz reveals it".
+- **Leaving the list:** answering the question right later in a quiz or a game, or ticking **Got it** (with Undo). Getting it wrong again after a tick brings it back.
+- **Data:** worked out on request from the student's own quiz attempts and game answers of the last 180 days (quiz attempts: all); only the Got it ticks are stored (`ReviewDone`). Hidden quizzes (not published) drop out. Nothing is sent anywhere and nothing costs money.
+- API: `GET /api/me/review`, `POST /api/me/review/done` `{questionId, done}`.
+- The personal data export now also includes quiz game rounds, live game results, poll answers, shared results and Got it ticks.
+
+### 8.5 Academy leaderboard
+
+Status: **Pending** (#198)
+
+- **Where:** `/leaderboard` for signed-in users, linked from the dashboard points card and the games page.
+- **What counts:** course points from every course added together (quizzes, games, the Friday Cup, sessions, attendance, certificates, manual points), less removed entries. **This month** counts points earned in the Cairo calendar month; **All time** counts them all. The top three get a podium, then up to 25 rows, each with how many courses the points came from.
+- **Privacy:** its own switch, **Show me on the academy leaderboard**, off by default and separate from each course board (those only cover classmates). Everyone else is counted but not named; each student sees, privately, where they stand or would stand. Deleting an account turns it off. The choice is in the personal data export.
+- **Admin:** Admin → Settings → Leaderboard → **Academy leaderboard** turns the page off (the API answers `ACADEMY_BOARD_OFF`).
+- API: `GET /api/leaderboard?scope=month|all`, `PUT /api/leaderboard/opt-in` `{show}`. Migration `20261226140000_academy_board` (`Profile.showOnAcademyBoard`).
+
+### 8.6 Student public pages
+
+Status: **Pending** (#198)
+
+- **Where:** Profile → **Public page** (settings) and `/{locale}/u/{handle}` (the page; kept out of search, always fresh).
+- **Off by default.** Nothing is public until the student ticks **Show my page to anyone with the link** and saves; unticking stops it at once.
+- **What it can show:** photo (JPG/PNG/WebP up to 2 MB, private bucket, served by the API only while the page is public), a one-line headline (120), a bio (600), and, each with its own switch, the links from Profile → Links (https only), certificates (not revoked, with Verify links), badges and total points. Never the email or anything else from the profile.
+- **Skills (off by default):** **Show my skills and tools** shows the skills rated in Profile → Skills (1–5, strongest first, as bars named Aware…Expert, marked "Rated by them") and the production tools from the profile as chips. Off until the student ticks it, because those ratings were asked for course planning.
+- **Layout:** the shared profile layout (see 2.4): cover, ring photo, Learner tag, Share on LinkedIn, counters (points, certificates, badges), section links, About, Journey (certificates and badges newest first, then the day they joined), Certificates, Skills, Badges. The Arabic page shows the Arabic name when there is one.
+- **Address:** `a–z`, digits and hyphens, 3–30 characters, unique; site words (admin, academy, …) are refused. A first address is suggested from the English name.
+- **Share:** the live page has View my page and **Share on LinkedIn** (caption copied).
+- **Admin:** Admin → Points & badges → **Public pages** lists published pages with **Take down / Restore** (audited; the student sees it was taken down). Admin → Settings → **Student public pages** turns every page off.
+- **Privacy:** deleting the account removes the page and photo at once; the page settings are in the personal data export.
+- API: `GET/PUT /api/me/public-profile`, `POST/DELETE/GET /api/me/public-profile/photo`, `GET /api/u/:handle`, `GET /api/u/:handle/photo`, `GET /api/admin/public-profiles`, `PUT /api/admin/public-profiles/:userId/hidden`. Migration `20261226150000_public_profiles` (table `PublicProfile`).
+
 ## 9. The speaker portal
 
 **Status:** Live.
@@ -2160,6 +2316,8 @@ One entry per pull request in the academy repository. Newest first.
 
 | PR | Change | Status |
 |---|---|---|
+| #212 | **Profile pages redesign** ([2.4](#24-speakers), [8.6](#86-student-public-pages)): one layout for speaker pages, students' public pages, the top of expert pages and My profile: moving cover in the logo colours, photo in a turning colour ring, role tags, count-up counters, section links, cards that rise in, skill bars that fill in, a journey timeline and the logo loader while loading (reduced motion = still). New: speaker **Skills** in Admin → Speakers (chips on speaker and expert pages), and **Show my skills and tools** on the student public page (off by default). Migration `20261227090000_profile_skills` (`Instructor.skills`, `PublicProfile.showSkills`) (en/ar/fr) | Pending |
+| #198 | **Quiz games** ([8.2](#82-quiz-games)): a speed round, a daily challenge and Kahoot-style live games built from the questions of quizzes marked **Use in games** (single choice and true/false; not certificate quizzes). Server-timed answers, streaks, boards, up to 20 course points a day from solo games and points for live game players (new ledger reason `GAME`). Teaching → **Games** tab hosts a live game with a 6-digit PIN; students join at `/play`; live screens update over server-sent events. Live game extras: teams (2–4, average score), quick polls and word clouds, multiple-select questions, and a "most missed questions" report. Glass look with animation and the community stickers. Migrations `20261226090000_quiz_games` (tables `GameRound`, `LiveGame`, `LiveGamePlayer`, `LiveGameAnswer`; `Assessment.useInGames`; `PointsReason` gains `GAME`) `20261226100000_live_game_extras` (`LiveGame.teams/pollId`, `LiveGamePlayer.team`, `LiveGameAnswer.optionIds`, tables `LivePoll`, `LivePollAnswer`) `20261226110000_share_cards` (table `ShareCard`) `20261226120000_review_cards` (table `ReviewDone`) `20261226130000_friday_cup` (`GameMode` and `ShareKind` gain `CUP`) `20261226140000_academy_board` (`Profile.showOnAcademyBoard`) and `20261226150000_public_profiles` (table `PublicProfile`). Friday Cup: a weekly round with the same questions for everyone and +15/+10/+5 points for the top three. Academy leaderboard ([8.5](#85-academy-leaderboard)): `/leaderboard`, points from all courses this month or all time, its own opt-in, admin on/off switch. Student public pages ([8.6](#86-student-public-pages)): `/u/{handle}` with photo, headline, bio, links, certificates, badges and points, off by default, admin take-down. Review cards ([8.4](#84-review-cards)): Profile → Review lists the questions missed in quizzes and games by topic, with Got it; game data added to the personal data export. Share on LinkedIn ([8.3](#83-share-a-result-on-linkedin)): passed quizzes and game results get a public page with a LinkedIn picture, a copied caption and Stop sharing (en/ar/fr) | Pending |
 | #208 | **InstaPay link and QR code** ([4.5](#45-payments-paid-courses), [9.5](#95-consultations-paid-11-calls)): new Admin → Settings → Payment details field **InstaPay payment link** (SUPER; only https links on `ipn.eg` / `instapay.eg`). When set, the course payment step and the consultation payment step show **Open in InstaPay** and a QR code generated from the link by the API (`instapayLink`, `instapayQr` on the payment instructions; `link`, `qr` on consultation InstaPay methods). No migration (stored as a new Setting key) (en/ar/fr) | Pending |
 | #204 | **Book a consultation on speaker pages** ([2.4](#24-speakers)): a speaker who is listed on /consultations gets a **Book a consultation** box right under their bio on `/speakers/<slug>`, opening their consultations page. `GET /api/speakers/:slug` returns `consultations: boolean`. No migration (en/ar/fr) | Pending |
 | #203 | **Team payments on the internal site** ([11](#11-the-admin-panel)): new server-to-server `POST /api/internal/team-payments/lookup` (new optional env `TEAM_LOOKUP_TOKEN`; off without it) so the internal site's Board sees a member's payment details on their profile; each lookup is in the audit log with who looked. No migration | Pending |

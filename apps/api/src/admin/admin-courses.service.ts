@@ -518,7 +518,7 @@ export class AdminCoursesService {
       orderBy: { name: 'asc' },
       include: { _count: { select: { courses: true, events: true } } },
     });
-    return list.map((i) => ({ ...toInstructorDto(i), source: i.source, courses: i._count.courses, events: i._count.events }));
+    return list.map((i) => ({ ...toInstructorDto(i), skills: i.skills, source: i.source, courses: i._count.courses, events: i._count.events }));
   }
 
   async instructor(id: string) {
@@ -534,6 +534,7 @@ export class AdminCoursesService {
     const account = i.user && !i.user.deletedAt ? i.user : null;
     return {
       ...toInstructorDto(i),
+      skills: i.skills,
       source: i.source,
       courses: i._count.courses,
       events: i._count.events,
@@ -563,6 +564,7 @@ export class AdminCoursesService {
       photoUrl: input.photoUrl ?? null,
       linkedinUrl: input.linkedinUrl ?? null,
       githubUrl: input.githubUrl ?? null,
+      ...(input.skills === undefined ? {} : { skills: input.skills }),
       ...(input.showOnSpeakersPage === undefined ? {} : { showOnSpeakersPage: input.showOnSpeakersPage }),
       ...(input.featuredOrder === undefined ? {} : { featuredOrder: input.featuredOrder }),
     };
@@ -594,7 +596,7 @@ export class AdminCoursesService {
       entityId: saved.id,
       ...(moved ? { metadata: { slugChanged: true } } : {}),
     });
-    return toInstructorDto(saved);
+    return { ...toInstructorDto(saved), skills: saved.skills };
   }
 
   /**

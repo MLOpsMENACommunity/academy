@@ -1,6 +1,6 @@
 'use client';
 
-import { instructorInputSchema, type InstructorDto, type InstructorInput } from '@academy/shared';
+import { instructorInputSchema, parseSkillList, type InstructorDto, type InstructorInput } from '@academy/shared';
 import { useState, type FormEvent } from 'react';
 import { CheckboxField, TextAreaField, TextField } from '@/components/forms/fields';
 import { Alert } from '@/components/ui/Alert';
@@ -22,6 +22,7 @@ export const EMPTY_SPEAKER: InstructorInput = {
   photoUrl: '',
   linkedinUrl: '',
   githubUrl: '',
+  skills: [],
   showOnSpeakersPage: false,
   featuredOrder: null,
 };
@@ -38,6 +39,7 @@ export function toSpeakerInput(i: InstructorDto): InstructorInput {
     photoUrl: i.photoUrl ?? '',
     linkedinUrl: i.linkedinUrl ?? '',
     githubUrl: i.githubUrl ?? '',
+    skills: i.skills ?? [],
     showOnSpeakersPage: i.showOnSpeakersPage,
     featuredOrder: i.featuredOrder,
   };
@@ -63,6 +65,7 @@ export function InstructorForm({
 }) {
   const { t } = useI18n();
   const [v, setV] = useState(initial);
+  const [skillsText, setSkillsText] = useState((initial.skills ?? []).join(', '));
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -74,7 +77,7 @@ export function InstructorForm({
   async function save(e?: FormEvent) {
     e?.preventDefault();
     setError(null);
-    const parsed = instructorInputSchema.safeParse(v);
+    const parsed = instructorInputSchema.safeParse({ ...v, skills: parseSkillList(skillsText) });
     if (!parsed.success) {
       setErrors(issuesToErrors(parsed.error.issues, t));
       return;
@@ -137,6 +140,13 @@ export function InstructorForm({
           error={errors.linkedinUrl}
         />
         <TextField label={sp('github')} type="url" dir="ltr" value={v.githubUrl ?? ''} onChange={set('githubUrl')} error={errors.githubUrl} />
+        <TextField
+          label={sp('skills')}
+          hint={sp('skillsHint')}
+          value={skillsText}
+          onChange={setSkillsText}
+          error={errors.skills ?? Object.entries(errors).find(([k]) => k.startsWith('skills.'))?.[1]}
+        />
         <CheckboxField
           label={sp('showOnSpeakersPage')}
           hint={sp('showOnSpeakersPageHint')}

@@ -256,6 +256,7 @@ export class ArchiveService {
       photoUrl: s.photoUrl,
       linkedinUrl: s.linkedinUrl,
       githubUrl: s.githubUrl,
+      skills: s.skills,
       featuredOrder: s.featuredOrder,
       // Same rule as the consultations page: an enabled expert profile (the slug is set here).
       consultations: s.consultant?.enabled ?? false,

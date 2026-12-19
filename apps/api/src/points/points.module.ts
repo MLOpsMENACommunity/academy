@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { AcademyBoardService } from './academy-board.service';
 import { AdminPointsController } from './admin-points.controller';
 import { BadgesService } from './badges.service';
 import { LeaderboardService } from './leaderboard.service';
@@ -13,7 +14,7 @@ import { PointsService } from './points.service';
  */
 @Module({
   controllers: [PointsController, AdminPointsController],
-  providers: [PointsService, BadgesService, LeaderboardService, PointsJobs],
+  providers: [AcademyBoardService, PointsService, BadgesService, LeaderboardService, PointsJobs],
   exports: [PointsService, LeaderboardService, PointsJobs],
 })
 export class PointsModule {}

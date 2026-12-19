@@ -93,6 +93,7 @@ function fields(input: AssessmentInput, selfPaced: boolean) {
     shuffle: quiz ? input.shuffle : false,
     drawCount: quiz ? input.drawCount : null,
     balanceByTopic: quiz ? input.balanceByTopic : false,
+    useInGames: quiz ? input.useInGames : false,
   };
 }
 

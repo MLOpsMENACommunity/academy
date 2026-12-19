@@ -78,6 +78,7 @@ interface Draft {
   shuffle: boolean;
   drawCount: number | null;
   balanceByTopic: boolean;
+  useInGames: boolean;
   questions: Question[];
 }
 
@@ -123,6 +124,7 @@ const EMPTY: Draft = {
   shuffle: false,
   drawCount: null,
   balanceByTopic: false,
+  useInGames: false,
   questions: [],
 };
 
@@ -146,6 +148,7 @@ function toDraft(a: AdminAssessmentDto): Draft {
     shuffle: a.shuffle,
     drawCount: a.drawCount,
     balanceByTopic: a.balanceByTopic,
+    useInGames: a.useInGames,
     questions: a.questions.map((q) => ({
       id: q.id,
       kind: q.kind,
@@ -537,6 +540,13 @@ function AssessmentForm({
               />
             </div>
             {draft.drawCount !== null && <CheckboxField label={f('balanceByTopic')} checked={draft.balanceByTopic} onChange={set('balanceByTopic')} />}
+            <CheckboxField
+              label={f('useInGames')}
+              hint={f('useInGamesHint')}
+              checked={draft.useInGames}
+              onChange={set('useInGames')}
+              error={errors.useInGames}
+            />
 
             <div className="flex flex-col gap-3 border-t border-line pt-4">
               <div className="flex flex-wrap items-baseline justify-between gap-2">

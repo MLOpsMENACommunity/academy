@@ -162,6 +162,8 @@ export interface InstructorDto {
   showOnSpeakersPage: boolean;
   /** Place on the home page and /speakers (1 = first); null = after the ordered ones. */
   featuredOrder: number | null;
+  /** Skills on their pages (Admin → Speakers); left out where a list doesn't need them. */
+  skills?: string[];
 }
 
 /**

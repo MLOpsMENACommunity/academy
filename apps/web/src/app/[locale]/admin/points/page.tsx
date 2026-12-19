@@ -3,6 +3,7 @@
 import { badgeInputSchema, type BadgeDto, type PointsImportResultDto } from '@academy/shared';
 import { useCallback, useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
 import { TextField } from '@/components/forms/fields';
+import { PublicPagesCard } from '@/components/admin/PublicPagesCard';
 import { BadgeIcon, badgeName } from '@/components/points/BadgeIcon';
 import { Alert } from '@/components/ui/Alert';
 import { Badge } from '@/components/ui/Badge';
@@ -29,6 +30,7 @@ export default function AdminPoints() {
       </div>
       <ImportCard />
       <BadgesCard />
+      <PublicPagesCard />
     </div>
   );
 }
