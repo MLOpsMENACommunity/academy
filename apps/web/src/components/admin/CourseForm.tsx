@@ -219,7 +219,7 @@ export function CourseForm({
             </>
           )}
           <SelectField label={f('language')} required value={v.language} onChange={(x) => set('language')((x ?? 'BILINGUAL') as CourseFormValue['language'])} options={opts(COURSE_LANGUAGES, courseLanguageLabels)} />
-          {!staff && <ImageUploadField label={f('cover')} value={v.coverImageUrl} onChange={(x) => set('coverImageUrl')(x)} error={errors.coverImageUrl} />}
+          {!staff && <ImageUploadField label={f('cover')} hint={f('coverHint')} value={v.coverImageUrl} onChange={(x) => set('coverImageUrl')(x)} error={errors.coverImageUrl} />}
           <CheckboxField label={f('requiresApproval')} checked={v.requiresApproval} onChange={set('requiresApproval')} />
           <div className="space-y-3 sm:col-span-2">
             <ChipGroup

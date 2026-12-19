@@ -171,7 +171,18 @@ each course card here (`/courses/<slug>?ref=main-site`, see [INTEGRATION.md](../
 - **Catalog** (`/courses`): every course that isn't a draft or archived. Filters: level (Junior, Mid,
   Senior, Lead), price (free/paid), language, status. Filters run in the browser and live in the URL,
   so a filtered view can be shared. A filter applies as soon as it changes (the Apply button is only
-  there before the page is interactive). Each card names the course's instructors ("With …").
+  there before the page is interactive). Three cards per row on wide screens.
+- **Course card** (catalog, home, "Courses for you"): a coloured banner on top with the status
+  ("Start any time", "Opening soon", "Applications closed"…) and the price, and the instructors'
+  names ("With …", Arabic names on the Arabic site). The banner shows, in this order: the course's
+  **Cover image** (Admin → Courses → {course}, or Admin → Media); otherwise the instructors' speaker
+  photos (Admin → Speakers), up to four, side by side across the banner with a gap between them, blended into
+  the course colour; otherwise the course colour and a line icon picked from its topics. Each course
+  keeps its own colour (one hue, picked from its slug). Under the banner: title, a two-line
+  description, the facts as plain text with small icons (level, duration or "Self-paced",
+  language, start date, enrolled count), then seats left or the rating and the call to action.
+  A closed course's banner is muted. The public API's course summary has `cardInstructors`
+  (name, Arabic name, photo) for this.
 - **Course page** (`/courses/<slug>`): outline, schedule in the visitor's own time zone, instructors
   (linked to their speaker pages), price, seats left, who it's for and not for, prerequisites,
   "Before the course starts", what's included, FAQ, and the certificate rule.
@@ -2253,6 +2264,7 @@ One entry per pull request in the academy repository. Newest first.
 
 | PR | Change | Status |
 |---|---|---|
+| #TBD | **Course cards redesigned** ([2.1](#21-course-catalog-and-course-pages)): a coloured banner with the status, the price and the instructors' names, showing the course's cover image, or else the instructors' speaker photos side by side (up to four), or else the course colour and a topic icon; facts as plain text with icons; three cards per row on `/courses`. Public course summary gains `cardInstructors` (name, Arabic name, photo). The course page no longer shows "You pay after you apply, by InstaPay or Vodafone Cash. See the Refund & Cancellation Policy." No migration (en/ar/fr) | Pending |
 | #209 | **Speakers ask to offer consultations and run them themselves** ([9.5](#95-consultations-paid-11-calls)): a speaker asks from `/consultations/expert` (card on `/speaker`); SPEAKERS admins approve or deny with a reason in Admin → Consultations → Experts (in-app notices only, no emails). Approved experts show or hide themselves on `/consultations` and make their own promo codes (their calls only, up to 20); admins see which codes the expert made. New `GET/POST /api/consultations/expert/application`, `PUT /api/consultations/expert/listing`, `GET/POST/PUT/DELETE /api/consultations/expert/coupons`, `POST /api/admin/consultations/experts/:instructorId/decision`. Migration `20261230090000_consultant_applications` (status, request and decision columns on `ConsultantProfile`, existing experts approved; `createdByExpert` on `ConsultationCoupon`) (en/ar/fr) | Pending |
 | #210 | **Payment alerts on Telegram and new-booking emails to experts** ([11.2](#112-telegram-course-groups), [9.5](#95-consultations-paid-11-calls)): FINANCE and SUPER admins who connected Telegram get a bot message for every course transfer proof, confirmed card payment, card payment needing a refund and consultation payment (course or expert, amount, link; no student details). The expert now gets the `consultationNewBooking` email and an in-app notification as soon as someone books and pays, not only after approval. No migration (en/ar/fr) | Pending |
 | #205 | **Free sample lessons** ([2.1](#21-course-catalog-and-course-pages)): a lesson marked **Free sample lesson** in Admin → Courses → Sessions (YouTube or reading only) shows under **Try a free lesson** on the course page and opens for anyone at `/courses/<slug>/lessons/<order>`, ending with a call to enrol. New public `GET /api/courses/:slug/lessons/:order/preview`. Migration `20261229090000_free_preview_lessons` (`CourseSession.freePreview`, default false) (en/ar/fr) | Pending |

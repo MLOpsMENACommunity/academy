@@ -6,13 +6,14 @@ import type { ReactNode } from 'react';
  * both picked from the course itself (its topics, slug and title), so every course keeps
  * the same look without anything to set in Admin.
  */
+// One hue each (a darker and a lighter shade), never two different colours.
 const GRADIENTS = [
-  ['#0b7f8c', '#16c6d8'],
-  ['#7a3fd1', '#16c6d8'],
-  ['#3c4bd6', '#9a7bff'],
-  ['#1e55c7', '#16c6d8'],
-  ['#c2410c', '#ff9912'],
-  ['#1f2937', '#2f5d8a'],
+  ['#086a75', '#0e9aa8'],
+  ['#4b3bb5', '#6a5ad6'],
+  ['#3c4bd6', '#5d6be6'],
+  ['#1d4f9e', '#2c68c4'],
+  ['#a8460d', '#c9611c'],
+  ['#1f2937', '#374151'],
 ] as const;
 
 type Art = 'layers' | 'sparkle' | 'network' | 'wheel' | 'rocket';

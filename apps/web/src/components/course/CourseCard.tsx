@@ -102,7 +102,7 @@ export function CourseCard({
   const ar = locale === 'ar';
   const people = c.cardInstructors ?? c.instructorNames.map((name) => ({ name, nameAr: null, photoUrl: null }));
   const names = people.map((p) => (ar && p.nameAr ? p.nameAr : p.name)).join(ar ? '، ' : ', ');
-  const photos = people.map((p) => p.photoUrl).filter((u): u is string => !!u).slice(0, 2);
+  const photos = people.map((p) => p.photoUrl).filter((u): u is string => !!u).slice(0, 4);
   const free = c.type === 'FREE';
   const start =
     c.startDate && !c.selfPaced && c.availability !== 'UPCOMING'
@@ -132,22 +132,22 @@ export function CourseCard({
           </>
         ) : (
           <>
-            <div aria-hidden className="course-banner-dots absolute inset-0" />
             {photos.length > 0 ? (
               <>
-                <div aria-hidden className="absolute inset-y-0 end-0 flex w-[62%] items-end justify-end">
-                  {photos.map((src, i) => (
+                {/* One speaker sits at the end side; two or more share the whole banner, with a gap between them. */}
+                <div aria-hidden className={`absolute inset-y-0 end-0 flex items-end ${photos.length > 1 ? 'start-0 gap-3 px-3' : 'w-[62%] justify-end'}`}>
+                  {photos.map((src) => (
                     // eslint-disable-next-line @next/next/no-img-element -- speaker photos may be any https URL
                     <img
                       key={src}
                       src={src}
                       alt=""
                       loading="lazy"
-                      className={`course-banner-photo object-cover object-top opacity-55 mix-blend-luminosity ${photos.length > 1 ? `h-[92%] max-w-[56%] ${i ? '-ms-[14%]' : ''}` : 'h-full max-w-full'}`}
+                      className={`object-cover object-top opacity-55 mix-blend-luminosity ${photos.length > 1 ? 'course-banner-photos h-full min-w-0 flex-1 rounded-t-xl' : 'course-banner-photo h-full max-w-full'}`}
                     />
                   ))}
                 </div>
-                <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent to-55%" />
+                <div aria-hidden className="absolute inset-0 bg-[linear-gradient(to_top,rgb(0_0_0/0.45),transparent_60%),linear-gradient(to_bottom,rgb(0_0_0/0.2),transparent_35%)]" />
               </>
             ) : (
               <CourseArtIcon art={art} size={150} strokeWidth={1.2} className="absolute -end-4 -bottom-6 opacity-25" />
@@ -161,17 +161,12 @@ export function CourseCard({
           </span>
           <span className={`rounded-full px-3 py-1 text-[0.875rem] font-bold whitespace-nowrap ${free ? 'bg-white text-success' : 'bg-cta text-cta-text'}`}>{priceLabel(c, locale)}</span>
         </div>
-        <div className="relative flex items-end gap-3">
-          <span aria-hidden className="grid size-12 shrink-0 place-items-center rounded-xl border border-white/35 bg-white/20 backdrop-blur-sm">
-            <CourseArtIcon art={art} size={26} />
-          </span>
-          {names && (
-            <span className="min-w-0 pb-0.5 text-[0.8125rem] leading-snug [text-shadow:0_1px_6px_rgba(0,0,0,.35)]">
-              {t('catalog.with')}
-              <span className="block truncate text-[0.9375rem] font-semibold">{names}</span>
-            </span>
-          )}
-        </div>
+        {names && (
+          <p className="relative min-w-0 text-[0.8125rem] leading-snug [text-shadow:0_1px_6px_rgba(0,0,0,.35)]">
+            {t('catalog.with')}
+            <span className="line-clamp-2 block text-[0.9375rem] font-semibold">{names}</span>
+          </p>
+        )}
       </div>
 
       <div className="flex flex-1 flex-col gap-3 px-5 pt-4 pb-5">
@@ -186,10 +181,10 @@ export function CourseCard({
         </H>
         {(ar ? c.shortDescriptionAr : c.shortDescriptionEn) && <p className="line-clamp-2 text-[0.9375rem] leading-relaxed text-muted">{ar ? c.shortDescriptionAr : c.shortDescriptionEn}</p>}
         {chips.length > 0 && (
-          <ul className="flex flex-wrap gap-1.5">
+          <ul className="flex flex-wrap gap-x-4 gap-y-1.5 text-[0.8125rem] text-muted">
             {chips.map((x) => (
-              <li key={x.key} className="inline-flex items-center gap-1.5 rounded-lg bg-muted-bg px-2.5 py-1 text-[0.8125rem] text-body">
-                <span className="text-primary">{x.icon}</span>
+              <li key={x.key} className="inline-flex items-center gap-1.5">
+                {x.icon}
                 {x.text}
               </li>
             ))}
