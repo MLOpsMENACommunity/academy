@@ -3817,6 +3817,7 @@
     "whoFor": "Who it is for",
     "published": "First published by MLOps MENA on {date}",
     "englishNotice": "The full roadmap below is published in English. The overview, phases, and every resource link work the same in both languages.",
+    "translatedNotice": "This is the MLOps MENA Academy's translation of the English roadmap. Resource titles, tools and code stay in English, and most of the linked resources are in English.",
     "otherRoadmaps": "Other roadmaps",
     "pathsTitle": "Prefer a guided route?",
     "pathsBody": "The MLOps MENA learning paths put academy courses and free recordings in order, one step at a time.",
