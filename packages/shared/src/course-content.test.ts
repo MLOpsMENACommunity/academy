@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { groupByModule, outlineMoves } from './course-content';
+import { groupByModule, outlineModuleSchema, outlineMoves } from './course-content';
 
 const lesson = (module: number | null, durationMin = 10) => ({ module, durationMin });
 
@@ -38,5 +38,16 @@ describe('outlineMoves', () => {
       [1, 2],
       [2, 1],
     ]);
+  });
+});
+
+describe('outlineModuleSchema week', () => {
+  const m = { titleEn: 'Intro', titleAr: 'مقدمة' };
+  it('is optional and takes a study week from 1 to 52', () => {
+    expect(outlineModuleSchema.safeParse(m).success).toBe(true);
+    expect(outlineModuleSchema.parse({ ...m, week: 3 }).week).toBe(3);
+    expect(outlineModuleSchema.safeParse({ ...m, week: 0 }).success).toBe(false);
+    expect(outlineModuleSchema.safeParse({ ...m, week: 53 }).success).toBe(false);
+    expect(outlineModuleSchema.safeParse({ ...m, week: 1.5 }).success).toBe(false);
   });
 });

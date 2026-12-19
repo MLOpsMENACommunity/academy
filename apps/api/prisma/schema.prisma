@@ -847,6 +847,10 @@ model CourseSession {
   freePreview   Boolean  @default(false)
   /// The course outline module this lesson belongs to (1-based position in Course.outline); null: none.
   module        Int?
+  /// Self-paced video lessons: play only seconds [videoStartSec, videoEndSec) of the video (one long
+  /// recording split into parts); null: from the start / to the end. Tracking counts from the part's start.
+  videoStartSec Int?
+  videoEndSec   Int?
   /// Self-paced reading lesson (no video): its text in Markdown. Arabic falls back to English.
   readingEn     String?
   readingAr     String?

@@ -20,6 +20,7 @@ export * from './payment';
 export * from './coupons';
 export * from './calendar';
 export * from './learn';
+export * from './video-clip';
 export * from './resume';
 export * from './watch';
 export * from './checkpoints';

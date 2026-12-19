@@ -13,6 +13,8 @@ import {
   type OutlineModule,
   type QuestionOption,
   type QuestionType,
+  formatClipTime,
+  parseClipTime,
 } from '@academy/shared';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { CheckboxField, RadioGroup, SelectField, TextAreaField, TextField } from '@/components/forms/fields';
@@ -170,6 +172,9 @@ export interface SessionRow {
   freePreview: boolean;
   /** Outline module (1-based); null: none. */
   module: number | null;
+  /** Self-paced video lessons: only this part of the video plays (seconds); null: start / end. */
+  videoStartSec?: number | null;
+  videoEndSec?: number | null;
   /** A video the academy hosts (set by its own upload, never by this form). */
   videoKey?: string | null;
   /** Self-paced reading lesson: its text in Markdown (no video). */
@@ -194,6 +199,8 @@ const EMPTY_SESSION: SessionDraft = {
   optional: false,
   freePreview: false,
   module: null,
+  videoStartSec: null,
+  videoEndSec: null,
   readingEn: null,
   readingAr: null,
   materials: [],
@@ -228,12 +235,26 @@ function SessionForm({
   const canRead = (selfPaced || isReading) && !initial.videoKey;
   const [kind, setKind] = useState<'video' | 'reading'>(isReading ? 'reading' : 'video');
   const reading = canRead && kind === 'reading';
+  // A video part's times, as typed (h:mm:ss); read into seconds on save.
+  const [partStart, setPartStart] = useState(initial.videoStartSec ? formatClipTime(initial.videoStartSec) : '');
+  const [partEnd, setPartEnd] = useState(initial.videoEndSec ? formatClipTime(initial.videoEndSec) : '');
+  const showPart = selfPaced && !reading;
 
   async function submit(e: FormEvent) {
     e.preventDefault();
     setFormError(null);
     // Only what the chosen type uses is saved: a reading has no video link, a video no text.
-    const draft: SessionDraft = reading ? { ...s, liveUrl: null, recordingUrl: null } : { ...s, readingEn: null, readingAr: null };
+    const startSec = showPart ? parseClipTime(partStart) : null;
+    const endSec = showPart ? parseClipTime(partEnd) : null;
+    if (startSec === undefined || endSec === undefined) {
+      setErrors({ ...(startSec === undefined && { videoStartSec: c('partTimeInvalid') }), ...(endSec === undefined && { videoEndSec: c('partTimeInvalid') }) });
+      return;
+    }
+    // A part with an end has its own length (the server sets it too).
+    const part = { videoStartSec: startSec || null, videoEndSec: endSec, ...(endSec !== null && { durationMin: Math.max(1, Math.ceil((endSec - (startSec ?? 0)) / 60)) }) };
+    const draft: SessionDraft = reading
+      ? { ...s, liveUrl: null, recordingUrl: null, videoStartSec: null, videoEndSec: null }
+      : { ...s, readingEn: null, readingAr: null, ...(showPart ? part : {}) };
     const parsed = sessionInputSchema.safeParse({ ...draft, startsAt: fromLocalInput(draft.startsAt) ?? '' });
     if (!parsed.success) {
       setErrors(issuesToErrors(parsed.error.issues, t));
@@ -274,11 +295,19 @@ function SessionForm({
         <TextAreaField label={c('topicsEn')} hint={c('topicsHint')} value={s.descriptionEn ?? ''} onChange={(x) => set('descriptionEn')(x || null)} rows={6} />
         <TextAreaField label={c('topicsAr')} hint={c('topicsHint')} dir="rtl" value={s.descriptionAr ?? ''} onChange={(x) => set('descriptionAr')(x || null)} rows={6} />
         <TextField label={c('startsAt')} required type="datetime-local" value={s.startsAt} onChange={set('startsAt')} error={errors.startsAt} />
-        {!reading && <TextField label={c('duration')} required type="number" min={15} value={String(s.durationMin)} onChange={(x) => set('durationMin')(Number(x || 0))} error={errors.durationMin} />}
+        {!reading && !(showPart && partEnd.trim()) && (
+          <TextField label={c('duration')} required type="number" min={15} value={String(s.durationMin)} onChange={(x) => set('durationMin')(Number(x || 0))} error={errors.durationMin} />
+        )}
         {!reading && (
           <>
             <TextField label={c('liveUrl')} type="url" dir="ltr" value={s.liveUrl ?? ''} onChange={(x) => set('liveUrl')(x || null)} error={errors.liveUrl} />
             <TextField label={c('recordingUrl')} type="url" dir="ltr" value={s.recordingUrl ?? ''} onChange={(x) => set('recordingUrl')(x || null)} error={errors.recordingUrl} />
+          </>
+        )}
+        {showPart && (
+          <>
+            <TextField label={c('partStart')} hint={c('partHint')} dir="ltr" inputMode="numeric" placeholder="0:00" value={partStart} onChange={setPartStart} error={errors.videoStartSec} />
+            <TextField label={c('partEnd')} hint={c('partEndHint')} dir="ltr" inputMode="numeric" placeholder="25:00" value={partEnd} onChange={setPartEnd} error={errors.videoEndSec} />
           </>
         )}
         <TextField label={c('assignmentUrl')} type="url" dir="ltr" value={s.assignmentUrl ?? ''} onChange={(x) => set('assignmentUrl')(x || null)} error={errors.assignmentUrl} />
@@ -522,6 +551,13 @@ export function SessionsEditor({
                       {s.recordingUrl && <Badge tone="success">{t('admin.courses.badgeRecording')}</Badge>}
                       {s.readingEn && !s.recordingUrl && !s.videoKey && <Badge tone="success">{t('admin.courses.badgeReading')}</Badge>}
                       {s.optional && <Badge>{t('admin.courses.badgeOptional')}</Badge>}
+                      {s.videoEndSec != null && (
+                        <Badge>
+                          <span dir="ltr">
+                            {formatClipTime(s.videoStartSec ?? 0)}–{formatClipTime(s.videoEndSec)}
+                          </span>
+                        </Badge>
+                      )}
                       {s.freePreview && <Badge tone="accent">{t('admin.courses.badgeFreePreview')}</Badge>}
                       {s.module !== null && modules[s.module - 1] && <Badge tone="info">{t('course.module', { n: s.module })}</Badge>}
                       {s.assignmentUrl && <Badge tone="accent">{t('admin.courses.badgeAssignment')}</Badge>}

@@ -1,6 +1,8 @@
 'use client';
 
+import type { VideoClip } from '@academy/shared';
 import { useEffect, useRef, type RefObject } from 'react';
+import { clipPlayer } from './clip-player';
 import { createWatchSession, type PlayerControls, type WatchHandlers } from './watch-session';
 import { parsePlayerMessage, YOUTUBE_EMBED_ORIGIN, YOUTUBE_SUBSCRIBE_MESSAGES, youtubeCommand } from './youtube-messages';
 
@@ -22,7 +24,11 @@ export function useYouTubePlayer(
   key: string,
   active: boolean,
   handlers: WatchHandlers,
+  /** Only this part of the video is the lesson (clip-player.ts); null: the whole video. */
+  clip: VideoClip | null = null,
 ): RefObject<PlayerControls | null> {
+  const clipStart = clip?.startSec ?? null;
+  const clipEnd = clip?.endSec ?? null;
   const latest = useRef(handlers);
   const controls = useRef<PlayerControls | null>(null);
   useEffect(() => {
@@ -35,7 +41,7 @@ export function useYouTubePlayer(
     let timer: ReturnType<typeof setInterval> | undefined;
     let tries = 0;
     const command = (func: Parameters<typeof youtubeCommand>[0], args: unknown[] = []) => el.contentWindow?.postMessage(youtubeCommand(func, args), YOUTUBE_EMBED_ORIGIN);
-    const session = createWatchSession(
+    const part = clipPlayer(
       {
         play: () => command('playVideo'),
         pause: () => command('pauseVideo'),
@@ -45,8 +51,9 @@ export function useYouTubePlayer(
           if (document.fullscreenElement) document.exitFullscreen().catch(() => undefined);
         },
       },
-      () => latest.current,
+      clipStart === null ? null : { startSec: clipStart, endSec: clipEnd },
     );
+    const session = createWatchSession(part.driver, () => latest.current);
     controls.current = session.controls;
     const subscribe = () => YOUTUBE_SUBSCRIBE_MESSAGES.forEach((m) => el.contentWindow?.postMessage(m, YOUTUBE_EMBED_ORIGIN));
     const stop = () => {
@@ -65,7 +72,7 @@ export function useYouTubePlayer(
       if (e.origin !== YOUTUBE_EMBED_ORIGIN || e.source !== el.contentWindow) return;
       stop();
       const info = parsePlayerMessage(e.data);
-      if (info) session.onInfo(info);
+      if (info) session.onInfo(part.map(info));
     };
     const end = session.start();
     el.addEventListener('load', onLoad);
@@ -77,6 +84,6 @@ export function useYouTubePlayer(
       window.removeEventListener('message', onMessage);
       controls.current = null;
     };
-  }, [frame, key, active]);
+  }, [frame, key, active, clipStart, clipEnd]);
   return controls;
 }
