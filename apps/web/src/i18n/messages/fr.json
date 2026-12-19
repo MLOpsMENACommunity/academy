@@ -2099,7 +2099,11 @@
         "speakerPointsCap": "Plus grande entrée de points qu’un intervenant peut ajouter, modifier ou retirer"
       },
       "importedBefore": "Ce même fichier a déjà été importé le {date}. L’importer à nouveau ajoute les points une seconde fois.",
-      "applyAgain": "Importer quand même ({count} lignes, {points} points)"
+      "applyAgain": "Importer quand même ({count} lignes, {points} points)",
+      "artwork": "Image",
+      "artworkHint": "Un PNG ou WebP carré à fond transparent, 5 Mo au plus (un WebP animé est lu tel quel). Sur le site elle flotte et brille ; sans image, l’emoji s’affiche.",
+      "saveArtwork": "Enregistrer l’image",
+      "removeArtwork": "Retirer l’image"
     },
     "certificates": {
       "tab": "Certificats",

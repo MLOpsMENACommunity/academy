@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { BadgeKind, PointsReason } from './enums';
 import { parseCsv } from './csv';
+import { optionalImageUrlSchema } from './media';
 
 /**
  * Points, badges and course leaderboards. The rules here are pure (no database), so the
@@ -289,6 +290,11 @@ export type PointsImportInput = z.infer<typeof pointsImportSchema>;
 /** An emoji or a short icon key: what shows on the badge. */
 const iconSchema = z.string().trim().min(1, 'Pick an icon').max(16);
 
+/** A built-in badge picture shipped with the site (public/badges/<name>.webp). */
+export const BUILTIN_BADGE_IMAGE_RE = /^\/badges\/[a-z0-9-]{2,40}\.webp$/;
+/** A badge's picture: an uploaded image, an https URL, or one of the built-in pictures. Empty clears it. */
+export const badgeImageUrlSchema = z.union([z.string().trim().regex(BUILTIN_BADGE_IMAGE_RE), optionalImageUrlSchema]);
+
 export const badgeInputSchema = z.object({
   code: z
     .string()
@@ -300,6 +306,7 @@ export const badgeInputSchema = z.object({
   descriptionEn: text(300).default(''),
   descriptionAr: text(300).default(''),
   icon: iconSchema,
+  imageUrl: badgeImageUrlSchema,
   active: z.boolean().default(true),
 });
 export type BadgeInput = z.infer<typeof badgeInputSchema>;
@@ -333,6 +340,8 @@ export interface BadgeDto {
   descriptionEn: string;
   descriptionAr: string;
   icon: string;
+  /** A picture shown instead of the emoji (uploaded, https or built-in /badges/…). */
+  imageUrl: string | null;
   kind: BadgeKind;
   active: boolean;
 }
@@ -340,7 +349,7 @@ export interface BadgeDto {
 /** A badge someone holds. */
 export interface UserBadgeDto {
   id: string;
-  badge: Pick<BadgeDto, 'code' | 'nameEn' | 'nameAr' | 'descriptionEn' | 'descriptionAr' | 'icon' | 'kind'>;
+  badge: Pick<BadgeDto, 'code' | 'nameEn' | 'nameAr' | 'descriptionEn' | 'descriptionAr' | 'icon' | 'imageUrl' | 'kind'>;
   course: { slug: string; titleEn: string; titleAr: string } | null;
   period: number | null;
   awardedAt: string;
@@ -372,7 +381,7 @@ export interface LeaderboardRowDto {
   /** First name + last initial. */
   name: string;
   points: number;
-  badges: { code: string; icon: string; nameEn: string; nameAr: string; period: number | null }[];
+  badges: { code: string; icon: string; imageUrl: string | null; nameEn: string; nameAr: string; period: number | null }[];
   me: boolean;
 }
 

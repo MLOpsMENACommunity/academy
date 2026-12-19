@@ -1425,3 +1425,76 @@ html[lang='ar'] {
     display: none;
   }
 }
+
+/* Badge artwork (BadgeIcon with a picture): a gentle float, a shine sweeping across now and
+   then, a pop on hover. Transform and clip only, nothing fades. Still under reduced motion. */
+.badge-art {
+  position: relative;
+  border-radius: 9999px;
+  isolation: isolate;
+  overflow: hidden;
+  filter: drop-shadow(0 4px 8px rgb(22 29 41 / 0.18));
+}
+.badge-art-img {
+  animation: badge-float 3.6s ease-in-out infinite;
+  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.badge-art::after {
+  content: '';
+  position: absolute;
+  inset: -20%;
+  background: linear-gradient(
+    115deg,
+    transparent 40%,
+    rgb(255 255 255 / 0.55) 50%,
+    transparent 60%
+  );
+  transform: translateX(-120%);
+  animation: badge-shine 5.5s ease-in-out infinite;
+  pointer-events: none;
+  mix-blend-mode: soft-light;
+}
+.badge-art:hover .badge-art-img {
+  transform: scale(1.14) rotate(-6deg);
+}
+li:nth-child(2n) .badge-art-img {
+  animation-delay: -1.2s;
+}
+li:nth-child(3n) .badge-art-img {
+  animation-delay: -2.4s;
+}
+li:nth-child(2n) .badge-art::after {
+  animation-delay: -2s;
+}
+@keyframes badge-float {
+  0%,
+  100% {
+    translate: 0 0;
+    rotate: 0deg;
+  }
+  50% {
+    translate: 0 -3px;
+    rotate: 3deg;
+  }
+}
+@keyframes badge-shine {
+  0%,
+  70% {
+    transform: translateX(-120%);
+  }
+  100% {
+    transform: translateX(120%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .badge-art-img {
+    animation: none;
+    transition: none;
+  }
+  .badge-art::after {
+    display: none;
+  }
+  .badge-art:hover .badge-art-img {
+    transform: none;
+  }
+}

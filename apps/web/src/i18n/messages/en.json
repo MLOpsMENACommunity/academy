@@ -2099,7 +2099,11 @@
         "speakerPointsCap": "Largest points entry a speaker can add, change or remove"
       },
       "importedBefore": "This exact file was already imported on {date}. Importing it again adds the points a second time.",
-      "applyAgain": "Import again anyway ({count} rows, {points} points)"
+      "applyAgain": "Import again anyway ({count} rows, {points} points)",
+      "artwork": "Picture",
+      "artworkHint": "A square PNG or WebP with a transparent background, at most 5 MB (an animated WebP plays as is). On the site it floats and shines; without a picture the emoji shows.",
+      "saveArtwork": "Save picture",
+      "removeArtwork": "Remove picture"
     },
     "certificates": {
       "tab": "Certificates",

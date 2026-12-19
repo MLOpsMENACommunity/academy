@@ -7,7 +7,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { PointsService } from './points.service';
 
 function toDto(b: Badge): BadgeDto {
-  return { id: b.id, code: b.code, nameEn: b.nameEn, nameAr: b.nameAr, descriptionEn: b.descriptionEn, descriptionAr: b.descriptionAr, icon: b.icon, kind: b.kind, active: b.active };
+  return { id: b.id, code: b.code, nameEn: b.nameEn, nameAr: b.nameAr, descriptionEn: b.descriptionEn, descriptionAr: b.descriptionAr, icon: b.icon, imageUrl: b.imageUrl, kind: b.kind, active: b.active };
 }
 
 /** Admin: the badge catalog (extra manual badges) and awarding or revoking badges by hand. */

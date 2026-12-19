@@ -67,7 +67,7 @@ export interface PublicProfileDto {
   photo: string | null;
   links: { kind: PublicLinkKind; url: string }[];
   certificates: { serial: string; courseTitleEn: string; courseTitleAr: string; issuedAt: string; grade: string | null }[] | null;
-  badges: { code: string; icon: string; nameEn: string; nameAr: string; awardedAt: string }[] | null;
+  badges: { code: string; icon: string; imageUrl: string | null; nameEn: string; nameAr: string; awardedAt: string }[] | null;
   points: number | null;
   memberSince: string;
 }

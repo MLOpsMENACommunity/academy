@@ -163,7 +163,7 @@ export interface PublicChallengeDto {
   startsAt: string;
   endsAt: string;
   points: number;
-  badge: { icon: string; nameEn: string; nameAr: string };
+  badge: { icon: string; imageUrl: string | null; nameEn: string; nameAr: string };
   /** Null: open to every signed-in member. */
   course: ChallengeCourseRef | null;
   phase: ChallengePhase;

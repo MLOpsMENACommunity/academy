@@ -2294,6 +2294,8 @@ model Badge {
   descriptionAr String    @default("")
   /// An emoji (or a short icon key).
   icon          String
+  /// Optional artwork (uploaded media URL); shown animated, the emoji is the fallback.
+  imageUrl      String?
   kind          BadgeKind @default(MANUAL)
   active        Boolean   @default(true)
   createdAt     DateTime  @default(now())

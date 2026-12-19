@@ -131,13 +131,13 @@ export class LeaderboardService {
   private async badges(courseId: string, userIds: string[]) {
     const awards = await this.prisma.userBadge.findMany({
       where: { courseId, userId: { in: userIds }, badge: { active: true } },
-      include: { badge: { select: { code: true, icon: true, nameEn: true, nameAr: true } } },
+      include: { badge: { select: { code: true, icon: true, imageUrl: true, nameEn: true, nameAr: true } } },
       orderBy: { awardedAt: 'asc' },
     });
     const out = new Map<string, LeaderboardDto['rows'][number]['badges']>();
     for (const a of awards) {
       const list = out.get(a.userId) ?? [];
-      list.push({ code: a.badge.code, icon: a.badge.icon, nameEn: a.badge.nameEn, nameAr: a.badge.nameAr, period: a.period });
+      list.push({ code: a.badge.code, icon: a.badge.icon, imageUrl: a.badge.imageUrl, nameEn: a.badge.nameEn, nameAr: a.badge.nameAr, period: a.period });
       out.set(a.userId, list);
     }
     return out;

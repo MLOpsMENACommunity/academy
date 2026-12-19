@@ -126,7 +126,7 @@ export class PublicProfilesService {
         ? this.prisma.certificate.findMany({ where: { revokedAt: null, enrollment: { userId } }, orderBy: { issuedAt: 'desc' }, select: { serial: true, courseTitleEn: true, courseTitleAr: true, issuedAt: true, grade: true } })
         : null,
       p.showBadges
-        ? this.prisma.userBadge.findMany({ where: { userId, badge: { active: true } }, orderBy: { awardedAt: 'desc' }, take: 24, select: { awardedAt: true, badge: { select: { code: true, icon: true, nameEn: true, nameAr: true } } } })
+        ? this.prisma.userBadge.findMany({ where: { userId, badge: { active: true } }, orderBy: { awardedAt: 'desc' }, take: 24, select: { awardedAt: true, badge: { select: { code: true, icon: true, imageUrl: true, nameEn: true, nameAr: true } } } })
         : null,
       p.showPoints ? this.prisma.pointsEntry.aggregate({ where: { userId, voidedAt: null }, _sum: { points: true } }) : null,
     ]);

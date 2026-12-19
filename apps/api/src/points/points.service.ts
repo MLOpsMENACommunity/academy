@@ -59,7 +59,7 @@ function isUniqueViolation(err: unknown): boolean {
 export function toUserBadgeDto(b: BadgeAward): UserBadgeDto {
   return {
     id: b.id,
-    badge: { code: b.badge.code, nameEn: b.badge.nameEn, nameAr: b.badge.nameAr, descriptionEn: b.badge.descriptionEn, descriptionAr: b.badge.descriptionAr, icon: b.badge.icon, kind: b.badge.kind },
+    badge: { code: b.badge.code, nameEn: b.badge.nameEn, nameAr: b.badge.nameAr, descriptionEn: b.badge.descriptionEn, descriptionAr: b.badge.descriptionAr, icon: b.badge.icon, imageUrl: b.badge.imageUrl, kind: b.badge.kind },
     course: b.course,
     period: b.period,
     awardedAt: b.awardedAt.toISOString(),

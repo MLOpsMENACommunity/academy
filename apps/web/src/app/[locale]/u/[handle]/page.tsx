@@ -210,7 +210,7 @@ export default async function PublicProfilePage({ params }: Props) {
                   key={i}
                   className="flex items-center gap-3 rounded-xl border border-line-soft p-3"
                 >
-                  <BadgeIcon icon={b.icon} name={badgeName(b, locale)} />
+                  <BadgeIcon icon={b.icon} imageUrl={b.imageUrl} name={badgeName(b, locale)} />
                   <span className="min-w-0 text-sm">
                     <span className="block truncate font-medium text-fg">
                       {badgeName(b, locale)}

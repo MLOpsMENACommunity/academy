@@ -210,6 +210,12 @@ describe('points, badges and leaderboards (e2e)', () => {
     const created = (await http().post('/api/admin/badges').set('Cookie', admin.cookie).send({ code, nameEn: 'Mentor', nameAr: 'مرشد', icon: '🧭' }).expect(201)).body;
     expect(created).toMatchObject({ code, kind: 'MANUAL', active: true });
     await http().post('/api/admin/badges').set('Cookie', admin.cookie).send({ code, nameEn: 'Mentor', nameAr: 'مرشد', icon: '🧭' }).expect(409);
+    // Its picture: a built-in one, then removed; other site paths are refused.
+    expect(created.imageUrl).toBeNull();
+    const pictured = (await http().patch(`/api/admin/badges/${created.id}`).set('Cookie', admin.cookie).send({ imageUrl: '/badges/speaker.webp' }).expect(200)).body;
+    expect(pictured.imageUrl).toBe('/badges/speaker.webp');
+    await http().patch(`/api/admin/badges/${created.id}`).set('Cookie', admin.cookie).send({ imageUrl: '/etc/passwd' }).expect(400);
+    expect((await http().patch(`/api/admin/badges/${created.id}`).set('Cookie', admin.cookie).send({ imageUrl: null }).expect(200)).body.imageUrl).toBeNull();
     await http().delete(`/api/admin/badge-awards/${award.id}`).set('Cookie', admin.cookie).expect(204);
     expect(await prisma.userBadge.count({ where: { id: award.id } })).toBe(0);
     expect(await prisma.auditLog.findMany({ where: { entityId: s!.id, action: { startsWith: 'badge.' } }, select: { action: true } })).toEqual(

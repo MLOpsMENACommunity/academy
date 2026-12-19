@@ -133,7 +133,7 @@ export function StudentPoints({ studentId, heading = false }: { studentId: strin
         <ul className="mt-2 flex flex-col gap-2 text-sm">
           {data.badges.map((b) => (
             <li key={b.id} className="flex items-center gap-2">
-              <BadgeIcon size="sm" icon={b.badge.icon} name={badgeName(b.badge, locale)} />
+              <BadgeIcon size="sm" icon={b.badge.icon} imageUrl={b.badge.imageUrl} name={badgeName(b.badge, locale)} />
               <span className="min-w-0 flex-1">
                 {badgeName(b.badge, locale, b.period, week)}
                 <span className="block text-xs text-muted">

@@ -4,6 +4,7 @@ import { badgeInputSchema, type BadgeDto, type PointsImportResultDto } from '@ac
 import { useCallback, useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
 import { TextField } from '@/components/forms/fields';
 import { PublicPagesCard } from '@/components/admin/PublicPagesCard';
+import { ImageUploadField } from '@/components/admin/ImageUploadField';
 import { BadgeIcon, badgeName } from '@/components/points/BadgeIcon';
 import { Alert } from '@/components/ui/Alert';
 import { Badge } from '@/components/ui/Badge';
@@ -16,7 +17,7 @@ import { errorMessage } from '@/lib/errors';
 import { formatDateTime } from '@/lib/format';
 import { issuesToErrors } from '@/lib/zod-errors';
 
-const emptyBadge = { code: '', nameEn: '', nameAr: '', descriptionEn: '', descriptionAr: '', icon: '' };
+const emptyBadge = { code: '', nameEn: '', nameAr: '', descriptionEn: '', descriptionAr: '', icon: '', imageUrl: null as string | null };
 
 /** Admin → Points & badges: the badge catalog (add manual badges) and the community points CSV import. */
 export default function AdminPoints() {
@@ -161,6 +162,7 @@ function BadgesCard() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [artFor, setArtFor] = useState<string | null>(null);
 
   const load = useCallback(() => {
     api<(BadgeDto & { awarded: number })[]>('/admin/badges')
@@ -211,7 +213,7 @@ function BadgesCard() {
       <ul className="mt-4 flex flex-col divide-y divide-line-soft">
         {badges?.map((b) => (
           <li key={b.id} className="flex flex-wrap items-center gap-3 py-3">
-            <BadgeIcon icon={b.icon} name={badgeName(b, locale)} />
+            <BadgeIcon icon={b.icon} imageUrl={b.imageUrl} name={badgeName(b, locale)} />
             <span className="min-w-0 flex-[1_1_14rem]">
               <span className="block font-medium">
                 {badgeName(b, locale)} <span className="text-xs font-normal text-muted ltr-embed">{b.code}</span>
@@ -220,9 +222,21 @@ function BadgesCard() {
             </span>
             <Badge tone={b.kind === 'AUTO' ? 'info' : 'neutral'}>{a(b.kind === 'AUTO' ? 'auto' : 'manual')}</Badge>
             <span className="text-sm text-muted">{a('awardedCount', { count: b.awarded })}</span>
+            <Button variant="ghost" size="sm" aria-expanded={artFor === b.id} onClick={() => setArtFor(artFor === b.id ? null : b.id)}>
+              {a('artwork')}
+            </Button>
             <Button variant="ghost" size="sm" onClick={() => void toggle(b)}>
               {b.active ? a('deactivate') : a('activate')}
             </Button>
+            {artFor === b.id && (
+              <BadgeArtEditor
+                badge={b}
+                onSaved={() => {
+                  setArtFor(null);
+                  load();
+                }}
+              />
+            )}
           </li>
         ))}
       </ul>
@@ -235,11 +249,52 @@ function BadgesCard() {
           <TextField label={a('nameAr')} required dir="rtl" value={form.nameAr} error={errors.nameAr} onChange={(v) => setForm({ ...form, nameAr: v })} />
           <TextField label={a('descriptionEn')} dir="ltr" value={form.descriptionEn} error={errors.descriptionEn} onChange={(v) => setForm({ ...form, descriptionEn: v })} />
           <TextField label={a('descriptionAr')} dir="rtl" value={form.descriptionAr} error={errors.descriptionAr} onChange={(v) => setForm({ ...form, descriptionAr: v })} />
+          <div className="sm:col-span-2">
+            <ImageUploadField label={a('artwork')} hint={a('artworkHint')} shape="round" value={form.imageUrl} error={errors.imageUrl} onChange={(v) => setForm({ ...form, imageUrl: v || null })} />
+          </div>
         </div>
         <Button type="submit" size="sm" className="mt-3" loading={busy}>
           {a('createBadge')}
         </Button>
       </form>
     </Card>
+  );
+}
+
+/** Add, change or remove one badge's picture. The emoji stays as the fallback. */
+function BadgeArtEditor({ badge, onSaved }: { badge: BadgeDto; onSaved: () => void }) {
+  const { t } = useI18n();
+  const a = (k: string) => t(`admin.points.${k}`);
+  const [url, setUrl] = useState<string | null>(badge.imageUrl);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function save(imageUrl: string | null) {
+    setBusy(true);
+    setError(null);
+    try {
+      await api(`/admin/badges/${badge.id}`, { method: 'PATCH', json: { imageUrl } });
+      onSaved();
+    } catch (err) {
+      setError(errorMessage(err, t));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="basis-full rounded-xl bg-muted-bg p-4">
+      <ImageUploadField label={a('artwork')} hint={a('artworkHint')} shape="round" value={url} onChange={(v) => setUrl(v || null)} error={error ?? undefined} />
+      <div className="mt-3 flex flex-wrap gap-2">
+        <Button size="sm" loading={busy} onClick={() => void save(url)}>
+          {a('saveArtwork')}
+        </Button>
+        {badge.imageUrl && (
+          <Button size="sm" variant="ghost" disabled={busy} onClick={() => void save(null)}>
+            {a('removeArtwork')}
+          </Button>
+        )}
+      </div>
+    </div>
   );
 }
