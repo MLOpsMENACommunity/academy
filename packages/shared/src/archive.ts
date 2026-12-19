@@ -188,6 +188,8 @@ export interface PublicSpeakerDto {
   githubUrl: string | null;
   /** Admin's place for them on the home page and /speakers (1 = first); null = after the ordered ones. */
   featuredOrder: number | null;
+  /** They take 1:1 calls (listed on /consultations): the page links to /consultations/{slug}. */
+  consultations: boolean;
   /** Newest first. */
   events: SpeakerEventDto[];
   courses: SpeakerCourseDto[];

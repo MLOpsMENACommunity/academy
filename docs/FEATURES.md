@@ -251,7 +251,9 @@ speaker.
 anyone an admin ticked **Show on the speakers page** (Admin → Speakers → edit). Speakers with an
 **Order on the home page** number come first (1 first), on the home page (the first 7, then a **See more speakers** tile with how many others there are) and on
 `/speakers`; the rest follow, most active first. `/speakers/<slug>` shows photo, title,
-bio, LinkedIn/GitHub, their courses and sessions (upcoming and past, with recordings). The page links
+bio, LinkedIn/GitHub, their courses and sessions (upcoming and past, with recordings). A speaker who
+takes consultations (an enabled expert in Admin → Consultations → Experts, so listed on `/consultations`)
+gets a **Book a consultation** box right under the bio, linking to their `/consultations/<slug>` page. The page links
 to the speaker portal sign-up ("I'm a speaker"). Old slugs redirect to the new one. Speaker records
 come from Admin → Speakers, the speaker portal (approved applications) and the archive import of the
 community website.
@@ -2136,6 +2138,7 @@ One entry per pull request in the academy repository. Newest first.
 
 | PR | Change | Status |
 |---|---|---|
+| #NEW | **Book a consultation on speaker pages** ([2.4](#24-speakers)): a speaker who is listed on /consultations gets a **Book a consultation** box right under their bio on `/speakers/<slug>`, opening their consultations page. `GET /api/speakers/:slug` returns `consultations: boolean`. No migration (en/ar/fr) | Pending |
 | #199 | **Microsoft Clarity back, without a banner** ([13](#13-privacy-and-data)): Clarity heatmaps and recordings run again on public pages, with no cookie banner and no footer link. EEA/UK/Swiss visitors get Clarity's cookieless mode; Do Not Track/GPC visitors are not recorded. Privacy Policy (en/ar/fr) names Clarity again. CSP allows `*.clarity.ms` and `c.bing.com`; `NEXT_PUBLIC_CLARITY_ID` build argument is back. No migration | Pending |
 | #193 | **One transfer, one purchase** ([4.5](#45-payments-paid-courses)): a course payment whose screenshot or reference was already used for a consultation payment is now flagged as a duplicate in Admin → Payments, and its page lists those calls (consultations already checked course payments the other way). No migration (en/ar/fr) | Pending |
 | #191 | **Home page speakers: 7 and See more** ([2.4](#24-speakers)): the home page shows the first 7 speakers by Order on the home page, then a **See more speakers** tile ("+N") that opens /speakers. No migration | Pending |
