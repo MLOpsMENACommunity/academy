@@ -278,7 +278,7 @@ export const policies: Record<PolicySlug, Record<Locale, Policy>> = {
         {
           heading: 'Cookies',
           body: [
-            'We use only essential cookies: for your sign-in session and your language preference. We use no advertising or tracking cookies, so there is nothing to accept.',
+            'We use essential cookies for your sign-in session and your language preference. Microsoft Clarity (below) may set its own analytics cookies; it sets none for visitors from the EEA, the UK and Switzerland. We use no advertising cookies.',
           ],
         },
         {
@@ -287,6 +287,7 @@ export const policies: Record<PolicySlug, Record<Locale, Policy>> = {
           body: [
             'To improve the academy we measure how its public pages are used. We never measure the admin and teaching screens, sign-in and password pages, your profile and dashboard, applications and payment proof, contact and booking forms, or quizzes and exams, and we never send your name, email or account id to these tools.',
             'Umami (umami.is, data stored in the EU) counts page views and a few actions: which courses are opened, which catalog filters are used, clicks on "Apply" or "Enrol", and when a lesson video starts. It uses no cookies and does not identify you. Its data is kept for 6 months.',
+            'Microsoft Clarity (clarity.microsoft.com) shows where visitors click and scroll on public pages (heatmaps and anonymised recordings). Anything you type is hidden, it does not run on the pages listed above, and it does not run if Do Not Track or Global Privacy Control is on. Its data is kept for 30 days.',
             'The academy also keeps its own page analytics, in its own database and shared with no one: which pages are opened, for how long, how far down they are scrolled, and where on the page people click (never what you type). Your browser keeps a random id for this, with no cookie. If you are signed in, these page views are linked to your account, so the academy team can follow up when someone stops at the payment step; only one team account can see them. Admin and teaching screens and secret links are never recorded, and on personal pages only the position of a click is kept. We respect "Do Not Track" and Global Privacy Control. This data is kept for 180 days.',
           ],
         },
@@ -405,7 +406,7 @@ export const policies: Record<PolicySlug, Record<Locale, Policy>> = {
         {
           heading: 'ملفات تعريف الارتباط (Cookies)',
           body: [
-            'نستخدم ملفات تعريف الارتباط الأساسية فقط: لجلسة تسجيل الدخول وتفضيل اللغة. لا نستخدم ملفات تعريف ارتباط إعلانية أو للتتبع، لذلك لا يوجد ما تحتاج إلى الموافقة عليه.',
+            'نستخدم ملفات تعريف الارتباط الأساسية لجلسة تسجيل الدخول وتفضيل اللغة. وقد يضع Microsoft Clarity (انظر أدناه) ملفات تعريف ارتباط تحليلية خاصة به، ولا يضع أيًّا منها لزوار المنطقة الاقتصادية الأوروبية والمملكة المتحدة وسويسرا. لا نستخدم ملفات تعريف ارتباط إعلانية.',
           ],
         },
         {
@@ -414,6 +415,7 @@ export const policies: Record<PolicySlug, Record<Locale, Policy>> = {
           body: [
             'لتحسين الأكاديمية نقيس كيف تُستخدم صفحاتها العامة. لا نقيس أبدًا شاشات الإدارة والتدريس، ولا صفحات تسجيل الدخول وكلمة المرور، ولا ملفك الشخصي ولوحتك، ولا الطلبات وإثبات الدفع، ولا نماذج التواصل والحجز، ولا الاختبارات، ولا نرسل اسمك أو بريدك الإلكتروني أو رقم حسابك إلى هذه الأدوات.',
             'يحسب Umami (umami.is، وبياناته محفوظة في الاتحاد الأوروبي) زيارات الصفحات وبعض الأفعال: الدورات التي تُفتح، وفلاتر الكتالوج المستخدمة، والضغط على "التقديم" أو "التسجيل"، وبدء تشغيل فيديو الدرس. لا يستخدم ملفات تعريف الارتباط ولا يحدد هويتك، وتُحفظ بياناته 6 أشهر.',
+            'يوضح Microsoft Clarity (clarity.microsoft.com) أين يضغط الزوار وإلى أين يمرّرون في الصفحات العامة (خرائط حرارية وتسجيلات مجهّلة). يخفي أي نص تكتبه، ولا يعمل في الصفحات المذكورة أعلاه، ولا يعمل إذا كان إعداد "عدم التتبع" أو التحكم العالمي في الخصوصية مفعّلًا. تُحفظ بياناته 30 يومًا.',
             'تحتفظ الأكاديمية أيضًا بتحليلاتها الخاصة للصفحات، في قاعدة بياناتها ودون مشاركتها مع أي جهة: الصفحات التي تُفتح، ومدة البقاء عليها، وإلى أي مدى يُمرَّر فيها، وأين يضغط الناس في الصفحة (وليس ما تكتبه أبدًا). يحتفظ متصفحك لهذا الغرض بمعرّف عشوائي دون ملفات تعريف ارتباط. إذا كنت مسجّل الدخول فإن مشاهداتك للصفحات ترتبط بحسابك، ليتمكن فريق الأكاديمية من المتابعة مع من يتوقف عند خطوة الدفع، ولا يراها إلا حساب واحد من الفريق. لا تُسجَّل أبدًا شاشات الإدارة والتدريس والروابط السرية، وفي الصفحات الشخصية يُحفظ موضع الضغطة فقط. نحترم إعداد "عدم التتبع" (Do Not Track) والتحكم العالمي في الخصوصية (GPC). تُحفظ هذه البيانات 180 يومًا.',
           ],
         },
@@ -532,7 +534,7 @@ export const policies: Record<PolicySlug, Record<Locale, Policy>> = {
         {
           heading: 'Cookies',
           body: [
-            'Nous n’utilisons que des cookies essentiels : pour votre session de connexion et votre langue préférée. Nous n’utilisons aucun cookie publicitaire ou de suivi, il n’y a donc rien à accepter.',
+            'Nous utilisons des cookies essentiels pour votre session de connexion et votre langue préférée. Microsoft Clarity (voir ci-dessous) peut déposer ses propres cookies de mesure d’audience ; il n’en dépose aucun pour les visiteurs de l’EEE, du Royaume-Uni et de la Suisse. Nous n’utilisons aucun cookie publicitaire.',
           ],
         },
         {
@@ -541,6 +543,7 @@ export const policies: Record<PolicySlug, Record<Locale, Policy>> = {
           body: [
             'Pour améliorer l’académie, nous mesurons l’utilisation de ses pages publiques. Nous ne mesurons jamais les écrans d’administration et d’enseignement, les pages de connexion et de mot de passe, votre profil et votre tableau de bord, les candidatures et preuves de paiement, les formulaires de contact et de réservation, ni les quiz et examens, et nous n’envoyons jamais votre nom, votre e-mail ou l’identifiant de votre compte à ces outils.',
             'Umami (umami.is, données stockées dans l’UE) compte les pages vues et quelques actions : quels cours sont ouverts, quels filtres du catalogue sont utilisés, les clics sur « Postuler » ou « S’inscrire », et le démarrage d’une vidéo de leçon. Il n’utilise aucun cookie et ne vous identifie pas. Ses données sont conservées 6 mois.',
+            'Microsoft Clarity (clarity.microsoft.com) montre où les visiteurs cliquent et font défiler sur les pages publiques (cartes de chaleur et enregistrements anonymisés). Tout ce que vous saisissez est masqué, il ne s’exécute pas sur les pages citées plus haut, ni si Do Not Track ou Global Privacy Control est activé. Ses données sont conservées 30 jours.',
             'L’académie tient aussi ses propres statistiques de pages, dans sa propre base de données et sans les partager avec quiconque : quelles pages sont ouvertes, pendant combien de temps, jusqu’où elles sont parcourues, et où les gens cliquent sur la page (jamais ce que vous saisissez). Votre navigateur conserve pour cela un identifiant aléatoire, sans cookie. Si vous êtes connecté, ces pages vues sont liées à votre compte, pour que l’équipe de l’académie puisse relancer une personne qui s’arrête à l’étape du paiement ; un seul compte de l’équipe peut les voir. Les écrans d’administration et d’enseignement et les liens secrets ne sont jamais enregistrés, et sur les pages personnelles seule la position d’un clic est conservée. Nous respectons « Do Not Track » et Global Privacy Control. Ces données sont conservées 180 jours.',
           ],
         },

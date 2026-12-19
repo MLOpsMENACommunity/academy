@@ -147,9 +147,13 @@ Only unexpected errors are reported (not 4xx). User info, cookies, headers, bodi
 
 ## Analytics (production only)
 
-Off unless configured at **build time**, and only in production builds (`NEXT_PUBLIC_ACADEMY_ENVIRONMENT=production`). Production sets Umami Cloud as web image build args in `.github/workflows/deploy-vps.yml` (the ids are public). Rules (excluded pages, events) are in `packages/shared/src/analytics.ts`.
+Off unless configured at **build time**, and only in production builds (`NEXT_PUBLIC_ACADEMY_ENVIRONMENT=production`). Production sets Umami Cloud and Microsoft Clarity as web image build args in `.github/workflows/deploy-vps.yml` (the ids are public). Rules (excluded pages, events) are in `packages/shared/src/analytics.ts`.
 
-Heatmaps, scroll depth and the course funnel come from the academy's own analytics (Admin → Analytics, docs/FEATURES.md section 11), which sets no cookie. Microsoft Clarity was removed (it needed a cookie banner); the Clarity project can be deleted at clarity.microsoft.com.
+| Tool | Variables | Consent |
+|---|---|---|
+| Microsoft Clarity (heatmaps, recordings) | `NEXT_PUBLIC_CLARITY_ID` (project id; the deploy uses the `CLARITY_ID` repository variable, else the current id) | No banner. No consent signal is sent, so Clarity runs cookieless for EEA/UK/Swiss visitors; skipped when Do Not Track or GPC is on |
+
+In Clarity's project settings keep **Masking: Strict** (all text masked). The Privacy Policy names Clarity, as Clarity's terms require. Heatmaps, scroll depth and the course funnel also come from the academy's own analytics (Admin → Analytics, docs/FEATURES.md section 11), which sets no cookie.
 
 Page analytics, pick one:
 

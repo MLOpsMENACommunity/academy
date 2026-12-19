@@ -2088,9 +2088,13 @@ same email is never sent twice.
   run on admin, teach, speaker, sign-in, password, profile, dashboard, onboarding, apply/notify, expert
   pages with the booking forms and bookings, event check-in, event share images, certificates, contact,
   unsubscribe, waitlist or quiz pages (`ANALYTICS_EXCLUDED_ROUTES` in `packages/shared/src/analytics.ts`).
-  No name, email or user id is sent. Retention: 6 months. Heatmaps come from the first-party **Site
-  analytics** below; Microsoft Clarity and its cookie banner were removed, so there is no cookie banner.
-  Only essential cookies are used (session, language).
+  No name, email or user id is sent. Retention: 6 months. **Microsoft Clarity** (heatmaps, anonymised
+  recordings, typed text masked) runs on the same pages, with **no cookie banner**: no consent signal is
+  sent, so Clarity sets no cookies for visitors from the EEA, UK and Switzerland and its usual cookies
+  elsewhere; it is skipped when Do Not Track or GPC is on, and stopped with the page masked on a
+  client-side move to an excluded page. Retention 30 days. The Privacy Policy names Clarity (en/ar/fr),
+  as Clarity's terms require; nothing else on the site mentions it. Heatmaps also come from the
+  first-party **Site analytics** below.
 - **Site analytics** (first party, Admin → Analytics, one account only): page views, time, scroll and
   click positions in our own database, linked to the account when signed in; no cookie; not on staff
   screens or secret links; click text dropped on personal pages; Do Not Track / GPC respected; in "download my
@@ -2132,6 +2136,7 @@ One entry per pull request in the academy repository. Newest first.
 
 | PR | Change | Status |
 |---|---|---|
+| #199 | **Microsoft Clarity back, without a banner** ([13](#13-privacy-and-data)): Clarity heatmaps and recordings run again on public pages, with no cookie banner and no footer link. EEA/UK/Swiss visitors get Clarity's cookieless mode; Do Not Track/GPC visitors are not recorded. Privacy Policy (en/ar/fr) names Clarity again. CSP allows `*.clarity.ms` and `c.bing.com`; `NEXT_PUBLIC_CLARITY_ID` build argument is back. No migration | Pending |
 | #193 | **One transfer, one purchase** ([4.5](#45-payments-paid-courses)): a course payment whose screenshot or reference was already used for a consultation payment is now flagged as a duplicate in Admin → Payments, and its page lists those calls (consultations already checked course payments the other way). No migration (en/ar/fr) | Pending |
 | #191 | **Home page speakers: 7 and See more** ([2.4](#24-speakers)): the home page shows the first 7 speakers by Order on the home page, then a **See more speakers** tile ("+N") that opens /speakers. No migration | Pending |
 | #192 | **Google Calendar app verification** ([9.5](#95-consultations-paid-11-calls), [13](#13-privacy-and-data)): experts connect with the narrower `calendar.events.owned` scope instead of `calendar.events` (earlier connections still accepted), and the Privacy Policy (en/ar/fr) gets a **Google Calendar for consultation experts** section: what is accessed, why, storage, no sharing/ads/AI training, how to disconnect, and Google's Limited Use statement. Needed for Google's OAuth verification, which removes the "Google hasn't verified this app" screen. No migration | Pending |
