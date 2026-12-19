@@ -284,7 +284,8 @@
       "LIVE_POLL_ANSWERED": "Vous avez déjà répondu à ce sondage.",
       "LIVE_POLL_INVALID": "Choisissez une option ou tapez un mot.",
       "LIVE_GAME_OPTION": "Choisissez une des options.",
-      "GAMES_CUP_CLOSED": "La Coupe du vendredi ouvre le vendredi."
+      "GAMES_CUP_CLOSED": "La Coupe du vendredi ouvre le vendredi.",
+      "ACADEMY_BOARD_OFF": "Le classement de l'académie est désactivé pour le moment."
     },
     "termsNotice": "En créant un compte, vous acceptez les {terms} et la {privacy}.",
     "googleHint": "Si vous vous êtes inscrit avec Google, utilisez « Continuer avec Google ».",
@@ -1490,7 +1491,8 @@
         "speakerCancelDays": "0 permet aux intervenants d’annuler jusqu’au début.",
         "sessionTeamEmails": "Chaque adresse reçoit son propre e-mail quand un intervenant réserve ou annule un créneau. Jamais affichées publiquement.",
         "orangeCashNumber": "Proposé pour les consultations. Laissez vide pour ne pas le proposer.",
-        "etisalatCashNumber": "Proposé pour les consultations. Laissez vide pour ne pas le proposer."
+        "etisalatCashNumber": "Proposé pour les consultations. Laissez vide pour ne pas le proposer.",
+        "academyBoard": "Ouvrir la page du classement de toute l'académie (/leaderboard) aux étudiants connectés. Seuls ceux qui l'acceptent sont nommés."
       },
       "speakers": "Réservations des intervenants",
       "speakerMaxOpenBookings": "Réservations à venir qu’un intervenant peut détenir",
@@ -1504,7 +1506,9 @@
       "orangeCashNumber": "Numéro Orange Cash",
       "orangeCashName": "Nom du portefeuille Orange Cash",
       "etisalatCashNumber": "Numéro e& money",
-      "etisalatCashName": "Nom du portefeuille e& money"
+      "etisalatCashName": "Nom du portefeuille e& money",
+      "academyBoard": "Classement de l'académie",
+      "boards": "Classement"
     },
     "audit": {
       "title": "Journal d’audit",
@@ -5374,5 +5378,26 @@
     "emptyText": "Les questions manquées dans les quiz et les jeux apparaîtront ici, pour savoir toujours quoi revoir.",
     "open": "Ouvrir mes fiches de révision",
     "fromResult": "Voir quoi revoir"
+  },
+  "academyBoard": {
+    "title": "Classement de l'académie",
+    "intro": "Les points de tous vos cours, additionnés. Quiz, jeux, sessions et certificats comptent tous.",
+    "view": "Période du classement",
+    "thisMonth": "Ce mois-ci",
+    "allTime": "Depuis le début",
+    "top": "Les trois premiers",
+    "rest": "Suite du classement",
+    "courses": "{count, plural, =0 {Aucun point de cours} one {Sur # cours} other {Sur # cours}}",
+    "empty": "Personne n'est encore au classement. Activez « Me montrer » ci-dessous et soyez le premier.",
+    "meNoPoints": "Vous n'avez pas encore de points sur cette période. Terminez un quiz ou jouez à un jeu pour entrer au classement.",
+    "meRank": "Vous êtes n° {rank} avec {count, plural, one {# point} other {# points}}.",
+    "meHidden": "Vous n'apparaissez pas au classement. Avec {count, plural, one {# point} other {# points}}, vous seriez n° {rank}. Vous seul voyez ceci.",
+    "optIn": "Me montrer au classement de l'académie",
+    "optInHint": "Toute personne connectée à l'académie verra votre prénom, l'initiale de votre nom et vos points. Les classements des cours ont leur propre réglage.",
+    "shown": "Vous êtes au classement de l'académie.",
+    "hidden": "Vous n'apparaissez plus au classement de l'académie.",
+    "participants": "{count, plural, one {# étudiant a choisi} other {# étudiants ont choisi}} d’apparaître. Les autres sont comptés sans être nommés.",
+    "off": "Le classement de l'académie est désactivé pour le moment.",
+    "link": "Classement de l'académie"
   }
 }

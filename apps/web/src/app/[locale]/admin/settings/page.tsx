@@ -4,7 +4,7 @@ import { paymentsConfigured, SESSION_TEAM_EMAILS_MAX, settingsUpdateSchema, type
 import { useEffect, useState, type FormEvent } from 'react';
 import { EmailListEditor } from '@/components/admin/EmailListEditor';
 import { PromoBannerEditor } from '@/components/admin/PromoBannerEditor';
-import { TextField } from '@/components/forms/fields';
+import { CheckboxField, TextField } from '@/components/forms/fields';
 import { Alert } from '@/components/ui/Alert';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -92,6 +92,22 @@ export default function AdminSettings() {
           </fieldset>
         </Card>
       ))}
+      <Card>
+        <fieldset>
+          <legend className="text-lg font-semibold text-fg">{t('admin.settings.boards')}</legend>
+          <div className="mt-4">
+            <CheckboxField
+              label={t('admin.settings.academyBoard')}
+              hint={t('admin.settings.hints.academyBoard')}
+              checked={values.academyBoard}
+              onChange={(academyBoard) => {
+                setSaved(false);
+                setValues({ ...values, academyBoard });
+              }}
+            />
+          </div>
+        </fieldset>
+      </Card>
       <PromoBannerEditor
         value={values.promoBanner}
         errors={errors}

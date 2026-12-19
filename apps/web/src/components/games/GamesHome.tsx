@@ -73,15 +73,21 @@ function Home({ slug }: { slug: string }) {
   return (
     <GameStage>
       <Container className="py-6 sm:py-10">
-        <Link
-          href={`/${locale}/learn/${slug}`}
-          className="text-soft inline-flex min-h-11 items-center gap-1.5 text-sm hover:underline"
-        >
-          <span aria-hidden className="inline-block rtl:rotate-180">
-            ←
-          </span>
-          {title}
-        </Link>
+        <div className="flex flex-wrap items-center justify-between gap-x-4">
+          <Link
+            href={`/${locale}/learn/${slug}`}
+            className="text-soft inline-flex min-h-11 items-center gap-1.5 text-sm hover:underline"
+          >
+            <span aria-hidden className="inline-block rtl:rotate-180">
+              ←
+            </span>
+            {title}
+          </Link>
+          <Link href={`/${locale}/leaderboard`} className="text-soft inline-flex min-h-11 items-center gap-1.5 text-sm hover:underline">
+            <span aria-hidden>🏆</span>
+            {t('academyBoard.link')}
+          </Link>
+        </div>
         <div className="relative">
           <h1 className="g-rise mt-1 text-[2rem] text-white sm:text-[2.75rem]">
             {t('games.title')}{' '}

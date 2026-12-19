@@ -548,6 +548,9 @@ model Profile {
   preferredTimes   SessionTime[]
   preferredFormat  LearningFormat?
 
+  /// Named on the academy-wide leaderboard (all courses). Off until the student turns it on.
+  showOnAcademyBoard Boolean @default(false)
+
   // ---- Links & portfolio
   linkedinUrl    String?
   githubUrl      String?

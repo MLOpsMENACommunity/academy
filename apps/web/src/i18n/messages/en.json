@@ -284,7 +284,8 @@
       "LIVE_POLL_ANSWERED": "You already answered this poll.",
       "LIVE_POLL_INVALID": "Pick an option or type a word.",
       "LIVE_GAME_OPTION": "Pick one of the options.",
-      "GAMES_CUP_CLOSED": "The Friday Cup opens on Friday."
+      "GAMES_CUP_CLOSED": "The Friday Cup opens on Friday.",
+      "ACADEMY_BOARD_OFF": "The academy leaderboard is turned off for now."
     },
     "termsNotice": "By creating an account you agree to the {terms} and {privacy}.",
     "googleHint": "If you signed up with Google, use “Continue with Google”.",
@@ -1490,7 +1491,8 @@
         "speakerCancelDays": "0 lets speakers cancel right up to the start.",
         "sessionTeamEmails": "Each address gets its own email when a speaker books or cancels a slot. Never shown publicly.",
         "orangeCashNumber": "Offered for consultations. Leave empty to not offer it.",
-        "etisalatCashNumber": "Offered for consultations. Leave empty to not offer it."
+        "etisalatCashNumber": "Offered for consultations. Leave empty to not offer it.",
+        "academyBoard": "Open the academy-wide leaderboard page (/leaderboard) to signed-in students. Only students who opt in are named."
       },
       "speakers": "Speaker bookings",
       "speakerMaxOpenBookings": "Upcoming bookings one speaker can hold",
@@ -1504,7 +1506,9 @@
       "orangeCashNumber": "Orange Cash number",
       "orangeCashName": "Orange Cash wallet name",
       "etisalatCashNumber": "e& money number",
-      "etisalatCashName": "e& money wallet name"
+      "etisalatCashName": "e& money wallet name",
+      "academyBoard": "Academy leaderboard",
+      "boards": "Leaderboard"
     },
     "audit": {
       "title": "Audit log",
@@ -5374,5 +5378,26 @@
     "emptyText": "Questions you miss in quizzes and games will show up here, so you always know what to go over.",
     "open": "Open my review cards",
     "fromResult": "See what to revise"
+  },
+  "academyBoard": {
+    "title": "Academy leaderboard",
+    "intro": "Course points from every course you take, added together. Quizzes, games, sessions and certificates all count.",
+    "view": "Leaderboard period",
+    "thisMonth": "This month",
+    "allTime": "All time",
+    "top": "Top three",
+    "rest": "More of the board",
+    "courses": "{count, plural, =0 {No course points} one {From # course} other {From # courses}}",
+    "empty": "Nobody is on the board yet. Turn on \"Show me\" below and be the first.",
+    "meNoPoints": "You have no points in this period yet. Finish a quiz or play a game to get on the board.",
+    "meRank": "You are #{rank} with {count, plural, one {# point} other {# points}}.",
+    "meHidden": "You're not shown on the board. With {count, plural, one {# point} other {# points}} you'd be #{rank}. Only you can see this.",
+    "optIn": "Show me on the academy leaderboard",
+    "optInHint": "Everyone signed in to the academy will see your first name and last initial and your points. Course boards have their own setting.",
+    "shown": "You are on the academy leaderboard.",
+    "hidden": "You are no longer shown on the academy leaderboard.",
+    "participants": "{count, plural, one {# student chose} other {# students chose}} to be shown. Everyone else is counted but not named.",
+    "off": "The academy leaderboard is turned off for now.",
+    "link": "Academy leaderboard"
   }
 }

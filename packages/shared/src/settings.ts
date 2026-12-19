@@ -101,6 +101,8 @@ export const settingsSchema = z.object({
   speakerMaxOpenBookings: z.number().int().min(1).max(10).default(2),
   /** Speakers can cancel a booking until this many days before it starts. */
   speakerCancelDays: z.number().int().min(0).max(60).default(3),
+  /** The academy-wide leaderboard page (/leaderboard) is open to students. */
+  academyBoard: z.boolean().default(true),
   /** The promotion banner (admin only here; pages read activePromo through GET /api/promo). */
   promoBanner: promoBannerSchema.default({}),
 });

@@ -65,6 +65,9 @@ export function PointsCard({ className = '' }: { className?: string }) {
       <Link href={`/${locale}/profile?tab=points`} className="inline-flex min-h-11 items-center gap-1.5 self-start text-sm font-medium text-primary hover:underline">
         {t('points.history')} <Arrow />
       </Link>
+      <Link href={`/${locale}/leaderboard`} className="inline-flex min-h-11 items-center gap-1.5 self-start text-sm font-medium text-primary hover:underline">
+        {t('academyBoard.link')} <Arrow />
+      </Link>
     </section>
   );
 }

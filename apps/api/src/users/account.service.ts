@@ -444,6 +444,7 @@ export class AccountService {
       attendance: attendance.map((a) => ({ course: a.session.course, session: `${a.session.order}. ${a.session.titleEn}`, status: a.status, minutes: a.minutes, percent: a.percent, updatedAt: a.updatedAt })),
       badges: badges.map((b) => ({ badge: b.badge, course: b.course, week: b.period, reason: b.reason, awardedAt: b.awardedAt })),
       leaderboards: leaderboards.map((l) => ({ course: l.course, shownOnLeaderboard: l.optedIn, changedAt: l.updatedAt })),
+      shownOnAcademyLeaderboard: Boolean(user.profile?.showOnAcademyBoard),
       eventShareImages: eventShareCards.map((c) => ({
         event: c.attendance.event,
         page: this.email.url(user.locale, `/events/share/${c.id}`),
@@ -562,6 +563,7 @@ export class AccountService {
     await this.prisma.sitePageView.deleteMany({ where: { userId } });
     // Off every leaderboard at once (boards also skip deleted accounts).
     await this.prisma.leaderboardOptIn.deleteMany({ where: { userId } });
+    await this.prisma.profile.updateMany({ where: { userId }, data: { showOnAcademyBoard: false } });
     // Off every waiting list: nobody should email a deleted account about new courses.
     await this.prisma.courseInterest.deleteMany({ where: { OR: [{ userId }, { email: user.email.toLowerCase() }] } });
     // Invites to this address that were never used: nobody should be enrolled or emailed with it now.
