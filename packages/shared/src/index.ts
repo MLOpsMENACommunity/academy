@@ -64,3 +64,4 @@ export * from './email-routing';
 export * from './event-share';
 export * from './telegram';
 export * from './team-payments';
+export * from './games';

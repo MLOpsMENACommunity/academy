@@ -268,7 +268,17 @@
       "TEAM_DATA_KEY_MISSING": "Team payment details are switched off on this server. Ask whoever runs the server to set TEAM_DATA_KEY.",
       "TEAM_EMAIL_TAKEN": "Someone else on this list already has this email.",
       "COUPON_CODE_TAKEN": "This code is already in use. Choose another one.",
-      "EXPERT_NOT_FOUND": "Set this speaker up as an expert first."
+      "EXPERT_NOT_FOUND": "Set this speaker up as an expert first.",
+      "GAMES_NOT_READY": "This course has no game questions yet.",
+      "GAMES_DAILY_LIMIT": "That’s enough speed rounds for today. Come back tomorrow!",
+      "GAME_FINISHED": "This round is over.",
+      "GAME_ALREADY_ANSWERED": "You already answered this question.",
+      "LIVE_GAME_NOT_FOUND": "No game with this PIN is running. Check the PIN on the screen.",
+      "LIVE_GAME_NOT_ENROLLED": "This game is for the students of its course.",
+      "LIVE_GAME_FULL": "This game is full.",
+      "LIVE_GAME_CLOSED": "Time’s up for this question.",
+      "LIVE_GAME_ANSWERED": "You already answered.",
+      "LIVE_GAME_ENDED": "This game has ended."
     },
     "termsNotice": "By creating an account you agree to the {terms} and {privacy}.",
     "googleHint": "If you signed up with Google, use “Continue with Google”.",
@@ -1802,7 +1812,9 @@
         "practicePresetApplied": "Practice exam settings applied. Check the draw count and the time limit, then save.",
         "drawCount": "Questions per attempt",
         "drawCountHint": "Empty = every question. Otherwise each attempt draws this many from the questions below (a question bank).",
-        "balanceByTopic": "Balance the draw across topics (each topic in proportion to its number of questions)"
+        "balanceByTopic": "Balance the draw across topics (each topic in proportion to its number of questions)",
+        "useInGames": "Use its questions in the course's quiz games",
+        "useInGamesHint": "Its single-choice and true/false questions appear in the speed round, the daily challenge and live games, which show each answer straight away. Not for quizzes that count for the certificate."
       },
       "builder": {
         "title": "Questions",
@@ -4016,7 +4028,8 @@
       "ATTENDANCE": "Attendance",
       "AUTOMATION": "Automation bonus",
       "CHALLENGE": "Challenge",
-      "QA_ANSWER": "Accepted answer in the Q&A"
+      "QA_ANSWER": "Accepted answer in the Q&A",
+      "GAME": "Quiz games"
     }
   },
   "badges": {
@@ -4513,7 +4526,8 @@
       "certificates": "Certificates",
       "automation": "Automation",
       "challenges": "Challenges",
-      "qa": "Q&A"
+      "qa": "Q&A",
+      "games": "Games"
     },
     "details": {
       "adminOnly": "The status, address, price and who teaches the course stay with the academy team."
@@ -5101,5 +5115,119 @@
     "days": "{count, plural, one {# day} other {# days}}",
     "cta": "See the offer",
     "hide": "Hide the offer"
+  },
+  "games": {
+    "title": "Quiz games",
+    "intro": "Practise the course with quick games: answer fast, build a streak and climb the board. Every right answer also earns course points.",
+    "cardText": "A speed round, a new daily challenge, and live games in the sessions.",
+    "cardPlay": "Play",
+    "cardJoin": "Join with a PIN",
+    "pointsToday": "Course points from games today: {points} of {cap}",
+    "notReady": "This course has no game questions yet. They come from the quizzes the team marks “Use in games”.",
+    "notEnrolled": "The games are for the students of this course.",
+    "previewOnly": "You are previewing: only enrolled students can play.",
+    "play": "Play",
+    "playAgain": "Play again",
+    "continue": "Continue",
+    "next": "Next",
+    "skip": "Skip",
+    "seeScore": "See my score",
+    "backToGames": "Back to the games",
+    "questionOf": "Question {n} of {total}",
+    "secondsLeft": "{seconds, plural, one {# second left} other {# seconds left}}",
+    "correct": "Correct!",
+    "wrong": "Not quite",
+    "timeUp": "Time’s up",
+    "tooLate": "Right, but too late",
+    "rightAnswer": "Right answer",
+    "streakNow": "{count} in a row!",
+    "coursePoints": "+{points} course points",
+    "you": "You",
+    "aStudent": "A student",
+    "boardNames": "Names show as first name and last initial for students who chose to appear on the course leaderboard.",
+    "reconnecting": "Reconnecting…",
+    "shape": {
+      "triangle": "Triangle",
+      "diamond": "Diamond",
+      "circle": "Circle",
+      "square": "Square"
+    },
+    "speed": {
+      "title": "Speed round",
+      "text": "{questions} questions, {seconds} seconds each. The faster you answer, the more you score.",
+      "best": "Your best: {score}",
+      "noBest": "No score yet: set your first record.",
+      "today": "{count, plural, =0 {No rounds today} one {# round today} other {# rounds today}}",
+      "board": "Best speed rounds",
+      "boardEmpty": "No rounds yet. Be the first!"
+    },
+    "daily": {
+      "title": "Daily challenge",
+      "text": "{questions} questions a day, the same for everyone in the course. One try a day.",
+      "play": "Play today’s challenge",
+      "streak": "🔥 {days, plural, one {# day in a row} other {# days in a row}}",
+      "noStreak": "Play today to start a streak.",
+      "doneToday": "Done today: {score} ({right}/{total} right)",
+      "newEveryDay": "New questions every day at midnight (Cairo time).",
+      "comeBack": "Come back tomorrow for new questions",
+      "board": "Today’s daily challenge",
+      "boardEmpty": "Nobody has played today yet."
+    },
+    "live": {
+      "title": "Live game",
+      "text": "In a live session your instructor shows a PIN. Join from your phone and play together.",
+      "openNow": "A live game is open now: join!",
+      "noneNow": "No live game right now."
+    },
+    "join": {
+      "title": "Join a live game",
+      "intro": "Enter the PIN on your instructor’s screen.",
+      "pin": "Game PIN",
+      "pinPlaceholder": "6-digit PIN",
+      "button": "Join",
+      "badPin": "Enter the 6-digit PIN."
+    },
+    "player": {
+      "youreIn": "You’re in!",
+      "seeName": "Look for “{name}” on the screen.",
+      "waiting": "{count, plural, one {# player so far. The game starts soon.} other {# players so far. The game starts soon.}}",
+      "locked": "Answer locked in",
+      "answered": "{answered} of {players} answered",
+      "rankNow": "You’re #{rank}",
+      "gameOver": "Game over",
+      "finalRank": "You finished #{rank} of {players}",
+      "rightAnswers": "{right} of {total} right"
+    },
+    "finished": {
+      "title": "Round complete",
+      "right": "Right answers",
+      "bestStreak": "Best streak"
+    },
+    "host": {
+      "title": "Host a live game",
+      "intro": "Like Kahoot: share your screen or put it on the projector, the students join on their phones with a PIN, and everyone answers the same question against the clock.",
+      "pool": "{count, plural, =0 {No game questions yet.} one {# game question} other {# game questions}} (from quizzes marked “Use in games”).",
+      "notReady": "Mark at least one quiz “Use in games” in the Assessments tab (it needs {min} single-choice or true/false questions). Don’t use quizzes that count for the certificate.",
+      "questions": "Questions",
+      "seconds": "Time per question",
+      "secondsValue": "{seconds} seconds",
+      "start": "Open a live game",
+      "howItWorks": "Players get one course point per right answer, and 10, 6 and 3 more for the top three. Opening a new game ends the old one.",
+      "pinLabel": "PIN",
+      "joinAt": "Join at",
+      "withPin": "with the game PIN",
+      "copyLink": "Copy the join link",
+      "players": "{count, plural, =0 {No players yet} one {# player} other {# players}}",
+      "startGame": "Start",
+      "waitingPlayers": "Waiting for players…",
+      "answered": "{answered} of {players} answered",
+      "showAnswer": "Show the answer",
+      "podium": "Show the podium",
+      "end": "End the game",
+      "winners": "The winners",
+      "pointsGiven": "Course points have been added for every player.",
+      "newGame": "Back to the games tab",
+      "picked": "{count, plural, one {# picked this} other {# picked this}}"
+    }
   }
 }

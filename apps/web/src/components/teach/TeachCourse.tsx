@@ -15,6 +15,7 @@ import { Waitlist } from '@/components/admin/Waitlist';
 import { AttendancePanel } from '@/components/attendance/AttendancePanel';
 import { RequireAuth } from '@/components/auth/RequireAuth';
 import { ChallengesManager } from '@/components/challenges/ChallengesManager';
+import { LiveGameLauncher } from '@/components/games/LiveHost';
 import { CourseQA } from '@/components/learn/CourseQA';
 import { TeachingGradebook } from '@/components/speakers/teaching/TeachingGradebook';
 import { TeachingMaterials } from '@/components/speakers/teaching/TeachingMaterials';
@@ -146,6 +147,7 @@ function Course({ courseId }: { courseId: string }) {
             {tab === 'challenges' && (
               <ChallengesManager apiBase={`${base}/challenges`} canManage={course.permissions.includes('MANAGE_ASSESSMENTS')} canReview={course.permissions.includes('GRADE')} />
             )}
+            {tab === 'games' && <LiveGameLauncher courseId={course.id} />}
             {tab === 'materials' && <TeachingMaterials courseId={course.id} sessions={course.sessions} onChange={updateSession} />}
             {tab === 'attendance' && (
               <AttendancePanel

@@ -47,6 +47,7 @@ When a release reaches staging, change its "Merged" entries to "Staging"; when i
 7. [Certificates](#7-certificates)
 8. [Points, badges and leaderboards](#8-points-badges-and-leaderboards)
    - [Cohort challenges](#81-cohort-challenges)
+   - [Quiz games](#82-quiz-games)
 9. [The speaker portal](#9-the-speaker-portal)
    - [Consultations](#95-consultations-paid-11-calls)
 10. [Live sessions (admin side)](#10-live-sessions-admin-side)
@@ -89,6 +90,8 @@ on, when their role there has the permission (see [9.4](#94-course-staff-and-the
 | Enter a challenge (open to all members, or of an enrolled course) | | own | own | own¹ | own¹ | own¹ | own¹ | own¹ | own¹ |
 | Course challenges: create and edit (Manage assessments), review entries (Grade) | | staff³ | staff³ | ✓ | ✓ | | | | |
 | Admin → Challenges: any challenge, review queue | | | | ✓ | ✓ | | | | |
+| Play quiz games (speed round, daily challenge, join a live game) of an enrolled course | | own | own | own¹ | own¹ | own¹ | own¹ | own¹ | own¹ |
+| Host a live quiz game (Teaching → Games, Manage assessments) | | staff³ | staff³ | ✓ | ✓ | | | | |
 | Edit session materials (what we cover, recording, links) | | staff³ | staff³ | ✓ | ✓ | ✓ (media fields only, S) | | | |
 | Courses: create, edit, sessions, questions, status | | | | ✓ | ✓ | | read | | |
 | Course staff and roles (Staff tab) | | | | ✓ | ✓ | | | | |
@@ -1476,6 +1479,68 @@ exist) and the names of the finishers **who chose to be shown**. Each challenge 
 
 **Community bot feed** (Merged): the Telegram community bot reads quiz submissions, practical tasks and attendance from the academy and sends the team a daily, weekly or monthly leaderboard of Telegram usernames and scores. It reads only the account id, Telegram username, course and timestamps, for enrolled students whose accounts still exist. The Telegram username stays with the team: it is shown in the group only for members who linked their account and did not opt out. Scores and rules live in the bot (`MLOpsMENACommunity/community-bot`), and academy points are unchanged. Off until `BOT_API_TOKEN` is set.
 
+### 8.2 Quiz games
+
+**Status:** Pending (this PR).
+
+**What:** short games built from the course's own quiz questions, so students practise between
+sessions and in them. Three games: a **speed round** (solo), a **daily challenge** (solo, the same
+questions for everyone) and a **live game** run by the instructor, like Kahoot. No outside service
+and no cost: everything runs on the academy's API and database.
+
+**Where the questions come from:** quizzes marked **Use its questions in the course's quiz games**
+(Assessments → quiz → the box under the draw settings). Only published quizzes, and only their
+single-choice and true/false questions with a right option. A quiz that counts for the certificate
+can't be marked (the games show each answer at once). The games open when the course has at least
+5 such questions; the learn page then shows a **Quiz games** card (Play, Join with a PIN).
+
+**Students** (`/learn/{slug}/games`, enrolled students; ACADEMIC admins can look but not play):
+
+- **Speed round:** 10 random questions, 20 seconds each. After each answer: right or wrong, the
+  right option and the question's explanation. Up to 20 rounds a day per course.
+- **Daily challenge:** 5 questions a day, picked the same for everyone in the course (changes at
+  Cairo midnight), one try a day, with a **day streak** (days in a row).
+- **Scoring (all games):** a right answer is worth 500–1,000 by speed (1,000 at once, 500 at the
+  last second) plus 100 per right answer in a row before it (at most +500); wrong or late = 0. The
+  server times each answer from when it sent the question and never sends the answer key before
+  the answer. Single-choice options are shuffled per round (per game for live games).
+- **Boards:** today's daily challenge and the best speed rounds, top 10 plus your own row. Names
+  (first name + last initial) only for students who opted in to the course leaderboard; others
+  show as "A student".
+- **Course points** (ledger reason `GAME`): one per right answer in solo games, at most **20 a day**
+  per course (source `GAME_DAY`). They count toward points and leaderboards, never toward a
+  certificate rule.
+
+**Live game** (like Kahoot):
+
+1. Course staff with **Manage assessments** (and SUPER/ACADEMIC admins) open **Teaching → {course} →
+   Games**, choose the number of questions (3–30) and seconds per question (10–60) and press **Open a
+   live game**. Opening a new game ends the course's previous open one.
+2. The host screen (`/teach/courses/{id}/live/{gameId}`, for screen sharing or a projector) shows
+   the join address `/play` and a **6-digit PIN**, and the names as students join.
+3. Students open `/play` (or the Quiz games page), enter the PIN and see their name on the screen.
+   Only students enrolled in the course can join (up to 500).
+4. **Start**: everyone gets the same question with a countdown; the question and the four coloured
+   tiles (with shapes) show on the phones too, for online sessions. The question closes when the
+   time is up or everyone answered (or **Show the answer**). The host sees how many picked each
+   option, the right one, the explanation and the top 5; each phone shows right/wrong, the points,
+   the streak and its rank.
+5. **Next** until the last question, then the **podium**. Ending gives each player one course point
+   per right answer plus 10/6/3 for the top three (source `LIVE_GAME`, once per game). A game left
+   for 60 minutes ends by itself.
+
+**Load:** the live screens get updates over one server-sent-events stream each (no polling); a
+change is built once and sent to everyone, and the "answered" counter is sent at most every 0.4 s.
+
+**API:** `GET /api/learn/:slug/games`, `POST /api/learn/:slug/games/{speed|daily}`,
+`GET /api/games/rounds/:id`, `POST /api/games/rounds/:id/answer`, `POST /api/live-games/join`,
+`GET /api/live-games/:id`, `GET /api/live-games/:id/events` (SSE), `POST /api/live-games/:id/answer`;
+staff: `GET /api/teach/courses/:courseId/live-games/pool`, `POST …/live-games`,
+`GET …/live-games/:id`, `POST …/live-games/:id/action` (START, REVEAL, NEXT, END),
+`GET …/live-games/:id/events` (SSE).
+
+---
+
 ## 9. The speaker portal
 
 **Status:** Live.
@@ -2121,6 +2186,7 @@ One entry per pull request in the academy repository. Newest first.
 
 | PR | Change | Status |
 |---|---|---|
+| #PRNUM | **Quiz games** ([8.2](#82-quiz-games)): a speed round, a daily challenge and Kahoot-style live games built from the questions of quizzes marked **Use in games** (single choice and true/false; not certificate quizzes). Server-timed answers, streaks, boards, up to 20 course points a day from solo games and points for live game players (new ledger reason `GAME`). Teaching → **Games** tab hosts a live game with a 6-digit PIN; students join at `/play`; live screens update over server-sent events. Migration `20261226090000_quiz_games` (tables `GameRound`, `LiveGame`, `LiveGamePlayer`, `LiveGameAnswer`; `Assessment.useInGames`; `PointsReason` gains `GAME`) (en/ar/fr) | Pending |
 | #193 | **One transfer, one purchase** ([4.5](#45-payments-paid-courses)): a course payment whose screenshot or reference was already used for a consultation payment is now flagged as a duplicate in Admin → Payments, and its page lists those calls (consultations already checked course payments the other way). No migration (en/ar/fr) | Pending |
 | #191 | **Home page speakers: 7 and See more** ([2.4](#24-speakers)): the home page shows the first 7 speakers by Order on the home page, then a **See more speakers** tile ("+N") that opens /speakers. No migration | Pending |
 | #190 | **Expert settings save** ([9.5](#95-consultations-paid-11-calls)): Save on /consultations/expert answered "Not found" (wrong API path); experts can now save their sessions, prices, hours and meeting link. No migration | Pending |

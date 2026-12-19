@@ -589,9 +589,15 @@ export const assessmentInputSchema = z
     /** Quizzes: each attempt draws this many of the questions (null = all of them). */
     drawCount: z.coerce.number().int().min(1).max(MAX_DRAW_COUNT).nullish().transform((v) => v ?? null),
     balanceByTopic: z.boolean().default(false),
+    /** Quizzes: its single-choice and true/false questions feed the course's quiz games. */
+    useInGames: z.boolean().default(false),
     questions: z.array(quizQuestionInputSchema).max(MAX_QUESTIONS).default([]),
   })
   .superRefine((a, ctx) => {
+    if (a.useInGames && a.countsForCertificate) {
+      // The games show each answer right away, so a certificate quiz would give its key away.
+      ctx.addIssue({ code: 'custom', path: ['useInGames'], message: 'A quiz that counts for the certificate can’t be used in games' });
+    }
     if (a.type === 'QUIZ') {
       if (a.status === 'PUBLISHED' && a.questions.length === 0) {
         ctx.addIssue({ code: 'custom', path: ['questions'], message: 'Add at least one question before publishing' });

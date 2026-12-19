@@ -664,3 +664,15 @@ html[lang='ar'] {
     display: none;
   }
 }
+
+/* Quiz games: the podium's bars grow in. */
+@keyframes podium {
+  from {
+    transform: scaleY(0);
+    transform-origin: bottom;
+  }
+  to {
+    transform: scaleY(1);
+    transform-origin: bottom;
+  }
+}

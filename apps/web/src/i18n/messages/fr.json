@@ -268,7 +268,17 @@
       "TEAM_DATA_KEY_MISSING": "Les coordonnées de paiement de l'équipe sont désactivées sur ce serveur. Demandez à la personne qui gère le serveur de définir TEAM_DATA_KEY.",
       "TEAM_EMAIL_TAKEN": "Une autre personne de cette liste a déjà cette adresse.",
       "COUPON_CODE_TAKEN": "Ce code est déjà utilisé. Choisissez-en un autre.",
-      "EXPERT_NOT_FOUND": "Configurez d'abord cet intervenant comme expert."
+      "EXPERT_NOT_FOUND": "Configurez d'abord cet intervenant comme expert.",
+      "GAMES_NOT_READY": "Ce cours n’a pas encore de questions de jeu.",
+      "GAMES_DAILY_LIMIT": "Assez de sprints pour aujourd’hui. Revenez demain !",
+      "GAME_FINISHED": "Cette partie est terminée.",
+      "GAME_ALREADY_ANSWERED": "Vous avez déjà répondu à cette question.",
+      "LIVE_GAME_NOT_FOUND": "Aucun jeu en cours avec ce code. Vérifiez le code à l’écran.",
+      "LIVE_GAME_NOT_ENROLLED": "Ce jeu est réservé aux étudiants de son cours.",
+      "LIVE_GAME_FULL": "Ce jeu est complet.",
+      "LIVE_GAME_CLOSED": "Le temps est écoulé pour cette question.",
+      "LIVE_GAME_ANSWERED": "Vous avez déjà répondu.",
+      "LIVE_GAME_ENDED": "Ce jeu est terminé."
     },
     "termsNotice": "En créant un compte, vous acceptez les {terms} et la {privacy}.",
     "googleHint": "Si vous vous êtes inscrit avec Google, utilisez « Continuer avec Google ».",
@@ -1802,7 +1812,9 @@
         "practicePresetApplied": "Paramètres d’examen d’entraînement appliqués. Vérifiez le nombre tiré et la durée limite, puis enregistrez.",
         "drawCount": "Questions par tentative",
         "drawCountHint": "Vide = toutes les questions. Sinon chaque tentative tire ce nombre parmi les questions ci-dessous (une banque de questions).",
-        "balanceByTopic": "Équilibrer le tirage entre les thèmes (chaque thème en proportion de son nombre de questions)"
+        "balanceByTopic": "Équilibrer le tirage entre les thèmes (chaque thème en proportion de son nombre de questions)",
+        "useInGames": "Utiliser ses questions dans les jeux du cours",
+        "useInGamesHint": "Ses questions à choix unique et vrai/faux apparaissent dans le sprint, le défi du jour et les jeux en direct, qui montrent chaque réponse aussitôt. Pas pour les quiz qui comptent pour le certificat."
       },
       "builder": {
         "title": "Questions",
@@ -4016,7 +4028,8 @@
       "ATTENDANCE": "Présence",
       "AUTOMATION": "Bonus automatique",
       "CHALLENGE": "Défi",
-      "QA_ANSWER": "Réponse acceptée dans les questions-réponses"
+      "QA_ANSWER": "Réponse acceptée dans les questions-réponses",
+      "GAME": "Jeux de quiz"
     }
   },
   "badges": {
@@ -4513,7 +4526,8 @@
       "certificates": "Certificats",
       "automation": "Automatisation",
       "challenges": "Défis",
-      "qa": "Questions-réponses"
+      "qa": "Questions-réponses",
+      "games": "Jeux"
     },
     "details": {
       "adminOnly": "Le statut, l'adresse, le prix et les formateurs du cours restent gérés par l'équipe de l'académie."
@@ -5101,5 +5115,119 @@
     "days": "{count, plural, one {# jour} other {# jours}}",
     "cta": "Voir l'offre",
     "hide": "Masquer l'offre"
+  },
+  "games": {
+    "title": "Jeux de quiz",
+    "intro": "Révisez le cours avec des jeux rapides : répondez vite, enchaînez les bonnes réponses et grimpez au classement. Chaque bonne réponse rapporte aussi des points du cours.",
+    "cardText": "Un sprint, un nouveau défi chaque jour et des jeux en direct pendant les sessions.",
+    "cardPlay": "Jouer",
+    "cardJoin": "Rejoindre avec un code",
+    "pointsToday": "Points du cours gagnés en jouant aujourd’hui : {points} sur {cap}",
+    "notReady": "Ce cours n’a pas encore de questions de jeu. Elles viennent des quiz que l’équipe marque « Utiliser ses questions dans les jeux du cours ».",
+    "notEnrolled": "Les jeux sont réservés aux étudiants de ce cours.",
+    "previewOnly": "Vous êtes en aperçu : seuls les étudiants inscrits peuvent jouer.",
+    "play": "Jouer",
+    "playAgain": "Rejouer",
+    "continue": "Continuer",
+    "next": "Suivant",
+    "skip": "Passer",
+    "seeScore": "Voir mon score",
+    "backToGames": "Retour aux jeux",
+    "questionOf": "Question {n} sur {total}",
+    "secondsLeft": "{seconds, plural, one {# seconde restante} other {# secondes restantes}}",
+    "correct": "Bonne réponse !",
+    "wrong": "Pas tout à fait",
+    "timeUp": "Temps écoulé",
+    "tooLate": "Juste, mais trop tard",
+    "rightAnswer": "Bonne réponse",
+    "streakNow": "{count} d’affilée !",
+    "coursePoints": "+{points} points du cours",
+    "you": "Vous",
+    "aStudent": "Un étudiant",
+    "boardNames": "Les noms apparaissent sous la forme prénom et initiale du nom pour les étudiants qui ont choisi de figurer au classement du cours.",
+    "reconnecting": "Reconnexion…",
+    "shape": {
+      "triangle": "Triangle",
+      "diamond": "Losange",
+      "circle": "Cercle",
+      "square": "Carré"
+    },
+    "speed": {
+      "title": "Sprint",
+      "text": "{questions} questions, {seconds} secondes chacune. Plus vous répondez vite, plus vous marquez.",
+      "best": "Votre record : {score}",
+      "noBest": "Pas encore de score : établissez votre premier record.",
+      "today": "{count, plural, =0 {Aucune partie aujourd’hui} one {# partie aujourd’hui} other {# parties aujourd’hui}}",
+      "board": "Meilleurs sprints",
+      "boardEmpty": "Aucune partie pour l’instant. Soyez le premier !"
+    },
+    "daily": {
+      "title": "Défi du jour",
+      "text": "{questions} questions par jour, les mêmes pour tout le cours. Un essai par jour.",
+      "play": "Jouer le défi du jour",
+      "streak": "🔥 {days, plural, one {# jour d’affilée} other {# jours d’affilée}}",
+      "noStreak": "Jouez aujourd’hui pour commencer une série.",
+      "doneToday": "Fait aujourd’hui : {score} ({right}/{total} justes)",
+      "newEveryDay": "De nouvelles questions chaque jour à minuit (heure du Caire).",
+      "comeBack": "Revenez demain pour de nouvelles questions",
+      "board": "Défi du jour",
+      "boardEmpty": "Personne n’a encore joué aujourd’hui."
+    },
+    "live": {
+      "title": "Jeu en direct",
+      "text": "Pendant une session en direct, votre formateur affiche un code. Rejoignez depuis votre téléphone et jouez ensemble.",
+      "openNow": "Un jeu en direct est ouvert : rejoignez-le !",
+      "noneNow": "Pas de jeu en direct pour le moment."
+    },
+    "join": {
+      "title": "Rejoindre un jeu en direct",
+      "intro": "Saisissez le code affiché sur l’écran de votre formateur.",
+      "pin": "Code du jeu",
+      "pinPlaceholder": "Code à 6 chiffres",
+      "button": "Rejoindre",
+      "badPin": "Saisissez le code à 6 chiffres."
+    },
+    "player": {
+      "youreIn": "Vous êtes dans la partie !",
+      "seeName": "Cherchez « {name} » à l’écran.",
+      "waiting": "{count, plural, one {# joueur pour l’instant. La partie commence bientôt.} other {# joueurs pour l’instant. La partie commence bientôt.}}",
+      "locked": "Réponse enregistrée",
+      "answered": "{answered} sur {players} ont répondu",
+      "rankNow": "Vous êtes n° {rank}",
+      "gameOver": "Partie terminée",
+      "finalRank": "Vous terminez n° {rank} sur {players}",
+      "rightAnswers": "{right} sur {total} justes"
+    },
+    "finished": {
+      "title": "Partie terminée",
+      "right": "Bonnes réponses",
+      "bestStreak": "Meilleure série"
+    },
+    "host": {
+      "title": "Animer un jeu en direct",
+      "intro": "Comme Kahoot : partagez votre écran ou projetez-le, les étudiants rejoignent sur leur téléphone avec un code et tout le monde répond à la même question contre la montre.",
+      "pool": "{count, plural, =0 {Pas encore de questions de jeu.} one {# question de jeu} other {# questions de jeu}} (des quiz marqués « Utiliser ses questions dans les jeux du cours »).",
+      "notReady": "Marquez au moins un quiz « Utiliser ses questions dans les jeux du cours » dans l’onglet Évaluations (il faut {min} questions à choix unique ou vrai/faux). N’utilisez pas les quiz qui comptent pour le certificat.",
+      "questions": "Questions",
+      "seconds": "Temps par question",
+      "secondsValue": "{seconds} secondes",
+      "start": "Ouvrir un jeu en direct",
+      "howItWorks": "Chaque joueur gagne un point du cours par bonne réponse, et 10, 6 et 3 de plus pour les trois premiers. Ouvrir un nouveau jeu termine l’ancien.",
+      "pinLabel": "Code",
+      "joinAt": "Rejoignez sur",
+      "withPin": "avec le code du jeu",
+      "copyLink": "Copier le lien",
+      "players": "{count, plural, =0 {Aucun joueur pour l’instant} one {# joueur} other {# joueurs}}",
+      "startGame": "Commencer",
+      "waitingPlayers": "En attente des joueurs…",
+      "answered": "{answered} sur {players} ont répondu",
+      "showAnswer": "Montrer la réponse",
+      "podium": "Afficher le podium",
+      "end": "Terminer le jeu",
+      "winners": "Les gagnants",
+      "pointsGiven": "Les points du cours ont été ajoutés pour chaque joueur.",
+      "newGame": "Retour à l’onglet Jeux",
+      "picked": "{count, plural, one {# a choisi} other {# ont choisi}}"
+    }
   }
 }

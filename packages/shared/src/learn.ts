@@ -159,6 +159,8 @@ export interface LearnCourseDto {
   selfPaced: boolean;
   /** False for an admin previewing a course they aren't enrolled in: lessons can't be completed. */
   canTrackProgress: boolean;
+  /** Questions in the course's quiz games (from quizzes marked "Use in games"); the games open at GAME_MIN_QUESTIONS. */
+  gameQuestions: number;
   deliveryPlatform: DeliveryPlatform;
   recordingsPlatform: RecordingsPlatform;
   youtubePlaylistUrl: string | null;

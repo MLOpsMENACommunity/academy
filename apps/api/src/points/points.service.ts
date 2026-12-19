@@ -169,6 +169,15 @@ export class PointsService {
     return this.syncSource({ userId, courseId, sourceType: POINTS_SOURCES.CHALLENGE, sourceId: entryId, reason: 'CHALLENGE' }, points, now);
   }
 
+  /**
+   * Quiz games: `source` is GAME_DAY (solo games, one source per course and Cairo day, capped)
+   * or LIVE_GAME (one per game). Setting the target again never adds the points twice.
+   */
+  async syncGame(userId: string, courseId: string, sourceType: typeof POINTS_SOURCES.GAME_DAY | typeof POINTS_SOURCES.LIVE_GAME, sourceId: string, points: number, now = new Date()): Promise<number> {
+    if (points > 0 && !(await this.active(userId))) return 0;
+    return this.syncSource({ userId, courseId, sourceType, sourceId, reason: 'GAME' }, points, now);
+  }
+
   /** Deleted (or anonymised) accounts never gain points or badges again. */
   private async active(userId: string): Promise<boolean> {
     const u = await this.prisma.user.findUnique({ where: { id: userId }, select: { deletedAt: true } });
