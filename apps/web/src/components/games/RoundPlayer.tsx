@@ -13,7 +13,16 @@ import { useI18n } from '@/i18n/client';
 import { intlLocale } from '@/i18n/config';
 import { api } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
-import { AnswerTiles, Countdown, localText, questionText, useCountdown } from './game-ui';
+import { useFx } from './fx';
+import {
+  AnswerTiles,
+  Countdown,
+  CountUp,
+  GameStage,
+  localText,
+  questionText,
+  useCountdown,
+} from './game-ui';
 
 /** /learn/{slug}/games/round/{id}: one solo round (speed round or daily challenge), a question at a time. */
 export function RoundPlayer({ slug, roundId }: { slug: string; roundId: string }) {
@@ -30,6 +39,8 @@ function Round({ slug, roundId }: { slug: string; roundId: string }) {
   const [error, setError] = useState<string | null>(null);
   const [again, setAgain] = useState(false);
   const sending = useRef(false);
+  const [fx, fire] = useFx();
+  const celebrated = useRef(false);
   const fmt = new Intl.NumberFormat(intlLocale(locale));
   const back = `/${locale}/learn/${slug}/games`;
 
@@ -57,6 +68,8 @@ function Round({ slug, roundId }: { slug: string; roundId: string }) {
         );
         setResult(r);
         setEndsAt(null);
+        if (r.correct) fire(r.streak >= 3 ? 'streak' : 'right', r.points);
+        else fire('wrong');
         setRound((x) => (x ? { ...x, score: r.score, streak: r.streak } : x));
       } catch (err) {
         setError(errorMessage(err, t));
@@ -64,7 +77,7 @@ function Round({ slug, roundId }: { slug: string; roundId: string }) {
         sending.current = false;
       }
     },
-    [roundId, result, t],
+    [roundId, result, t, fire],
   );
 
   const msLeft = useCountdown(endsAt);
@@ -72,6 +85,16 @@ function Round({ slug, roundId }: { slug: string; roundId: string }) {
   useEffect(() => {
     if (msLeft === 0 && !result && round && !round.finished) void send('none');
   }, [msLeft, result, round, send]);
+
+  // The final screen: a big celebration once.
+  const done = Boolean(round?.finished && !result);
+  useEffect(() => {
+    if (!done || !round || celebrated.current) return;
+    celebrated.current = true;
+    window.scrollTo({ top: 0 });
+    if (round.correctCount === round.total) fire('perfect');
+    else if (round.correctCount >= round.total / 2) fire('win');
+  }, [done, round, fire]);
 
   const playAgain = async () => {
     setAgain(true);
@@ -88,12 +111,14 @@ function Round({ slug, roundId }: { slug: string; roundId: string }) {
 
   if (error) {
     return (
-      <Container className="max-w-2xl py-10">
-        <Alert tone="danger">{error}</Alert>
-        <Link href={back} className={buttonClass('secondary', 'md', 'mt-4')}>
-          {t('games.backToGames')}
-        </Link>
-      </Container>
+      <GameStage>
+        <Container className="max-w-2xl py-10">
+          <Alert tone="danger">{error}</Alert>
+          <Link href={back} className={buttonClass('secondary', 'md', 'mt-4')}>
+            {t('games.backToGames')}
+          </Link>
+        </Container>
+      </GameStage>
     );
   }
   if (!round) return <PageSpinner />;
@@ -103,38 +128,50 @@ function Round({ slug, roundId }: { slug: string; roundId: string }) {
   if (round.finished && !result) {
     const perfect = round.correctCount === round.total;
     return (
-      <Container className="max-w-xl py-10 text-center">
-        <p className="text-sm font-semibold text-muted">{modeTitle}</p>
-        <p aria-hidden className="mt-4 text-6xl motion-safe:animate-bounce">
-          {perfect ? '🏆' : round.correctCount >= round.total / 2 ? '🎉' : '💪'}
-        </p>
-        <h1 className="mt-4 text-3xl">{t('games.finished.title')}</h1>
-        <p className="mt-2 text-5xl font-bold text-primary tabular-nums">
-          {fmt.format(round.score)}
-        </p>
-        <dl className="mx-auto mt-6 grid max-w-sm grid-cols-2 gap-3 text-sm">
-          <div className="rounded-xl border border-line p-3">
-            <dt className="text-muted">{t('games.finished.right')}</dt>
-            <dd className="text-xl font-bold">
-              {round.correctCount}/{round.total}
-            </dd>
+      <GameStage>
+        {fx}
+        <Container className="max-w-xl py-10 text-center">
+          <p className="text-soft text-sm font-semibold">{modeTitle}</p>
+          <p aria-hidden className="g-pop mt-4 text-7xl">
+            <span className="g-float-idle inline-block">
+              {perfect ? '🏆' : round.correctCount >= round.total / 2 ? '🎉' : '💪'}
+            </span>
+          </p>
+          <h1 className="g-rise mt-4 text-3xl text-white sm:text-4xl">
+            {t('games.finished.title')}
+          </h1>
+          <p className="mt-3 text-6xl font-black text-[#ffe08a] tabular-nums drop-shadow-[0_6px_24px_rgb(255_200_80/0.45)]">
+            <CountUp value={round.score} start={0} ms={1400} />
+          </p>
+          <dl className="mx-auto mt-8 grid max-w-sm grid-cols-2 gap-3 text-sm">
+            <div className="glass g-pop rounded-2xl p-4" style={{ animationDelay: '200ms' }}>
+              <dt className="text-soft">{t('games.finished.right')}</dt>
+              <dd className="mt-1 text-2xl font-bold">
+                {round.correctCount}/{round.total}
+              </dd>
+            </div>
+            <div className="glass g-pop rounded-2xl p-4" style={{ animationDelay: '350ms' }}>
+              <dt className="text-soft">{t('games.finished.bestStreak')}</dt>
+              <dd className="mt-1 text-2xl font-bold">
+                <span aria-hidden className="g-flame">
+                  🔥
+                </span>{' '}
+                {round.bestStreak}
+              </dd>
+            </div>
+          </dl>
+          <div className="mt-8 flex flex-wrap justify-center gap-3">
+            {round.mode === 'SPEED' && (
+              <Button size="lg" onClick={playAgain} loading={again}>
+                {t('games.playAgain')}
+              </Button>
+            )}
+            <Link href={back} className={buttonClass('secondary', 'lg')}>
+              {t('games.backToGames')}
+            </Link>
           </div>
-          <div className="rounded-xl border border-line p-3">
-            <dt className="text-muted">{t('games.finished.bestStreak')}</dt>
-            <dd className="text-xl font-bold">🔥 {round.bestStreak}</dd>
-          </div>
-        </dl>
-        <div className="mt-8 flex flex-wrap justify-center gap-3">
-          {round.mode === 'SPEED' && (
-            <Button size="lg" onClick={playAgain} loading={again}>
-              {t('games.playAgain')}
-            </Button>
-          )}
-          <Link href={back} className={buttonClass('secondary', 'lg')}>
-            {t('games.backToGames')}
-          </Link>
-        </div>
-      </Container>
+        </Container>
+      </GameStage>
     );
   }
 
@@ -151,100 +188,122 @@ function Round({ slug, roundId }: { slug: string; roundId: string }) {
   else if (picked) marks[picked] = 'picked';
 
   return (
-    <Container className="max-w-3xl py-6 sm:py-10">
-      <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
-        <Link
-          href={back}
-          className="inline-flex min-h-11 items-center gap-1.5 text-muted hover:underline"
-        >
-          <span aria-hidden className="inline-block rtl:rotate-180">
-            ←
-          </span>
-          {modeTitle}
-        </Link>
-        <span className="flex items-center gap-4 font-semibold">
-          <span>
-            {t('games.questionOf', {
-              n: Math.min(round.index + 1, round.total),
-              total: round.total,
-            })}
-          </span>
-          {round.streak > 1 && <span className="text-warning">🔥 {round.streak}</span>}
-          <span className="tabular-nums">⭐ {fmt.format(round.score)}</span>
-        </span>
-      </div>
-      <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-line" aria-hidden>
-        <span
-          className="block h-full bg-primary"
-          style={{ width: `${(round.index / round.total) * 100}%` }}
-        />
-      </div>
-
-      {q && (
-        <>
-          <h1 className="mt-6 text-xl leading-relaxed font-semibold sm:text-2xl" dir="auto">
-            {questionText(locale, q)}
-          </h1>
-          {!result && msLeft !== null && (
-            <div className="mt-4">
-              <Countdown msLeft={msLeft} totalMs={round.seconds * 1000} />
-            </div>
-          )}
-          <div className="mt-6">
-            <AnswerTiles
-              options={q.options}
-              onPick={(id) => void send(id)}
-              disabled={Boolean(picked) || Boolean(result)}
-              marks={marks}
-            />
-          </div>
-          {!q.options.length && !result && (
-            <Button className="mt-4" variant="secondary" onClick={() => void send('none')}>
-              {t('games.skip')}
-            </Button>
-          )}
-        </>
-      )}
-
-      {result && (
-        <div
-          role="status"
-          className={`mt-6 rounded-card p-5 text-white ${result.correct ? 'bg-[#237a0b]' : 'bg-[#c8102e]'} motion-safe:animate-[a-card-in_300ms_ease-out]`}
-        >
-          <p className="text-2xl font-bold">
-            {result.correct
-              ? `✓ ${t('games.correct')}`
-              : picked === 'none'
-                ? `⏰ ${t('games.timeUp')}`
-                : result.late
-                  ? `⏰ ${t('games.tooLate')}`
-                  : `✗ ${t('games.wrong')}`}
-            {result.correct && (
-              <bdi className="ms-3 tabular-nums" dir="ltr">
-                +{fmt.format(result.points)}
-              </bdi>
+    <GameStage>
+      {fx}
+      <Container className="max-w-3xl py-6 sm:py-10">
+        <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
+          <Link
+            href={back}
+            className="text-soft inline-flex min-h-11 items-center gap-1.5 hover:underline"
+          >
+            <span aria-hidden className="inline-block rtl:rotate-180">
+              ←
+            </span>
+            {modeTitle}
+          </Link>
+          <span className="flex items-center gap-4 font-semibold">
+            <span>
+              {t('games.questionOf', {
+                n: Math.min(round.index + 1, round.total),
+                total: round.total,
+              })}
+            </span>
+            {round.streak > 1 && (
+              <span
+                key={round.streak}
+                className="g-pop glass rounded-full px-3 py-1 text-[#ffd18a]"
+              >
+                <span aria-hidden className="g-flame">
+                  🔥
+                </span>{' '}
+                {round.streak}
+              </span>
             )}
-          </p>
-          {result.correct && result.streak > 1 && (
-            <p className="mt-1 font-semibold">
-              🔥 {t('games.streakNow', { count: result.streak })}
-            </p>
-          )}
-          {(result.explanationEn || result.explanationAr) && (
-            <p className="mt-3 text-white/95" dir="auto">
-              {localText(locale, result.explanationEn ?? '', result.explanationAr)}
-            </p>
-          )}
-          {result.finished && Boolean(result.pointsEarned) && (
-            <p className="mt-3 text-sm font-semibold">
-              {t('games.coursePoints', { points: result.pointsEarned! })}
-            </p>
-          )}
-          <Button variant="secondary" size="lg" className="mt-4" onClick={load} autoFocus>
-            {result.finished ? t('games.seeScore') : t('games.next')}
-          </Button>
+            <span className="glass rounded-full px-3 py-1 tabular-nums">
+              ⭐ <CountUp value={round.score} />
+            </span>
+          </span>
         </div>
-      )}
-    </Container>
+        <div className="mt-3 h-2 overflow-hidden rounded-full bg-white/12" aria-hidden>
+          <span
+            className="block h-full rounded-full bg-gradient-to-r from-[#16c6d8] via-[#72b97b] to-[#ff9912] transition-[width] duration-500 motion-reduce:transition-none"
+            style={{ width: `${(round.index / round.total) * 100}%` }}
+          />
+        </div>
+
+        {q && (
+          <>
+            <h1
+              key={round.index}
+              className="glass glass-sheen g-pop mt-6 rounded-3xl p-5 text-xl leading-relaxed font-semibold text-white sm:p-7 sm:text-2xl"
+              dir="auto"
+            >
+              {questionText(locale, q)}
+            </h1>
+            {!result && msLeft !== null && (
+              <div className="mt-4">
+                <Countdown msLeft={msLeft} totalMs={round.seconds * 1000} />
+              </div>
+            )}
+            <div className="mt-6">
+              <AnswerTiles
+                options={q.options}
+                onPick={(id) => void send(id)}
+                disabled={Boolean(picked) || Boolean(result)}
+                marks={marks}
+              />
+            </div>
+            {!q.options.length && !result && (
+              <Button className="mt-4" variant="secondary" onClick={() => void send('none')}>
+                {t('games.skip')}
+              </Button>
+            )}
+          </>
+        )}
+
+        {result && (
+          <div
+            role="status"
+            className={`glass g-pop mt-6 rounded-3xl border-2 p-5 sm:p-6 ${result.correct ? 'border-[#7ee28d]/80 bg-[#174f20]/60' : 'border-[#ff8a8a]/70 bg-[#7d1a1a]/55'}`}
+          >
+            <p className="text-2xl font-bold text-white">
+              {result.correct
+                ? `✓ ${t('games.correct')}`
+                : picked === 'none'
+                  ? `⏰ ${t('games.timeUp')}`
+                  : result.late
+                    ? `⏰ ${t('games.tooLate')}`
+                    : `✗ ${t('games.wrong')}`}
+              {result.correct && (
+                <bdi className="ms-3 tabular-nums" dir="ltr">
+                  +{fmt.format(result.points)}
+                </bdi>
+              )}
+            </p>
+            {result.correct && result.streak > 1 && (
+              <p className="mt-1 font-semibold">
+                <span aria-hidden className="g-flame">
+                  🔥
+                </span>{' '}
+                {t('games.streakNow', { count: result.streak })}
+              </p>
+            )}
+            {(result.explanationEn || result.explanationAr) && (
+              <p className="mt-3 text-white/95" dir="auto">
+                {localText(locale, result.explanationEn ?? '', result.explanationAr)}
+              </p>
+            )}
+            {result.finished && Boolean(result.pointsEarned) && (
+              <p className="mt-3 text-sm font-semibold">
+                {t('games.coursePoints', { points: result.pointsEarned! })}
+              </p>
+            )}
+            <Button variant="secondary" size="lg" className="mt-4" onClick={load} autoFocus>
+              {result.finished ? t('games.seeScore') : t('games.next')}
+            </Button>
+          </div>
+        )}
+      </Container>
+    </GameStage>
   );
 }

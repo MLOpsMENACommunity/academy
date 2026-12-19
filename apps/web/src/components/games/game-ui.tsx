@@ -1,21 +1,52 @@
 'use client';
 
 import type { GameBoardRowDto, GameOptionDto, GameQuestionDto, Locale } from '@academy/shared';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useI18n } from '@/i18n/client';
 import { intlLocale } from '@/i18n/config';
 
 /**
- * The look shared by every quiz game: four coloured answer tiles with a shape each (so colour is
- * never the only cue), a countdown and small leaderboards. The colours keep white bold text at
- * 3:1 or more (large text).
+ * The look shared by every quiz game: a dark glass arena, four tinted-glass answer tiles with a
+ * shape each (so colour is never the only cue), a countdown and small leaderboards. Each tint
+ * keeps bold white text at 3:1 or more (large text); the deep end of the gradient only adds contrast.
  */
 export const TILES = [
-  { bg: 'bg-[#c8102e]', ring: 'ring-[#c8102e]', shape: '▲', name: 'triangle' },
-  { bg: 'bg-[#1368ce]', ring: 'ring-[#1368ce]', shape: '◆', name: 'diamond' },
-  { bg: 'bg-[#a86b00]', ring: 'ring-[#a86b00]', shape: '●', name: 'circle' },
-  { bg: 'bg-[#237a0b]', ring: 'ring-[#237a0b]', shape: '■', name: 'square' },
+  {
+    tint: '#0b8796',
+    deep: '#064f59',
+    glow: 'rgb(22 198 216 / 0.35)',
+    shape: '▲',
+    name: 'triangle',
+  },
+  { tint: '#d14b16', deep: '#7d2a0a', glow: 'rgb(255 120 60 / 0.35)', shape: '◆', name: 'diamond' },
+  { tint: '#b26f0a', deep: '#6b4104', glow: 'rgb(229 161 58 / 0.35)', shape: '●', name: 'circle' },
+  { tint: '#2f8a3c', deep: '#174f20', glow: 'rgb(114 185 123 / 0.35)', shape: '■', name: 'square' },
 ] as const;
+
+export const tileStyle = (i: number) => {
+  const look = tile(i);
+  return {
+    '--tile': look.tint,
+    '--tile-deep': look.deep,
+    '--tile-glow': look.glow,
+  } as React.CSSProperties;
+};
+
+/** The dark glass arena every game screen sits in (full width, under the site header). */
+export function GameStage({
+  children,
+  className = '',
+}: {
+  children: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <div className={`game-stage min-h-[calc(100dvh-4rem)] ${className}`}>
+      <span className="game-blob" aria-hidden />
+      {children}
+    </div>
+  );
+}
 
 export const tile = (i: number) => TILES[i % TILES.length]!;
 
@@ -30,6 +61,39 @@ export function optionLabel(locale: Locale, o: GameOptionDto): string {
 
 export function questionText(locale: Locale, q: GameQuestionDto): string {
   return localText(locale, q.promptEn, q.promptAr);
+}
+
+/** A number that counts up to `value` (instantly for people who ask for less motion). */
+export function CountUp({
+  value,
+  start,
+  ms = 900,
+}: {
+  value: number;
+  start?: number;
+  ms?: number;
+}) {
+  const { locale } = useI18n();
+  const [shown, setShown] = useState(start ?? value);
+  const from = useRef(start ?? value);
+  useEffect(() => {
+    const begin = from.current;
+    from.current = value;
+    if (begin === value || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setShown(value);
+      return;
+    }
+    const t0 = performance.now();
+    let raf = 0;
+    const step = (now: number) => {
+      const k = Math.min(1, (now - t0) / ms);
+      setShown(Math.round(begin + (value - begin) * (1 - Math.pow(1 - k, 3))));
+      if (k < 1) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [value, ms]);
+  return <>{new Intl.NumberFormat(intlLocale(locale)).format(shown)}</>;
 }
 
 /** Milliseconds left until `endsAt` (by this browser's clock, corrected by `offsetMs`), ticking ~10 times a second. */
@@ -57,19 +121,35 @@ export function Countdown({
   const seconds = Math.ceil(msLeft / 1000);
   const share = Math.max(0, Math.min(1, msLeft / totalMs));
   const big = size === 'lg';
+  const urgent = seconds <= 5;
+  const colour = urgent ? '#ff5a5f' : share > 0.5 ? '#16c6d8' : '#ffb347';
   return (
-    <div className="flex items-center gap-3">
+    <div className="flex items-center gap-4">
       <span
         role="timer"
         aria-label={t('games.secondsLeft', { seconds })}
-        className={`grid shrink-0 place-items-center rounded-full font-bold tabular-nums ${big ? 'size-20 text-3xl' : 'size-12 text-xl'} ${seconds <= 5 ? 'bg-danger text-white' : 'bg-primary text-white'}`}
+        className={`relative grid shrink-0 place-items-center rounded-full font-extrabold text-white tabular-nums ${big ? 'size-24 text-4xl' : 'size-16 text-2xl'} ${urgent ? 'g-urgent' : ''}`}
+        style={{
+          background: `conic-gradient(${colour} ${share * 360}deg, rgb(255 255 255 / 0.12) 0deg)`,
+          boxShadow: `0 0 28px ${colour}66`,
+        }}
       >
-        {seconds}
-      </span>
-      <span className="h-2 w-full overflow-hidden rounded-full bg-line" aria-hidden>
         <span
-          className="block h-full rounded-full bg-primary transition-[width] duration-100 ease-linear motion-reduce:transition-none"
-          style={{ width: `${share * 100}%` }}
+          className={`glass grid place-items-center rounded-full bg-[#0e1626]/80 ${big ? 'size-20' : 'size-13'}`}
+        >
+          <span key={seconds} className="g-tick inline-block">
+            {seconds}
+          </span>
+        </span>
+      </span>
+      <span className="h-3 w-full overflow-hidden rounded-full bg-white/12" aria-hidden>
+        <span
+          className="block h-full rounded-full transition-[width] duration-100 ease-linear motion-reduce:transition-none"
+          style={{
+            width: `${share * 100}%`,
+            background: `linear-gradient(90deg, ${colour}, #ffffff)`,
+            boxShadow: `0 0 14px ${colour}`,
+          }}
         />
       </span>
     </div>
@@ -94,32 +174,38 @@ export function AnswerTiles({
 }) {
   const { locale, t } = useI18n();
   return (
-    <ul className={`grid gap-3 ${options.length > 2 ? 'sm:grid-cols-2' : 'grid-cols-2'}`}>
+    <ul className={`grid gap-3 sm:gap-4 ${options.length > 2 ? 'sm:grid-cols-2' : 'grid-cols-2'}`}>
       {options.map((o, i) => {
         const look = tile(i);
         const mark = marks?.[o.id];
         const label = optionLabel(locale, o);
         return (
-          <li key={o.id}>
+          <li key={o.id} className="g-pop" style={{ animationDelay: `${i * 70}ms` }}>
             <button
               type="button"
               disabled={disabled || !onPick}
               onClick={() => onPick?.(o.id)}
+              data-mark={mark}
+              style={tileStyle(i)}
               aria-label={showLabels ? undefined : `${t(`games.shape.${look.name}`)}: ${label}`}
-              className={`flex w-full items-center gap-3 rounded-xl px-4 text-start font-bold text-white shadow-sm transition ${look.bg} ${large ? 'min-h-24 text-xl sm:min-h-28 sm:text-2xl' : 'min-h-16 text-lg'} ${
-                mark === 'faded' || mark === 'wrong' ? 'opacity-40' : ''
-              } ${mark === 'picked' ? 'ring-4 ring-fg ring-offset-2' : ''} ${mark === 'right' ? 'ring-4 ring-success ring-offset-2' : ''} enabled:hover:brightness-110 enabled:active:scale-[0.98] motion-reduce:transition-none disabled:cursor-default`}
+              className={`game-tile flex w-full items-center gap-3 rounded-2xl px-4 text-start font-bold disabled:cursor-default ${large ? 'min-h-24 text-xl sm:min-h-28 sm:text-2xl' : 'min-h-18 text-lg'}`}
             >
-              <span aria-hidden className="text-2xl">
+              <span
+                aria-hidden
+                className="grid size-10 shrink-0 place-items-center rounded-xl bg-white/20 text-xl shadow-inner"
+              >
                 {look.shape}
               </span>
               {showLabels && (
-                <span className="min-w-0 flex-1 break-words" dir="auto">
+                <span className="relative min-w-0 flex-1 break-words" dir="auto">
                   {label}
                 </span>
               )}
               {mark === 'right' && (
-                <span aria-label={t('games.rightAnswer')} className="ms-auto text-2xl">
+                <span
+                  aria-label={t('games.rightAnswer')}
+                  className="g-pop ms-auto grid size-9 shrink-0 place-items-center rounded-full bg-white text-xl text-[#174f20]"
+                >
                   ✓
                 </span>
               )}
@@ -135,32 +221,40 @@ export function GameBoard({
   rows,
   title,
   empty,
+  icon = '🏆',
 }: {
   rows: GameBoardRowDto[] | { rank: number; name: string; score: number; me?: boolean }[];
   title: string;
   empty: string;
+  icon?: string;
 }) {
   const { locale, t } = useI18n();
   const fmt = new Intl.NumberFormat(intlLocale(locale));
   return (
-    <section className="rounded-card border border-line bg-card p-5">
-      <h2 className="text-lg">{title}</h2>
+    <section className="glass rounded-3xl p-5 sm:p-6">
+      <h2 className="flex items-center gap-2 text-lg text-white">
+        <span aria-hidden className="g-float-idle inline-block">
+          {icon}
+        </span>
+        {title}
+      </h2>
       {rows.length === 0 ? (
-        <p className="mt-2 text-sm text-muted">{empty}</p>
+        <p className="text-soft mt-2 text-sm">{empty}</p>
       ) : (
-        <ol className="mt-3 divide-y divide-line">
+        <ol className="mt-4 space-y-2">
           {rows.map((r, i) => (
             <li
               key={`${r.rank}-${i}`}
-              className={`flex items-center gap-3 py-2 text-sm ${r.me ? 'font-semibold text-primary' : ''}`}
+              className={`g-pop flex items-center gap-3 rounded-xl px-3 py-2 text-sm ${r.me ? 'bg-[#16c6d8]/25 font-bold ring-1 ring-[#16c6d8]/70' : 'bg-white/6'}`}
+              style={{ animationDelay: `${i * 60}ms` }}
             >
-              <span className="w-8 shrink-0 tabular-nums text-muted">
+              <span className="w-8 shrink-0 text-center text-base tabular-nums">
                 {r.rank <= 3 ? ['🥇', '🥈', '🥉'][r.rank - 1] : `#${r.rank}`}
               </span>
               <bdi className="min-w-0 flex-1 truncate">
                 {r.me ? t('games.you') : r.name || t('games.aStudent')}
               </bdi>
-              <span className="tabular-nums">{fmt.format(r.score)}</span>
+              <span className="font-semibold tabular-nums">{fmt.format(r.score)}</span>
             </li>
           ))}
         </ol>
@@ -169,25 +263,49 @@ export function GameBoard({
   );
 }
 
-/** Top three on a podium (2nd, 1st, 3rd). */
+/** Top three on a podium (2nd, 1st, 3rd): 3rd rises first, then 2nd, then the winner gets the crown. */
 export function Podium({ rows }: { rows: { rank: number; name: string; score: number }[] }) {
   const { locale } = useI18n();
   const fmt = new Intl.NumberFormat(intlLocale(locale));
   const order = [rows[1], rows[0], rows[2]];
-  const heights = ['h-24', 'h-36', 'h-16'];
+  const heights = ['h-28', 'h-44', 'h-20'];
+  const delays = [0.5, 1.0, 0];
+  const bars = [
+    'linear-gradient(180deg, #c9d6e3, #6b7c8f)',
+    'linear-gradient(180deg, #ffe08a, #e5a13a)',
+    'linear-gradient(180deg, #f0b48a, #a8612c)',
+  ];
   return (
     <ol className="mx-auto flex max-w-xl items-end justify-center gap-3" dir="ltr">
       {order.map((r, i) =>
         r ? (
           <li key={r.rank} className="flex flex-1 flex-col items-center gap-2">
-            <span className="text-3xl" aria-hidden>
+            {i === 1 && (
+              <span
+                aria-hidden
+                className="g-crown text-5xl"
+                style={{ '--delay': '1.6s' } as React.CSSProperties}
+              >
+                👑
+              </span>
+            )}
+            <span
+              aria-hidden
+              className="g-pop grid size-14 place-items-center rounded-full text-3xl glass"
+              style={{ animationDelay: `${delays[i]! + 0.6}s` }}
+            >
               {['🥈', '🥇', '🥉'][i]}
             </span>
-            <bdi className="max-w-full truncate text-center font-semibold">{r.name}</bdi>
-            <span className="text-sm text-muted tabular-nums">{fmt.format(r.score)}</span>
+            <bdi className="max-w-full truncate text-center font-bold">{r.name}</bdi>
+            <span className="text-soft text-sm tabular-nums">{fmt.format(r.score)}</span>
             <span
-              className={`w-full rounded-t-lg ${heights[i]} ${['bg-[#1368ce]', 'bg-[#a86b00]', 'bg-[#c8102e]'][i]} motion-safe:animate-[podium_600ms_ease-out]`}
-            />
+              className={`g-podium-bar relative w-full overflow-hidden rounded-t-2xl border border-white/30 ${heights[i]}`}
+              style={{ background: bars[i], '--delay': `${delays[i]}s` } as React.CSSProperties}
+            >
+              <span className="absolute inset-x-0 top-2 text-center text-2xl font-black text-[#111a2b]/70">
+                {[2, 1, 3][i]}
+              </span>
+            </span>
           </li>
         ) : (
           <li key={`empty-${i}`} className="flex-1" />

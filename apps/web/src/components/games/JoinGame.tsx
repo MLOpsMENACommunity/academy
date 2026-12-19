@@ -7,6 +7,7 @@ import { RequireAuth } from '@/components/auth/RequireAuth';
 import { Alert } from '@/components/ui/Alert';
 import { Button } from '@/components/ui/Button';
 import { useI18n } from '@/i18n/client';
+import { GameStage } from './game-ui';
 import { api } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
 
@@ -17,17 +18,23 @@ export function JoinGame() {
   return (
     <RequireAuth>
       {() => (
-        <div className="mx-auto flex max-w-md flex-col items-center gap-6 py-12 text-center">
-          <span
-            aria-hidden
-            className="grid size-20 place-items-center rounded-2xl bg-[#c8102e] text-4xl text-white shadow-md"
-          >
-            🎮
-          </span>
-          <h1 className="text-3xl">{t('games.join.title')}</h1>
-          <p className="text-body">{t('games.join.intro')}</p>
-          <JoinForm initialPin={(search.get('pin') ?? '').replace(/\D/g, '').slice(0, 6)} />
-        </div>
+        <GameStage>
+          <div className="mx-auto flex max-w-md flex-col items-center gap-6 px-4 py-12 text-center">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/stickers/n2-octopus-laptop.webp"
+              alt=""
+              width={150}
+              height={150}
+              className="g-float-idle drop-shadow-[0_12px_24px_rgb(0_0_0/0.4)]"
+            />
+            <h1 className="g-rise text-3xl text-white sm:text-4xl">{t('games.join.title')}</h1>
+            <p className="text-soft">{t('games.join.intro')}</p>
+            <div className="glass w-full rounded-3xl p-5">
+              <JoinForm initialPin={(search.get('pin') ?? '').replace(/\D/g, '').slice(0, 6)} />
+            </div>
+          </div>
+        </GameStage>
       )}
     </RequireAuth>
   );
@@ -71,7 +78,7 @@ export function JoinForm({
   return (
     <form onSubmit={submit} className="w-full space-y-3" noValidate>
       <label className="block">
-        <span className={compact ? 'sr-only' : 'mb-1 block text-sm font-semibold'}>
+        <span className={compact ? 'sr-only' : 'mb-1 block text-start text-sm font-semibold'}>
           {t('games.join.pin')}
         </span>
         <input

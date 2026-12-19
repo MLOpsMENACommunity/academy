@@ -5228,6 +5228,22 @@
       "pointsGiven": "Course points have been added for every player.",
       "newGame": "Back to the games tab",
       "picked": "{count, plural, one {# picked this} other {# picked this}}"
+    },
+    "fx": {
+      "s1": "🚀 Deployed!",
+      "s2": "✅ Pipeline green",
+      "s3": "🎯 Bullseye!",
+      "s4": "🔥 GPU go brrr",
+      "s5": "🧠 Big brain",
+      "s6": "💯 Nailed it",
+      "s7": "📦 Ship it!",
+      "s8": "🏆 Legend",
+      "w1": "💪 Next one!",
+      "w2": "🔁 Retrain & retry",
+      "w3": "🤏 So close!",
+      "win1": "🎉 Champion!",
+      "win2": "👑 Top of the board",
+      "win3": "⭐ Superstar"
     }
   }
 }

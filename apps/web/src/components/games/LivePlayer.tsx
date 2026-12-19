@@ -2,7 +2,7 @@
 
 import type { LiveGameStateDto, LivePlayerDto } from '@academy/shared';
 import Link from 'next/link';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { RequireAuth } from '@/components/auth/RequireAuth';
 import { Alert } from '@/components/ui/Alert';
 import { buttonClass } from '@/components/ui/Button';
@@ -11,7 +11,16 @@ import { useI18n } from '@/i18n/client';
 import { intlLocale } from '@/i18n/config';
 import { api, ApiError } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
-import { AnswerTiles, Countdown, Podium, questionText, useCountdown } from './game-ui';
+import { useFx } from './fx';
+import {
+  AnswerTiles,
+  Countdown,
+  CountUp,
+  GameStage,
+  Podium,
+  questionText,
+  useCountdown,
+} from './game-ui';
 import { useLiveStream } from './live-stream';
 
 type PlayerState = LiveGameStateDto & { me: LivePlayerDto };
@@ -33,6 +42,8 @@ function Player({ gameId }: { gameId: string }) {
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const fmt = new Intl.NumberFormat(intlLocale(locale));
+  const [fx, fire] = useFx();
+  const fired = useRef('');
 
   // My own score and answer: once at the start and whenever the game moves on (not on every answer counter).
   const loadMe = useCallback(() => {
@@ -49,6 +60,22 @@ function Player({ gameId }: { gameId: string }) {
 
   const deadline = state?.deadline ? new Date(state.deadline).getTime() : null;
   const msLeft = useCountdown(state?.status === 'QUESTION' ? deadline : null, -offsetMs);
+
+  // One burst per moment: joining, each revealed answer, and the end of the game.
+  useEffect(() => {
+    if (!state || !me) return;
+    const key = `${state.status}:${state.index}`;
+    if (fired.current === key) return;
+    if (state.status === 'LOBBY') fire('join');
+    else if (state.status === 'REVEAL') {
+      const a = me.answer && me.answer.index === state.index ? me.answer : null;
+      if (!a) return; // wait for my own answer to load
+      if (a.correct) fire(me.streak >= 3 ? 'streak' : 'right', a.points ?? undefined);
+      else fire('wrong');
+    } else if (state.status === 'ENDED') fire(me.rank <= 3 ? 'win' : 'right');
+    else return;
+    fired.current = key;
+  }, [state, me, fire]);
 
   const pick = async (optionId: string) => {
     if (!state || sending) return;
@@ -86,11 +113,13 @@ function Player({ gameId }: { gameId: string }) {
       <bdi className="truncate">{me.name}</bdi>
       <span className="flex items-center gap-3 tabular-nums">
         {state.index >= 0 && (
-          <span className="text-muted">
+          <span className="text-soft">
             {t('games.questionOf', { n: state.index + 1, total: state.total })}
           </span>
         )}
-        <span>⭐ {fmt.format(me.score)}</span>
+        <span className="glass rounded-full px-3 py-1">
+          ⭐ <CountUp value={me.score} />
+        </span>
       </span>
     </div>
   );
@@ -98,15 +127,20 @@ function Player({ gameId }: { gameId: string }) {
   // ------------------------------------------------------------------ lobby
   if (state.status === 'LOBBY') {
     return (
-      <Shell>
+      <Shell fx={fx}>
         {header}
         <div className="mt-16 text-center">
-          <p aria-hidden className="text-6xl motion-safe:animate-bounce">
-            🎮
-          </p>
-          <h1 className="mt-6 text-3xl">{t('games.player.youreIn')}</h1>
-          <p className="mt-2 text-body">{t('games.player.seeName', { name: me.name })}</p>
-          <p className="mt-6 text-sm text-muted">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/stickers/c6-robot-headphones.webp"
+            alt=""
+            width={160}
+            height={160}
+            className="g-float-idle mx-auto drop-shadow-[0_12px_24px_rgb(0_0_0/0.4)]"
+          />
+          <h1 className="g-rise mt-6 text-3xl text-white">{t('games.player.youreIn')}</h1>
+          <p className="text-soft mt-2">{t('games.player.seeName', { name: me.name })}</p>
+          <p className="glass mx-auto mt-6 inline-block rounded-full px-4 py-2 text-sm">
             {t('games.player.waiting', { count: state.players })}
           </p>
         </div>
@@ -117,17 +151,17 @@ function Player({ gameId }: { gameId: string }) {
   // ------------------------------------------------------------------ ended
   if (state.status === 'ENDED') {
     return (
-      <Shell>
+      <Shell fx={fx}>
         {header}
         <div className="mt-8 text-center">
-          <h1 className="text-3xl">{t('games.player.gameOver')}</h1>
+          <h1 className="g-rise text-3xl text-white">{t('games.player.gameOver')}</h1>
           <p className="mt-3 text-xl">
             {t('games.player.finalRank', { rank: me.rank, players: state.players })}
           </p>
-          <p className="mt-1 text-4xl font-bold text-primary tabular-nums">
-            {fmt.format(me.score)}
+          <p className="mt-2 text-5xl font-black text-[#ffe08a] tabular-nums">
+            <CountUp value={me.score} start={0} ms={1400} />
           </p>
-          <p className="mt-1 text-sm text-muted">
+          <p className="text-soft mt-1 text-sm">
             {t('games.player.rightAnswers', { right: me.correct, total: state.total })}
           </p>
         </div>
@@ -149,55 +183,67 @@ function Player({ gameId }: { gameId: string }) {
   if (state.status === 'REVEAL') {
     const right = answer?.correct === true;
     return (
-      <div
-        className={`min-h-[calc(100dvh-4rem)] px-4 py-6 text-white ${right ? 'bg-[#237a0b]' : 'bg-[#c8102e]'}`}
-      >
-        <div className="mx-auto max-w-md">
-          <div className="flex items-center justify-between gap-3 text-sm font-semibold">
-            <bdi className="truncate">{me.name}</bdi>
-            <span className="tabular-nums">⭐ {fmt.format(me.score)}</span>
-          </div>
-          <div
-            role="status"
-            className="mt-16 text-center motion-safe:animate-[a-card-in_300ms_ease-out]"
-          >
-            <p aria-hidden className="text-7xl">
-              {right ? '✓' : answer ? '✗' : '⏰'}
-            </p>
-            <h1 className="mt-4 text-4xl text-white">
-              {right ? t('games.correct') : answer ? t('games.wrong') : t('games.timeUp')}
-            </h1>
-            {right && (
-              <p className="mt-3 text-3xl font-bold tabular-nums" dir="ltr">
-                +{fmt.format(answer?.points ?? 0)}
+      <GameStage>
+        {fx}
+        <div
+          className={`min-h-[calc(100dvh-4rem)] px-4 py-6 ${right ? 'bg-[#2f8a3c]/35' : 'bg-[#b4232f]/30'}`}
+        >
+          <div className="mx-auto max-w-md">
+            <div className="flex items-center justify-between gap-3 text-sm font-semibold">
+              <bdi className="truncate">{me.name}</bdi>
+              <span className="glass rounded-full px-3 py-1 tabular-nums">
+                ⭐ <CountUp value={me.score} />
+              </span>
+            </div>
+            <div role="status" className="glass g-pop mt-12 rounded-3xl p-8 text-center">
+              <p
+                aria-hidden
+                className={`mx-auto grid size-24 place-items-center rounded-full text-6xl font-black ${right ? 'bg-[#7ee28d] text-[#174f20]' : 'bg-white/20'}`}
+              >
+                {right ? '✓' : answer ? '✗' : '⏰'}
               </p>
-            )}
-            {me.streak > 1 && (
-              <p className="mt-3 text-lg font-semibold">
-                🔥 {t('games.streakNow', { count: me.streak })}
+              <h1 className="mt-5 text-4xl text-white">
+                {right ? t('games.correct') : answer ? t('games.wrong') : t('games.timeUp')}
+              </h1>
+              {right && (
+                <p className="g-pop mt-3 text-4xl font-black text-[#ffe08a] tabular-nums" dir="ltr">
+                  +{fmt.format(answer?.points ?? 0)}
+                </p>
+              )}
+              {me.streak > 1 && (
+                <p className="mt-3 text-lg font-semibold">
+                  <span aria-hidden className="g-flame">
+                    🔥
+                  </span>{' '}
+                  {t('games.streakNow', { count: me.streak })}
+                </p>
+              )}
+              <p className="mt-8 inline-block rounded-full bg-black/25 px-5 py-2 text-lg font-semibold">
+                {t('games.player.rankNow', { rank: me.rank })}
               </p>
-            )}
-            <p className="mt-8 inline-block rounded-full bg-black/20 px-5 py-2 text-lg font-semibold">
-              {t('games.player.rankNow', { rank: me.rank })}
-            </p>
+            </div>
           </div>
         </div>
-      </div>
+      </GameStage>
     );
   }
 
   // ------------------------------------------------------------------ a question
   return (
-    <Shell>
+    <Shell fx={fx}>
       {header}
       {lost && (
-        <p role="status" className="mt-2 text-xs text-warning">
+        <p role="status" className="mt-2 text-xs text-[#ffd18a]">
           {t('games.reconnecting')}
         </p>
       )}
       {q && (
         <>
-          <h1 className="mt-5 text-lg leading-relaxed font-semibold sm:text-xl" dir="auto">
+          <h1
+            key={state.index}
+            className="glass g-pop mt-5 rounded-3xl p-5 text-lg leading-relaxed font-semibold text-white sm:text-xl"
+            dir="auto"
+          >
             {questionText(locale, q)}
           </h1>
           {msLeft !== null && (
@@ -207,11 +253,11 @@ function Player({ gameId }: { gameId: string }) {
           )}
           {answer ? (
             <div role="status" className="mt-10 text-center">
-              <p aria-hidden className="text-5xl motion-safe:animate-pulse">
+              <p aria-hidden className="g-float-idle text-6xl">
                 ⏳
               </p>
               <p className="mt-4 text-xl font-semibold">{t('games.player.locked')}</p>
-              <p className="mt-1 text-sm text-muted">
+              <p className="text-soft mt-1 text-sm">
                 {t('games.player.answered', { answered: state.answered, players: state.players })}
               </p>
             </div>
@@ -236,6 +282,11 @@ function Player({ gameId }: { gameId: string }) {
   );
 }
 
-function Shell({ children }: { children: React.ReactNode }) {
-  return <div className="mx-auto max-w-xl px-4 py-6">{children}</div>;
+function Shell({ children, fx }: { children: React.ReactNode; fx?: React.ReactNode }) {
+  return (
+    <GameStage>
+      {fx}
+      <div className="mx-auto max-w-xl px-4 py-6">{children}</div>
+    </GameStage>
+  );
 }

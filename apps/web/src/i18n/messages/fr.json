@@ -5228,6 +5228,22 @@
       "pointsGiven": "Les points du cours ont été ajoutés pour chaque joueur.",
       "newGame": "Retour à l’onglet Jeux",
       "picked": "{count, plural, one {# a choisi} other {# ont choisi}}"
+    },
+    "fx": {
+      "s1": "🚀 Déployé !",
+      "s2": "✅ Pipeline au vert",
+      "s3": "🎯 En plein dans le mille !",
+      "s4": "🔥 Le GPU chauffe",
+      "s5": "🧠 Génie",
+      "s6": "💯 Parfait",
+      "s7": "📦 On livre !",
+      "s8": "🏆 Légende",
+      "w1": "💪 Au suivant !",
+      "w2": "🔁 On réentraîne",
+      "w3": "🤏 Presque !",
+      "win1": "🎉 Champion !",
+      "win2": "👑 En tête",
+      "win3": "⭐ Superstar"
     }
   }
 }

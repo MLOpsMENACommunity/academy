@@ -9,7 +9,7 @@ import {
 } from '@academy/shared';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { RequireAuth } from '@/components/auth/RequireAuth';
 import { Alert } from '@/components/ui/Alert';
 import { Button, buttonClass } from '@/components/ui/Button';
@@ -18,13 +18,16 @@ import { useI18n } from '@/i18n/client';
 import { intlLocale } from '@/i18n/config';
 import { api } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
+import { useFx } from './fx';
 import {
   AnswerTiles,
   Countdown,
+  GameStage,
   localText,
   Podium,
   questionText,
   tile,
+  tileStyle,
   useCountdown,
 } from './game-ui';
 import { useLiveStream } from './live-stream';
@@ -132,6 +135,8 @@ function Host({ courseId, gameId }: { courseId: string; gameId: string }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [origin, setOrigin] = useState('');
+  const [fx, fire] = useFx();
+  const fired = useRef('');
   const fmt = new Intl.NumberFormat(intlLocale(locale));
   useEffect(() => setOrigin(window.location.origin), []);
 
@@ -157,6 +162,14 @@ function Host({ courseId, gameId }: { courseId: string; gameId: string }) {
     }
   };
 
+  const moment = state ? `${state.status}:${state.index}` : '';
+  useEffect(() => {
+    if (!state || fired.current === moment) return;
+    fired.current = moment;
+    if (state.status === 'REVEAL') fire('right');
+    else if (state.status === 'ENDED') fire('win');
+  }, [moment, state, fire]);
+
   if (!state) return <PageSpinner />;
   const joinUrl = `${origin}/${locale}/play?pin=${state.pin}`;
   const title = localText(locale, state.course.titleEn, state.course.titleAr);
@@ -164,191 +177,223 @@ function Host({ courseId, gameId }: { courseId: string; gameId: string }) {
   const last = state.index + 1 >= state.total;
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-6 sm:py-8">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <Link
-          href={`/${locale}/teach/courses/${courseId}?tab=games`}
-          className="inline-flex min-h-11 items-center gap-1.5 text-sm text-muted hover:underline"
-        >
-          <span aria-hidden className="inline-block rtl:rotate-180">
-            ←
-          </span>
-          {title}
-        </Link>
-        <span className="flex items-center gap-4 text-sm font-semibold">
-          <span>
-            {t('games.host.pinLabel')}{' '}
-            <span className="tabular-nums" dir="ltr">
-              {state.pin}
-            </span>
-          </span>
-          <span>👥 {state.players}</span>
-          {state.status !== 'ENDED' && (
-            <Button variant="ghost" size="sm" onClick={() => act('END')} disabled={busy}>
-              {t('games.host.end')}
-            </Button>
-          )}
-        </span>
-      </div>
-      {error && (
-        <Alert tone="danger" className="mt-3">
-          {error}
-        </Alert>
-      )}
-
-      {state.status === 'LOBBY' && (
-        <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_1fr]">
-          <section className="rounded-card bg-gradient-to-br from-[#46178f] to-[#1368ce] p-8 text-center text-white shadow-md">
-            <p className="text-lg">{t('games.host.joinAt')}</p>
-            <p className="mt-1 text-xl font-semibold break-all" dir="ltr">
-              {origin.replace(/^https?:\/\//, '')}/{locale}/play
-            </p>
-            <p className="mt-6 text-lg">{t('games.host.withPin')}</p>
-            <p
-              className="mt-1 text-7xl font-extrabold tracking-[0.15em] tabular-nums sm:text-8xl"
-              dir="ltr"
-            >
-              {state.pin}
-            </p>
-            <button
-              type="button"
-              onClick={() => void navigator.clipboard?.writeText(joinUrl)}
-              className="mt-6 rounded-full bg-white/15 px-4 py-2 text-sm font-semibold hover:bg-white/25"
-            >
-              🔗 {t('games.host.copyLink')}
-            </button>
-          </section>
-          <section className="flex flex-col rounded-card border border-line bg-card p-6">
-            <div className="flex items-center justify-between gap-3">
-              <h1 className="text-2xl">{t('games.host.players', { count: state.players })}</h1>
-              <Button
-                size="lg"
-                onClick={() => act('START')}
-                loading={busy}
-                disabled={state.players === 0}
-              >
-                ▶ {t('games.host.startGame')}
-              </Button>
-            </div>
-            {state.players === 0 ? (
-              <p className="mt-6 text-muted motion-safe:animate-pulse">
-                {t('games.host.waitingPlayers')}
-              </p>
-            ) : (
-              <ul className="mt-5 flex flex-wrap gap-2">
-                {state.names.map((n, i) => (
-                  <li
-                    key={`${n}-${i}`}
-                    className="rounded-full bg-primary-soft px-4 py-1.5 font-semibold text-primary motion-safe:animate-[a-card-in_300ms_ease-out]"
-                  >
-                    <bdi>{n}</bdi>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-        </div>
-      )}
-
-      {(state.status === 'QUESTION' || state.status === 'REVEAL') && q && (
-        <div className="mt-6">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-sm font-semibold text-muted">
-              {t('games.questionOf', { n: state.index + 1, total: state.total })}
-            </p>
-            <p className="text-sm font-semibold">
-              {t('games.host.answered', { answered: state.answered, players: state.players })}
-            </p>
-          </div>
-          <h1
-            className="mt-3 rounded-card border border-line bg-card p-6 text-center text-2xl leading-relaxed sm:text-3xl"
-            dir="auto"
-          >
-            {questionText(locale, q)}
-          </h1>
-          {state.status === 'QUESTION' && msLeft !== null && (
-            <div className="mt-4">
-              <Countdown msLeft={msLeft} totalMs={state.seconds * 1000} size="lg" />
-            </div>
-          )}
-          {state.status === 'REVEAL' && state.reveal && (
-            <Distribution
-              options={q.options.map((o) => o.id)}
-              counts={state.reveal.counts}
-              right={state.reveal.correctOptionIds}
-            />
-          )}
-          <div className="mt-5">
-            <AnswerTiles
-              options={q.options}
-              large
-              marks={
-                state.reveal
-                  ? Object.fromEntries(
-                      q.options.map((o) => [
-                        o.id,
-                        state.reveal!.correctOptionIds.includes(o.id) ? 'right' : 'faded',
-                      ]),
-                    )
-                  : undefined
-              }
-            />
-          </div>
-          {state.status === 'REVEAL' &&
-            state.reveal &&
-            (state.reveal.explanationEn || state.reveal.explanationAr) && (
-              <p className="mt-4 rounded-card bg-success-soft p-4 text-body" dir="auto">
-                💡 {localText(locale, state.reveal.explanationEn ?? '', state.reveal.explanationAr)}
-              </p>
-            )}
-          <div className="mt-6 flex flex-wrap items-start justify-between gap-6">
-            {state.status === 'REVEAL' && (
-              <ol className="min-w-64 flex-1 space-y-2">
-                {state.board.map((r) => (
-                  <li
-                    key={r.rank}
-                    className="flex items-center gap-3 rounded-lg bg-card px-4 py-2 shadow-sm ring-1 ring-line"
-                  >
-                    <span className="w-8 font-bold tabular-nums">
-                      {r.rank <= 3 ? ['🥇', '🥈', '🥉'][r.rank - 1] : r.rank}
-                    </span>
-                    <bdi className="flex-1 truncate font-semibold">{r.name}</bdi>
-                    <span className="tabular-nums">{fmt.format(r.score)}</span>
-                  </li>
-                ))}
-              </ol>
-            )}
-            <div className="ms-auto">
-              {state.status === 'QUESTION' ? (
-                <Button size="lg" variant="secondary" onClick={() => act('REVEAL')} loading={busy}>
-                  {t('games.host.showAnswer')}
-                </Button>
-              ) : (
-                <Button size="lg" onClick={() => act('NEXT')} loading={busy}>
-                  {last ? `🏆 ${t('games.host.podium')}` : `${t('games.next')} →`}
-                </Button>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {state.status === 'ENDED' && (
-        <div className="mt-8 text-center">
-          <h1 className="text-3xl sm:text-4xl">🏆 {t('games.host.winners')}</h1>
-          <div className="mt-10">
-            <Podium rows={state.board} />
-          </div>
-          <p className="mt-8 text-sm text-muted">{t('games.host.pointsGiven')}</p>
+    <GameStage>
+      {fx}
+      <div className="mx-auto max-w-6xl px-4 py-6 sm:py-8">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <Link
             href={`/${locale}/teach/courses/${courseId}?tab=games`}
-            className={buttonClass('primary', 'lg', 'mt-6')}
+            className="text-soft inline-flex min-h-11 items-center gap-1.5 text-sm hover:underline"
           >
-            {t('games.host.newGame')}
+            <span aria-hidden className="inline-block rtl:rotate-180">
+              ←
+            </span>
+            {title}
           </Link>
+          <span className="flex items-center gap-4 text-sm font-semibold">
+            <span>
+              {t('games.host.pinLabel')}{' '}
+              <span className="tabular-nums" dir="ltr">
+                {state.pin}
+              </span>
+            </span>
+            <span key={state.players} className="g-pop glass rounded-full px-3 py-1">
+              👥 {state.players}
+            </span>
+            {state.status !== 'ENDED' && (
+              <Button variant="secondary" size="sm" onClick={() => act('END')} disabled={busy}>
+                {t('games.host.end')}
+              </Button>
+            )}
+          </span>
         </div>
-      )}
-    </div>
+        {error && (
+          <Alert tone="danger" className="mt-3">
+            {error}
+          </Alert>
+        )}
+
+        {state.status === 'LOBBY' && (
+          <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_1fr]">
+            <section className="glass glass-sheen glass-strong relative rounded-3xl p-8 text-center">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/stickers/n7-i-love-mlops-mena.webp"
+                alt=""
+                width={96}
+                height={96}
+                className="g-float-idle absolute -top-8 end-4 drop-shadow-[0_10px_20px_rgb(0_0_0/0.4)]"
+              />
+              <p className="text-lg">{t('games.host.joinAt')}</p>
+              <p className="mt-1 text-xl font-semibold break-all" dir="ltr">
+                {origin.replace(/^https?:\/\//, '')}/{locale}/play
+              </p>
+              <p className="mt-6 text-lg">{t('games.host.withPin')}</p>
+              <p className="mt-2 flex justify-center gap-2" dir="ltr">
+                {state.pin.split('').map((d, i) => (
+                  <span
+                    key={i}
+                    className="g-pop glass grid h-20 w-14 place-items-center rounded-2xl text-5xl font-black tabular-nums sm:h-24 sm:w-16 sm:text-6xl"
+                    style={{ animationDelay: `${i * 90}ms` }}
+                  >
+                    {d}
+                  </span>
+                ))}
+              </p>
+              <button
+                type="button"
+                onClick={() => void navigator.clipboard?.writeText(joinUrl)}
+                className="mt-6 rounded-full bg-white/15 px-4 py-2 text-sm font-semibold hover:bg-white/25"
+              >
+                🔗 {t('games.host.copyLink')}
+              </button>
+            </section>
+            <section className="glass flex flex-col rounded-3xl p-6">
+              <div className="flex items-center justify-between gap-3">
+                <h1 className="text-2xl text-white">
+                  {t('games.host.players', { count: state.players })}
+                </h1>
+                <Button
+                  size="lg"
+                  onClick={() => act('START')}
+                  loading={busy}
+                  disabled={state.players === 0}
+                >
+                  ▶ {t('games.host.startGame')}
+                </Button>
+              </div>
+              {state.players === 0 ? (
+                <p className="text-soft mt-6 flex items-center gap-3">
+                  <span aria-hidden className="g-float-idle inline-block text-3xl">
+                    ⏳
+                  </span>
+                  {t('games.host.waitingPlayers')}
+                </p>
+              ) : (
+                <ul className="mt-5 flex flex-wrap gap-2">
+                  {state.names.map((n, i) => (
+                    <li
+                      key={`${n}-${i}`}
+                      className="g-pop rounded-full border border-white/30 px-4 py-1.5 font-semibold text-white"
+                      style={{ background: ['#0b8796', '#d14b16', '#b26f0a', '#2f8a3c'][i % 4] }}
+                    >
+                      <bdi>{n}</bdi>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          </div>
+        )}
+
+        {(state.status === 'QUESTION' || state.status === 'REVEAL') && q && (
+          <div className="mt-6">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-soft text-sm font-semibold">
+                {t('games.questionOf', { n: state.index + 1, total: state.total })}
+              </p>
+              <p className="text-sm font-semibold">
+                {t('games.host.answered', { answered: state.answered, players: state.players })}
+              </p>
+            </div>
+            <h1
+              key={state.index}
+              className="glass glass-sheen g-pop mt-3 rounded-3xl p-6 text-center text-2xl leading-relaxed text-white sm:text-3xl"
+              dir="auto"
+            >
+              {questionText(locale, q)}
+            </h1>
+            {state.status === 'QUESTION' && msLeft !== null && (
+              <div className="mt-4">
+                <Countdown msLeft={msLeft} totalMs={state.seconds * 1000} size="lg" />
+              </div>
+            )}
+            {state.status === 'REVEAL' && state.reveal && (
+              <Distribution
+                options={q.options.map((o) => o.id)}
+                counts={state.reveal.counts}
+                right={state.reveal.correctOptionIds}
+              />
+            )}
+            <div className="mt-5">
+              <AnswerTiles
+                options={q.options}
+                large
+                marks={
+                  state.reveal
+                    ? Object.fromEntries(
+                        q.options.map((o) => [
+                          o.id,
+                          state.reveal!.correctOptionIds.includes(o.id) ? 'right' : 'faded',
+                        ]),
+                      )
+                    : undefined
+                }
+              />
+            </div>
+            {state.status === 'REVEAL' &&
+              state.reveal &&
+              (state.reveal.explanationEn || state.reveal.explanationAr) && (
+                <p className="glass g-pop mt-4 rounded-2xl border-[#7ee28d]/60 p-4" dir="auto">
+                  💡{' '}
+                  {localText(locale, state.reveal.explanationEn ?? '', state.reveal.explanationAr)}
+                </p>
+              )}
+            <div className="mt-6 flex flex-wrap items-start justify-between gap-6">
+              {state.status === 'REVEAL' && (
+                <ol className="min-w-64 flex-1 space-y-2">
+                  {state.board.map((r, i) => (
+                    <li
+                      key={r.rank}
+                      className="glass g-pop flex items-center gap-3 rounded-xl px-4 py-2"
+                      style={{ animationDelay: `${i * 80}ms` }}
+                    >
+                      <span className="w-8 font-bold tabular-nums">
+                        {r.rank <= 3 ? ['🥇', '🥈', '🥉'][r.rank - 1] : r.rank}
+                      </span>
+                      <bdi className="flex-1 truncate font-semibold">{r.name}</bdi>
+                      <span className="tabular-nums">{fmt.format(r.score)}</span>
+                    </li>
+                  ))}
+                </ol>
+              )}
+              <div className="ms-auto">
+                {state.status === 'QUESTION' ? (
+                  <Button
+                    size="lg"
+                    variant="secondary"
+                    onClick={() => act('REVEAL')}
+                    loading={busy}
+                  >
+                    {t('games.host.showAnswer')}
+                  </Button>
+                ) : (
+                  <Button size="lg" onClick={() => act('NEXT')} loading={busy}>
+                    {last ? `🏆 ${t('games.host.podium')}` : `${t('games.next')} →`}
+                  </Button>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {state.status === 'ENDED' && (
+          <div className="mt-8 text-center">
+            <h1 className="g-rise text-3xl text-white sm:text-5xl">🏆 {t('games.host.winners')}</h1>
+            <div className="mt-10">
+              <Podium rows={state.board} />
+            </div>
+            <p className="text-soft mt-8 text-sm">{t('games.host.pointsGiven')}</p>
+            <Link
+              href={`/${locale}/teach/courses/${courseId}?tab=games`}
+              className={buttonClass('primary', 'lg', 'mt-6')}
+            >
+              {t('games.host.newGame')}
+            </Link>
+          </div>
+        )}
+      </div>
+    </GameStage>
   );
 }
 
@@ -371,8 +416,14 @@ function Distribution({
           <div key={id} className="flex w-20 flex-col items-center gap-1">
             <span className="font-bold tabular-nums">{n}</span>
             <span
-              className={`w-full rounded-t-md ${tile(i).bg} ${right.includes(id) ? '' : 'opacity-40'} transition-[height] duration-500 motion-reduce:transition-none`}
-              style={{ height: `${Math.max(6, (n / max) * 110)}px` }}
+              className={`game-tile g-podium-bar w-full rounded-t-xl ${right.includes(id) ? '' : 'grayscale brightness-50'} transition-[height] duration-500 motion-reduce:transition-none`}
+              style={
+                {
+                  ...tileStyle(i),
+                  height: `${Math.max(6, (n / max) * 110)}px`,
+                  '--delay': `${i * 0.1}s`,
+                } as React.CSSProperties
+              }
               aria-label={t('games.host.picked', { count: n })}
             />
             <span aria-hidden className="text-lg">
