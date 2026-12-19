@@ -34,8 +34,8 @@ on:
         description: "Which CI counts. commit = a passing run on this exact commit (or its PR's, if main hadn't moved); merged-prs = every PR merged since the last release passed its own CI (used by Deploy now)"
         required: false
         type: choice
-        options: [commit, merged-prs]
-        default: commit
+        options: [merged-prs, commit]
+        default: merged-prs
 
 permissions:
   contents: read

@@ -13,7 +13,11 @@ concurrency:
 
 jobs:
   claude:
-    if: contains(github.event.comment.body, '@claude') || contains(github.event.review.body, '@claude')
+    # The repository is public: only people with write access may start Claude (it can push and
+    # read the workflow's secrets), whatever anyone else writes in a comment.
+    if: >-
+      (contains(github.event.comment.body, '@claude') || contains(github.event.review.body, '@claude')) &&
+      contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association || github.event.review.author_association)
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
