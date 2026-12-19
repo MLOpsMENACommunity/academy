@@ -5329,5 +5329,33 @@
       "browse": "Browse courses",
       "description": "A result from {course} at MLOps MENA Academy."
     }
+  },
+  "review": {
+    "tab": "Review",
+    "title": "Review cards",
+    "intro": "The questions you got wrong in quizzes and games, grouped by topic. Each one stays here until you answer it right or tick Got it. Only you see this.",
+    "count": "{count, plural, one {# question} other {# questions}} to revise in {topics, plural, one {# topic} other {# topics}}",
+    "general": "General",
+    "toRevise": "{count} to revise",
+    "showAll": "Show all {count}",
+    "showFewer": "Show fewer",
+    "practise": "Practise in games",
+    "from": {
+      "quiz": "quiz",
+      "game": "game",
+      "both": "quiz and game"
+    },
+    "wrongTimes": "{count, plural, one {wrong once} other {wrong # times}}",
+    "rightAnswer": "Right answer",
+    "showAnswer": "Show answer",
+    "hideAnswer": "Hide answer",
+    "answerLater": "The answer shows once the quiz reveals it.",
+    "gotIt": "Got it",
+    "removed": "Taken off your review cards.",
+    "undo": "Undo",
+    "emptyTitle": "Nothing to revise right now",
+    "emptyText": "Questions you miss in quizzes and games will show up here, so you always know what to go over.",
+    "open": "Open my review cards",
+    "fromResult": "See what to revise"
   }
 }

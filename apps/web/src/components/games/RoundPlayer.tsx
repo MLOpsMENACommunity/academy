@@ -174,6 +174,13 @@ function Round({ slug, roundId }: { slug: string; roundId: string }) {
               {t('games.backToGames')}
             </Link>
           </div>
+          {round.correctCount < round.total && (
+            <p className="mt-6">
+              <Link href={`/${locale}/profile?tab=review`} className="font-semibold text-[#9fdde6] underline">
+                {t('review.fromResult')}
+              </Link>
+            </p>
+          )}
           {round.score > 0 && (
             <div className="glass mt-8 rounded-2xl p-5">
               <ShareResult

@@ -5329,5 +5329,33 @@
       "browse": "Parcourir les cours",
       "description": "Un résultat du cours {course} à la MLOps MENA Academy."
     }
+  },
+  "review": {
+    "tab": "Révision",
+    "title": "Fiches de révision",
+    "intro": "Les questions manquées dans les quiz et les jeux, regroupées par thème. Chacune reste ici jusqu'à ce que vous y répondiez juste ou cochiez « Compris ». Vous seul les voyez.",
+    "count": "{count, plural, one {# question} other {# questions}} à revoir dans {topics, plural, one {# thème} other {# thèmes}}",
+    "general": "Général",
+    "toRevise": "{count} à revoir",
+    "showAll": "Tout afficher ({count})",
+    "showFewer": "Afficher moins",
+    "practise": "S'entraîner avec les jeux",
+    "from": {
+      "quiz": "quiz",
+      "game": "jeu",
+      "both": "quiz et jeu"
+    },
+    "wrongTimes": "{count, plural, one {raté une fois} other {raté # fois}}",
+    "rightAnswer": "Bonne réponse",
+    "showAnswer": "Voir la réponse",
+    "hideAnswer": "Masquer la réponse",
+    "answerLater": "La réponse s'affiche quand le quiz révèle ses réponses.",
+    "gotIt": "Compris",
+    "removed": "Retirée de vos fiches de révision.",
+    "undo": "Annuler",
+    "emptyTitle": "Rien à revoir pour l'instant",
+    "emptyText": "Les questions manquées dans les quiz et les jeux apparaîtront ici, pour savoir toujours quoi revoir.",
+    "open": "Ouvrir mes fiches de révision",
+    "fromResult": "Voir quoi revoir"
   }
 }

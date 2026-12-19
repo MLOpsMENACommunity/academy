@@ -49,6 +49,11 @@ function ResultCard({ result, detail }: { result: QuizResultDto; detail: Assessm
       {result.late && <p className="text-sm text-warning">{t('assessments.result.late')}</p>}
       {result.attemptsLeft !== null && <p className="text-sm text-muted">{t('assessments.attemptsLeft', { count: result.attemptsLeft })}</p>}
       {!result.review && <p className="text-sm text-muted">{detail.revealAnswers === 'NEVER' ? t('assessments.result.keyNever') : t('assessments.result.keyLater')}</p>}
+      {result.percent < 100 && (
+        <Link href={`/${locale}/profile?tab=review`} className="inline-flex min-h-11 items-center font-medium text-primary hover:underline">
+          {t('review.fromResult')}
+        </Link>
+      )}
       {result.passed && (
         <div className="mt-2 w-full border-t border-success/30 pt-4">
           <ShareResult

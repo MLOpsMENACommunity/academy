@@ -13,6 +13,7 @@ import { CalendarMenu } from '@/components/learn/CalendarMenu';
 import { RateLastSession } from '@/components/learn/RateLastSession';
 import { PathProgressFrom } from '@/components/paths/PathProgress';
 import { PointsCard } from '@/components/points/PointsCard';
+import { ReviewSummary } from '@/components/review/ReviewSummary';
 import { ProfileNudge } from '@/components/profile/ProfileNudge';
 import { Stepper } from '@/components/paths/Stepper';
 import { DateTile, DayTime } from '@/components/sessions/SessionDate';
@@ -182,6 +183,8 @@ function Home({ user, courses, paths }: { user: MeResponse; courses: Record<stri
           <RateLastSession className={card} />
 
           <PointsCard className={card} />
+
+          <ReviewSummary className={card} />
 
           <TeachingCard className={card} />
 

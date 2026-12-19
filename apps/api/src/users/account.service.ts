@@ -147,6 +147,17 @@ export class AccountService {
           select: { domain: true, startedAt: true, finishedAt: true, resultLevel: true, score: true, selfRating: true, timedOut: true, items: true, pageLeftCount: true, copyCount: true },
           orderBy: { startedAt: 'asc' },
         },
+        // Quiz games: finished solo rounds, live game results and poll answers (a round still
+        // running is left out: it is the student's open game).
+        gameRounds: {
+          where: { finishedAt: { not: null } },
+          select: { mode: true, dayKey: true, score: true, correctCount: true, bestStreak: true, answers: true, startedAt: true, finishedAt: true, course: { select: { slug: true } } },
+          orderBy: { startedAt: 'asc' },
+        },
+        liveGamePlays: { select: { team: true, score: true, correct: true, joinedAt: true, game: { select: { createdAt: true, course: { select: { slug: true } } } } } },
+        livePollAnswers: { select: { option: true, word: true, at: true } },
+        shareCards: { select: { id: true, kind: true, titleEn: true, courseTitleEn: true, score: true, createdAt: true, revokedAt: true } },
+        reviewDone: { select: { questionId: true, at: true } },
         sessionFeedback: true,
         testimonials: { select: { courseId: true, body: true, rating: true, status: true, consentAt: true, createdAt: true } },
         challengeEntries: {
@@ -376,6 +387,15 @@ export class AccountService {
       // Possible-cheating signals the course team sees (left the page, tried to copy a question).
       integritySignals: user.integrityEvents.map((e) => ({ course: e.course.slug, session: e.session?.order ?? null, kind: e.kind, at: e.createdAt })),
       placementTests: user.placementAttempts,
+      quizGames: {
+        rounds: user.gameRounds.map(({ course, ...r }) => ({ course: course.slug, ...r })),
+        liveGames: user.liveGamePlays.map(({ game, ...p }) => ({ course: game.course.slug, playedAt: game.createdAt, ...p })),
+        pollAnswers: user.livePollAnswers,
+      },
+      // Results they shared (the public page's id, and when they stopped sharing).
+      sharedResults: user.shareCards,
+      // Questions they ticked "Got it" on in their review cards.
+      reviewTicks: user.reviewDone,
       feedback: user.sessionFeedback,
       testimonials: user.testimonials,
       // Links, notes, the review's outcome and feedback (the reviewer stays the team).
@@ -684,6 +704,7 @@ export class AccountService {
       this.prisma.livePollAnswer.deleteMany({ where: { userId } }),
       // Shared results are public pages: they go with the account.
       this.prisma.shareCard.deleteMany({ where: { userId } }),
+      this.prisma.reviewDone.deleteMany({ where: { userId } }),
       // Certificates stay on record (serial, course, dates: the public page says "no longer
       // available"); the printed name and the PDF go.
       this.prisma.certificate.updateMany({ where: { enrollment: { userId } }, data: { nameOnCertificate: '', nameOnCertificateAr: null, pdfKey: null, revokeReason: null } }),
