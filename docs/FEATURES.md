@@ -18,6 +18,7 @@ Every feature carries one status. As of 27 Oct 2026:
 
 | Status | Meaning | What it contains |
 |---|---|---|
+| #206 | **Logo loading animation** ([2. Public site](#2-public-site), Motion): the round spinner is replaced by the academy logo with a light running along its infinity sign, on page loading, busy buttons and the "Loading…" lines across admin, teach, learn and points. SVG/CSS (`LogoLoader`), plain logo under "reduce motion". No migration | Pending |
 | — | **All the website's roadmaps in the academy** ([2.3](#23-roadmaps)): `/roadmaps` shows the eight published roadmaps of the mlopsmena.com CMS instead of three: classical machine learning, deep learning/NLP/CV/generative AI, AI architecture and design patterns, GPU utilization and AWS AI Practitioner (AIF-C01) are new, in English and Arabic. `pnpm roadmaps:sync` now reads the CMS (`https://admin.mlopsmena.com/api/public/content`; `CMS_API_URL`, `--file` for a saved snapshot) because the website moved its roadmaps from `content/roadmaps/*.md` to the CMS; the Arabic overview moved from `content/roadmaps-ar.ts` into each file's front matter; order follows the CMS. The Learn menu lists the first four roadmaps. No migration | Pending |
 | — | **Business address on Contact and About** (Paymob checklist): the business details show the full office address (Nasr City, Administrative Office F, 7th Floor, 1 Mostafa El Nahas St., intersection with Main Abbas El Akkad St., Cairo) in English and Arabic instead of "Cairo, Egypt", under the label Address / العنوان. No migration | Pending |
 | — | **Tax registration number on Contact and About** (Paymob website checklist): the business details on `/contact` and `/about` add the company on the tax card (Opsedia) and its tax registration number, 774-206-292, in both languages (the number stays left-to-right in Arabic). One place to edit: `apps/web/src/content/business-details.ts`. No migration | Pending |
@@ -129,6 +130,12 @@ Everything here is public, needs no account, works in English, Arabic (full righ
 layout) and French (`/fr`; text the team writes per course, session or speaker shows in English there until a French version exists), and is fast for everyone because pages are cached at the edge (an admin edit shows publicly
 within about 2–3 minutes).
 
+**After a deploy (stale tabs).** **Status:** Pending. A tab opened before a deploy still runs the old
+build's JavaScript; when it opens another page, that page's code is gone from the new server. Instead of
+Next's "Application error: a client-side exception" screen, the page reloads once by itself and shows the
+new version. Any other page crash in the browser shows "This page didn't load" with a **Reload the page**
+button inside the site's header and footer (en/ar/fr).
+
 **Motion (animations).** **Status:** Pending. Light CSS animations, no animation library:
 
 - **Home hero:** the eyebrow, title (word by word), subtitle, buttons and trust list rise in; soft
@@ -145,6 +152,10 @@ within about 2–3 minutes).
 - **Progress:** progress bars (learn page, my courses, learning paths, topic scores) grow from empty on
   load; each domain plan on **My roadmap** rises in one after another.
 - **Badges:** badges on the dashboard, Profile → Points and a challenge page pop in.
+- **Loading:** every loading state shows the logo with a light running along its infinity sign: the
+  page loader, a busy button (in the button's text colour, beside "Loading…"/"Paying…" etc.) and the
+  "Loading…" lines of admin, teach, learn and points sections. With "reduce motion" the plain logo
+  is shown instead.
 - **Scroll reveal:** home sections rise in as they scroll into view, in browsers that support
   scroll-driven animations (others show them at once).
 - **Reduced motion:** with the system's "reduce motion" setting, none of this runs: the page is shown
@@ -251,7 +262,9 @@ speaker.
 anyone an admin ticked **Show on the speakers page** (Admin → Speakers → edit). Speakers with an
 **Order on the home page** number come first (1 first), on the home page (the first 7, then a **See more speakers** tile with how many others there are) and on
 `/speakers`; the rest follow, most active first. `/speakers/<slug>` shows photo, title,
-bio, LinkedIn/GitHub, their courses and sessions (upcoming and past, with recordings). The page links
+bio, LinkedIn/GitHub, their courses and sessions (upcoming and past, with recordings). A speaker who
+takes consultations (an enabled expert in Admin → Consultations → Experts, so listed on `/consultations`)
+gets a **Book a consultation** box right under the bio, linking to their `/consultations/<slug>` page. The page links
 to the speaker portal sign-up ("I'm a speaker"). Old slugs redirect to the new one. Speaker records
 come from Admin → Speakers, the speaker portal (approved applications) and the archive import of the
 community website.
@@ -2147,8 +2160,10 @@ One entry per pull request in the academy repository. Newest first.
 
 | PR | Change | Status |
 |---|---|---|
-| — | **InstaPay link and QR code** ([4.5](#45-payments-paid-courses), [9.5](#95-consultations-paid-11-calls)): new Admin → Settings → Payment details field **InstaPay payment link** (SUPER; only https links on `ipn.eg` / `instapay.eg`). When set, the course payment step and the consultation payment step show **Open in InstaPay** and a QR code generated from the link by the API (`instapayLink`, `instapayQr` on the payment instructions; `link`, `qr` on consultation InstaPay methods). No migration (stored as a new Setting key) (en/ar/fr) | Pending |
+| #208 | **InstaPay link and QR code** ([4.5](#45-payments-paid-courses), [9.5](#95-consultations-paid-11-calls)): new Admin → Settings → Payment details field **InstaPay payment link** (SUPER; only https links on `ipn.eg` / `instapay.eg`). When set, the course payment step and the consultation payment step show **Open in InstaPay** and a QR code generated from the link by the API (`instapayLink`, `instapayQr` on the payment instructions; `link`, `qr` on consultation InstaPay methods). No migration (stored as a new Setting key) (en/ar/fr) | Pending |
+| #204 | **Book a consultation on speaker pages** ([2.4](#24-speakers)): a speaker who is listed on /consultations gets a **Book a consultation** box right under their bio on `/speakers/<slug>`, opening their consultations page. `GET /api/speakers/:slug` returns `consultations: boolean`. No migration (en/ar/fr) | Pending |
 | #203 | **Team payments on the internal site** ([11](#11-the-admin-panel)): new server-to-server `POST /api/internal/team-payments/lookup` (new optional env `TEAM_LOOKUP_TOKEN`; off without it) so the internal site's Board sees a member's payment details on their profile; each lookup is in the audit log with who looked. No migration | Pending |
+| #201 | **No crash after a deploy** ([2](#2-public-site)): a tab opened before a deploy that opened another page (e.g. Live → Recordings) showed "Application error: a client-side exception"; the page now reloads once by itself and shows the new version. Other browser-side page crashes show a "This page didn't load" message with a reload button (en/ar/fr). No migration | Pending |
 | #199 | **Microsoft Clarity back, without a banner** ([13](#13-privacy-and-data)): Clarity heatmaps and recordings run again on public pages, with no cookie banner and no footer link. EEA/UK/Swiss visitors get Clarity's cookieless mode; Do Not Track/GPC visitors are not recorded. Privacy Policy (en/ar/fr) names Clarity again. CSP allows `*.clarity.ms` and `c.bing.com`; `NEXT_PUBLIC_CLARITY_ID` build argument is back. No migration | Pending |
 | #193 | **One transfer, one purchase** ([4.5](#45-payments-paid-courses)): a course payment whose screenshot or reference was already used for a consultation payment is now flagged as a duplicate in Admin → Payments, and its page lists those calls (consultations already checked course payments the other way). No migration (en/ar/fr) | Pending |
 | #191 | **Home page speakers: 7 and See more** ([2.4](#24-speakers)): the home page shows the first 7 speakers by Order on the home page, then a **See more speakers** tile ("+N") that opens /speakers. No migration | Pending |

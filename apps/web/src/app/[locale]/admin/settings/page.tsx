@@ -12,6 +12,7 @@ import { useI18n } from '@/i18n/client';
 import { api } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
 import { issuesToErrors } from '@/lib/zod-errors';
+import { LoadingLine } from '@/components/ui/LogoLoader';
 
 const GROUPS: { title: string; keys: (keyof Settings)[] }[] = [
   { title: 'payment', keys: ['instapayHandle', 'instapayName', 'instapayLink', 'vodafoneCashNumber', 'vodafoneCashName', 'orangeCashNumber', 'orangeCashName', 'etisalatCashNumber', 'etisalatCashName'] },
@@ -61,7 +62,7 @@ export default function AdminSettings() {
     }
   }
 
-  if (!values) return formError ? <Alert tone="danger">{formError}</Alert> : <p className="text-muted">{t('admin.common.loading')}</p>;
+  if (!values) return formError ? <Alert tone="danger">{formError}</Alert> : <LoadingLine>{t('admin.common.loading')}</LoadingLine>;
 
   return (
     <form onSubmit={onSubmit} noValidate className="space-y-5">

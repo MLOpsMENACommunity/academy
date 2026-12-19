@@ -96,7 +96,10 @@
     "notFoundBody": "La page que vous cherchez n'existe pas ou a été déplacée.",
     "goHome": "Aller à l'accueil",
     "generic": "Une erreur est survenue. Veuillez réessayer.",
-    "network": "Impossible de joindre le serveur. Vérifiez votre connexion et réessayez."
+    "network": "Impossible de joindre le serveur. Vérifiez votre connexion et réessayez.",
+    "pageCrashTitle": "Cette page ne s’est pas chargée",
+    "pageCrashBody": "Le site vient d’être mis à jour, ou la connexion a été coupée. Rechargez la page pour obtenir la dernière version.",
+    "reload": "Recharger la page"
   },
   "forms": {
     "choose": "Choisir…",
@@ -3521,6 +3524,11 @@
       "referralMemberName": "Nom du membre",
       "referralMemberHint": "Le membre de la communauté MLOps MENA qui vous a parlé de nous.",
       "referredBy": "recommandé par {name}"
+    },
+    "consultation": {
+      "title": "Réserver une consultation",
+      "body": "Réservez un appel individuel avec {name} : une revue d'architecture, une question de carrière ou un second avis sur votre système de ML.",
+      "cta": "Réserver une consultation"
     }
   },
   "policy": {

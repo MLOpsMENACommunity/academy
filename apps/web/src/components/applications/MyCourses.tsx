@@ -10,6 +10,7 @@ import { Alert } from '../ui/Alert';
 import { buttonClass } from '../ui/Button';
 import { Arrow } from '../ui/Icons';
 import { StatusBadge } from './StatusBadge';
+import { LoadingLine } from '@/components/ui/LogoLoader';
 
 /** Public facts about a course, for the card's metadata line. */
 export interface CourseMeta extends CourseLevelsOf {
@@ -104,7 +105,7 @@ export function MyCourses({ items, error, courses }: { items: CourseProgress[] |
     return (
       <section aria-labelledby="my-courses" className="flex flex-col gap-4">
         {heading}
-        <p className="text-muted">{t('common.loading')}</p>
+        <LoadingLine>{t('common.loading')}</LoadingLine>
       </section>
     );
   }
