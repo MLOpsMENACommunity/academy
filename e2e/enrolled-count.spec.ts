@@ -109,7 +109,11 @@ test('the course page shows the enrolled count and seats left, and updates after
   await visitor.goto(`/ar/courses/${slug}`);
   await expect(enrolment).toContainText('طالب واحد مسجّل');
   await visitor.goto('/en/courses');
-  await expect(visitor.getByRole('article').filter({ hasText: title })).toContainText('1 student enrolled · 19 seats left');
+  // The card: the count on the banner ("1 student", read out as "1 student enrolled"), seats left in its facts.
+  const card = visitor.getByRole('article').filter({ hasText: title });
+  await expect(card.getByTestId('card-enrolled')).toContainText('1 student');
+  await expect(card.getByTestId('card-enrolled')).toContainText('1 student enrolled');
+  await expect(card).toContainText('19 seats left');
   // Only the number: never who.
   await visitor.goto(`/en/courses/${slug}`);
   expect(await visitor.content()).not.toContain(studentEmail);
