@@ -2,15 +2,15 @@ name: CI
 
 # GitHub Actions minutes are limited (free plan, 2,000/month), so CI runs:
 #  - on pull requests that are ready for review (draft PRs run nothing: test locally,
-#    then mark the PR ready), skipping changes that only touch docs;
+#    then mark the PR ready); a PR that only touches docs runs one short `changes` job and
+#    reports `check` as skipped, which the "Protect main" ruleset accepts as passing;
 #  - from release-production.yml on the release tag (workflow_call below).
 # It no longer runs again on every merge to main: the release tag is the gate.
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
-    paths-ignore:
-      - '**/*.md'
-      - 'docs/**'
+    # No paths-ignore: `check` is a required status check on main, and a workflow that never
+    # runs never reports it, so docs-only PRs could not merge. The `changes` job skips instead.
   # release-production.yml runs CI on a tag whose commit has no passing CI run yet.
   workflow_call:
     inputs:
@@ -31,9 +31,45 @@ concurrency:
   cancel-in-progress: ${{ github.event_name != 'pull_request' || github.event.pull_request.draft == false }}
 
 jobs:
-  check:
+  changes:
     # Draft pull requests don't spend minutes; marking the PR ready runs CI.
     if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      code: ${{ steps.diff.outputs.code }}
+    steps:
+      - name: Does the PR change anything besides docs?
+        id: diff
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          # Release runs (workflow_call) always test.
+          if [ "$EVENT" != pull_request ]; then echo code=true >> "$GITHUB_OUTPUT"; exit 0; fi
+          files=""
+          for page in $(seq 1 30); do
+            batch=$(gh api "repos/$REPO/pulls/$PR/files?per_page=100&page=$page" --jq '.[].filename')
+            [ -z "$batch" ] && break
+            files="$files"$'\n'"$batch"
+          done
+          code=$(printf '%s\n' "$files" | grep -v '^$' | grep -Ev '(^docs/|\.md$)' | head -1 || true)
+          if [ -n "$code" ] || [ -z "$(printf '%s' "$files" | tr -d '\n')" ]; then
+            echo code=true >> "$GITHUB_OUTPUT"
+          else
+            echo "Docs-only PR: check and docker are skipped."
+            echo code=false >> "$GITHUB_OUTPUT"
+          fi
+
+  check:
+    # Skipped (which counts as passing) when the PR only changes docs or is a draft.
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-24.04 # pinned: ubuntu-latest moves to 26.04 from 19 Oct 2026
     timeout-minutes: 20 # a hung run stops here instead of burning minutes
     services:
