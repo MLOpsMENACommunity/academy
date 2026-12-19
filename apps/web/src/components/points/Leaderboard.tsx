@@ -9,6 +9,7 @@ import { useI18n } from '@/i18n/client';
 import { api } from '@/lib/api';
 import { formatDate } from '@/lib/format';
 import { badgeName, BadgeIcon } from './BadgeIcon';
+import { LoadingLine } from '@/components/ui/LogoLoader';
 
 /**
  * The course leaderboard on the learn page: this week's best or the whole course (the
@@ -46,7 +47,7 @@ export function Leaderboard({ slug }: { slug: string }) {
   useEffect(load, [load]);
 
   if (error) return <Alert tone="danger">{t('errors.generic')}</Alert>;
-  if (!data) return <p className="text-muted">{t('common.loading')}</p>;
+  if (!data) return <LoadingLine>{t('common.loading')}</LoadingLine>;
 
   const notStarted = data.weeks.available === 0;
   const courseLabel = data.courseEnded ? t('leaderboard.bestOfCourse') : t('leaderboard.wholeCourse');

@@ -26,6 +26,7 @@ import { intlLocale } from '@/i18n/config';
 import { api } from '@/lib/api';
 import { formatDateTime } from '@/lib/format';
 import { issuesToErrors } from '@/lib/zod-errors';
+import { LoadingLine } from '@/components/ui/LogoLoader';
 
 const STATUS_TONE = { OPEN: 'success', BOOKED: 'info', CANCELLED: 'neutral' } as const;
 
@@ -107,7 +108,7 @@ export default function AdminAvailability() {
         <h2 id="slot-list" className="text-2xl">
           {t('admin.slots.list')}
         </h2>
-        {!slots && <p className="text-muted">{t('admin.common.loading')}</p>}
+        {!slots && <LoadingLine>{t('admin.common.loading')}</LoadingLine>}
         {slots && upcoming.length === 0 && <p className="rounded-card border border-dashed border-line-strong/50 p-8 text-center text-muted">{t('admin.slots.none')}</p>}
         {byMonth(upcoming).map(([month, list]) => (
           <Card key={month} className="!p-0">
