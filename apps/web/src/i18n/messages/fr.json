@@ -526,6 +526,7 @@
     "weeks": "{count, plural, one {# semaine} other {# semaines}}",
     "seatsLeft": "{count, plural, one {# place restante} other {# places restantes}}",
     "enrolled": "{count, plural, =0 {Aucun étudiant inscrit pour l'instant} one {# étudiant inscrit} other {# étudiants inscrits}}",
+    "students": "{count, plural, one {# étudiant} other {# étudiants}}",
     "courseFull": "Cours complet",
     "full": "Complet",
     "viewCourse": "Voir le cours",

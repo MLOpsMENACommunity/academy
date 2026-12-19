@@ -119,7 +119,8 @@ export function CourseCard({
   // The language isn't decided while the course is coming soon.
   add('lang', <IconLanguage size={15} />, c.comingSoon ? null : courseLanguageLabels[c.language][locale]);
   add('start', <IconCalendar size={15} />, start);
-  add('people', <IconUsers size={15} />, [enrolled, seats].filter(Boolean).join(' · ') || null);
+  // The student count sits on the banner; the facts row keeps seats left (or "Course full").
+  add('people', <IconUsers size={15} />, seats);
   const track = { 'data-analytics-event': ANALYTICS_EVENTS.courseCardClick, 'data-analytics-item': c.slug };
 
   return (
@@ -161,11 +162,24 @@ export function CourseCard({
           </span>
           <span className={`rounded-full px-3 py-1 text-[0.875rem] font-bold whitespace-nowrap ${free ? 'bg-white text-success' : 'bg-cta text-cta-text'}`}>{priceLabel(c, locale)}</span>
         </div>
-        {names && (
-          <p className="relative min-w-0 text-[0.8125rem] leading-snug [text-shadow:0_1px_6px_rgba(0,0,0,.35)]">
-            {t('catalog.with')}
-            <span className="line-clamp-2 block text-[0.9375rem] font-semibold">{names}</span>
-          </p>
+        {(names || enrolled) && (
+          <div className="relative flex items-end justify-between gap-3">
+            {names ? (
+              <p className="min-w-0 text-[0.8125rem] leading-snug [text-shadow:0_1px_6px_rgba(0,0,0,.35)]">
+                {t('catalog.with')}
+                <span className="line-clamp-2 block text-[0.9375rem] font-semibold">{names}</span>
+              </p>
+            ) : (
+              <span />
+            )}
+            {enrolled && (
+              <span data-testid="card-enrolled" className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-white/95 px-2.5 py-1 text-[0.8125rem] font-semibold whitespace-nowrap text-ink">
+                <IconUsers size={15} />
+                <span aria-hidden>{t('catalog.students', { count: c.enrolledCount ?? 0 })}</span>
+                <span className="sr-only">{enrolled}</span>
+              </span>
+            )}
+          </div>
         )}
       </div>
 
