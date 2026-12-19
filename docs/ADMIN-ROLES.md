@@ -27,7 +27,7 @@ use both sets of pages. `SUPER` can do everything except site analytics and team
 | `SPEAKERS` | Speakers | Speaker profiles (create, edit, delete), who is listed for consultations (prices, link, hours), speaker applications (review, approve, reject), availability slots and bookings (generate, edit, release, cancel, create a course draft), assigning speakers to courses, switching accounts between student and speaker, inviting or linking a speaker profile's sign-in account, image upload | Students, applications, payments, courses' content |
 | `ANALYTICS` | Site analytics | **Admin → Analytics only**: visitors, page views, the course funnel up to the payment page, signed-in students who reached the payment page and didn't pay and the pages they visited, click heatmaps. Exclusive: SUPER doesn't get it, and Team refuses a second holder (`ANALYTICS_TAKEN`) | Everything else |
 | `TEAM_PAYMENTS` | Team payment details | **Admin → Team payments only**: the community team's InstaPay, bank and Vodafone Cash details, stored encrypted; every opening of a person's details is in the audit log. Exclusive: SUPER doesn't get it; give it by name to each admin who pays the team | Everything else |
-| `FINANCE` | Finance | Payments (review proofs, open screenshots, approve, reject), course coupons (read-only course list and details), site-wide codes, consultation payments (view screenshots, approve, reject), bookings (cancel) and requests (view, mark contacted or closed), the admin dashboard | Everything else |
+| `FINANCE` | Finance | Payments (review proofs, open screenshots, approve, reject), course coupons (read-only course list and details), site-wide codes, consultation payments (view screenshots, approve, reject), bookings (cancel), requests (view, mark contacted or closed) and promo codes (create, edit, switch off, delete unused), the admin dashboard | Everything else |
 
 ### Pages by preset
 
@@ -243,6 +243,10 @@ and `GET …/challenges/:id/entries` need Manage assessments (the reads also Gra
 | Consultations | GET | `/api/admin/consultations/experts` | SPEAKERS |
 | Consultations | PUT | `/api/admin/consultations/experts/:instructorId` | SPEAKERS |
 | Consultations | GET | `/api/admin/consultations/bookings` | FINANCE |
+| Consultations | GET | `/api/admin/consultations/coupons` | FINANCE |
+| Consultations | POST | `/api/admin/consultations/coupons` | FINANCE |
+| Consultations | PUT | `/api/admin/consultations/coupons/:id` | FINANCE |
+| Consultations | DELETE | `/api/admin/consultations/coupons/:id` | FINANCE |
 | Consultations | GET | `/api/admin/consultations/requests` | FINANCE |
 | Consultations | POST | `/api/admin/consultations/requests/:id/status` | FINANCE |
 | Consultations | GET | `/api/admin/consultations/bookings/:id/screenshot` | FINANCE |

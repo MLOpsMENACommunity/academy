@@ -426,4 +426,91 @@ describe('consultations (e2e)', () => {
     expect(await prisma.consultationBooking.findUniqueOrThrow({ where: { id: c.id } })).toMatchObject({ status: 'CANCELLED', cancelledBy: 'expert' });
     expect(await emails(`consultation-cancelled:${c.id}:student`)).toHaveLength(1);
   });
+  it('holds the time picked before paying, books it on approval, and releases it on rejection', async () => {
+    const student = await createUser(app, prisma, { prefix: 'cons-held' });
+    const open = await slots();
+    const at = open[20]!;
+    const held = (await pay(student.cookie).field('startsAt', at).expect(201)).body;
+    expect(held).toMatchObject({ status: 'PAYMENT_REVIEW', requestedStartsAt: at, startsAt: null });
+    // Held: nobody else sees or takes it while the payment is reviewed.
+    expect(await slots()).not.toContain(at);
+    const rival = await createUser(app, prisma, { prefix: 'cons-held-rival' });
+    expect((await pay(rival.cookie).field('startsAt', at).expect(409)).body.code).toBe('SLOT_TAKEN');
+    const admins = (await http().get('/api/admin/consultations/bookings?status=PAYMENT_REVIEW').set('Cookie', finance.cookie).expect(200)).body as { id: string; requestedStartsAt: string }[];
+    expect(admins.find((x) => x.id === held.id)?.requestedStartsAt).toBe(at);
+
+    // Approval books it straight away: the confirmation goes out, not "book your time".
+    expect((await approve(held.id).expect(200)).body).toMatchObject({ status: 'CONFIRMED', startsAt: at });
+    expect(await emails(`consultation-approved:${held.id}`)).toHaveLength(0);
+    expect((await emails(`consultation-confirmed:${held.id}:`)).length).toBe(2);
+    expect(await slots()).not.toContain(at);
+
+    // A rejected payment gives the time back.
+    const other = await createUser(app, prisma, { prefix: 'cons-held-rej' });
+    const at2 = open[22]!;
+    const r = (await pay(other.cookie).field('startsAt', at2).expect(201)).body;
+    expect(await slots()).not.toContain(at2);
+    await http().post(`/api/admin/consultations/bookings/${r.id}/reject`).set('Cookie', finance.cookie).send({ reason: 'No transfer found' }).expect(200);
+    expect(await slots()).toContain(at2);
+
+    // If the held time can't be booked any more (e.g. the hours changed), the student is told to pick one.
+    const late = await createUser(app, prisma, { prefix: 'cons-held-late' });
+    const at3 = open[24]!;
+    const l = (await pay(late.cookie).field('startsAt', at3).expect(201)).body;
+    await prisma.consultantProfile.update({ where: { instructorId: expert.instructorId }, data: { availability: [] } });
+    expect((await approve(l.id).expect(200)).body).toMatchObject({ status: 'PAID', startsAt: null });
+    expect(await emails(`consultation-approved:${l.id}`)).toHaveLength(1);
+    await prisma.consultantProfile.update({ where: { instructorId: expert.instructorId }, data: { availability: ALL_WEEK } });
+  });
+
+  it('takes promo codes for one expert or for every expert, managed by FINANCE', async () => {
+    const base = '/api/admin/consultations/coupons';
+    const mine = { code: 'sameh20', discountType: 'PERCENT', value: 20, maxUses: 1, instructorId: expert.instructorId };
+    await http().post(base).set('Cookie', speakersTeam.cookie).send(mine).expect(403);
+    const own = (await http().post(base).set('Cookie', finance.cookie).send(mine).expect(201)).body;
+    expect(own).toMatchObject({ code: 'SAMEH20', instructorId: expert.instructorId, expertName: 'Sameh Expert', used: 0, state: 'ACTIVE' });
+    expect((await http().post(base).set('Cookie', finance.cookie).send({ ...mine, instructorId: null }).expect(409)).body.code).toBe('COUPON_CODE_TAKEN');
+    await http().post(base).set('Cookie', finance.cookie).send({ code: 'EVERYONE100', discountType: 'AMOUNT', value: 100, instructorId: null }).expect(201);
+
+    // Another expert: the expert's own code doesn't apply there, the one for everyone does.
+    const u = await createUser(app, prisma, { role: 'SPEAKER', prefix: 'cons-promo-exp' });
+    const slug2 = `cons-promo-${Date.now()}`;
+    const i2 = await prisma.instructor.create({ data: { slug: slug2, name: 'Other Expert', titleEn: 'ML Lead', bioEn: 'Ships models.', userId: u.id } });
+    await http().put(`/api/admin/consultations/experts/${i2.id}`).set('Cookie', speakersTeam.cookie).send(settings()).expect(200);
+
+    const student = await createUser(app, prisma, { prefix: 'cons-promo' });
+    const quote = (slug: string, code: string) => http().post(`/api/consultations/experts/${slug}/quote`).set('Cookie', student.cookie).send({ code, durationMin: 60 });
+    expect((await quote(expert.slug, ' sameh20 ').expect(200)).body).toEqual({ code: 'SAMEH20', priceEgp: 700, discountEgp: 140, totalEgp: 560 });
+    expect((await quote(slug2, 'SAMEH20').expect(400)).body.code).toBe('COUPON_NOT_FOUND');
+    expect((await quote(slug2, 'EVERYONE100').expect(200)).body).toMatchObject({ totalEgp: 600 });
+
+    const paid = (await pay(student.cookie, { durationMin: '60' }).field('couponCode', 'sameh20').expect(201)).body;
+    expect(paid).toMatchObject({ priceEgp: 560, discountEgp: 140, couponCode: 'SAMEH20' });
+    // Used up (one use): the next student can't use it.
+    const next = await createUser(app, prisma, { prefix: 'cons-promo2' });
+    expect((await pay(next.cookie).field('couponCode', 'SAMEH20').expect(400)).body.code).toBe('COUPON_USED_UP');
+    const list = (await http().get(base).set('Cookie', finance.cookie).expect(200)).body as { code: string; used: number; state: string }[];
+    expect(list.find((c) => c.code === 'SAMEH20')).toMatchObject({ used: 1, state: 'USED_UP' });
+    // A used code can only be switched off; an unused one can be deleted.
+    await http().delete(`${base}/${own.id}`).set('Cookie', finance.cookie).expect(409);
+    await http().put(`${base}/${own.id}`).set('Cookie', finance.cookie).send({ ...mine, active: false }).expect(200);
+    // A rejected payment gives the use back.
+    await http().post(`/api/admin/consultations/bookings/${paid.id}/reject`).set('Cookie', finance.cookie).send({ reason: 'No transfer found' }).expect(200);
+    await http().put(`${base}/${own.id}`).set('Cookie', finance.cookie).send({ ...mine, active: true }).expect(200);
+    expect((await quote(expert.slug, 'SAMEH20').expect(200)).body.totalEgp).toBe(560);
+  });
+
+  it('orders the experts as the admins set and shows what each one can help with', async () => {
+    await http()
+      .put(`/api/admin/consultations/experts/${expert.instructorId}`)
+      .set('Cookie', speakersTeam.cookie)
+      .send(settings({ listOrder: 1, helpsWithEn: '- MLOps platforms\n\nFeature stores  ', experienceEn: 'Principal ML Engineer, Acme', educationEn: 'M.Sc., Cairo University' }))
+      .expect(200);
+    const list = (await http().get('/api/consultations/experts').expect(200)).body as { slug: string; helpsWithEn: string; experienceEn: string; educationEn: string }[];
+    expect(list[0]).toMatchObject({ slug: expert.slug, helpsWithEn: 'MLOps platforms\nFeature stores', experienceEn: 'Principal ML Engineer, Acme', educationEn: 'M.Sc., Cairo University' });
+    // The expert's own save keeps the admins' order.
+    await http().put('/api/consultations/expert/settings').set('Cookie', expert.cookie).send({ ...settings(), enabled: undefined }).expect(200);
+    expect((await prisma.consultantProfile.findUniqueOrThrow({ where: { instructorId: expert.instructorId } })).listOrder).toBe(1);
+    await http().put(`/api/admin/consultations/experts/${expert.instructorId}`).set('Cookie', speakersTeam.cookie).send(settings({ listOrder: null })).expect(200);
+  });
 });

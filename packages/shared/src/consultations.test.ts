@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   adminConsultantSchema,
+  profileLines,
   availabilitySchema,
   consultantSettingsSchema,
   consultationPurchaseSchema,
@@ -153,7 +154,9 @@ describe('schemas', () => {
     expect(consultationOfferingSchema.safeParse(coaching).success).toBe(true);
     expect(consultationOfferingSchema.safeParse(company).success).toBe(true);
     expect(consultationOfferingSchema.safeParse({ ...coaching, currency: 'USD' }).success).toBe(false);
-    expect(consultationOfferingSchema.safeParse({ ...coaching, durationMin: 45 }).success).toBe(false);
+    expect(consultationOfferingSchema.safeParse({ ...coaching, durationMin: 45 }).success).toBe(true);
+    expect(consultationOfferingSchema.safeParse({ ...coaching, durationMin: 50 }).success).toBe(false);
+    expect(consultationOfferingSchema.safeParse({ ...coaching, durationMin: 180 }).success).toBe(false);
     expect(consultationOfferingSchema.safeParse({ ...coaching, price: 0 }).success).toBe(false);
   });
 
@@ -174,5 +177,11 @@ describe('schemas', () => {
     expect(consultationRequestSchema.parse(ok)).toEqual({ ...ok, phone: '' });
     expect(consultationRequestSchema.safeParse({ ...ok, message: 'help' }).success).toBe(false);
     expect(consultationRequestSchema.safeParse({ ...ok, company: '' }).success).toBe(false);
+  });
+});
+
+describe('profileLines', () => {
+  it('keeps the non-empty lines, trimmed and without list markers', () => {
+    expect(profileLines('- MLOps\n\n • Computer vision  \n* LLM deployment\n')).toEqual(['MLOps', 'Computer vision', 'LLM deployment']);
   });
 });
