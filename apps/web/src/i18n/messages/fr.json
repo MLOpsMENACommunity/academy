@@ -272,7 +272,14 @@
       "TEAM_DATA_KEY_MISSING": "Les coordonnées de paiement de l'équipe sont désactivées sur ce serveur. Demandez à la personne qui gère le serveur de définir TEAM_DATA_KEY.",
       "TEAM_EMAIL_TAKEN": "Une autre personne de cette liste a déjà cette adresse.",
       "COUPON_CODE_TAKEN": "Ce code est déjà utilisé. Choisissez-en un autre.",
-      "EXPERT_NOT_FOUND": "Configurez d'abord cet intervenant comme expert."
+      "EXPERT_NOT_FOUND": "Configurez d'abord cet intervenant comme expert.",
+      "NOT_A_SPEAKER": "Seuls les intervenants peuvent proposer des consultations.",
+      "ALREADY_APPLIED": "Votre demande est déjà entre les mains de l'équipe de l'académie.",
+      "CONSULTANT_NOT_APPROVED": "L'équipe de l'académie n'a pas encore approuvé vos consultations.",
+      "LISTING_NEEDS_PRICE": "Ajoutez un prix ou un type de séance avant de vous afficher.",
+      "TOO_MANY_COUPONS": "Vous pouvez garder jusqu'à 20 codes promo. Supprimez-en ou réutilisez-en un.",
+      "ALREADY_APPROVED": "Cet expert est déjà approuvé.",
+      "ALREADY_DENIED": "Cette demande est déjà refusée."
     },
     "termsNotice": "En créant un compte, vous acceptez les {terms} et la {privacy}.",
     "googleHint": "Si vous vous êtes inscrit avec Google, utilisez « Continuer avec Google ».",
@@ -2764,7 +2771,8 @@
         "intro": "Codes promo pour les consultations. Un code vaut pour un expert ou pour tous ; l'étudiant le saisit à l'étape du paiement après avoir choisi un horaire. Les montants sont en EGP, et au moins 1 EGP reste dû.",
         "for": "Pour",
         "everyExpert": "Tous les experts",
-        "paid": "{count, plural, =0 {aucun appel payé} one {# appel payé} other {# appels payés}}"
+        "paid": "{count, plural, =0 {aucun appel payé} one {# appel payé} other {# appels payés}}",
+        "byExpert": "créé par l'expert"
       }
     },
     "hostedVideos": {
@@ -4740,11 +4748,41 @@
       "notSetUp": "Les consultations ne sont pas configurées pour votre profil. Demandez à l'équipe de l'académie si vous souhaitez proposer des appels.",
       "back": "Consultations",
       "listed": "Vous êtes affiché : les étudiants peuvent réserver des appels avec vous dans les horaires ci-dessous.",
-      "notListed": "Vous n'êtes pas affiché pour le moment : les étudiants ne peuvent pas réserver de nouveaux appels. L'équipe de l'académie active l'affichage.",
+      "notListed": "Vous n'êtes pas affiché sur la page des consultations pour le moment : les étudiants ne peuvent pas réserver de nouveaux appels.",
       "upcoming": "Appels à venir",
       "none": "Aucun appel réservé pour l'instant.",
       "settings": "Vos horaires, lien et prix",
-      "noTimeYet": "payé, pas encore d'horaire"
+      "noTimeYet": "payé, pas encore d'horaire",
+      "offerTitle": "Proposer des consultations",
+      "offerBody": "Donnez des appels individuels payants avec l'académie. Faites la demande une fois ; ensuite vous gérez vous-même vos horaires, prix, agenda et codes promo.",
+      "offerOpen": "Demander à proposer des consultations",
+      "pendingBody": "Votre demande pour proposer des consultations est entre les mains de l'équipe de l'académie.",
+      "deniedBody": "Votre demande pour proposer des consultations n'a pas été approuvée. Vous pouvez refaire une demande.",
+      "apply": {
+        "title": "Demander à proposer des consultations",
+        "intro": "Tous les intervenants ne donnent pas de consultations : l'équipe de l'académie examine chaque demande. Une fois approuvé, vous gérez tout vous-même : horaires, prix, types de séance, Google Agenda, votre affichage et vos codes promo.",
+        "message": "Sur quoi aideriez-vous ?",
+        "messageHint": "Les sujets, à qui cela s'adresse, et votre expérience. L'équipe lira ceci.",
+        "send": "Envoyer la demande",
+        "sent": "Demande envoyée. Vous recevrez une notification ici quand l'équipe répondra."
+      },
+      "status": {
+        "PENDING": "Votre demande est entre les mains de l'équipe de l'académie. En attendant, configurez vos horaires, prix et agenda ci-dessous pour être prêt dès l'approbation.",
+        "DENIED": "Votre demande n'a pas été approuvée. Motif de l'équipe :",
+        "askAgain": "Refaire une demande"
+      },
+      "listing": {
+        "title": "Votre affichage",
+        "on": "Vous êtes affiché sur la page des consultations : les étudiants peuvent réserver des appels avec vous.",
+        "off": "Vous êtes masqué : les étudiants ne peuvent pas réserver de nouveaux appels. Les appels déjà payés restent inchangés.",
+        "show": "M'afficher sur la page des consultations",
+        "hide": "Me masquer",
+        "needs": "Pour vous afficher, il faut un prix ou un type de séance, et un lien de réunion ou un Google Agenda connecté."
+      },
+      "coupons": {
+        "title": "Vos codes promo",
+        "intro": "Des codes pour vos appels uniquement. Les étudiants les saisissent à l'étape du paiement après avoir choisi un horaire. Montants en EGP ; au moins 1 EGP reste dû."
+      }
     },
     "admin": {
       "title": "Consultations",
@@ -4798,7 +4836,21 @@
         "CLOSED": "Fermer"
       },
       "heldAt": "Horaire gardé pour l'étudiant : {time}",
-      "promo": "Code promo {code} : −{discount}"
+      "promo": "Code promo {code} : −{discount}",
+      "status": {
+        "PENDING": "En attente d'approbation",
+        "APPROVED": "Approuvé",
+        "DENIED": "Refusé"
+      },
+      "applicationsTitle": "Demandes pour proposer des consultations",
+      "applied": "demandé {time}",
+      "approveHint": "Approuver ne l'affiche pas : l'expert configure ses horaires, prix et agenda, puis s'affiche quand il est prêt.",
+      "approveExpert": "Approuver",
+      "denyExpert": "Refuser",
+      "stopExpert": "Arrêter ses consultations",
+      "denyReason": "Motif (l'intervenant le voit)",
+      "denyYes": "Refuser",
+      "deniedNote": "Refusé : {reason}"
     },
     "google": {
       "title": "Google Agenda",

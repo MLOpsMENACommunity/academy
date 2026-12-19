@@ -1681,7 +1681,24 @@ The wallet numbers and names live in Admin → Settings (the database), never in
    the time zone, weekly hours (on the hour or half hour), minimum notice (default 24 h, at least 3 h)
    and how far ahead students can book (default 30 days). Listing needs a price, and a link or a
    connected Google Calendar. An expert with a linked account can change all of this on
-   `/consultations/expert` (not whether they're listed); admins can be experts too.
+   `/consultations/expert`; admins can be experts too. Setting an expert up here approves them.
+1a. **Speakers ask to offer consultations** (`/consultations/expert`, any account with a speaker
+   profile): a speaker who isn't an expert yet sees **Offer consultations** on `/speaker` and asks
+   with a short message (20 to 1,500 characters; `POST /api/consultations/expert/application`).
+   The request is **waiting for approval** (SPEAKERS admins get an in-app notice, no email) and the
+   speaker can already set hours, prices, session types and Google Calendar. In Admin →
+   Consultations → Experts, **Requests to offer consultations** lists them with the message;
+   SPEAKERS admins **Approve** or **Deny** with a reason the speaker sees
+   (`POST /api/admin/consultations/experts/:instructorId/decision`); the speaker is told in the app.
+   A denied speaker may ask again. **Stop their consultations** (deny on an approved expert) unlists
+   them; calls already paid for stay. Experts set up before this are approved.
+1b. **The expert controls their own listing and codes** (approved experts only): **Show me on the
+   consultations page / Hide me** (`PUT /api/consultations/expert/listing`; showing needs a price or
+   a session type and a link or a connected Google Calendar), and **Your promo codes**, the same
+   fields as 3a but always for their own calls only, up to 20
+   (`GET/POST/PUT/DELETE /api/consultations/expert/coupons`). They see and edit only codes for
+   their calls (also ones an admin made for them), never codes for every expert or for another
+   expert. Admin → Consultations → Promo codes marks codes **made by the expert**.
 2. **The booking journey** (`/consultations/<expert>`): the expert's experience, education, what
    they can help with and bio, and a panel in three steps: **1. Choose a session** (the session
    types and plain call lengths, with descriptions and length, no price), **2. Pick a day and time**
@@ -1757,8 +1774,9 @@ The wallet numbers and names live in Admin → Settings (the database), never in
 **Pages:** **Consultations** in the top menu (`/consultations`); `/consultations/<expert>` (session,
 time, then price, promo code and payment); **My consultations** in the account menu (`/consultations/bookings` and each
 booking: review status, rejection reason, book a time, the link and calendar buttons, change time);
-`/consultations/expert` (the expert's paid and booked calls, Google Calendar, hours, link and prices;
-a card on `/speaker` and `/consultations` for experts); **Admin → Consultations** (Bookings, Requests and Promo codes for FINANCE;
+`/consultations/expert` (the expert's paid and booked calls, listing switch, Google Calendar, hours,
+link, prices and promo codes, or the request form for speakers who aren't experts yet; a card on
+`/speaker` and `/consultations` for experts and for speakers who may ask); **Admin → Consultations** (Bookings, Requests and Promo codes for FINANCE;
 Experts for SPEAKERS, with each expert's Google status). Admin → Settings has the Orange Cash and e&
 money fields.
 
@@ -2215,6 +2233,7 @@ One entry per pull request in the academy repository. Newest first.
 
 | PR | Change | Status |
 |---|---|---|
+| #209 | **Speakers ask to offer consultations and run them themselves** ([9.5](#95-consultations-paid-11-calls)): a speaker asks from `/consultations/expert` (card on `/speaker`); SPEAKERS admins approve or deny with a reason in Admin → Consultations → Experts (in-app notices only, no emails). Approved experts show or hide themselves on `/consultations` and make their own promo codes (their calls only, up to 20); admins see which codes the expert made. New `GET/POST /api/consultations/expert/application`, `PUT /api/consultations/expert/listing`, `GET/POST/PUT/DELETE /api/consultations/expert/coupons`, `POST /api/admin/consultations/experts/:instructorId/decision`. Migration `20261230090000_consultant_applications` (status, request and decision columns on `ConsultantProfile`, existing experts approved; `createdByExpert` on `ConsultationCoupon`) (en/ar/fr) | Pending |
 | #210 | **Payment alerts on Telegram and new-booking emails to experts** ([11.2](#112-telegram-course-groups), [9.5](#95-consultations-paid-11-calls)): FINANCE and SUPER admins who connected Telegram get a bot message for every course transfer proof, confirmed card payment, card payment needing a refund and consultation payment (course or expert, amount, link; no student details). The expert now gets the `consultationNewBooking` email and an in-app notification as soon as someone books and pays, not only after approval. No migration (en/ar/fr) | Pending |
 | #205 | **Free sample lessons** ([2.1](#21-course-catalog-and-course-pages)): a lesson marked **Free sample lesson** in Admin → Courses → Sessions (YouTube or reading only) shows under **Try a free lesson** on the course page and opens for anyone at `/courses/<slug>/lessons/<order>`, ending with a call to enrol. New public `GET /api/courses/:slug/lessons/:order/preview`. Migration `20261229090000_free_preview_lessons` (`CourseSession.freePreview`, default false) (en/ar/fr) | Pending |
 | #205 | **What to learn next** ([7.2](#72-what-to-learn-next)): under My certificates on the dashboard, up to three courses to take after the latest course certificate (the next one in its learning path, then courses with the same topics at the same level or above), plus a link to the personal roadmap. Rules in `packages/shared/src/whats-next.ts`. No migration (en/ar/fr) | Pending |

@@ -4,6 +4,14 @@ import { ApiConsumes, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import {
   adminConsultantSchema,
+  consultantApplicationSchema,
+  consultantDecisionSchema,
+  expertCouponInputSchema,
+  expertListingSchema,
+  type ConsultantApplicationInput,
+  type ConsultantDecisionInput,
+  type CouponInput,
+  type ExpertListingInput,
   adminConsultationsQuerySchema,
   consultantSettingsSchema,
   consultationCancelSchema,
@@ -146,7 +154,59 @@ export class ConsultationsController {
 @ApiTags('consultations')
 @Controller('consultations/expert')
 export class ExpertConsultationsController {
-  constructor(private readonly consultations: ConsultationsService) {}
+  constructor(
+    private readonly consultations: ConsultationsService,
+    private readonly coupons: ConsultationCouponsService,
+  ) {}
+
+  /** Before consultations are set up: may I ask to offer them, and where my request stands. */
+  @Get('application')
+  eligibility(@CurrentUser() user: AuthUser) {
+    return this.consultations.eligibility(user.id);
+  }
+
+  /** A speaker asks to offer consultations; the speakers team approves or denies it. */
+  @Post('application')
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  apply(@CurrentUser() user: AuthUser, @Body(new ZodPipe(consultantApplicationSchema)) body: ConsultantApplicationInput) {
+    return this.consultations.apply(user.id, body.message);
+  }
+
+  /** An approved expert shows or hides themselves on the consultations page. */
+  @Put('listing')
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
+  listing(@CurrentUser() user: AuthUser, @Body(new ZodPipe(expertListingSchema)) body: ExpertListingInput) {
+    return this.consultations.setListing(user.id, body.enabled);
+  }
+
+  /** The approved expert's own promo codes: for their calls only. */
+  @Get('coupons')
+  async listCoupons(@CurrentUser() user: AuthUser): Promise<ConsultationCouponDto[]> {
+    const p = await this.consultations.ownApprovedProfile(user.id);
+    return this.coupons.list(p.id);
+  }
+
+  @Post('coupons')
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
+  async createCoupon(@CurrentUser() user: AuthUser, @Body(new ZodPipe(expertCouponInputSchema)) body: CouponInput): Promise<ConsultationCouponDto> {
+    const p = await this.consultations.ownApprovedProfile(user.id);
+    return this.coupons.createForExpert(p.id, body, user.id);
+  }
+
+  @Put('coupons/:id')
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
+  async updateCoupon(@CurrentUser() user: AuthUser, @Param('id') id: string, @Body(new ZodPipe(expertCouponInputSchema)) body: CouponInput): Promise<ConsultationCouponDto> {
+    const p = await this.consultations.ownApprovedProfile(user.id);
+    return this.coupons.updateForExpert(p.id, id, body, user.id);
+  }
+
+  @Delete('coupons/:id')
+  @HttpCode(204)
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
+  async deleteCoupon(@CurrentUser() user: AuthUser, @Param('id') id: string): Promise<void> {
+    const p = await this.consultations.ownApprovedProfile(user.id);
+    await this.coupons.deleteForExpert(p.id, id, user.id);
+  }
 
   @Get()
   overview(@CurrentUser() user: AuthUser) {
@@ -198,6 +258,15 @@ export class AdminConsultationsController {
   @Throttle({ default: { limit: 30, ttl: 60_000 } })
   upsert(@CurrentUser() user: AuthUser, @Param('instructorId') instructorId: string, @Body(new ZodPipe(adminConsultantSchema)) body: AdminConsultantInput) {
     return this.consultations.upsertConsultant(user, instructorId, body);
+  }
+
+  /** Approve or deny a speaker's request to offer consultations (or stop an approved expert). */
+  @Post('experts/:instructorId/decision')
+  @AdminCan('SPEAKERS')
+  @HttpCode(200)
+  @Throttle({ default: { limit: 30, ttl: 60_000 } })
+  decide(@CurrentUser() user: AuthUser, @Param('instructorId') instructorId: string, @Body(new ZodPipe(consultantDecisionSchema)) body: ConsultantDecisionInput) {
+    return this.consultations.decide(user, instructorId, body);
   }
 
   @Get('bookings')
