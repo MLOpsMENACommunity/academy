@@ -35,6 +35,7 @@ jobs:
     # Draft pull requests don't spend minutes; marking the PR ready runs CI.
     if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     runs-on: ubuntu-24.04 # pinned: ubuntu-latest moves to 26.04 from 19 Oct 2026
+    timeout-minutes: 20 # a hung run stops here instead of burning minutes
     services:
       postgres:
         image: postgres:16
@@ -58,6 +59,9 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # Fails on a critical advisory in a production dependency (e.g. the Next.js image RCE of Dec 2026).
+      - name: Audit production dependencies
+        run: pnpm audit --prod --audit-level=critical
       - name: Lint
         run: pnpm lint
       - name: Typecheck
@@ -82,12 +86,12 @@ jobs:
           S3_FORCE_PATH_STYLE: 'true'
           S3_CREATE_BUCKET: 'true'
         run: pnpm --filter @academy/api test:e2e --passWithNoTests
-      - name: Build
-        run: pnpm build
+      # No separate `pnpm build` here: the docker job builds both apps inside their images.
 
   docker:
     runs-on: ubuntu-24.04 # pinned: ubuntu-latest moves to 26.04 from 19 Oct 2026
     needs: check
+    timeout-minutes: 25
     permissions:
       contents: read
       actions: write # gha build cache
@@ -102,6 +106,8 @@ jobs:
           context: .
           file: apps/api/Dockerfile
           push: false
+          load: true # the smoke test below runs this image instead of building it again
+          tags: academy-api:latest
           cache-from: type=gha,scope=api
           cache-to: type=gha,mode=max,scope=api
       - name: Build web image
@@ -110,11 +116,16 @@ jobs:
           context: .
           file: apps/web/Dockerfile
           push: false
+          load: true
+          tags: academy-web:latest
+          build-args: NEXT_PUBLIC_SITE_URL=http://localhost:3000 # as docker-compose.yml builds it
           cache-from: type=gha,scope=web
           cache-to: type=gha,mode=max,scope=web
+      # The images built above are academy-{api,web}:latest, the names compose gives the api and
+      # web services (docker-compose.yml is project "academy"), so `up` doesn't build them again.
       - name: Smoke test the compose stack
         run: |
-          docker compose up -d --build --wait
+          docker compose up -d --no-build --wait
           curl -fsS http://127.0.0.1:3000/api/health
           curl -fsS -o /dev/null http://127.0.0.1:3000/en
           curl -fsS -o /dev/null http://127.0.0.1:3000/ar/privacy
