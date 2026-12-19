@@ -88,7 +88,10 @@
     "statsSpeakers": "Speakers and instructors",
     "statsRecordings": "Session recordings",
     "pipelineLabel": "The ML lifecycle: data, training, deployment and monitoring",
-    "topicsLabel": "Topics we teach"
+    "topicsLabel": "Topics we teach",
+    "eventPhotosTitle": "Moments from our events",
+    "eventPhotosBody": "Workshops, meetups and sessions the community ran together, online and in person.",
+    "allEvents": "All events"
   },
   "errors": {
     "notFoundTitle": "Page not found",
@@ -3709,7 +3712,45 @@
         "shareTextEn": "Share line",
         "shareTextHint": "For example: I attended {event} with MLOps MENA",
         "shareBackground": "Background image"
+      },
+      "photos": {
+        "title": "Photos",
+        "intro": "Add photos from the event. The main photo is shown large at the top of the event page, on the event's card and in link previews; the other photos appear in a gallery below it, in this order. Visitors can open any photo full screen.",
+        "count": "{count} of {max}",
+        "dropTitle": "Drop photos here, or choose them from your computer",
+        "dropHint": "Pick many at once. JPG, PNG or WebP, up to 5 MB each. The first photo becomes the main photo if the event has none.",
+        "choose": "Choose photos",
+        "uploading": "Uploading {done} of {total}…",
+        "added": "{count, plural, one {# photo added} other {# photos added}}",
+        "skipped": "Not uploaded (wrong type, over 5 MB or failed): {names}",
+        "tooMany": "An event can have at most {max} photos. Remove some first or pick fewer.",
+        "empty": "No photos yet.",
+        "main": "Main photo",
+        "makeMain": "Make main photo",
+        "mainSet": "Main photo changed",
+        "earlier": "Move earlier",
+        "later": "Move later",
+        "remove": "Remove",
+        "removeConfirm": "Remove this photo from the gallery?",
+        "removed": "Photo removed",
+        "captionEn": "Caption (English)",
+        "captionAr": "Caption (Arabic)",
+        "saveCaption": "Save caption",
+        "photoN": "Photo {n}",
+        "showOnHome": "Show on home page",
+        "showOnHomeHint": "In the moving strip of event photos on the home page"
       }
+    },
+    "gallery": {
+      "title": "Photos from the event",
+      "count": "{count, plural, one {# photo} other {# photos}}",
+      "photoAlt": "{title}: photo {n}",
+      "open": "Open photo {n} of {total}",
+      "viewer": "Event photos",
+      "counter": "{n} / {total}",
+      "close": "Close",
+      "prev": "Previous photo",
+      "next": "Next photo"
     }
   },
   "menu": {

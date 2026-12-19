@@ -391,6 +391,12 @@ and `GET …/challenges/:id/entries` need Manage assessments (the reads also Gra
 | Community events | PUT | `/api/admin/community-events/:id/attendees/:attendanceId` | ACADEMIC |
 | Community events | DELETE | `/api/admin/community-events/:id/attendees/:attendanceId` | ACADEMIC |
 | Community events | GET | `/api/admin/community-events/:id/attendees/:attendanceId/photo` | ACADEMIC |
+| Community events | GET | `/api/admin/community-events/:id/photos` | ACADEMIC |
+| Community events | POST | `/api/admin/community-events/:id/photos` | ACADEMIC |
+| Community events | PUT | `/api/admin/community-events/:id/photos-order` | ACADEMIC |
+| Community events | PUT | `/api/admin/community-events/:id/photos/:photoId` | ACADEMIC |
+| Community events | POST | `/api/admin/community-events/:id/photos/:photoId/main` | ACADEMIC |
+| Community events | DELETE | `/api/admin/community-events/:id/photos/:photoId` | ACADEMIC |
 | Community events | POST | `/api/admin/community-events/:id/project-file` | ACADEMIC |
 | Community events | DELETE | `/api/admin/community-events/:id/project-file` | ACADEMIC |
 | Community events | POST | `/api/admin/community-events/:id/share-background` | ACADEMIC |

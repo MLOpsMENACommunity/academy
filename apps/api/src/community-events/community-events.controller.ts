@@ -3,15 +3,24 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiConsumes, ApiTags } from '@nestjs/swagger';
 import { SkipThrottle, Throttle } from '@nestjs/throttler';
 import {
+  addEventPhotosSchema,
   adminAddAttendeeSchema,
   communityEventsQuerySchema,
   EVENT_PHOTO_MAX_BYTES,
+  reorderEventPhotosSchema,
   toCsv,
+  updateEventPhotoSchema,
+  type AddEventPhotosInput,
   type AdminAddAttendeeInput,
+  type AdminEventPhotosDto,
   type AdminAttendeeDto,
   type CheckInStatusDto,
   type CommunityEventDto,
   type EventAttendanceDto,
+  type EventPhotoDto,
+  type HomeEventPhotoDto,
+  type ReorderEventPhotosInput,
+  type UpdateEventPhotoInput,
 } from '@academy/shared';
 import type { Response } from 'express';
 import qrcode from 'qrcode-generator';
@@ -21,6 +30,7 @@ import { ZodPipe } from '../common/zod.pipe';
 import { ENV } from '../config/config.module';
 import type { Env } from '../config/env';
 import { CommunityEventsService } from './community-events.service';
+import { EventPhotosService } from './event-photos.service';
 
 const photoUpload = FileInterceptor('photo', { limits: { fileSize: EVENT_PHOTO_MAX_BYTES, files: 1, fields: 10, fieldSize: 4_000 } });
 
@@ -36,7 +46,18 @@ function sendImage(res: Response, img: { body: Buffer; contentType: string }): v
 @ApiTags('community-events')
 @Controller('community-events')
 export class CommunityEventsController {
-  constructor(private readonly events: CommunityEventsService) {}
+  constructor(
+    private readonly events: CommunityEventsService,
+    private readonly photos: EventPhotosService,
+  ) {}
+
+  /** The home page strip of event photos (before :slug). */
+  @Public()
+  @SkipThrottle()
+  @Get('home-photos')
+  homePhotos(): Promise<HomeEventPhotoDto[]> {
+    return this.photos.home();
+  }
 
   @Public()
   @SkipThrottle()
@@ -111,8 +132,48 @@ export class AdminCommunityEventsController {
   constructor(
     private readonly events: CommunityEventsService,
     private readonly audit: AuditService,
+    private readonly photos: EventPhotosService,
     @Inject(ENV) private readonly env: Env,
   ) {}
+
+  // ---- Photo gallery: upload the images with /admin/media/upload, then add their addresses here.
+
+  @Get(':id/photos')
+  listPhotos(@Param('id') id: string): Promise<AdminEventPhotosDto> {
+    return this.photos.list(id);
+  }
+
+  @Post(':id/photos')
+  addPhotos(@CurrentUser() user: AuthUser, @Param('id') id: string, @Body(new ZodPipe(addEventPhotosSchema)) body: AddEventPhotosInput): Promise<AdminEventPhotosDto> {
+    return this.photos.add(id, body, user.id);
+  }
+
+  @Put(':id/photos-order')
+  reorderPhotos(@CurrentUser() user: AuthUser, @Param('id') id: string, @Body(new ZodPipe(reorderEventPhotosSchema)) body: ReorderEventPhotosInput): Promise<AdminEventPhotosDto> {
+    return this.photos.reorder(id, body, user.id);
+  }
+
+  @Put(':id/photos/:photoId')
+  editPhoto(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+    @Param('photoId') photoId: string,
+    @Body(new ZodPipe(updateEventPhotoSchema)) body: UpdateEventPhotoInput,
+  ): Promise<EventPhotoDto> {
+    return this.photos.update(id, photoId, body, user.id);
+  }
+
+  /** Makes this photo the main photo (the event's cover). */
+  @Post(':id/photos/:photoId/main')
+  @HttpCode(200)
+  mainPhoto(@CurrentUser() user: AuthUser, @Param('id') id: string, @Param('photoId') photoId: string): Promise<AdminEventPhotosDto> {
+    return this.photos.makeMain(id, photoId, user.id);
+  }
+
+  @Delete(':id/photos/:photoId')
+  removePhoto(@CurrentUser() user: AuthUser, @Param('id') id: string, @Param('photoId') photoId: string): Promise<AdminEventPhotosDto> {
+    return this.photos.remove(id, photoId, user.id);
+  }
 
   /** The venue check-in link and code (null when check-in is closed). */
   @Get(':id/check-in')

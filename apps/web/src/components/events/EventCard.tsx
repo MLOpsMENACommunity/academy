@@ -13,16 +13,24 @@ export function placeLine(e: Pick<CommunityEventDto, 'mode' | 'venueEn' | 'venue
   return parts.join(' · ');
 }
 
-/** One community event in the /events lists. The whole card is the link. */
-export function EventCard({ e, locale }: { e: CommunityEventDto; locale: Locale }) {
+/** One community event in the /events lists. The whole card is the link; photosLabel shows on the cover ("12 photos"). */
+export function EventCard({ e, locale, photosLabel }: { e: CommunityEventDto; locale: Locale; photosLabel?: string }) {
   const title = pick(locale, e.titleEn, e.titleAr);
   return (
-    <article className="relative flex h-full flex-col overflow-hidden rounded-card border border-line bg-card transition-shadow hover:shadow-md">
-      {e.coverImageUrl ? (
-        <Image src={e.coverImageUrl} alt="" width={640} height={336} unoptimized className="aspect-[40/21] w-full object-cover" />
-      ) : (
-        <div aria-hidden className="aspect-[40/21] w-full bg-muted-bg" />
-      )}
+    <article className="group relative flex h-full flex-col overflow-hidden rounded-card border border-line bg-card transition-shadow hover:shadow-md">
+      <div className="relative overflow-hidden">
+        {e.coverImageUrl ? (
+          <Image src={e.coverImageUrl} alt="" width={640} height={336} unoptimized className="event-card-img aspect-[40/21] w-full object-cover" />
+        ) : (
+          <div aria-hidden className="aspect-[40/21] w-full bg-muted-bg" />
+        )}
+        {photosLabel && (
+          <span className="absolute end-3 bottom-3 rounded-full bg-black/75 px-2.5 py-1 text-xs font-semibold text-white">
+            <span aria-hidden>📸 </span>
+            {photosLabel}
+          </span>
+        )}
+      </div>
       <div className="flex flex-1 flex-col gap-2 p-5">
         <p className="flex flex-wrap items-center gap-2 text-sm text-muted">
           <LocalTime iso={e.startsAt} style="date" />

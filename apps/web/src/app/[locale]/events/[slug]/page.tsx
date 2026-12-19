@@ -8,6 +8,7 @@ import { LocalTime, ViewerTimezone } from '@/components/course/LocalTime';
 import { Markdown } from '@/components/course/Markdown';
 import { AttendedPanel } from '@/components/events/AttendedPanel';
 import { placeLine } from '@/components/events/EventCard';
+import { EventGallery } from '@/components/events/EventGallery';
 import EventProjectPanel from '@/components/events/EventProjectPanel';
 import EventSharePanel from '@/components/events/EventSharePanel';
 import { Badge } from '@/components/ui/Badge';
@@ -119,7 +120,7 @@ export default async function EventPage({ params }: Props) {
 
       <Container className="grid gap-10 py-10 sm:py-14 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="min-w-0 space-y-10">
-          {e.coverImageUrl && <Image src={e.coverImageUrl} alt="" width={1200} height={630} unoptimized className="w-full rounded-card object-cover" />}
+          <EventGallery cover={e.coverImageUrl} photos={e.photos ?? []} title={title} />
           {description && (
             <section aria-label={t('events.about')}>
               <Markdown>{description}</Markdown>

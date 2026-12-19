@@ -1823,11 +1823,30 @@ model LiveEvent {
   shareBackgroundKey    String?
   shareTextEn           String            @default("")
   attendances           EventAttendance[]
+  /// Photos from the event, in display order. The main photo is coverImageUrl (one of these, or any image).
+  photos                EventPhoto[]
 
   @@index([status, startsAt])
   @@index([speakerId])
   @@index([topics], type: Gin)
   @@index([inEvents, mode, startsAt])
+}
+
+/// A public photo from a community event (/events/<slug> gallery). The image is an uploaded media file (/api/media/…).
+model EventPhoto {
+  id        String    @id @default(cuid())
+  eventId   String
+  event     LiveEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  url       String
+  captionEn String    @default("")
+  captionAr String    @default("")
+  order     Int       @default(0)
+  /// Also in the moving strip of event photos on the home page.
+  showOnHome Boolean  @default(false)
+  createdAt DateTime  @default(now())
+
+  @@index([eventId, order])
+  @@index([showOnHome])
 }
 
 /// A host or guest of a live session, besides its main speaker (LiveEvent.speakerId).

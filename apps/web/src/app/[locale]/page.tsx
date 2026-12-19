@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import type { CourseSummaryDto, Locale, PublicEventDto, RecordingsDto } from '@academy/shared';
+import type { CourseSummaryDto, HomeEventPhotoDto, Locale, PublicEventDto, RecordingsDto } from '@academy/shared';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { EventCard, PathCard, RecordingTile, SpeakerTile } from '@/components/catalog/cards';
@@ -11,6 +11,7 @@ import { DateTile } from '@/components/sessions/SessionDate';
 import { ButtonLink } from '@/components/ui/Button';
 import { Container } from '@/components/ui/Container';
 import { CountUp } from '@/components/home/CountUp';
+import { EventPhotoStrip } from '@/components/home/EventPhotoStrip';
 import { AnimatedWords, HeroBlobs, HeroPipeline, TopicMarquee } from '@/components/home/Motion';
 import { DeletedNotice } from '@/components/profile/DeletedNotice';
 import { Arrow, IconCheck } from '@/components/ui/Icons';
@@ -101,7 +102,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   const t = createTranslator(locale);
-  const [all, events, recordings, speakers, speakerCount] = await Promise.all([
+  const [all, events, recordings, speakers, speakerCount, eventPhotos] = await Promise.all([
     // serverGet: an API failure fails the render instead of caching a home page without courses.
     serverGet<CourseSummaryDto[]>('/courses').then((c) => c ?? []),
     // The rest is optional: a section is left out rather than failing the page.
@@ -110,6 +111,8 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
     // The top 7 by Admin → Speakers "Order on the home page"; the 8th tile links to everyone else.
     loadSpeakers(HOME_SPEAKERS),
     serverGetOr<{ slug: string }[]>('/speakers', []).then((s) => s.length),
+    // Admin → event → Photos → "Show on home page".
+    serverGetOr<HomeEventPhotoDto[]>('/community-events/home-photos', []),
   ]);
   const rank = (c: CourseSummaryDto) => (c.completed ? 2 : c.availability === 'OPEN' ? 0 : c.availability === 'UPCOMING' ? 1 : 3);
   const courses = [...all].sort((a, b) => rank(a) - rank(b)).slice(0, 4);
@@ -332,6 +335,25 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
           />
         </Container>
       </section>
+
+      {eventPhotos.length > 0 && (
+        <section aria-labelledby="home-event-photos" className="overflow-hidden border-b border-line">
+          <Container className="reveal pt-14 sm:pt-20">
+            <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
+              <div>
+                <h2 id="home-event-photos" className="text-2xl sm:text-[2rem]">
+                  {t('home.eventPhotosTitle')}
+                </h2>
+                <p className="mt-2 text-muted">{t('home.eventPhotosBody')}</p>
+              </div>
+              <SeeAll href={`/${locale}/events`}>{t('home.allEvents')}</SeeAll>
+            </div>
+          </Container>
+          <div className="pt-6 pb-14 sm:pb-20">
+            <EventPhotoStrip photos={eventPhotos} locale={locale} label={t('home.eventPhotosTitle')} />
+          </div>
+        </section>
+      )}
 
       {speakers.length > 0 && (
         <section aria-labelledby="home-speakers">

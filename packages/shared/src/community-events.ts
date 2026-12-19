@@ -8,6 +8,7 @@ import {
 } from './enums';
 import type { PublicEventDto } from './events';
 import { LINKEDIN_PROFILE_MESSAGE, normalizeLinkedinUrl } from './links';
+import { MEDIA_PATH_RE } from './media';
 
 /**
  * Community events: the Events section (/events), the venue QR check-in and its short form.
@@ -255,6 +256,70 @@ export const communityEventsQuerySchema = z.object({
     .pipe(z.enum(['ONLINE', 'OFFLINE']).optional()),
 });
 
+// ------------------------------------------------------------------ photo gallery
+
+/** At most this many photos per event (a page stays quick to load). */
+export const EVENT_PHOTOS_MAX = 120;
+
+const caption = z.string().trim().max(200);
+
+/** Admin: add uploaded photos (from /admin/media/upload) to an event's gallery, in this order. */
+export const addEventPhotosSchema = z.object({
+  urls: z
+    .array(z.string().trim().regex(MEDIA_PATH_RE, 'Must be an uploaded image'))
+    .min(1)
+    .max(50),
+});
+export type AddEventPhotosInput = z.infer<typeof addEventPhotosSchema>;
+
+/** Admin: a photo's captions and whether it is on the home page (a field left out is kept). */
+export const updateEventPhotoSchema = z.object({ captionEn: caption.optional(), captionAr: caption.optional(), showOnHome: z.boolean().optional() });
+export type UpdateEventPhotoInput = z.infer<typeof updateEventPhotoSchema>;
+
+/** Admin: the gallery's new order (every photo id, once). */
+export const reorderEventPhotosSchema = z.object({ ids: z.array(z.string().min(1).max(40)).min(1).max(EVENT_PHOTOS_MAX) });
+export type ReorderEventPhotosInput = z.infer<typeof reorderEventPhotosSchema>;
+
+export interface EventPhotoDto {
+  id: string;
+  url: string;
+  captionEn: string;
+  captionAr: string;
+  /** Also in the home page strip. */
+  showOnHome: boolean;
+}
+
+/** At most this many photos in the home page strip (newest events first). */
+export const HOME_EVENT_PHOTOS_MAX = 30;
+
+/** A photo in the home page strip, with the event it links to. */
+export interface HomeEventPhotoDto {
+  id: string;
+  url: string;
+  captionEn: string;
+  captionAr: string;
+  eventSlug: string;
+  eventTitleEn: string;
+  eventTitleAr: string;
+}
+
+/** Admin → event → Photos. The main photo is the event's cover image. */
+export interface AdminEventPhotosDto {
+  coverImageUrl: string | null;
+  photos: EventPhotoDto[];
+}
+
+/**
+ * The event page's gallery: the main photo first (the cover, even when it is not one of the
+ * uploaded photos; otherwise the first photo), then every other photo in order.
+ */
+export function galleryOrder(cover: string | null, photos: EventPhotoDto[]): { main: EventPhotoDto | null; rest: EventPhotoDto[] } {
+  const i = cover ? photos.findIndex((p) => p.url === cover) : -1;
+  if (i >= 0) return { main: photos[i]!, rest: photos.filter((_, j) => j !== i) };
+  if (cover) return { main: { id: 'cover', url: cover, captionEn: '', captionAr: '', showOnHome: false }, rest: photos };
+  return { main: photos[0] ?? null, rest: photos.slice(1) };
+}
+
 // ------------------------------------------------------------------ DTOs
 
 /** A community event as the public sees it (never the check-in code). */
@@ -271,6 +336,9 @@ export interface CommunityEventDto extends PublicEventDto {
   endsAt: string;
   hasProject: boolean;
   projectDeadline: string | null;
+  /** The gallery in display order (the list endpoint leaves it empty and sets photoCount only). */
+  photos: EventPhotoDto[];
+  photoCount: number;
 }
 
 export interface EventAttendanceDto {
