@@ -12,6 +12,7 @@ import { api } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
 import { formatDateTime } from '@/lib/format';
 import { adminAssessmentEndpoints, type AssessmentEndpoints } from './assessment-endpoints';
+import { LoadingLine } from '@/components/ui/LogoLoader';
 
 interface Book {
   assessment: { id: string; type: string; titleEn: string; titleAr: string; maxPoints: number; dueAt: string | null; submissionKind: string | null };
@@ -104,7 +105,7 @@ function GradePanel({ id, endpoints, onSaved, onClose }: { id: string; endpoints
     }
   }
 
-  if (!s) return error ? <Alert tone="danger">{error}</Alert> : <p className="text-muted">{t('admin.common.loading')}</p>;
+  if (!s) return error ? <Alert tone="danger">{error}</Alert> : <LoadingLine>{t('admin.common.loading')}</LoadingLine>;
 
   return (
     <section aria-labelledby="grade-title" className="flex flex-col gap-4 rounded-card border border-primary/40 bg-card p-4 sm:p-6">

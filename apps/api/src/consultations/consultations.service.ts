@@ -52,6 +52,7 @@ import { EmailService } from '../email/email.service';
 import { buildIcs } from '../learn/ics';
 import { NotificationsService } from '../notifications/notifications.service';
 import { Outbox, type OutboxMessage } from '../outbox/outbox.service';
+import { instapayQr } from '../payments/instapay-qr';
 import { PrismaService } from '../prisma/prisma.service';
 import { SettingsService } from '../settings/settings.service';
 import { detectFileType, MAX_UPLOAD_BYTES } from '../storage/file-type';
@@ -359,7 +360,7 @@ export class ConsultationsService {
   /** How to pay: the wallets set in Settings (empty = payments aren't open yet). */
   async payment(): Promise<ConsultationPaymentDto> {
     const s = await this.settings.get();
-    return { methods: consultationPaymentMethods(s), supportWhatsapp: realValue(s.supportWhatsapp) };
+    return { methods: consultationPaymentMethods(s, instapayQr), supportWhatsapp: realValue(s.supportWhatsapp) };
   }
 
   /** Pays for a call: the transfer screenshot goes to the academy for review. */

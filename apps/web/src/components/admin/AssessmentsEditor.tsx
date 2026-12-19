@@ -45,6 +45,7 @@ import { fromLocalInput, toLocalInput } from './CourseForm';
 import { MarkdownField } from './MarkdownField';
 import { QuizImport } from './QuizImport';
 import { QuizUpload } from './QuizUpload';
+import { LoadingLine } from '@/components/ui/LogoLoader';
 
 export interface AssessmentSessionOption {
   id: string;
@@ -407,7 +408,7 @@ function AssessmentForm({
   }, [endpoints, id, t]);
   useEffect(() => heading.current?.focus(), []);
 
-  if (!draft) return formError ? <Alert tone="danger">{formError}</Alert> : <p className="text-muted">{t('admin.common.loading')}</p>;
+  if (!draft) return formError ? <Alert tone="danger">{formError}</Alert> : <LoadingLine>{t('admin.common.loading')}</LoadingLine>;
 
   const set = <K extends keyof Draft>(k: K) => (v: Draft[K]) => setDraft((d) => (d ? { ...d, [k]: v } : d));
   const quiz = draft.type === 'QUIZ';
@@ -792,7 +793,7 @@ export function AssessmentsEditor({
         )}
       </div>
       {rows === null ? (
-        <p className="text-muted">{t('admin.common.loading')}</p>
+        <LoadingLine>{t('admin.common.loading')}</LoadingLine>
       ) : rows.length === 0 ? (
         <p className="text-muted">{a('none')}</p>
       ) : (

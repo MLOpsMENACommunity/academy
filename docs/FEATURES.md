@@ -18,6 +18,7 @@ Every feature carries one status. As of 27 Oct 2026:
 
 | Status | Meaning | What it contains |
 |---|---|---|
+| #206 | **Logo loading animation** ([2. Public site](#2-public-site), Motion): the round spinner is replaced by the academy logo with a light running along its infinity sign, on page loading, busy buttons and the "Loading…" lines across admin, teach, learn and points. SVG/CSS (`LogoLoader`), plain logo under "reduce motion". No migration | Pending |
 | — | **All the website's roadmaps in the academy** ([2.3](#23-roadmaps)): `/roadmaps` shows the eight published roadmaps of the mlopsmena.com CMS instead of three: classical machine learning, deep learning/NLP/CV/generative AI, AI architecture and design patterns, GPU utilization and AWS AI Practitioner (AIF-C01) are new, in English and Arabic. `pnpm roadmaps:sync` now reads the CMS (`https://admin.mlopsmena.com/api/public/content`; `CMS_API_URL`, `--file` for a saved snapshot) because the website moved its roadmaps from `content/roadmaps/*.md` to the CMS; the Arabic overview moved from `content/roadmaps-ar.ts` into each file's front matter; order follows the CMS. The Learn menu lists the first four roadmaps. No migration | Pending |
 | — | **Business address on Contact and About** (Paymob checklist): the business details show the full office address (Nasr City, Administrative Office F, 7th Floor, 1 Mostafa El Nahas St., intersection with Main Abbas El Akkad St., Cairo) in English and Arabic instead of "Cairo, Egypt", under the label Address / العنوان. No migration | Pending |
 | — | **Tax registration number on Contact and About** (Paymob website checklist): the business details on `/contact` and `/about` add the company on the tax card (Opsedia) and its tax registration number, 774-206-292, in both languages (the number stays left-to-right in Arabic). One place to edit: `apps/web/src/content/business-details.ts`. No migration | Pending |
@@ -151,6 +152,10 @@ button inside the site's header and footer (en/ar/fr).
 - **Progress:** progress bars (learn page, my courses, learning paths, topic scores) grow from empty on
   load; each domain plan on **My roadmap** rises in one after another.
 - **Badges:** badges on the dashboard, Profile → Points and a challenge page pop in.
+- **Loading:** every loading state shows the logo with a light running along its infinity sign: the
+  page loader, a busy button (in the button's text colour, beside "Loading…"/"Paying…" etc.) and the
+  "Loading…" lines of admin, teach, learn and points sections. With "reduce motion" the plain logo
+  is shown instead.
 - **Scroll reveal:** home sections rise in as they scroll into view, in browsers that support
   scroll-driven animations (others show them at once).
 - **Reduced motion:** with the system's "reduce motion" setting, none of this runs: the page is shown
@@ -647,7 +652,10 @@ the retention period (Settings, default 180 days); the student is told and can u
 
 1. When accepted, the student sees **Complete payment** with the amount and the academy's InstaPay
    handle and/or Vodafone Cash number (from Settings; a method is offered only once its details are
-   set).
+   set). When Admin → Settings has an **InstaPay payment link** (https on `ipn.eg` or `instapay.eg`,
+   e.g. `https://ipn.eg/S/name/instapay/AbC123`), the InstaPay box also has an **Open in InstaPay**
+   button and a QR code made from that link (scan it with a phone on a computer). Without a link,
+   neither is shown.
 2. The student pays outside the academy, then submits proof: method, amount, transaction reference,
    sender name and phone/handle, date paid, and a screenshot (JPG, PNG or PDF, 5 MB). 10 a minute.
 3. Admin → Payments (FINANCE): pending proofs with flags for **duplicate reference**, **duplicate
@@ -1660,7 +1668,8 @@ The wallet numbers and names live in Admin → Settings (the database), never in
    price and the request form after step 1. Signing in from step 3 comes back with the same
    session and time (`?session=…&time=…`).
 3. **Paying:** a signed-in student, after picking a time, picks a wallet (InstaPay, Vodafone Cash,
-   Orange Cash or e& money, each shown once its number is set in Settings), sends the amount,
+   Orange Cash or e& money, each shown once its number is set in Settings), sends the amount
+   (picking InstaPay shows **Open in InstaPay** and the QR code when the link is set in Settings),
    and uploads the transfer screenshot (JPG, PNG or PDF, up to 5 MB) with an optional reference
    and a note for the expert. The booking is **Payment being checked**; the student gets
    `consultationPayment` (received) and FINANCE admins an in-app notification. At most 3 calls
@@ -1807,7 +1816,7 @@ on their first section. The sections:
 | Media | CONTENT | Upload images and set course and session covers, speaker photos, recording and playlist links; no student data |
 | Team | SUPER | Admins and their presets ([ADMIN-ROLES.md](ADMIN-ROLES.md)) |
 | Team payments | TEAM_PAYMENTS only (not SUPER) | The community team's payment details, encrypted (below) |
-| Settings | SUPER | Promotion banner, payment details, support email and WhatsApp, live link window (60 min), retention days (180), session points (5), certificate points (50), session team emails, speaker booking limit (2) and cancel window (3 days) |
+| Settings | SUPER | Promotion banner, payment details (with the InstaPay payment link), support email and WhatsApp, live link window (60 min), retention days (180), session points (5), certificate points (50), session team emails, speaker booking limit (2) and cancel window (3 days) |
 | Audit | SUPER | Every admin action with who, when and ids (filterable) |
 
 **Course tabs** (Admin → Courses → course): Details (ACADEMIC), Questions (ACADEMIC), Applications
@@ -2172,6 +2181,7 @@ One entry per pull request in the academy repository. Newest first.
 | PR | Change | Status |
 |---|---|---|
 | #200 | **Quizzes harder to screenshot or share** ([6](#6-assessments-quizzes-labs-assignments)): questions hide when the page loses focus or a screenshot key is pressed (Continue to show them again); a name-and-email watermark on every question; no selecting, copying, right-click or printing; a running **Time spent** clock on every quiz; left-page, copy and screenshot-key counts per attempt in the gradebook and the data export. New **Seconds per question** setting: one question at a time, no going back, timed and enforced on the server (`POST /api/learn/:slug/assessments/:id/answer`). Shuffle is on by default for new quizzes. New `POST /api/learn/:slug/assessments/:id/integrity`. Migration `20261227090000_quiz_screenshot_protection` (`Assessment.secondsPerQuestion`; `Submission` question position and signal counters, all additive) (en/ar/fr) | Pending |
+| #208 | **InstaPay link and QR code** ([4.5](#45-payments-paid-courses), [9.5](#95-consultations-paid-11-calls)): new Admin → Settings → Payment details field **InstaPay payment link** (SUPER; only https links on `ipn.eg` / `instapay.eg`). When set, the course payment step and the consultation payment step show **Open in InstaPay** and a QR code generated from the link by the API (`instapayLink`, `instapayQr` on the payment instructions; `link`, `qr` on consultation InstaPay methods). No migration (stored as a new Setting key) (en/ar/fr) | Pending |
 | #204 | **Book a consultation on speaker pages** ([2.4](#24-speakers)): a speaker who is listed on /consultations gets a **Book a consultation** box right under their bio on `/speakers/<slug>`, opening their consultations page. `GET /api/speakers/:slug` returns `consultations: boolean`. No migration (en/ar/fr) | Pending |
 | #203 | **Team payments on the internal site** ([11](#11-the-admin-panel)): new server-to-server `POST /api/internal/team-payments/lookup` (new optional env `TEAM_LOOKUP_TOKEN`; off without it) so the internal site's Board sees a member's payment details on their profile; each lookup is in the audit log with who looked. No migration | Pending |
 | #201 | **No crash after a deploy** ([2](#2-public-site)): a tab opened before a deploy that opened another page (e.g. Live → Recordings) showed "Application error: a client-side exception"; the page now reloads once by itself and shows the new version. Other browser-side page crashes show a "This page didn't load" message with a reload button (en/ar/fr). No migration | Pending |
