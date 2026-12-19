@@ -168,6 +168,12 @@ const envSchema = z.object({
     .trim()
     .refine((v) => decodeKey(v) !== null, 'must be 32 bytes: 64 hex characters or base64 (openssl rand -hex 32)')
     .optional(),
+  /**
+   * Shared secret for POST /api/internal/team-payments/lookup, which the internal team site
+   * (another container on the same server) calls so the Board sees a member's details on their
+   * profile. Unset turns the endpoint off. Generate: openssl rand -hex 32
+   */
+  TEAM_LOOKUP_TOKEN: z.string().trim().min(32).optional(),
 
   // ---- Capacity (see DEPLOY.md, "Capacity and caching"). Sized for one ¼-vCPU, 1 GiB container.
   /** Prisma's pgbouncer mode, for a PgBouncer older than 1.21 or without prepared statements (Neon's pooler needs neither; see prisma/database-url.ts). Local only: on Cloudflare add pgbouncer=true to DATABASE_URL instead. */

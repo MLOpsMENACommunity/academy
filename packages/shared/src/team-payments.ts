@@ -44,6 +44,19 @@ export const teamPaymentsImportSchema = z.object({
 });
 export type TeamPaymentsImportInput = z.input<typeof teamPaymentsImportSchema>;
 
+/**
+ * The internal team site (internal.mlopsmena.com) asking for one person's details, server to
+ * server with TEAM_LOOKUP_TOKEN: the person's emails (work and personal) and who is looking.
+ */
+export const teamPaymentLookupSchema = z.object({
+  emails: z.array(z.string().trim().toLowerCase().email().max(254)).min(1).max(3),
+  viewer: z.string().trim().toLowerCase().email().max(254),
+});
+export type TeamPaymentLookupInput = z.input<typeof teamPaymentLookupSchema>;
+export type TeamPaymentLookupDto =
+  | { found: false }
+  | { found: true; name: string; instapay: string | null; bank: string | null; vodafoneCash: string | null; unreadable: boolean; updatedAt: string };
+
 /** A row of the list: who, and which details are on file (never the details). */
 export interface TeamPaymentSummaryDto {
   id: string;

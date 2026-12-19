@@ -1,6 +1,7 @@
 import { ConflictException, Inject, Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import {
   TEAM_PAYMENT_FIELDS,
+  type TeamPaymentLookupDto,
   type TeamPayment,
   type TeamPaymentDetailDto,
   type TeamPaymentField,
@@ -80,6 +81,26 @@ export class TeamPaymentsService {
     const details = { instapay: open(r.instapay), bank: open(r.bank), vodafoneCash: open(r.vodafoneCash) };
     const out: TeamPaymentDetailDto = { ...this.summary(r), ...details, unreadable };
     await this.audit.log({ actorId, action: 'team_payment.viewed', entityType: ENTITY, entityId: r.id });
+    return out;
+  }
+
+  /**
+   * For the internal team site: one person's details by any of their emails, decrypted.
+   * Logged like an admin view, with who looked (the site has already checked they are on the Board).
+   */
+  async lookup(emails: string[], viewer: string): Promise<TeamPaymentLookupDto> {
+    const cipher = this.need();
+    const r = await this.prisma.teamPaymentDetail.findFirst({ where: { email: { in: emails } } });
+    if (!r) return { found: false };
+    let unreadable = false;
+    const open = (v: string | null) => {
+      if (v === null) return null;
+      const plain = cipher.decrypt(v, r.email);
+      if (plain === null) unreadable = true;
+      return plain;
+    };
+    const out = { found: true as const, name: r.name, instapay: open(r.instapay), bank: open(r.bank), vodafoneCash: open(r.vodafoneCash), unreadable, updatedAt: r.updatedAt.toISOString() };
+    await this.audit.log({ actorId: null, action: 'team_payment.viewed', entityType: ENTITY, entityId: r.id, metadata: { via: 'internal-site', viewer } });
     return out;
   }
 

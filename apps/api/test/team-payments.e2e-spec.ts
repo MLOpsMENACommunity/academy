@@ -12,10 +12,12 @@ describe('team payments (e2e)', () => {
   let superAdmin: { id: string; cookie: string };
   let finance: { id: string; cookie: string };
   const http = () => request(app.getHttpServer());
+  const LOOKUP = 'l'.repeat(48);
   const email = uniqueEmail('tp').replace('@example.test', '@mlopsmena.com');
 
   beforeAll(async () => {
     process.env.TEAM_DATA_KEY = 'a'.repeat(64);
+    process.env.TEAM_LOOKUP_TOKEN = LOOKUP;
     ({ app, prisma } = await createTestApp());
     keeper = await createUser(app, prisma, { role: 'ADMIN', adminPermissions: ['TEAM_PAYMENTS'], prefix: 'tp-keeper' });
     superAdmin = await createUser(app, prisma, { role: 'ADMIN', adminPermissions: ['SUPER'], prefix: 'tp-super' });
@@ -23,6 +25,7 @@ describe('team payments (e2e)', () => {
   });
   afterAll(async () => {
     delete process.env.TEAM_DATA_KEY;
+    delete process.env.TEAM_LOOKUP_TOKEN;
     await app.close();
   });
 
@@ -91,5 +94,20 @@ describe('team payments (e2e)', () => {
     await http().delete(`/api/admin/team-payments/${a.body.id}`).set('Cookie', keeper.cookie).expect(204);
     expect(await prisma.teamPaymentDetail.findUnique({ where: { id: a.body.id } })).toBeNull();
     expect(await prisma.auditLog.count({ where: { action: 'team_payment.deleted', entityId: a.body.id } })).toBe(1);
+  });
+
+  it('answers the internal site only with the token, by any of the emails, and logs who looked', async () => {
+    const mail = uniqueEmail('tpl');
+    const saved = await http().post('/api/admin/team-payments').set('Cookie', keeper.cookie).send({ name: 'L', email: mail, instapay: 'l@instapay' }).expect(201);
+    const body = { emails: ['someone.personal@example.test', mail.toUpperCase()], viewer: 'aya@mlopsmena.com' };
+    await http().post('/api/internal/team-payments/lookup').send(body).expect(401);
+    await http().post('/api/internal/team-payments/lookup').set('x-team-lookup-token', 'x'.repeat(48)).send(body).expect(401);
+    await http().post('/api/internal/team-payments/lookup').set('Cookie', keeper.cookie).send(body).expect(401);
+    const res = await http().post('/api/internal/team-payments/lookup').set('x-team-lookup-token', LOOKUP).send(body).expect(200);
+    expect(res.body).toMatchObject({ found: true, name: 'L', instapay: 'l@instapay', bank: null, unreadable: false });
+    const log = await prisma.auditLog.findFirstOrThrow({ where: { action: 'team_payment.viewed', entityId: saved.body.id }, orderBy: { createdAt: 'desc' } });
+    expect(log.metadata).toEqual({ via: 'internal-site', viewer: 'aya@mlopsmena.com' });
+    const none = await http().post('/api/internal/team-payments/lookup').set('x-team-lookup-token', LOOKUP).send({ emails: [uniqueEmail('nobody')], viewer: 'aya@mlopsmena.com' }).expect(200);
+    expect(none.body).toEqual({ found: false });
   });
 });

@@ -244,6 +244,12 @@ with `TEAM_DATA_KEY` (docs/FEATURES.md, section 11). One-time setup:
 
 Who opened whose details is in Admin → Audit (`team_payment.viewed`).
 
+**On the internal site's profiles** (the Board of internal.mlopsmena.com): on the server, make one
+token with `openssl rand -hex 32` and add it, without printing it, as `TEAM_LOOKUP_TOKEN=` to
+`/opt/academy/.env` (root, mode 600) and to the internal site's `deploy/.env`, then restart both.
+It never goes to GitHub (sync-env refuses it). The internal site joins the academy's
+Docker network to reach `http://api:4000`. Lookups show in the audit log with `via: internal-site`.
+
 ## Rate limits
 
 Per signed-in user, otherwise per IP. The default is 300 requests per minute. Stricter limits apply to:
