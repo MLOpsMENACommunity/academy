@@ -44,7 +44,7 @@ export function ElapsedTimer({ startedAt, now }: { startedAt: string; now: numbe
   const h = Math.floor(ms / 3_600_000);
   const text = h > 0 ? `${h}:${clock(ms - h * 3_600_000).padStart(5, '0')}` : clock(ms);
   return (
-    <span role="timer" aria-live="off" className="rounded-md bg-muted-bg px-2.5 py-0.5 font-semibold text-fg tabular-nums">
+    <span role="timer" aria-live="off" className="rounded-md bg-danger-soft px-2.5 py-0.5 font-semibold text-danger tabular-nums">
       {t('assessments.player.timeSpent')}: <span dir="ltr">{text}</span>
     </span>
   );
