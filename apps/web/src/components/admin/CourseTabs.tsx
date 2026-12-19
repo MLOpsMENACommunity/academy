@@ -30,6 +30,7 @@ import { fromLocalInput, ListEditor, toLocalInput } from './CourseForm';
 import { LessonFilesPanel } from './LessonFilesPanel';
 import { MarkdownField } from './MarkdownField';
 import { TopicsField } from './TopicsField';
+import { LoadingLine } from '@/components/ui/LogoLoader';
 
 // ------------------------------------------------------------------ screening questions
 
@@ -832,7 +833,7 @@ export function FeedbackPanel({ courseId, apiBase }: { courseId: string; apiBase
       .catch(() => setError(true));
   }, [courseId, apiBase]);
   if (error) return <Alert tone="danger">{t('errors.generic')}</Alert>;
-  if (!data) return <p className="text-muted">{t('admin.common.loading')}</p>;
+  if (!data) return <LoadingLine>{t('admin.common.loading')}</LoadingLine>;
 
   const block = (title: string, s: FeedbackSummary, key: string) => (
     <Card key={key}>
