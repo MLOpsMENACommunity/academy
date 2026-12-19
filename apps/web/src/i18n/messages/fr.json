@@ -88,7 +88,10 @@
     "statsSpeakers": "Intervenants et formateurs",
     "statsRecordings": "Enregistrements de séances",
     "pipelineLabel": "Le cycle de vie du ML : données, entraînement, déploiement et monitoring",
-    "topicsLabel": "Les sujets que nous enseignons"
+    "topicsLabel": "Les sujets que nous enseignons",
+    "eventPhotosTitle": "Moments de nos événements",
+    "eventPhotosBody": "Ateliers, rencontres et sessions que la communauté a organisés ensemble, en ligne et en présentiel.",
+    "allEvents": "Tous les événements"
   },
   "errors": {
     "notFoundTitle": "Page introuvable",
@@ -3733,7 +3736,9 @@
         "captionEn": "Légende (anglais)",
         "captionAr": "Légende (arabe)",
         "saveCaption": "Enregistrer la légende",
-        "photoN": "Photo {n}"
+        "photoN": "Photo {n}",
+        "showOnHome": "Afficher sur la page d'accueil",
+        "showOnHomeHint": "Dans le bandeau animé de photos d'événements de la page d'accueil"
       }
     },
     "gallery": {

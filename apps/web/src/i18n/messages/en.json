@@ -88,7 +88,10 @@
     "statsSpeakers": "Speakers and instructors",
     "statsRecordings": "Session recordings",
     "pipelineLabel": "The ML lifecycle: data, training, deployment and monitoring",
-    "topicsLabel": "Topics we teach"
+    "topicsLabel": "Topics we teach",
+    "eventPhotosTitle": "Moments from our events",
+    "eventPhotosBody": "Workshops, meetups and sessions the community ran together, online and in person.",
+    "allEvents": "All events"
   },
   "errors": {
     "notFoundTitle": "Page not found",
@@ -3733,7 +3736,9 @@
         "captionEn": "Caption (English)",
         "captionAr": "Caption (Arabic)",
         "saveCaption": "Save caption",
-        "photoN": "Photo {n}"
+        "photoN": "Photo {n}",
+        "showOnHome": "Show on home page",
+        "showOnHomeHint": "In the moving strip of event photos on the home page"
       }
     },
     "gallery": {

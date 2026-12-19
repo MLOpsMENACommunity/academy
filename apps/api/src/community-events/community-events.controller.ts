@@ -18,6 +18,7 @@ import {
   type CommunityEventDto,
   type EventAttendanceDto,
   type EventPhotoDto,
+  type HomeEventPhotoDto,
   type ReorderEventPhotosInput,
   type UpdateEventPhotoInput,
 } from '@academy/shared';
@@ -45,7 +46,18 @@ function sendImage(res: Response, img: { body: Buffer; contentType: string }): v
 @ApiTags('community-events')
 @Controller('community-events')
 export class CommunityEventsController {
-  constructor(private readonly events: CommunityEventsService) {}
+  constructor(
+    private readonly events: CommunityEventsService,
+    private readonly photos: EventPhotosService,
+  ) {}
+
+  /** The home page strip of event photos (before :slug). */
+  @Public()
+  @SkipThrottle()
+  @Get('home-photos')
+  homePhotos(): Promise<HomeEventPhotoDto[]> {
+    return this.photos.home();
+  }
 
   @Public()
   @SkipThrottle()

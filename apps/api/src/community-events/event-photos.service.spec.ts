@@ -108,6 +108,37 @@ describe('event photo gallery (admin)', () => {
     expect(r.coverImageUrl).toBe(url(2));
   });
 
+  it('the home strip lists marked photos of published community events, with their event', async () => {
+    const { svc, prisma } = setup(null);
+    prisma.eventPhoto.findMany.mockResolvedValue([
+      {
+        id: 'p1',
+        url: url(1),
+        captionEn: 'Keynote',
+        captionAr: '',
+        event: { slug: 'gdg', titleEn: 'GDG day', titleAr: '' },
+      },
+    ]);
+    const r = await svc.home();
+    expect(prisma.eventPhoto.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { showOnHome: true, event: { inEvents: true, status: 'PUBLISHED' } },
+        take: 30,
+      }),
+    );
+    expect(r).toEqual([
+      {
+        id: 'p1',
+        url: url(1),
+        captionEn: 'Keynote',
+        captionAr: '',
+        eventSlug: 'gdg',
+        eventTitleEn: 'GDG day',
+        eventTitleAr: 'GDG day',
+      },
+    ]);
+  });
+
   it('a reorder must name every photo once', async () => {
     const { svc, prisma } = setup(null, [
       { id: 'p1', url: url(1), order: 0 },

@@ -145,7 +145,7 @@ describe('list query', () => {
 });
 
 describe('event photo gallery', () => {
-  const photo = (id: string) => ({ id, url: `/api/media/${id}.jpg`, captionEn: '', captionAr: '' });
+  const photo = (id: string) => ({ id, url: `/api/media/${id}.jpg`, captionEn: '', captionAr: '', showOnHome: false });
   const photos = [photo('a'), photo('b'), photo('c')];
 
   it('puts the main photo (the cover) first, then the rest in order', () => {
@@ -178,6 +178,7 @@ describe('event photo gallery', () => {
 
   it('limits captions to 200 characters', () => {
     expect(updateEventPhotoSchema.safeParse({ captionEn: 'x'.repeat(201) }).success).toBe(false);
-    expect(updateEventPhotoSchema.parse({})).toEqual({ captionEn: '', captionAr: '' });
+    expect(updateEventPhotoSchema.parse({})).toEqual({});
+    expect(updateEventPhotoSchema.parse({ showOnHome: true })).toEqual({ showOnHome: true });
   });
 });

@@ -1841,9 +1841,12 @@ model EventPhoto {
   captionEn String    @default("")
   captionAr String    @default("")
   order     Int       @default(0)
+  /// Also in the moving strip of event photos on the home page.
+  showOnHome Boolean  @default(false)
   createdAt DateTime  @default(now())
 
   @@index([eventId, order])
+  @@index([showOnHome])
 }
 
 /// A host or guest of a live session, besides its main speaker (LiveEvent.speakerId).

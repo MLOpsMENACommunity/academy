@@ -1,9 +1,11 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import {
   EVENT_PHOTOS_MAX,
+  HOME_EVENT_PHOTOS_MAX,
   type AddEventPhotosInput,
   type AdminEventPhotosDto,
   type EventPhotoDto,
+  type HomeEventPhotoDto,
   type ReorderEventPhotosInput,
   type UpdateEventPhotoInput,
 } from '@academy/shared';
@@ -14,7 +16,13 @@ import { PrismaService } from '../prisma/prisma.service';
 export const photoOrder = { orderBy: [{ order: 'asc' as const }, { createdAt: 'asc' as const }] };
 
 export function toPhotoDto(p: EventPhoto): EventPhotoDto {
-  return { id: p.id, url: p.url, captionEn: p.captionEn, captionAr: p.captionAr };
+  return {
+    id: p.id,
+    url: p.url,
+    captionEn: p.captionEn,
+    captionAr: p.captionAr,
+    showOnHome: p.showOnHome,
+  };
 }
 
 /**
@@ -39,6 +47,25 @@ export class EventPhotosService {
     const photos = await this.prisma.eventPhoto.findMany({ where: { eventId: id }, ...photoOrder });
     const coverImageUrl = cover !== undefined ? cover : (await this.event(id)).coverImageUrl;
     return { coverImageUrl, photos: photos.map(toPhotoDto) };
+  }
+
+  /** The home page strip: photos marked "Show on home page" from published community events, newest event first. */
+  async home(): Promise<HomeEventPhotoDto[]> {
+    const rows = await this.prisma.eventPhoto.findMany({
+      where: { showOnHome: true, event: { inEvents: true, status: 'PUBLISHED' } },
+      orderBy: [{ event: { startsAt: 'desc' } }, { order: 'asc' }, { createdAt: 'asc' }],
+      take: HOME_EVENT_PHOTOS_MAX,
+      include: { event: { select: { slug: true, titleEn: true, titleAr: true } } },
+    });
+    return rows.map((r) => ({
+      id: r.id,
+      url: r.url,
+      captionEn: r.captionEn,
+      captionAr: r.captionAr,
+      eventSlug: r.event.slug,
+      eventTitleEn: r.event.titleEn,
+      eventTitleAr: r.event.titleAr || r.event.titleEn,
+    }));
   }
 
   async list(id: string): Promise<AdminEventPhotosDto> {
@@ -96,14 +123,21 @@ export class EventPhotosService {
     await this.photo(id, photoId);
     const p = await this.prisma.eventPhoto.update({
       where: { id: photoId },
-      data: { captionEn: input.captionEn, captionAr: input.captionAr },
+      data: {
+        captionEn: input.captionEn,
+        captionAr: input.captionAr,
+        showOnHome: input.showOnHome,
+      },
     });
     await this.audit.log({
       actorId,
       action: 'event.photo_edited',
       entityType: 'LiveEvent',
       entityId: id,
-      metadata: { photoId },
+      metadata: {
+        photoId,
+        ...(input.showOnHome !== undefined ? { showOnHome: input.showOnHome } : {}),
+      },
     });
     return toPhotoDto(p);
   }

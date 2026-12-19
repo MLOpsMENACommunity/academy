@@ -311,6 +311,25 @@ function PhotoCard({
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const dirty = en !== photo.captionEn || ar !== photo.captionAr;
+  const [homeBusy, setHomeBusy] = useState(false);
+
+  /** Saved at once: only this flag changes (the captions are kept as stored). */
+  async function toggleHome(showOnHome: boolean) {
+    setHomeBusy(true);
+    setError(null);
+    try {
+      onSaved(
+        await api<EventPhotoDto>(`/admin/community-events/${eventId}/photos/${photo.id}`, {
+          method: 'PUT',
+          json: { showOnHome },
+        }),
+      );
+    } catch (err) {
+      setError(errorMessage(err, t));
+    } finally {
+      setHomeBusy(false);
+    }
+  }
 
   async function save() {
     setSaving(true);
@@ -403,6 +422,19 @@ function PhotoCard({
             {p('remove')}
           </Button>
         </div>
+        <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg bg-muted-bg px-3 py-2 text-sm font-medium">
+          <input
+            type="checkbox"
+            className="size-5 accent-[var(--brand-primary)]"
+            checked={photo.showOnHome}
+            disabled={homeBusy}
+            onChange={(e) => void toggleHome(e.target.checked)}
+          />
+          <span>
+            🏠 {p('showOnHome')}
+            <span className="block text-xs font-normal text-muted">{p('showOnHomeHint')}</span>
+          </span>
+        </label>
         <TextField
           label={p('captionEn')}
           hideOptional

@@ -272,8 +272,8 @@ export const addEventPhotosSchema = z.object({
 });
 export type AddEventPhotosInput = z.infer<typeof addEventPhotosSchema>;
 
-/** Admin: a photo's caption (both optional). */
-export const updateEventPhotoSchema = z.object({ captionEn: caption.default(''), captionAr: caption.default('') });
+/** Admin: a photo's captions and whether it is on the home page (a field left out is kept). */
+export const updateEventPhotoSchema = z.object({ captionEn: caption.optional(), captionAr: caption.optional(), showOnHome: z.boolean().optional() });
 export type UpdateEventPhotoInput = z.infer<typeof updateEventPhotoSchema>;
 
 /** Admin: the gallery's new order (every photo id, once). */
@@ -285,6 +285,22 @@ export interface EventPhotoDto {
   url: string;
   captionEn: string;
   captionAr: string;
+  /** Also in the home page strip. */
+  showOnHome: boolean;
+}
+
+/** At most this many photos in the home page strip (newest events first). */
+export const HOME_EVENT_PHOTOS_MAX = 30;
+
+/** A photo in the home page strip, with the event it links to. */
+export interface HomeEventPhotoDto {
+  id: string;
+  url: string;
+  captionEn: string;
+  captionAr: string;
+  eventSlug: string;
+  eventTitleEn: string;
+  eventTitleAr: string;
 }
 
 /** Admin → event → Photos. The main photo is the event's cover image. */
@@ -300,7 +316,7 @@ export interface AdminEventPhotosDto {
 export function galleryOrder(cover: string | null, photos: EventPhotoDto[]): { main: EventPhotoDto | null; rest: EventPhotoDto[] } {
   const i = cover ? photos.findIndex((p) => p.url === cover) : -1;
   if (i >= 0) return { main: photos[i]!, rest: photos.filter((_, j) => j !== i) };
-  if (cover) return { main: { id: 'cover', url: cover, captionEn: '', captionAr: '' }, rest: photos };
+  if (cover) return { main: { id: 'cover', url: cover, captionEn: '', captionAr: '', showOnHome: false }, rest: photos };
   return { main: photos[0] ?? null, rest: photos.slice(1) };
 }
 

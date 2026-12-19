@@ -729,6 +729,41 @@ html[lang='ar'] {
   .gallery-backdrop {
     animation: a-unroll 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
   }
+  /* Home page strip of event photos: slower than the topics, tiles tilt a little on hover. */
+  .photo-strip .marquee-track {
+    animation-duration: 90s;
+  }
+  [dir='rtl'] .photo-strip .marquee-track {
+    animation-direction: reverse;
+  }
+  .photo-strip-tile {
+    transition:
+      transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1),
+      box-shadow 0.45s;
+  }
+  .photo-strip-tile:hover,
+  .photo-strip-tile:focus-within {
+    transform: translateY(-6px) rotate(var(--r, 0deg)) scale(1.03);
+    box-shadow: 0 18px 36px rgb(22 29 41 / 0.22);
+  }
+  .photo-strip-img {
+    transition: transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .photo-strip-tile:hover .photo-strip-img {
+    transform: scale(1.08);
+  }
+  .photo-strip-caption {
+    transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  @media (hover: hover) {
+    .photo-strip-caption {
+      transform: translateY(100%);
+    }
+    .photo-strip-tile:hover .photo-strip-caption,
+    .photo-strip-tile:focus-within .photo-strip-caption {
+      transform: none;
+    }
+  }
   .event-card-img {
     transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
   }
@@ -750,5 +785,14 @@ html[lang='ar'] {
   .marquee-repeat,
   .anim-dot {
     display: none;
+  }
+  /* Event photos: one still row to scroll by hand instead of a wrapped wall. */
+  .photo-strip {
+    overflow-x: auto;
+  }
+  .photo-strip .marquee-track {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    width: max-content;
   }
 }
