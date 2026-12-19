@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   adminConsultantSchema,
+  profileLines,
   availabilitySchema,
   consultantSettingsSchema,
   consultationPurchaseSchema,
@@ -174,5 +175,11 @@ describe('schemas', () => {
     expect(consultationRequestSchema.parse(ok)).toEqual({ ...ok, phone: '' });
     expect(consultationRequestSchema.safeParse({ ...ok, message: 'help' }).success).toBe(false);
     expect(consultationRequestSchema.safeParse({ ...ok, company: '' }).success).toBe(false);
+  });
+});
+
+describe('profileLines', () => {
+  it('keeps the non-empty lines, trimmed and without list markers', () => {
+    expect(profileLines('- MLOps\n\n • Computer vision  \n* LLM deployment\n')).toEqual(['MLOps', 'Computer vision', 'LLM deployment']);
   });
 });

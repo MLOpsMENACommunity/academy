@@ -1592,28 +1592,51 @@ actions a minute, 30 new assessments per 24 hours, 5 announcements per course an
 **Who:** speakers the team lists as experts (Aya, Sameh and Hossam to start), signed-in students with a
 confirmed email, SPEAKERS admins (who is listed) and FINANCE admins (payments and bookings).
 **Business use:** paid 1:1 calls with senior engineers, paid by InstaPay or a mobile wallet and
-checked by hand until Paymob arrives. **Pay first, then book.**
+checked by hand until Paymob arrives. **Pick a time, pay, and the time is held until the payment is checked.**
+The wallet numbers and names live in Admin → Settings (the database), never in the code.
 
-0. **Order of the experts list** (`/consultations`): by the speaker's **Order on the home page**
-   (Admin → Speakers; 1 first), then by name for those without one.
+0. **The experts list** (`/consultations`): one card per expert with photo, name, title, up to 3
+   lines of **Experience**, 2 of **Education**, 4 of **Can help with** (or the start of the bio when
+   none are set), the names of their session types and a **Book a call** button; **no prices**.
+   Order: **Order on the consultations page** (Admin → Consultations → Experts; 1 first), then the
+   speaker's Order on the home page, then by name. The first six show; **See more experts** shows
+   the rest. Experience, education and "can help with" are one item per line, up to 6 each, in
+   English and Arabic, edited by the expert (`/consultations/expert`) or SPEAKERS admins.
 1. **Listing an expert** (Admin → Consultations → Experts, SPEAKERS): on a speaker profile with a
    public page, set the prices (EGP, from 1, for 30 and/or 60 minutes), a fixed Meet or Zoom link,
    the time zone, weekly hours (on the hour or half hour), minimum notice (default 24 h, at least 3 h)
    and how far ahead students can book (default 30 days). Listing needs a price, and a link or a
    connected Google Calendar. An expert with a linked account can change all of this on
    `/consultations/expert` (not whether they're listed); admins can be experts too.
-2. **Before paying** (`/consultations/<expert>`): anyone sees the expert's bio, prices and **open
-   times** for each call length, in their own time zone. Nothing is held.
-3. **Paying:** a signed-in student picks the call length and a wallet (InstaPay, Vodafone Cash,
+2. **The booking journey** (`/consultations/<expert>`): the expert's experience, education, what
+   they can help with and bio, and a panel in three steps: **1. Choose a session** (the session
+   types and plain call lengths, with descriptions and length, no price), **2. Pick a day and time**
+   (open times in the visitor's time zone), **3. Price and payment** (the price, the picked time, a
+   **promo code** field and the total). A request session (e.g. company consultation) shows its
+   price and the request form after step 1. Signing in from step 3 comes back with the same
+   session and time (`?session=…&time=…`).
+3. **Paying:** a signed-in student, after picking a time, picks a wallet (InstaPay, Vodafone Cash,
    Orange Cash or e& money, each shown once its number is set in Settings), sends the amount,
    and uploads the transfer screenshot (JPG, PNG or PDF, up to 5 MB) with an optional reference
    and a note for the expert. The booking is **Payment being checked**; the student gets
    `consultationPayment` (received) and FINANCE admins an in-app notification. At most 3 calls
-   paid but not booked per student; 5 uploads a minute.
+   paid but not booked per student; 5 uploads a minute. The **picked time is held** for them while
+   the payment is under review (other students don't see it; a rejection or cancellation gives it
+   back).
+3a. **Promo codes** (Admin → Consultations → Promo codes, FINANCE): a code for **one expert** or for
+   **every expert**, percentage (1 to 99) or a fixed EGP amount, optional maximum uses, start and
+   end, on/off and a team note; codes are unique across consultations (separate from course
+   coupons). The student applies it at step 3 (`POST /api/consultations/experts/:slug/quote`,
+   10 a minute) and it is checked again when paying (under a lock, so the limit holds); at least
+   1 EGP stays due. The booking keeps the code and the discount; rejected and cancelled bookings
+   give their use back. A used code can only be switched off.
 4. **Review** (Admin → Consultations → Bookings, FINANCE): the queue (oldest first) shows the student,
    wallet, reference, the screenshot (opened through a short-lived link, every view audited) and a
-   warning when the same screenshot or reference was used on another booking. **Approve**: the
-   booking is **Paid**, the student gets an email and a notification to book a time. **Reject**
+   warning when the same screenshot or reference was used on another booking, the held time and
+   the promo code. **Approve**: the call is **Booked** at the held time straight away (even inside
+   the expert's notice period) and both sides get the confirmation; without a held time, or if it
+   can't be booked any more, it is **Paid** and the student gets an email and a notification to
+   book a time. **Reject**
    (reason required): the student sees why. An admin can't review their own payment.
 5. **Booking a time:** on the booking page the student picks one of the expert's open times (also
    reachable if the expert was unlisted since). The call is **Booked** and both sides get
@@ -1652,11 +1675,11 @@ checked by hand until Paymob arrives. **Pay first, then book.**
     and deleted on anonymisation. A speaker profile with requests can't be deleted, only unlisted. A
     settings save without session types (an older page) keeps the saved ones.
 
-**Pages:** **Consultations** in the top menu (`/consultations`); `/consultations/<expert>` (open times,
-then the payment form); **My consultations** in the account menu (`/consultations/bookings` and each
+**Pages:** **Consultations** in the top menu (`/consultations`); `/consultations/<expert>` (session,
+time, then price, promo code and payment); **My consultations** in the account menu (`/consultations/bookings` and each
 booking: review status, rejection reason, book a time, the link and calendar buttons, change time);
 `/consultations/expert` (the expert's paid and booked calls, Google Calendar, hours, link and prices;
-a card on `/speaker` and `/consultations` for experts); **Admin → Consultations** (Bookings and Requests for FINANCE;
+a card on `/speaker` and `/consultations` for experts); **Admin → Consultations** (Bookings, Requests and Promo codes for FINANCE;
 Experts for SPEAKERS, with each expert's Google status). Admin → Settings has the Orange Cash and e&
 money fields.
 
@@ -2091,6 +2114,7 @@ One entry per pull request in the academy repository. Newest first.
 
 | PR | Change | Status |
 |---|---|---|
+| #TBD | **Consultations booking journey and promo codes** ([9.5](#95-consultations-paid-11-calls)): `/consultations` shows one card per expert (experience, education, what they can help with, session names, **Book a call**) with no prices, in the order set in Admin → Consultations → Experts (filled: Sameh, Aya, Hossam, Omar Salah, Radwa, Basem, then Mohamed Samy and Ahmed Abdelaal behind **See more experts**). The expert page is a 3-step journey: choose a session, pick a day and time, then see the price, apply a promo code and pay by InstaPay or Vodafone Cash. The picked time is held while the payment is reviewed and booked automatically on approval. New **Admin → Consultations → Promo codes** (FINANCE): codes for one expert or every expert, % or EGP, limits and dates. New `POST /api/consultations/experts/:slug/quote` and `GET/POST/PUT/DELETE /api/admin/consultations/coupons`. Migration `20261225090000_consultation_booking_journey` (table `ConsultationCoupon`; booking columns for the held time and the code; expert order, experience, education and "can help with", filled for the 8 experts from their bios when blank) (en/ar/fr) | Pending |
 | #184 | **Course builder preset and payments for finance only** ([1](#1-who-can-do-what)): new `COURSE_BUILDER` admin preset (Admin → Courses: Details, Questions, Sessions, Assessments; create, edit, duplicate; quizzes without grading; private-course email list hidden and kept). Admins without FINANCE or SUPER no longer get payment records in an application's detail, nor the pending-payments count on the dashboard; a course builder sees no application or enrolled numbers. Migration: `AdminPermission` gains `COURSE_BUILDER` (additive) (en/ar/fr) | Pending |
 | #182 | **Experts list order** ([9.5](#95-consultations-paid-11-calls)): `/consultations` lists experts by their speaker's Order on the home page (1 first), then by name, so senior experts come first. No migration | Pending |
 | #178 | **Team payment details** ([11](#11-the-admin-panel)): new **Admin → Team payments** for admins with the new exclusive `TEAM_PAYMENTS` preset (SUPER doesn't get it). The community team's InstaPay, bank and Vodafone Cash details, encrypted with AES-256-GCM (`TEAM_DATA_KEY`, new optional env; page off without it); list without the details, **Show details** logged in the audit log every time, add, edit, delete, and import from the team directory spreadsheet (read in the browser). New routes `GET/POST /api/admin/team-payments`, `GET/PUT/DELETE /api/admin/team-payments/:id`, `POST /api/admin/team-payments/import`. Migration `20261223090000_team_payments` (table `TeamPaymentDetail`, enum value `AdminPermission.TEAM_PAYMENTS`) | Pending |

@@ -10,7 +10,8 @@ import { dateKey, dayLabel, timeLabel } from './shared';
 /**
  * An expert's open times: pick a day, then a time, shown in the visitor's own time zone. `url`
  * is the API path that lists them. Without `onChange` the times are only shown (before paying).
- * `reloadKey` changes to fetch again (after "that time was just taken").
+ * `reloadKey` changes to fetch again (after "that time was just taken"). `initialValue`: a time to
+ * pick once the times load, if it is still open (e.g. after signing in).
  */
 export function SlotPicker({
   url,
@@ -18,12 +19,14 @@ export function SlotPicker({
   value = null,
   onChange,
   reloadKey = 0,
+  initialValue = null,
 }: {
   url: string;
   horizonDays: number;
   value?: string | null;
   onChange?: (slot: string | null) => void;
   reloadKey?: number;
+  initialValue?: string | null;
 }) {
   const { locale, t } = useI18n();
   const [slots, setSlots] = useState<string[] | null>(null);
@@ -58,6 +61,16 @@ export function SlotPicker({
     return [...byDay.entries()].map(([key, times]) => ({ key, times }));
   }, [slots, tz]);
   const shownDay = days.find((d) => d.key === day) ?? days[0];
+
+  useEffect(() => {
+    if (!initialValue || !slots || !tz) return;
+    const match = slots.find((s) => Date.parse(s) === Date.parse(initialValue));
+    if (!match) return;
+    setDay(dateKey(match, tz));
+    onChange?.(match);
+    // Once the times are in; onChange is the parent's setter.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialValue, slots, tz]);
 
   if (failed) {
     return (

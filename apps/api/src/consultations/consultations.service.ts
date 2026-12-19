@@ -31,6 +31,8 @@ import {
   type ConsultationBookingAdminDto,
   type ConsultationBookingDto,
   type ConsultationPaymentDto,
+  type ConsultationQuoteDto,
+  type ConsultationQuoteInput,
   type ConsultationStatus,
   type ConsultationWallet,
   type ExpertOverviewDto,
@@ -53,6 +55,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { SettingsService } from '../settings/settings.service';
 import { detectFileType, MAX_UPLOAD_BYTES } from '../storage/file-type';
 import { SIGNED_URL_TTL_SECONDS, StorageService } from '../storage/storage.service';
+import { ConsultationCouponsService } from './consultation-coupons.service';
 import { GoogleCalendar, GoogleCalendarExpired } from './google-calendar';
 
 const REFERENCE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
@@ -124,6 +127,13 @@ function settingsOf(p: ConsultantProfile & { offerings: ConsultationOffering[] }
     minNoticeHours: p.minNoticeHours,
     horizonDays: p.horizonDays,
     availability: availabilityOf(p),
+    helpsWithEn: p.helpsWithEn,
+    helpsWithAr: p.helpsWithAr,
+    experienceEn: p.experienceEn,
+    experienceAr: p.experienceAr,
+    educationEn: p.educationEn,
+    educationAr: p.educationAr,
+    listOrder: p.listOrder,
   };
 }
 
@@ -151,6 +161,14 @@ function card(p: Profile): ConsultantCardDto {
     price60Egp: p.price60Egp,
     offerings: p.offerings.map(offeringDto),
     timezone: p.timezone,
+    helpsWithEn: p.helpsWithEn,
+    helpsWithAr: p.helpsWithAr,
+    experienceEn: p.experienceEn,
+    experienceAr: p.experienceAr,
+    educationEn: p.educationEn,
+    educationAr: p.educationAr,
+    bioEn: p.instructor.bioEn,
+    bioAr: p.instructor.bioAr,
   };
 }
 
@@ -186,6 +204,7 @@ export class ConsultationsService {
     private readonly notifications: NotificationsService,
     private readonly storage: StorageService,
     private readonly google: GoogleCalendar,
+    private readonly coupons: ConsultationCouponsService,
     @Inject(ENV) private readonly env: Env,
   ) {}
 
@@ -204,8 +223,8 @@ export class ConsultationsService {
     const rows = await this.prisma.consultantProfile.findMany({
       where: { enabled: true, instructor: { slug: { not: null } } },
       include: profileInclude,
-      // Admin → Speakers "Order on the home page" first (senior experts on top), then by name.
-      orderBy: [{ instructor: { featuredOrder: { sort: 'asc', nulls: 'last' } } }, { instructor: { name: 'asc' } }],
+      // Admin → Consultations "Order on the consultations page", then the home page order, then by name.
+      orderBy: [{ listOrder: { sort: 'asc', nulls: 'last' } }, { instructor: { featuredOrder: { sort: 'asc', nulls: 'last' } } }, { instructor: { name: 'asc' } }],
     });
     return rows.map(card);
   }
@@ -214,8 +233,6 @@ export class ConsultationsService {
     const p = await this.listed(slug);
     return {
       ...card(p),
-      bioEn: p.instructor.bioEn,
-      bioAr: p.instructor.bioAr,
       linkedinUrl: p.instructor.linkedinUrl,
       minNoticeHours: p.minNoticeHours,
       horizonDays: p.horizonDays,
@@ -237,13 +254,20 @@ export class ConsultationsService {
     return consultationSlots({ ...p, availability: availabilityOf(p) }, durationMin, busy, now).map((d) => d.toISOString());
   }
 
-  /** Booked calls (the only ones that hold a time). */
+  /** Times that are taken: booked calls, and times picked by students whose payment is under review. */
   private async busy(db: Prisma.TransactionClient, consultantId: string, now: Date, exceptId?: string): Promise<BusyRange[]> {
     const rows = await db.consultationBooking.findMany({
-      where: { consultantId, status: 'CONFIRMED', endsAt: { gt: now }, ...(exceptId ? { id: { not: exceptId } } : {}) },
-      select: { startsAt: true, endsAt: true },
+      where: {
+        consultantId,
+        ...(exceptId ? { id: { not: exceptId } } : {}),
+        OR: [
+          { status: 'CONFIRMED', endsAt: { gt: now } },
+          { status: 'PAYMENT_REVIEW', requestedEndsAt: { gt: now } },
+        ],
+      },
+      select: { status: true, startsAt: true, endsAt: true, requestedStartsAt: true, requestedEndsAt: true },
     });
-    return rows.map((r) => ({ startsAt: r.startsAt!, endsAt: r.endsAt! }));
+    return rows.map((r) => (r.status === 'CONFIRMED' ? { startsAt: r.startsAt!, endsAt: r.endsAt! } : { startsAt: r.requestedStartsAt!, endsAt: r.requestedEndsAt! }));
   }
 
   /** Serialises bookings for one expert: everything after this in the transaction sees a settled calendar. */
@@ -350,20 +374,13 @@ export class ConsultationsService {
       throw new BadRequestException({ statusCode: 400, message: 'Validation failed', errors: parsed.error.issues.map((i) => ({ path: i.path.join('.'), message: i.message })) });
     }
     const input = parsed.data;
-    let durationMin: number;
-    let price: number | null;
-    let offering: ConsultationOffering | null = null;
-    if (input.offeringId) {
-      offering = p.offerings.find((o) => o.id === input.offeringId && o.mode === 'BOOK') ?? null;
-      if (!offering) throw new BadRequestException({ code: 'OFFERING_NOT_FOUND', message: 'This expert does not offer that call any more' });
-      durationMin = offering.durationMin;
-      price = offering.price;
-    } else {
-      if (!input.durationMin) throw new BadRequestException({ code: 'DURATION_REQUIRED', message: 'Choose a call length' });
-      durationMin = input.durationMin;
-      price = consultationPrice(p, durationMin);
-    }
-    if (price === null) throw new BadRequestException({ code: 'DURATION_NOT_OFFERED', message: 'This expert does not offer that call length' });
+    const now = new Date();
+    const { durationMin, price, offering } = this.priceOf(p, input);
+    // Checked before the upload too, so a mistyped code doesn't cost a round trip with the file.
+    if (input.couponCode) await this.coupons.resolve(this.prisma, p.id, input.couponCode, price, now);
+    const startsAt = input.startsAt ? new Date(input.startsAt) : null;
+    const endsAt = startsAt ? new Date(startsAt.getTime() + durationMin * 60_000) : null;
+    if (startsAt && endsAt) await this.refuseIfGoogleBusy(p, startsAt, endsAt);
     const methods = consultationPaymentMethods(await this.settings.get());
     if (!methods.length) throw new ServiceUnavailableException({ code: 'PAYMENTS_NOT_SET_UP', message: 'Payments open once the academy has set up payment details' });
     if (!methods.some((m) => m.kind === input.method)) throw new BadRequestException({ code: 'METHOD_NOT_AVAILABLE', message: 'This payment method is not available. Choose another one.' });
@@ -383,11 +400,32 @@ export class ConsultationsService {
         if (unbooked >= CONSULTATION_MAX_UNBOOKED) {
           throw new ConflictException({ code: 'TOO_MANY_UNBOOKED', message: 'Book a time for the calls you already paid for before paying for another' });
         }
+        // The picked time is held from now on: checked under the expert's lock, like a booking.
+        if (startsAt) {
+          await this.lock(tx, p.id);
+          const open = consultationSlots({ ...p, availability: availabilityOf(p) }, durationMin, await this.busy(tx, p.id, now), now);
+          if (!open.some((s) => s.getTime() === startsAt.getTime())) {
+            throw new ConflictException({ code: 'SLOT_TAKEN', message: 'That time is no longer available. Pick another one.' });
+          }
+        }
+        let coupon: { id: string; code: string } | null = null;
+        let discount = 0;
+        if (input.couponCode) {
+          await this.coupons.lock(tx, input.couponCode);
+          const r = await this.coupons.resolve(tx, p.id, input.couponCode, price, now);
+          coupon = r.coupon;
+          discount = r.discount;
+        }
         const created = await this.createWithReference(tx, {
           consultantId: p.id,
           studentId: session.id,
           durationMin,
-          priceEgp: price,
+          priceEgp: price - discount,
+          discountEgp: discount,
+          couponId: coupon?.id ?? null,
+          couponCode: coupon?.code ?? null,
+          requestedStartsAt: startsAt,
+          requestedEndsAt: endsAt,
           offeringId: offering?.id ?? null,
           offeringNameEn: offering?.nameEn ?? null,
           offeringNameAr: offering?.nameAr ?? null,
@@ -413,14 +451,35 @@ export class ConsultationsService {
           type: 'consultation.payment',
           titleEn: 'Consultation payment to review',
           titleAr: 'دفع استشارة للمراجعة',
-          bodyEn: `${p.instructor.name}, ${offering ? `${offering.nameEn}, ` : ''}${durationMin} min, EGP ${price}`,
-          bodyAr: `${p.instructor.nameAr || p.instructor.name}، ${offering ? `${offering.nameAr}، ` : ''}${durationMin} دقيقة، ${price} جنيه`,
+          bodyEn: `${p.instructor.name}, ${offering ? `${offering.nameEn}, ` : ''}${durationMin} min, EGP ${price}${input.couponCode ? ` before code ${input.couponCode}` : ''}`,
+          bodyAr: `${p.instructor.nameAr || p.instructor.name}، ${offering ? `${offering.nameAr}، ` : ''}${durationMin} دقيقة، ${price} جنيه${input.couponCode ? ` قبل الكود ${input.couponCode}` : ''}`,
           link: '/admin/consultations',
         },
         ['FINANCE'],
       )
       .catch(() => undefined);
     return this.mine(session, id);
+  }
+
+  /** What a call costs: a BOOK offering of this expert, or a plain call length. */
+  private priceOf(p: Profile, input: { offeringId?: string; durationMin?: number }): { durationMin: number; price: number; offering: ConsultationOffering | null } {
+    if (input.offeringId) {
+      const offering = p.offerings.find((o) => o.id === input.offeringId && o.mode === 'BOOK');
+      if (!offering) throw new BadRequestException({ code: 'OFFERING_NOT_FOUND', message: 'This expert does not offer that call any more' });
+      return { durationMin: offering.durationMin, price: offering.price, offering };
+    }
+    if (!input.durationMin) throw new BadRequestException({ code: 'DURATION_REQUIRED', message: 'Choose a call length' });
+    const price = consultationPrice(p, input.durationMin);
+    if (price === null) throw new BadRequestException({ code: 'DURATION_NOT_OFFERED', message: 'This expert does not offer that call length' });
+    return { durationMin: input.durationMin, price, offering: null };
+  }
+
+  /** The price with a promo code, shown before paying (the code is checked again when paying). */
+  async quote(slug: string, input: ConsultationQuoteInput, now = new Date()): Promise<ConsultationQuoteDto> {
+    const p = await this.listed(slug);
+    const { price } = this.priceOf(p, input);
+    const { coupon, discount } = await this.coupons.resolve(this.prisma, p.id, input.code, price, now);
+    return { code: coupon.code, priceEgp: price, discountEgp: discount, totalEgp: price - discount };
   }
 
   private async createWithReference(tx: Prisma.TransactionClient, data: Omit<Prisma.ConsultationBookingUncheckedCreateInput, 'reference'>): Promise<{ id: string }> {
@@ -459,11 +518,20 @@ export class ConsultationsService {
   /** Books a time for a paid call. With Google connected, the call gets its own Meet link and an event. */
   async book(session: AuthUser, id: string, startsAtIso: string, now = new Date()): Promise<MyConsultationDto> {
     const before = await this.own(session, id);
+    await this.confirmTime(before, new Date(startsAtIso), session.id, now, false);
+    return this.mine(session, id, now);
+  }
+
+  /**
+   * Books a paid call at a time: by the student, or right after approval at the time they picked
+   * before paying (`held`: their hold counts even if it is now inside the expert's notice period).
+   */
+  private async confirmTime(before: Booking, startsAt: Date, actorId: string, now: Date, held: boolean): Promise<void> {
+    const id = before.id;
     if (before.status !== 'PAID') throw new ConflictException({ code: 'NOT_PAID', message: 'This call is not ready to book' });
-    const startsAt = new Date(startsAtIso);
     const endsAt = new Date(startsAt.getTime() + before.durationMin * 60_000);
     // Checked before Google is asked to invite the student (and again under the lock below).
-    await this.requireOpen(this.prisma, before, startsAt, now);
+    await this.requireOpen(this.prisma, before, startsAt, now, held);
     await this.refuseIfGoogleBusy(before.consultant, startsAt, endsAt);
     const timed = { ...before, startsAt, endsAt };
     const event = await this.withGoogle(before.consultant, (token) =>
@@ -490,13 +558,13 @@ export class ConsultationsService {
         await this.lock(tx, before.consultantId);
         const b = await tx.consultationBooking.findUniqueOrThrow({ where: { id }, include: bookingInclude });
         if (b.status !== 'PAID') throw new ConflictException({ code: 'NOT_PAID', message: 'This call is not ready to book' });
-        await this.requireOpen(tx, b, startsAt, now);
+        await this.requireOpen(tx, b, startsAt, now, held);
         const r = await tx.consultationBooking.updateMany({
           where: { id, status: 'PAID', updatedAt: b.updatedAt },
           data: { status: 'CONFIRMED', startsAt, endsAt, meetingUrl: link, googleEventId: event?.eventId ?? null },
         });
         if (r.count !== 1) throw new ConflictException({ code: 'CHANGED', message: 'This booking changed meanwhile. Reload and try again.' });
-        await this.audit.log({ actorId: session.id, action: 'consultation.booked', entityType: 'ConsultationBooking', entityId: id, metadata: { google: Boolean(event) } }, tx);
+        await this.audit.log({ actorId, action: 'consultation.booked', entityType: 'ConsultationBooking', entityId: id, metadata: { google: Boolean(event), held } }, tx);
         await this.outbox.enqueue(this.confirmedEmails({ ...b, startsAt, endsAt, meetingUrl: link }, false), tx);
       });
     } catch (err) {
@@ -505,13 +573,13 @@ export class ConsultationsService {
     }
     this.outbox.kick();
     this.googleBusyCache.delete(before.consultantId);
-    return this.mine(session, id, now);
   }
 
-  /** Under the expert's lock: the time is one of their open times right now. */
-  private async requireOpen(tx: Prisma.TransactionClient | PrismaService, b: Booking, startsAt: Date, now: Date): Promise<void> {
+  /** Under the expert's lock: the time is one of their open times right now (`held`: ignoring the notice period). */
+  private async requireOpen(tx: Prisma.TransactionClient | PrismaService, b: Booking, startsAt: Date, now: Date, held = false): Promise<void> {
     const busy = await this.busy(tx, b.consultantId, now, b.id);
-    const open = consultationSlots({ ...b.consultant, availability: availabilityOf(b.consultant) }, b.durationMin, busy, now);
+    const schedule = { ...b.consultant, availability: availabilityOf(b.consultant), ...(held ? { minNoticeHours: 0 } : {}) };
+    const open = consultationSlots(schedule, b.durationMin, busy, now);
     if (!open.some((s) => s.getTime() === startsAt.getTime())) {
       throw new ConflictException({ code: 'SLOT_TAKEN', message: 'That time is no longer available. Pick another one.' });
     }
@@ -850,9 +918,26 @@ export class ConsultationsService {
     return { url: await this.storage.signedUrl(b.screenshotKey), mime: b.screenshotMime, expiresIn: SIGNED_URL_TTL_SECONDS };
   }
 
-  /** The payment checks out: the student is emailed and notified to book a time. */
+  /**
+   * The payment checks out. With a time picked before paying, the call is booked at that time
+   * (both sides get the confirmation); otherwise, or if that time can't be booked any more, the
+   * student is emailed and notified to book one.
+   */
   async approve(admin: AuthUser, id: string, now = new Date()): Promise<ConsultationBookingAdminDto> {
-    await this.review(admin, id, now, { status: 'PAID', paidAt: now }, 'approved');
+    const held = await this.review(admin, id, now, { status: 'PAID', paidAt: now }, 'approved');
+    if (held) {
+      try {
+        const b = await this.prisma.consultationBooking.findUniqueOrThrow({ where: { id }, include: bookingInclude });
+        await this.confirmTime(b, held, admin.id, now, true);
+      } catch (err) {
+        this.logger.warn(`Consultation ${id}: the held time could not be booked (${err instanceof Error ? err.message : String(err)}); the student picks another`);
+        await this.prisma.$transaction(async (tx) => {
+          const b = await tx.consultationBooking.findUniqueOrThrow({ where: { id }, include: bookingInclude });
+          await this.reviewNotice(tx, b, 'approved');
+        });
+        this.outbox.kick();
+      }
+    }
     return this.adminBooking(id, now);
   }
 
@@ -862,8 +947,9 @@ export class ConsultationsService {
     return this.adminBooking(id, now);
   }
 
-  private async review(admin: AuthUser, id: string, now: Date, data: Prisma.ConsultationBookingUpdateManyMutationInput, kind: 'approved' | 'rejected'): Promise<void> {
-    await this.prisma.$transaction(async (tx) => {
+  /** Returns the held time to book when an approval has one (the student isn't told to pick then). */
+  private async review(admin: AuthUser, id: string, now: Date, data: Prisma.ConsultationBookingUpdateManyMutationInput, kind: 'approved' | 'rejected'): Promise<Date | null> {
+    const held = await this.prisma.$transaction(async (tx) => {
       const b = await tx.consultationBooking.findUnique({ where: { id }, include: bookingInclude });
       if (!b) throw new NotFoundException('Booking not found');
       if (b.studentId === admin.id) throw new ForbiddenException({ code: 'OWN_BOOKING', message: 'Another admin has to review your own payment' });
@@ -872,7 +958,17 @@ export class ConsultationsService {
       if (r.count !== 1) throw new ConflictException({ code: 'ALREADY_REVIEWED', message: 'This payment has already been reviewed' });
       await this.audit.log({ actorId: admin.id, action: `consultation.payment_${kind}`, entityType: 'ConsultationBooking', entityId: id }, tx);
       const after = { ...b, rejectionReason: (data.rejectionReason as string | undefined) ?? null };
-      await this.outbox.enqueue([this.studentEmail(after, kind, `consultation-${kind}:${b.id}`)], tx);
+      const heldAt = kind === 'approved' && b.requestedStartsAt && b.requestedStartsAt > now ? b.requestedStartsAt : null;
+      if (!heldAt) await this.reviewNotice(tx, after, kind);
+      return heldAt;
+    });
+    this.outbox.kick();
+    return held;
+  }
+
+  /** The student's email and notification about a reviewed payment. */
+  private async reviewNotice(tx: Prisma.TransactionClient, b: Booking, kind: 'approved' | 'rejected'): Promise<void> {
+      await this.outbox.enqueue([this.studentEmail(b, kind, `consultation-${kind}:${b.id}`)], tx);
       const name = { en: expertName(b.consultant.instructor, 'en'), ar: expertName(b.consultant.instructor, 'ar') };
       await this.notifications.create(
         b.studentId,
@@ -889,14 +985,12 @@ export class ConsultationsService {
               type: 'consultation.rejected',
               titleEn: `Payment not confirmed for your call with ${name.en}`,
               titleAr: `لم يتأكد الدفع لمكالمتك مع ${name.ar}`,
-              bodyEn: `Reason: ${data.rejectionReason as string}`,
-              bodyAr: `السبب: ${data.rejectionReason as string}`,
+              bodyEn: `Reason: ${b.rejectionReason ?? ''}`,
+              bodyAr: `السبب: ${b.rejectionReason ?? ''}`,
               link: `/consultations/bookings/${b.id}`,
             },
         tx,
       );
-    });
-    this.outbox.kick();
   }
 
   async adminCancel(admin: AuthUser, id: string, reason: string, now = new Date()): Promise<ConsultationBookingAdminDto> {
@@ -1059,6 +1153,9 @@ export class ConsultationsService {
       status,
       durationMin: b.durationMin,
       priceEgp: b.priceEgp,
+      discountEgp: b.discountEgp,
+      couponCode: b.couponCode,
+      requestedStartsAt: b.requestedStartsAt?.toISOString() ?? null,
       offering: b.offeringNameEn ? { nameEn: b.offeringNameEn, nameAr: b.offeringNameAr || b.offeringNameEn } : null,
       note: b.note,
       method: b.method as ConsultationWallet,

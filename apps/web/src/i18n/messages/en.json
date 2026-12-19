@@ -265,7 +265,9 @@
       "FILE_TOO_BIG": "The file is larger than 100 MB.",
       "TRY_AGAIN": "Another file was attached at the same moment. Try again.",
       "TEAM_DATA_KEY_MISSING": "Team payment details are switched off on this server. Ask whoever runs the server to set TEAM_DATA_KEY.",
-      "TEAM_EMAIL_TAKEN": "Someone else on this list already has this email."
+      "TEAM_EMAIL_TAKEN": "Someone else on this list already has this email.",
+      "COUPON_CODE_TAKEN": "This code is already in use. Choose another one.",
+      "EXPERT_NOT_FOUND": "Set this speaker up as an expert first."
     },
     "termsNotice": "By creating an account you agree to the {terms} and {privacy}.",
     "googleHint": "If you signed up with Google, use “Continue with Google”.",
@@ -2744,6 +2746,12 @@
       "site": {
         "title": "Site-wide codes",
         "intro": "One code for every paid course, as a percentage (e.g. NEWYEAR27 for 30% off). A course's own code with the same text wins on that course. Students type it at the payment step, or open any page with ?coupon=CODE (the banner and social links) and it is filled in for them."
+      },
+      "consultations": {
+        "intro": "Promo codes for consultations. A code is for one expert or for every expert; the student types it at the payment step after picking a time. Amounts are in EGP, and at least 1 EGP stays due.",
+        "for": "For",
+        "everyExpert": "Every expert",
+        "paid": "{count, plural, =0 {no paid calls yet} one {# paid call} other {# paid calls}}"
       }
     },
     "hostedVideos": {
@@ -4538,9 +4546,9 @@
   "consultations": {
     "title": "Consultations",
     "intro": "Book a 1:1 call with a senior engineer from our community: an architecture review, a career question, a second opinion on your ML system.",
-    "how1": "Look at the expert's open times and pick a call length.",
-    "how2": "Pay by InstaPay or a mobile wallet and upload the transfer screenshot here.",
-    "how3": "Once we've checked it, you book your time and get the meeting link.",
+    "how1": "Choose an expert, then the session you need.",
+    "how2": "Pick a day and time: we hold it for you while we check your payment.",
+    "how3": "Pay by InstaPay or Vodafone Cash, upload the screenshot, and get the meeting link.",
     "empty": "No experts are taking bookings right now. Check back soon.",
     "bookCta": "Book a call",
     "priceLine": "{min} min · {price}",
@@ -4569,7 +4577,7 @@
       "timesIn": "Times are in your time zone ({tz}).",
       "note": "What would you like to talk about?",
       "noteHint": "Optional. The expert sees it before the call.",
-      "signIn": "Sign in to pay for a call",
+      "signIn": "Sign in to pay",
       "openTimes": "Open times",
       "openTimesHint": "The expert's free times right now, in your time zone. You pick yours after we confirm your payment.",
       "paymentsClosed": "Payments aren't open yet. Check back soon.",
@@ -4578,8 +4586,27 @@
       "reference": "Transaction reference",
       "referenceHint": "The number your app shows for the transfer, if any.",
       "submitPayment": "Send payment proof",
-      "afterPay": "We check payments within a day. Then you get an email to book your time.",
-      "kind": "Session type"
+      "afterPay": "Your time is held while we check the payment (usually within a day). Once it's confirmed, the call is booked and you get the meeting link by email.",
+      "kind": "Session type",
+      "plainCall": "{min}-minute call",
+      "stepSession": "Choose a session",
+      "stepTime": "Pick a day and time",
+      "stepPrice": "Price and payment",
+      "when": "Your time",
+      "discount": "Promo code {code}",
+      "total": "Total",
+      "coupon": "Have a promo code?",
+      "couponApply": "Apply",
+      "couponRemove": "Remove",
+      "couponApplied": "Code {code} applied.",
+      "couponErrors": {
+        "COUPON_NOT_FOUND": "This code isn't valid for this expert.",
+        "COUPON_OFF": "This code is no longer valid.",
+        "COUPON_NOT_STARTED": "This code isn't valid yet.",
+        "COUPON_EXPIRED": "This code has expired.",
+        "COUPON_USED_UP": "This code has been used the maximum number of times.",
+        "COUPON_NO_DISCOUNT": "This code gives no discount on this session."
+      }
     },
     "mine": {
       "title": "My consultations",
@@ -4623,7 +4650,9 @@
       "bookTitle": "Book your time",
       "bookBody": "Your payment is confirmed. Pick one of the expert's open times.",
       "bookYes": "Book this time",
-      "refundNote": "This call was paid: we'll contact you on WhatsApp about your refund."
+      "refundNote": "This call was paid: we'll contact you on WhatsApp about your refund.",
+      "promo": "Promo code",
+      "reviewHeld": "Your time, {time}, is held for you. Once the payment is confirmed, the call is booked and you get an email with the meeting link."
     },
     "settings": {
       "enabled": "Listed on the Consultations page",
@@ -4668,7 +4697,18 @@
       "offeringPrice": "Price",
       "offeringCurrency": "Currency",
       "removeOffering": "Remove session type",
-      "addOffering": "Add session type"
+      "addOffering": "Add session type",
+      "listOrder": "Order on the consultations page",
+      "listOrderHint": "1 comes first; the first six show before \"See more\". Leave empty to come after the numbered experts.",
+      "helpsWithEn": "Can help with (English)",
+      "helpsWithAr": "Can help with (Arabic)",
+      "helpsWithHint": "One item per line, up to 6. Shown on the expert's card and page.",
+      "experienceEn": "Experience (English)",
+      "experienceAr": "Experience (Arabic)",
+      "experienceHint": "One role per line, most recent first, up to 6. The first three show on the card.",
+      "educationEn": "Education (English)",
+      "educationAr": "Education (Arabic)",
+      "educationHint": "One degree per line, up to 6. The first two show on the card."
     },
     "portal": {
       "title": "Consultations",
@@ -4685,11 +4725,12 @@
     },
     "admin": {
       "title": "Consultations",
-      "intro": "Check each payment screenshot, then approve it (the student books a time) or reject it with a reason.",
+      "intro": "Check each payment screenshot, then approve it (the call is booked at the time the student picked) or reject it with a reason.",
       "tabs": {
         "bookings": "Bookings",
         "experts": "Experts",
-        "requests": "Requests"
+        "requests": "Requests",
+        "coupons": "Promo codes"
       },
       "filter": "Show",
       "all": "All bookings",
@@ -4714,7 +4755,7 @@
       "waitingForTime": "Approved: waiting for the student to book a time.",
       "sameProof": "The same screenshot or reference was used for: {refs}",
       "viewProof": "View the payment screenshot",
-      "confirmApprove": "Confirm that {price} arrived for {ref}? The student is told to book a time.",
+      "confirmApprove": "Confirm that {price} arrived for {ref}? If the student picked a time, the call is booked at that time; otherwise they're told to book one.",
       "approve": "Approve payment",
       "reject": "Reject",
       "approveYes": "Yes, approve",
@@ -4732,7 +4773,9 @@
         "NEW": "Mark as new",
         "CONTACTED": "Mark as contacted",
         "CLOSED": "Close"
-      }
+      },
+      "heldAt": "Time held for the student: {time}",
+      "promo": "Promo code {code}: −{discount}"
     },
     "google": {
       "title": "Google Calendar",
@@ -4762,7 +4805,14 @@
       "message": "What do you need help with?",
       "messageHint": "Your systems (CRM, ERP, others), the problem, and your timeline. At least 20 characters.",
       "submit": "Send request"
-    }
+    },
+    "helpsWith": "Can help with",
+    "sessions": "Sessions",
+    "seeMore": "See more experts ({count})",
+    "seeLess": "Show fewer experts",
+    "bookWith": "Book a call with {name}",
+    "experience": "Experience",
+    "education": "Education"
   },
   "challenges": {
     "title": "Challenges",

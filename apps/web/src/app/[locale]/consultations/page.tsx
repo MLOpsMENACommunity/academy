@@ -1,15 +1,13 @@
 import type { ConsultantCardDto } from '@academy/shared';
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { ExpertAvatar, expertName, priceLines } from '@/components/consultations/shared';
+import { ExpertGrid } from '@/components/consultations/ExpertGrid';
 import { ExpertPortalCard } from '@/components/consultations/ExpertPortal';
 import { MyBookingsLink } from '@/components/consultations/MyBookingsLink';
 import { Container } from '@/components/ui/Container';
 import { isLocale } from '@/i18n/config';
 import { createTranslator } from '@/i18n/translator';
 import { alternates, openGraph } from '@/lib/seo';
-import { pick } from '@/lib/sessions';
 import { absoluteUrl } from '@/lib/site';
 import { serverGet } from '@/lib/server-api';
 
@@ -60,37 +58,7 @@ export default async function ConsultationsPage({ params }: Props) {
         <div className="mb-8 empty:hidden">
           <ExpertPortalCard />
         </div>
-        {experts.length === 0 ? (
-          <p className="text-muted">{t('consultations.empty')}</p>
-        ) : (
-          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {experts.map((e, i) => {
-              const name = expertName(e, locale);
-              return (
-                <li key={e.slug}>
-                  <Link
-                    href={`/${locale}/consultations/${e.slug}`}
-                    className="group flex h-full flex-col gap-4 rounded-card border border-line bg-card p-5 transition-colors hover:border-primary"
-                  >
-                    <div className="flex items-center gap-4">
-                      <ExpertAvatar name={name} photoUrl={e.photoUrl} index={i} />
-                      <div className="min-w-0">
-                        <p className="font-semibold text-fg group-hover:text-primary group-hover:underline">{name}</p>
-                        <p className="line-clamp-2 text-[0.875rem] leading-snug text-muted">{pick(locale, e.titleEn, e.titleAr)}</p>
-                      </div>
-                    </div>
-                    <ul className="mt-auto flex flex-col gap-1 text-[0.9375rem] text-body">
-                      {priceLines(e, locale, t).map((line) => (
-                        <li key={line}>{line}</li>
-                      ))}
-                    </ul>
-                    <span className="font-medium text-primary">{t('consultations.bookCta')}</span>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        )}
+        {experts.length === 0 ? <p className="text-muted">{t('consultations.empty')}</p> : <ExpertGrid experts={experts} />}
       </Container>
     </>
   );

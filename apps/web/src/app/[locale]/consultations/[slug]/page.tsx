@@ -1,9 +1,10 @@
-import type { ConsultantDetailDto } from '@academy/shared';
+import { profileLines, type ConsultantDetailDto } from '@academy/shared';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { BookingPanel } from '@/components/consultations/BookingPanel';
-import { ExpertAvatar, expertName, priceLines } from '@/components/consultations/shared';
+import { ProfileList } from '@/components/consultations/ExpertGrid';
+import { ExpertAvatar, expertName } from '@/components/consultations/shared';
 import { Container } from '@/components/ui/Container';
 import { isLocale } from '@/i18n/config';
 import { createTranslator } from '@/i18n/translator';
@@ -31,7 +32,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return { title: t('consultations.expert.metaTitle', { name }), description: pick(locale, e.titleEn, e.titleAr), alternates: alternates(locale, `/consultations/${e.slug}`) };
 }
 
-/** One expert: who they are, what a call costs, and the booking panel (open slots, reserve). */
+/** One expert: who they are, what they can help with, and the booking journey (session, time, price, pay). */
 export default async function ExpertPage({ params }: Props) {
   const { locale, slug } = await params;
   if (!isLocale(locale)) notFound();
@@ -42,6 +43,9 @@ export default async function ExpertPage({ params }: Props) {
   const t = createTranslator(locale);
   const name = expertName(e, locale);
   const bio = pick(locale, e.bioEn, e.bioAr);
+  const helps = profileLines(pick(locale, e.helpsWithEn, e.helpsWithAr));
+  const experience = profileLines(pick(locale, e.experienceEn, e.experienceAr));
+  const education = profileLines(pick(locale, e.educationEn, e.educationAr));
 
   return (
     <Container className="py-8 sm:py-12">
@@ -62,13 +66,25 @@ export default async function ExpertPage({ params }: Props) {
               )}
             </div>
           </div>
-          <ul className="mt-6 flex flex-wrap gap-2">
-            {priceLines(e, locale, t).map((line) => (
-              <li key={line} className="rounded-full border border-line px-3 py-1 text-[0.9375rem] text-body">
-                {line}
-              </li>
-            ))}
-          </ul>
+          {(experience.length > 0 || education.length > 0 || helps.length > 0) && (
+            <div className="mt-8 grid gap-4 sm:grid-cols-2">
+              {experience.length > 0 && (
+                <section className="rounded-card border border-line bg-card p-5">
+                  <ProfileList title={t('consultations.experience')} icon="💼" items={experience} />
+                </section>
+              )}
+              {education.length > 0 && (
+                <section className="rounded-card border border-line bg-card p-5">
+                  <ProfileList title={t('consultations.education')} icon="🎓" items={education} />
+                </section>
+              )}
+              {helps.length > 0 && (
+                <section className="rounded-card border border-primary/30 bg-primary-soft/40 p-5 sm:col-span-2">
+                  <ProfileList title={t('consultations.helpsWith')} icon="✓" items={helps} accent />
+                </section>
+              )}
+            </div>
+          )}
           {bio && (
             <section aria-labelledby="about" className="mt-8">
               <h2 id="about" className="text-[1.375rem]">
