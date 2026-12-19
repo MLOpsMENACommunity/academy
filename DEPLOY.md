@@ -607,6 +607,23 @@ does (withdrawals, deletions and disconnecting included): removing people stays 
 in Telegram. With privacy mode on, only private messages to the bot, join requests, service messages and the
 bot's own membership changes reach the API.
 
+### Payment alerts on Telegram
+
+The same bot tells the finance team about money coming in (docs/FEATURES.md, 11.2): course transfer
+proofs, confirmed card payments, card payments needing a refund and consultation payments. Needs the
+bot above (both secrets). Then either or both:
+
+- **Each admin, once:** an admin with FINANCE or SUPER opens Profile → Community → **Connect
+  Telegram** and presses **Start** in Telegram. Alerts come to them privately, in their language.
+- **A shared chat:** add the bot to the team's group (no admin rights needed), find the group's id
+  (for example from `https://api.telegram.org/bot<token>/getUpdates` right after sending a message
+  in the group, or with @RawDataBot; groups start with `-`), and set `TELEGRAM_ALERTS_CHAT_ID` in the
+  GitHub `production` environment, then **Copy secrets to the VPS**. Alerts there are in English
+  and Arabic.
+
+Alerts carry the course or expert, the amount and a link to the admin page; never the student's
+name, phone or transfer details.
+
 ## What a deploy does
 
 Both release workflows call `.github/workflows/deploy-cloudflare.yml` with the

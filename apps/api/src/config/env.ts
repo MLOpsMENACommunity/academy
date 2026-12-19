@@ -76,6 +76,8 @@ const envSchema = z.object({
    */
   TELEGRAM_BOT_TOKEN: z.string().regex(/^\d+:[\w-]{20,}$/, 'expected a BotFather token (123456:ABC…)').optional(),
   TELEGRAM_WEBHOOK_SECRET: z.string().regex(/^[\w-]{32,256}$/, '32–256 letters, digits, _ or -').optional(),
+  /** Optional: a Telegram chat (e.g. the finance team's group, which has the bot) that also gets every payment alert. */
+  TELEGRAM_ALERTS_CHAT_ID: z.string().regex(/^-?\d{1,20}$/, 'a Telegram chat id (digits, groups start with -)').optional(),
 
   /** "router" spreads mail over the free tiers of Resend, Brevo and Mailjet (email/email-router.ts). */
   EMAIL_PROVIDER: z.enum(['smtp', 'resend', 'cloudflare', 'router', 'log']).default('smtp'),
