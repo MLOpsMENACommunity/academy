@@ -5119,5 +5119,12 @@
     "freezeReady": "Un jour manqué cette semaine est couvert par un gel gratuit.",
     "freezeUsed": "Le gel de la semaine est utilisé : ne manquez pas un autre jour.",
     "next": "Badge à {count} jours."
+  },
+  "whatNext": {
+    "title": "Quoi apprendre ensuite",
+    "intro": "Vous avez terminé {course}. Ces cours prolongent ce que vous avez appris.",
+    "inPath": "Suivant dans {path}",
+    "sameTopic": "Mêmes sujets, un cran au-dessus",
+    "roadmap": "Voir votre feuille de route personnelle"
   }
 }

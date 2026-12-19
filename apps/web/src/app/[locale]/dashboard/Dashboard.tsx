@@ -9,6 +9,7 @@ import { RequireAuth } from '@/components/auth/RequireAuth';
 import { TeachingCard } from '@/components/teach/TeachCourses';
 import { priceLabel } from '@/components/course/CourseCard';
 import { MyCertificates } from '@/components/certificates/MyCertificates';
+import type { WhatNextData } from '@/components/certificates/WhatNext';
 import { CalendarMenu } from '@/components/learn/CalendarMenu';
 import { RateLastSession } from '@/components/learn/RateLastSession';
 import { PathProgressFrom } from '@/components/paths/PathProgress';
@@ -38,9 +39,9 @@ export interface DashboardPath {
 
 const card = 'rounded-card border border-line bg-card';
 
-export function Dashboard({ courses, paths }: { courses: Record<string, CourseMeta>; paths: DashboardPath[] }) {
+export function Dashboard({ courses, paths, next }: { courses: Record<string, CourseMeta>; paths: DashboardPath[]; next?: WhatNextData }) {
   // Speakers study too: this is their student side ("My learning"); their home stays the speaker portal.
-  return <RequireAuth>{(user) => <Home user={user} courses={courses} paths={paths} />}</RequireAuth>;
+  return <RequireAuth>{(user) => <Home user={user} courses={courses} paths={paths} next={next} />}</RequireAuth>;
 }
 
 /** Private courses shared with this account (they never appear in the catalog). Hidden when there are none. */
@@ -157,7 +158,7 @@ function Journey({ items, paths }: { items: CourseProgress[] | null; paths: Dash
   );
 }
 
-function Home({ user, courses, paths }: { user: MeResponse; courses: Record<string, CourseMeta>; paths: DashboardPath[] }) {
+function Home({ user, courses, paths, next }: { user: MeResponse; courses: Record<string, CourseMeta>; paths: DashboardPath[]; next?: WhatNextData }) {
   const { locale, t } = useI18n();
   const { items, error } = useMyCourses();
   const stale = user.profile.updatedAt && Date.now() - new Date(user.profile.updatedAt).getTime() > PROFILE_REVIEW_DAYS * 86_400_000;
@@ -259,7 +260,7 @@ function Home({ user, courses, paths }: { user: MeResponse; courses: Record<stri
 
           <Journey items={items} paths={paths} />
 
-          <MyCertificates />
+          <MyCertificates next={next} taken={(items ?? []).map((p) => p.slug)} />
 
           <MyCourses items={items} error={error} courses={courses} />
 

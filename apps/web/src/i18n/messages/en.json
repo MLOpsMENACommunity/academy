@@ -5119,5 +5119,12 @@
     "freezeReady": "One missed day this week is covered by a free freeze.",
     "freezeUsed": "This week's freeze is used: don't miss another day.",
     "next": "Badge at {count} days."
+  },
+  "whatNext": {
+    "title": "What to learn next",
+    "intro": "You finished {course}. These courses build on it.",
+    "inPath": "Next in {path}",
+    "sameTopic": "Same topics, the next step up",
+    "roadmap": "See your personal roadmap"
   }
 }

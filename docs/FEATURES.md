@@ -45,6 +45,7 @@ When a release reaches staging, change its "Merged" entries to "Staging"; when i
 6. [Assessments](#6-assessments-quizzes-labs-assignments)
    - [Placement test](#61-placement-test)
 7. [Certificates](#7-certificates)
+   - [What to learn next](#72-what-to-learn-next)
 8. [Points, badges and leaderboards](#8-points-badges-and-leaderboards)
    - [Cohort challenges](#81-cohort-challenges)
    - [Learning streak](#82-learning-streak)
@@ -1388,6 +1389,20 @@ language, and sees the score per criterion and the feedback on the event page. A
 makes the attendee eligible for the Certificate of Completion (sent by the team from Certificates).
 Audited.
 
+### 7.2 What to learn next
+
+**Status:** Pending (this PR). **Who:** students with a course certificate. **Use:** keep learning after a
+course instead of stopping at the certificate.
+
+- **Where:** on the dashboard, under **My certificates**, for the latest valid course certificate.
+- **What it suggests:** up to three courses: first the next course in each learning path that holds the
+  finished course, then courses that share a topic with it, at the same level or above (most shared
+  topics first). Courses the student already applied to, is enrolled in or finished are left out, and so
+  are past cohorts and closed courses (coming-soon courses stay in). A link to the personal roadmap
+  (/my-roadmap) is always shown.
+- **How:** pure rules in `packages/shared/src/whats-next.ts`, from public course facts and the learning
+  paths in `apps/web/src/lib/paths.ts`; no new data and no AI.
+
 ---
 
 ## 8. Points, badges and leaderboards
@@ -2155,6 +2170,7 @@ One entry per pull request in the academy repository. Newest first.
 
 | PR | Change | Status |
 |---|---|---|
+| #NEW | **What to learn next** ([7.2](#72-what-to-learn-next)): under My certificates on the dashboard, up to three courses to take after the latest course certificate (the next one in its learning path, then courses with the same topics at the same level or above), plus a link to the personal roadmap. Rules in `packages/shared/src/whats-next.ts`. No migration (en/ar/fr) | Pending |
 | #NEW | **Learning streak** ([8.2](#82-learning-streak)): a dashboard card with the days in a row the student learned (a lesson, quiz, assignment, live session or game, in Cairo days), the last 7 days, and one free freeze a week that covers a missed day. Badges at 7, 30 and 100 days. New `GET /api/me/streak`. Migration `20261228090000_learning_streak` (inserts the three badges only; the streak is worked out from existing records) (en/ar/fr) | Pending |
 | #199 | **Microsoft Clarity back, without a banner** ([13](#13-privacy-and-data)): Clarity heatmaps and recordings run again on public pages, with no cookie banner and no footer link. EEA/UK/Swiss visitors get Clarity's cookieless mode; Do Not Track/GPC visitors are not recorded. Privacy Policy (en/ar/fr) names Clarity again. CSP allows `*.clarity.ms` and `c.bing.com`; `NEXT_PUBLIC_CLARITY_ID` build argument is back. No migration | Pending |
 | #193 | **One transfer, one purchase** ([4.5](#45-payments-paid-courses)): a course payment whose screenshot or reference was already used for a consultation payment is now flagged as a duplicate in Admin → Payments, and its page lists those calls (consultations already checked course payments the other way). No migration (en/ar/fr) | Pending |
