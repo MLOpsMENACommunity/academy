@@ -307,7 +307,14 @@ export default async function CoursePage({ params }: Props) {
       <CourseViewTracker slug={c.slug} />
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(structured)} />
 
-      <section className="border-b border-line bg-muted-bg">
+      <section className="relative isolate overflow-hidden border-b border-line bg-muted-bg">
+        {c.coverImageUrl && (
+          <>
+            {/* The cover set in Admin → Courses is the header's background; a wash on the text side keeps it readable. */}
+            <Image src={c.coverImageUrl} alt="" fill priority unoptimized sizes="100vw" className="-z-20 object-cover" />
+            <div aria-hidden className="absolute inset-0 -z-10 bg-linear-to-b from-muted-bg/95 via-muted-bg/90 to-muted-bg/80 sm:bg-linear-to-r sm:from-muted-bg sm:via-muted-bg/90 sm:to-muted-bg/35 rtl:sm:bg-linear-to-l" />
+          </>
+        )}
         <Container className="flex flex-col gap-4 py-8 sm:gap-5 sm:py-14 lg:py-16">
           <nav aria-label={t('course.breadcrumbLabel')} className="-ms-1 text-[0.9375rem] text-muted">
             <Link href={`/${locale}/courses`} className="inline-flex min-h-11 items-center gap-1.5 rounded-full px-1 hover:text-fg">

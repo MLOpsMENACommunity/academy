@@ -1212,7 +1212,7 @@
         "durationWeeks": "Durée (semaines)",
         "hoursPerWeek": "Heures par semaine",
         "cover": "URL de l’image de couverture",
-        "coverHint": "Affichée en bannière de la carte du cours. Laissez vide pour afficher les photos des formateurs.",
+        "coverHint": "Affichée en bannière de la carte du cours et en fond de l'en-tête de la page du cours. Laissez vide pour afficher les photos des formateurs sur la carte.",
         "audienceEn": "Pour qui (anglais)",
         "audienceAr": "Pour qui (arabe)",
         "notForEn": "Pas pour qui (anglais)",
