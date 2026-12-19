@@ -447,7 +447,7 @@ function Experts() {
                     </p>
                     <Badge tone="warning">{t('consultations.admin.status.PENDING')}</Badge>
                   </div>
-                  <p className="text-[0.9375rem] leading-relaxed whitespace-pre-line text-body">{r.application!.message}</p>
+                  <p dir="auto" className="text-[0.9375rem] leading-relaxed whitespace-pre-line text-body">{r.application!.message}</p>
                   {r.application!.appliedAt && <p className="text-[0.875rem] text-muted">{t('consultations.admin.applied', { time: whenLabel(r.application!.appliedAt, locale, viewerTimezone()) })}</p>}
                   <Decision row={r} onDone={decided(r.instructorId)} />
                 </Card>

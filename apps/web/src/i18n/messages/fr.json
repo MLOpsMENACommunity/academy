@@ -4752,7 +4752,7 @@
       },
       "status": {
         "PENDING": "Votre demande est entre les mains de l'équipe de l'académie. En attendant, configurez vos horaires, prix et agenda ci-dessous pour être prêt dès l'approbation.",
-        "DENIED": "Votre demande n'a pas été approuvée. Motif : {reason}",
+        "DENIED": "Votre demande n'a pas été approuvée. Motif de l'équipe :",
         "askAgain": "Refaire une demande"
       },
       "listing": {

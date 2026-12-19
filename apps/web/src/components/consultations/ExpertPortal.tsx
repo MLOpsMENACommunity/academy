@@ -147,7 +147,14 @@ export function ExpertPortal() {
       {application.status === 'PENDING' && <Alert tone="info">{t('consultations.portal.status.PENDING')}</Alert>}
       {application.status === 'DENIED' && (
         <div className="flex flex-col gap-3">
-          <Alert tone="warning">{t('consultations.portal.status.DENIED', { reason: application.decisionNote ?? '' })}</Alert>
+          <Alert tone="warning">
+            <p>{t('consultations.portal.status.DENIED')}</p>
+            {application.decisionNote && (
+              <p dir="auto" className="mt-1 whitespace-pre-line">
+                {application.decisionNote}
+              </p>
+            )}
+          </Alert>
           <ApplyCard onSent={load} again initial={application.message} />
         </div>
       )}
@@ -264,7 +271,7 @@ function ApplyCard({ onSent, again = false, initial = '' }: { onSent: () => void
           <p className="mt-2 max-w-2xl text-muted">{t('consultations.portal.apply.intro')}</p>
         </div>
       )}
-      <TextAreaField label={t('consultations.portal.apply.message')} hint={t('consultations.portal.apply.messageHint')} value={message} onChange={setMessage} maxLength={1500} rows={5} required />
+      <TextAreaField label={t('consultations.portal.apply.message')} hint={t('consultations.portal.apply.messageHint')} value={message} onChange={setMessage} maxLength={1500} rows={5} dir="auto" required />
       {error && <Alert tone="danger">{error}</Alert>}
       <Button type="button" className="self-start" loading={busy} onClick={() => void send()}>
         {t(again ? 'consultations.portal.status.askAgain' : 'consultations.portal.apply.send')}

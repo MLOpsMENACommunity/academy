@@ -4752,7 +4752,7 @@
       },
       "status": {
         "PENDING": "Your request is with the academy team. Meanwhile, set up your hours, prices and calendar below so you're ready the moment it's approved.",
-        "DENIED": "Your request wasn't approved. Reason: {reason}",
+        "DENIED": "Your request wasn't approved. The team's reason:",
         "askAgain": "Ask again"
       },
       "listing": {
