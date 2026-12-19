@@ -124,6 +124,8 @@ export default async function CoursePage({ params }: Props) {
   const curriculum = c.selfPaced && groupByModule(c.sessions, c.outline.length).length > 0;
   const totalMinutes = c.sessions.reduce((a, s) => a + s.durationMin, 0);
   const recordings = c.sessions.filter((s) => s.recordingUrl);
+  // Free sample lessons (FEATURES.md 2.1): open to anyone, before enrolling.
+  const freeLessons = c.sessions.filter((s) => s.freePreview);
   const showRecordings = completed || recordings.length > 0;
 
   const included = (
@@ -498,6 +500,25 @@ export default async function CoursePage({ params }: Props) {
                 <Markdown>{preparation}</Markdown>
               </div>
             </section>
+          )}
+
+          {freeLessons.length > 0 && (
+            <Section id="free-lessons" title={t('freeLessons.title')}>
+              <p className="-mt-1 mb-4 text-[0.9375rem] text-muted">{t('freeLessons.intro')}</p>
+              <ul className="grid gap-3 sm:grid-cols-2">
+                {freeLessons.map((s) => (
+                  <li key={s.id}>
+                    <Link
+                      href={`/${locale}/courses/${c.slug}/lessons/${s.order}`}
+                      className="flex min-h-11 flex-col rounded-[10px] border border-line bg-card px-4 py-3 hover:border-line-strong/50 hover:bg-hover-bg"
+                    >
+                      <span className="text-sm font-medium text-primary">{s.reading ? t('freeLessons.reading') : t('freeLessons.video')}</span>
+                      <span className="font-medium text-fg">{pick(locale, s.titleEn, s.titleAr)}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </Section>
           )}
 
           {c.outline.length > 0 && (
