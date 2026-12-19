@@ -826,6 +826,7 @@
       "screenshotDeleted": "Screenshot deleted by the retention policy.",
       "linkExpires": "This link expires in 5 minutes and the view is logged.",
       "duplicates": "Related payments",
+      "consultationDuplicates": "Consultation payments with the same screenshot or reference",
       "verifiedCheckbox": "I verified this reference and amount in the transaction history",
       "approve": "Approve and enrol",
       "reject": "Reject",

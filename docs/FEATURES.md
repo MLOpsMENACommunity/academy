@@ -634,7 +634,8 @@ the retention period (Settings, default 180 days); the student is told and can u
 2. The student pays outside the academy, then submits proof: method, amount, transaction reference,
    sender name and phone/handle, date paid, and a screenshot (JPG, PNG or PDF, 5 MB). 10 a minute.
 3. Admin → Payments (FINANCE): pending proofs with flags for **duplicate reference**, **duplicate
-   screenshot** and **amount mismatch**. Open the screenshot (5-minute link, audited), check the real
+   screenshot** and **amount mismatch**; the duplicate checks also look at consultation payments, and
+   the payment page lists any call (C-XXXXXX) paid with the same screenshot or reference. Open the screenshot (5-minute link, audited), check the real
    transaction history, tick **"I verified it in the transaction history"** (required) and **Approve**
    → Enrolled (email: "your seat is confirmed"), or **Reject** with a reason → the student can
    resubmit. The queue pages through pending, approved and rejected payments, and each payment links to
@@ -2120,6 +2121,7 @@ One entry per pull request in the academy repository. Newest first.
 
 | PR | Change | Status |
 |---|---|---|
+| #193 | **One transfer, one purchase** ([4.5](#45-payments-paid-courses)): a course payment whose screenshot or reference was already used for a consultation payment is now flagged as a duplicate in Admin → Payments, and its page lists those calls (consultations already checked course payments the other way). No migration (en/ar/fr) | Pending |
 | #191 | **Home page speakers: 7 and See more** ([2.4](#24-speakers)): the home page shows the first 7 speakers by Order on the home page, then a **See more speakers** tile ("+N") that opens /speakers. No migration | Pending |
 | #190 | **Expert settings save** ([9.5](#95-consultations-paid-11-calls)): Save on /consultations/expert answered "Not found" (wrong API path); experts can now save their sessions, prices, hours and meeting link. No migration | Pending |
 | #188 | **Consultations booking journey and promo codes** ([9.5](#95-consultations-paid-11-calls)): `/consultations` shows one card per expert (experience, education, what they can help with, session names, **Book a call**) with no prices, in the order set in Admin → Consultations → Experts (filled: Aya, Sameh, Hossam, Omar Salah, Radwa, Basem, then Mohamed Samy and Ahmed Abdelaal behind **See more experts**). The expert page is a 3-step journey: choose a session, pick a day and time, then see the price, apply a promo code and pay by InstaPay or Vodafone Cash. The picked time is held while the payment is reviewed and booked automatically on approval. New **Admin → Consultations → Promo codes** (FINANCE): codes for one expert or every expert, % or EGP, limits and dates. New `POST /api/consultations/experts/:slug/quote` and `GET/POST/PUT/DELETE /api/admin/consultations/coupons`. Migration `20261225090000_consultation_booking_journey` (table `ConsultationCoupon`; booking columns for the held time and the code; expert order, experience, education and "can help with", filled for the 8 experts from their LinkedIn profiles when blank; session types may last 15 to 120 minutes). The list has a search, filters and redesigned cards (View profile, Book a call); the expert page has a profile header, experience timeline and a booking panel with a progress bar. Motion (off with reduced motion, no text opacity fades): cards rise in and lift on hover, the title words rise, each booking step unrolls and on phones scrolls into view (en/ar/fr) | Pending |

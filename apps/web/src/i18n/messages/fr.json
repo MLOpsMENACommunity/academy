@@ -826,6 +826,7 @@
       "screenshotDeleted": "Capture supprimée par la politique de conservation.",
       "linkExpires": "Ce lien expire dans 5 minutes et la consultation est journalisée.",
       "duplicates": "Paiements liés",
+      "consultationDuplicates": "Paiements de consultation avec la même capture ou référence",
       "verifiedCheckbox": "J’ai vérifié cette référence et ce montant dans l’historique des transactions",
       "approve": "Approuver et inscrire",
       "reject": "Refuser",

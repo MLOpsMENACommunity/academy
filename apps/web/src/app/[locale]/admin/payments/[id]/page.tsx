@@ -181,6 +181,22 @@ export default function PaymentReview() {
         </Card>
       )}
 
+      {p.consultationDuplicates.length > 0 && (
+        <Card>
+          <h2 className="text-lg">{t('admin.payments.consultationDuplicates')}</h2>
+          <ul className="mt-2 space-y-1 text-sm">
+            {p.consultationDuplicates.map((c) => (
+              <li key={c.id}>
+                <Link href={`/${locale}/admin/consultations`} className="text-primary underline">
+                  <bdi dir="ltr">{c.reference}</bdi>
+                </Link>{' '}
+                · {formatDate(c.createdAt, locale)}
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+
       {error && <Alert tone="danger">{error}</Alert>}
 
       {pending ? (

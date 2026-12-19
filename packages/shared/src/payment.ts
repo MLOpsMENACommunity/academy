@@ -164,6 +164,8 @@ export interface AdminPaymentDto extends MyPaymentDto {
   flags: PaymentFlags;
   /** Other payments sharing this reference or screenshot, for the admin to inspect. */
   duplicates: { id: string; studentName: string | null; courseTitle: string; status: PaymentStatus; createdAt: string }[];
+  /** Consultation bookings paid with the same screenshot or reference (by their C-XXXXXX reference). */
+  consultationDuplicates: { id: string; reference: string; status: string; createdAt: string }[];
   application: { id: string; status: string; createdAt: string };
   course: { id: string; slug: string; titleEn: string; titleAr: string; price: number; currency: string };
   /** The coupon the student applied, and what they owed with it (the amount check uses this). */
