@@ -165,22 +165,49 @@ jobs:
 
       # The host key is pinned (VPS_KNOWN_HOSTS, taken from the server itself), so a server that
       # isn't ours is refused instead of trusted on first use. No StrictHostKeyChecking=no.
+      # With VPS_SSH_HOSTNAME and a Cloudflare Access service token set, SSH goes through the
+      # Cloudflare Tunnel on the VPS (cloudflared), so port 22 can be closed to the internet and
+      # GitHub's changing runner IPs no longer matter. Without them it connects to VPS_HOST:22.
+      - name: Install cloudflared (tunnel only)
+        env:
+          VPS_SSH_HOSTNAME: ${{ secrets.VPS_SSH_HOSTNAME }}
+        if: env.VPS_SSH_HOSTNAME != ''
+        run: |
+          set -euo pipefail
+          curl -fsSL -o "$RUNNER_TEMP/cloudflared.deb" \
+            https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64.deb
+          sudo dpkg -i "$RUNNER_TEMP/cloudflared.deb"
+          cloudflared --version
+
       - name: Deploy over SSH
         env:
           VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
           VPS_HOST: ${{ secrets.VPS_HOST }}
           VPS_USER: ${{ secrets.VPS_USER }}
           VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+          VPS_SSH_HOSTNAME: ${{ secrets.VPS_SSH_HOSTNAME }}
+          # Read by `cloudflared access ssh` from the environment, so they never appear in argv.
+          TUNNEL_SERVICE_TOKEN_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+          TUNNEL_SERVICE_TOKEN_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
         run: |
           set -euo pipefail
           dir="$RUNNER_TEMP/ssh"
           (umask 077 && mkdir -p "$dir" && printf '%s\n' "$VPS_SSH_KEY" > "$dir/key" && printf '%s\n' "$VPS_KNOWN_HOSTS" > "$dir/known_hosts")
           trap 'rm -rf "$dir"' EXIT
+          target="$VPS_HOST"; via=()
+          if [ -n "$VPS_SSH_HOSTNAME" ]; then
+            [ -n "$TUNNEL_SERVICE_TOKEN_ID" ] && [ -n "$TUNNEL_SERVICE_TOKEN_SECRET" ] \
+              || { echo "::error::VPS_SSH_HOSTNAME is set but CF_ACCESS_CLIENT_ID / CF_ACCESS_CLIENT_SECRET are missing"; exit 1; }
+            # Same sshd, same host key: check it against the VPS_HOST entry in known_hosts.
+            target="$VPS_SSH_HOSTNAME"
+            via=(-o "ProxyCommand=cloudflared access ssh --hostname %h" -o "HostKeyAlias=$VPS_HOST")
+            echo "Connecting through the Cloudflare Tunnel"
+          fi
           # The key's forced command reads "deploy <tag>" from SSH_ORIGINAL_COMMAND
           # (deploy/vps/bin/deploy-from-ssh); nothing else can run with it.
-          ssh -i "$dir/key" -F /dev/null \
+          ssh -i "$dir/key" -F /dev/null "${via[@]}" \
             -o IdentitiesOnly=yes -o BatchMode=yes \
             -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$dir/known_hosts" \
             -o ConnectTimeout=20 -o ServerAliveInterval=30 -o ServerAliveCountMax=4 \
-            "$VPS_USER@$VPS_HOST" deploy "$TAG"
+            "$VPS_USER@$target" deploy "$TAG"
           echo "Deployed $TAG to the VPS" | tee -a "$GITHUB_STEP_SUMMARY"
