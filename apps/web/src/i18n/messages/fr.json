@@ -285,7 +285,10 @@
       "LIVE_POLL_INVALID": "Choisissez une option ou tapez un mot.",
       "LIVE_GAME_OPTION": "Choisissez une des options.",
       "GAMES_CUP_CLOSED": "La Coupe du vendredi ouvre le vendredi.",
-      "ACADEMY_BOARD_OFF": "Le classement de l'académie est désactivé pour le moment."
+      "ACADEMY_BOARD_OFF": "Le classement de l'académie est désactivé pour le moment.",
+      "HANDLE_TAKEN": "Cette adresse est prise. Essayez-en une autre.",
+      "PUBLIC_PROFILES_OFF": "Les pages publiques sont désactivées pour le moment.",
+      "PUBLIC_PROFILE_NOT_SAVED": "Enregistrez d'abord votre page."
     },
     "termsNotice": "En créant un compte, vous acceptez les {terms} et la {privacy}.",
     "googleHint": "Si vous vous êtes inscrit avec Google, utilisez « Continuer avec Google ».",
@@ -1492,7 +1495,8 @@
         "sessionTeamEmails": "Chaque adresse reçoit son propre e-mail quand un intervenant réserve ou annule un créneau. Jamais affichées publiquement.",
         "orangeCashNumber": "Proposé pour les consultations. Laissez vide pour ne pas le proposer.",
         "etisalatCashNumber": "Proposé pour les consultations. Laissez vide pour ne pas le proposer.",
-        "academyBoard": "Ouvrir la page du classement de toute l'académie (/leaderboard) aux étudiants connectés. Seuls ceux qui l'acceptent sont nommés."
+        "academyBoard": "Ouvrir la page du classement de toute l'académie (/leaderboard) aux étudiants connectés. Seuls ceux qui l'acceptent sont nommés.",
+        "publicProfiles": "Permettre aux étudiants de publier une page publique (/u/leur-nom). Désactivé = toutes les pages s'arrêtent aussitôt."
       },
       "speakers": "Réservations des intervenants",
       "speakerMaxOpenBookings": "Réservations à venir qu’un intervenant peut détenir",
@@ -1508,7 +1512,8 @@
       "etisalatCashNumber": "Numéro e& money",
       "etisalatCashName": "Nom du portefeuille e& money",
       "academyBoard": "Classement de l'académie",
-      "boards": "Classement"
+      "boards": "Classement et pages publiques",
+      "publicProfiles": "Pages publiques des étudiants"
     },
     "audit": {
       "title": "Journal d’audit",
@@ -2857,6 +2862,16 @@
       "endsAt": "Fin",
       "dateHint": "Votre heure locale. Avec une fin, la bannière fait un compte à rebours.",
       "shareLink": "Lien qui remplit le code au paiement :"
+    },
+    "publicPages": {
+      "title": "Pages publiques",
+      "intro": "Les pages publiques des étudiants (Profil → Page publique). Retirez une page si elle enfreint le code de conduite ; l'étudiant ne peut la réactiver qu'après votre rétablissement.",
+      "empty": "Aucune page publique pour le moment.",
+      "live": "En ligne",
+      "off": "Désactivée par l'étudiant",
+      "hidden": "Retirée",
+      "takeDown": "Retirer",
+      "restore": "Rétablir"
     }
   },
   "siteAnalytics": {
@@ -5399,5 +5414,62 @@
     "participants": "{count, plural, one {# étudiant a choisi} other {# étudiants ont choisi}} d’apparaître. Les autres sont comptés sans être nommés.",
     "off": "Le classement de l'académie est désactivé pour le moment.",
     "link": "Classement de l'académie"
+  },
+  "publicPage": {
+    "tab": "Page publique",
+    "title": "Votre page publique",
+    "intro": "Une page sur vous que toute personne ayant le lien peut ouvrir : photo, une phrase sur vous, vos liens, certificats et badges. Rien n'est public tant que vous ne l'activez pas et n'enregistrez pas.",
+    "featureOff": "Les pages publiques sont désactivées pour le moment. Vous pouvez quand même préparer la vôtre.",
+    "hiddenByAdmin": "L'équipe de l'académie a retiré votre page. Contactez-nous si c'est une erreur.",
+    "liveAt": "Votre page est en ligne à",
+    "view": "Voir ma page",
+    "photoAlt": "Votre photo",
+    "addPhoto": "Ajouter une photo",
+    "changePhoto": "Changer la photo",
+    "removePhoto": "Retirer la photo",
+    "photoHint": "JPG, PNG ou WebP, 2 Mo max. Affichée seulement quand votre page est activée.",
+    "saveFirst": "Enregistrez votre page une fois, puis ajoutez une photo.",
+    "photoType": "Envoyez une image JPG, PNG ou WebP.",
+    "photoSize": "La photo dépasse 2 Mo.",
+    "enabled": "Montrer ma page à toute personne ayant le lien",
+    "enabledHint": "Désactivez-la à tout moment : la page s'arrête aussitôt.",
+    "handle": "Adresse de la page",
+    "handleHint": "Lettres a–z, chiffres et tirets. Votre page : {url}",
+    "handleTaken": "Cette adresse est prise. Essayez-en une autre.",
+    "headline": "Une phrase sur vous",
+    "headlineHint": "Par ex. « Ingénieur ML dans une fintech, j’apprends le MLOps ».",
+    "bio": "À propos de vous",
+    "bioHint": "Jusqu'à {max} caractères.",
+    "showLegend": "Afficher sur ma page",
+    "showLinks": "Mes liens",
+    "showLinksHint": "LinkedIn, GitHub, site web, Kaggle et Hugging Face depuis Profil → Liens.",
+    "showCertificates": "Mes certificats",
+    "showBadges": "Mes badges",
+    "showPoints": "Mon total de points",
+    "save": "Enregistrer ma page",
+    "caption": "Mon profil d'apprentissage à MLOps MENA Academy : certificats, badges et ce sur quoi je travaille.",
+    "links": {
+      "linkedin": "LinkedIn",
+      "github": "GitHub",
+      "website": "Site web",
+      "kaggle": "Kaggle",
+      "huggingface": "Hugging Face"
+    },
+    "page": {
+      "gone": "Cette page n'est pas disponible",
+      "goneText": "Son propriétaire l’a peut-être désactivée.",
+      "metaTitle": "{name} · MLOps MENA Academy",
+      "metaDescription": "{name} apprend avec MLOps MENA Academy.",
+      "photoAlt": "Photo de {name}",
+      "links": "Liens",
+      "points": "Points",
+      "certificatesN": "Certificats",
+      "badgesN": "Badges",
+      "memberSince": "Apprend avec MLOps MENA Academy depuis le {date}",
+      "certificates": "Certificats",
+      "verify": "Vérifier",
+      "badges": "Badges",
+      "cta": "Cours gratuits et payants en MLOps et ingénierie de l'IA, en arabe et en anglais."
+    }
   }
 }

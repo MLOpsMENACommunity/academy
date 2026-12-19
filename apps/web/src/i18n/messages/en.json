@@ -285,7 +285,10 @@
       "LIVE_POLL_INVALID": "Pick an option or type a word.",
       "LIVE_GAME_OPTION": "Pick one of the options.",
       "GAMES_CUP_CLOSED": "The Friday Cup opens on Friday.",
-      "ACADEMY_BOARD_OFF": "The academy leaderboard is turned off for now."
+      "ACADEMY_BOARD_OFF": "The academy leaderboard is turned off for now.",
+      "HANDLE_TAKEN": "This address is taken. Try another.",
+      "PUBLIC_PROFILES_OFF": "Public pages are turned off for now.",
+      "PUBLIC_PROFILE_NOT_SAVED": "Save your page first."
     },
     "termsNotice": "By creating an account you agree to the {terms} and {privacy}.",
     "googleHint": "If you signed up with Google, use “Continue with Google”.",
@@ -1492,7 +1495,8 @@
         "sessionTeamEmails": "Each address gets its own email when a speaker books or cancels a slot. Never shown publicly.",
         "orangeCashNumber": "Offered for consultations. Leave empty to not offer it.",
         "etisalatCashNumber": "Offered for consultations. Leave empty to not offer it.",
-        "academyBoard": "Open the academy-wide leaderboard page (/leaderboard) to signed-in students. Only students who opt in are named."
+        "academyBoard": "Open the academy-wide leaderboard page (/leaderboard) to signed-in students. Only students who opt in are named.",
+        "publicProfiles": "Let students publish a public page (/u/their-name). Off = every page stops at once."
       },
       "speakers": "Speaker bookings",
       "speakerMaxOpenBookings": "Upcoming bookings one speaker can hold",
@@ -1508,7 +1512,8 @@
       "etisalatCashNumber": "e& money number",
       "etisalatCashName": "e& money wallet name",
       "academyBoard": "Academy leaderboard",
-      "boards": "Leaderboard"
+      "boards": "Leaderboard and public pages",
+      "publicProfiles": "Student public pages"
     },
     "audit": {
       "title": "Audit log",
@@ -2857,6 +2862,16 @@
       "endsAt": "Ends",
       "dateHint": "Your local time. With an end, the banner counts down to it.",
       "shareLink": "Link that fills in the code at payment:"
+    },
+    "publicPages": {
+      "title": "Public pages",
+      "intro": "Students' public pages (Profile → Public page). Take a page down if it breaks the code of conduct; the student cannot turn it back on until you restore it.",
+      "empty": "No public pages yet.",
+      "live": "Live",
+      "off": "Turned off by the student",
+      "hidden": "Taken down",
+      "takeDown": "Take down",
+      "restore": "Restore"
     }
   },
   "siteAnalytics": {
@@ -5399,5 +5414,62 @@
     "participants": "{count, plural, one {# student chose} other {# students chose}} to be shown. Everyone else is counted but not named.",
     "off": "The academy leaderboard is turned off for now.",
     "link": "Academy leaderboard"
+  },
+  "publicPage": {
+    "tab": "Public page",
+    "title": "Your public page",
+    "intro": "A page about you that anyone with the link can open: photo, a line about you, your links, certificates and badges. Nothing is public until you turn it on and save.",
+    "featureOff": "Public pages are turned off for now. You can still prepare yours.",
+    "hiddenByAdmin": "The academy team took your page down. Contact us if you think this is a mistake.",
+    "liveAt": "Your page is live at",
+    "view": "View my page",
+    "photoAlt": "Your photo",
+    "addPhoto": "Add a photo",
+    "changePhoto": "Change photo",
+    "removePhoto": "Remove photo",
+    "photoHint": "JPG, PNG or WebP, up to 2 MB. Shown only while your page is on.",
+    "saveFirst": "Save your page once, then add a photo.",
+    "photoType": "Upload a JPG, PNG or WebP image.",
+    "photoSize": "The photo is larger than 2 MB.",
+    "enabled": "Show my page to anyone with the link",
+    "enabledHint": "Turn it off at any time: the page stops at once.",
+    "handle": "Page address",
+    "handleHint": "Letters a–z, digits and hyphens. Your page: {url}",
+    "handleTaken": "This address is taken. Try another.",
+    "headline": "One line about you",
+    "headlineHint": "e.g. \"ML engineer at a fintech, learning MLOps\".",
+    "bio": "About you",
+    "bioHint": "Up to {max} characters.",
+    "showLegend": "Show on my page",
+    "showLinks": "My links",
+    "showLinksHint": "LinkedIn, GitHub, website, Kaggle and Hugging Face from Profile → Links.",
+    "showCertificates": "My certificates",
+    "showBadges": "My badges",
+    "showPoints": "My total points",
+    "save": "Save my page",
+    "caption": "My learning profile at MLOps MENA Academy: certificates, badges and what I am working on.",
+    "links": {
+      "linkedin": "LinkedIn",
+      "github": "GitHub",
+      "website": "Website",
+      "kaggle": "Kaggle",
+      "huggingface": "Hugging Face"
+    },
+    "page": {
+      "gone": "This page is not available",
+      "goneText": "It may have been turned off by its owner.",
+      "metaTitle": "{name} · MLOps MENA Academy",
+      "metaDescription": "{name} learns with MLOps MENA Academy.",
+      "photoAlt": "Photo of {name}",
+      "links": "Links",
+      "points": "Points",
+      "certificatesN": "Certificates",
+      "badgesN": "Badges",
+      "memberSince": "Learning with MLOps MENA Academy since {date}",
+      "certificates": "Certificates",
+      "verify": "Verify",
+      "badges": "Badges",
+      "cta": "Free and paid courses in MLOps and AI engineering, in Arabic and English."
+    }
   }
 }

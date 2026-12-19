@@ -95,7 +95,7 @@ export default function AdminSettings() {
       <Card>
         <fieldset>
           <legend className="text-lg font-semibold text-fg">{t('admin.settings.boards')}</legend>
-          <div className="mt-4">
+          <div className="mt-4 flex flex-col gap-3">
             <CheckboxField
               label={t('admin.settings.academyBoard')}
               hint={t('admin.settings.hints.academyBoard')}
@@ -103,6 +103,15 @@ export default function AdminSettings() {
               onChange={(academyBoard) => {
                 setSaved(false);
                 setValues({ ...values, academyBoard });
+              }}
+            />
+            <CheckboxField
+              label={t('admin.settings.publicProfiles')}
+              hint={t('admin.settings.hints.publicProfiles')}
+              checked={values.publicProfiles}
+              onChange={(publicProfiles) => {
+                setSaved(false);
+                setValues({ ...values, publicProfiles });
               }}
             />
           </div>

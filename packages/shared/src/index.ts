@@ -68,3 +68,4 @@ export * from './games';
 export * from './share-cards';
 export * from './review';
 export * from './academy-board';
+export * from './public-profile';

@@ -404,6 +404,7 @@ model User {
   badges                      UserBadge[]                @relation("BadgeHolder")
   badgesAwarded               UserBadge[]                @relation("BadgeAwarder")
   leaderboardOptIns           LeaderboardOptIn[]
+  publicProfile               PublicProfile?
   challengesCreated           Challenge[]                @relation("ChallengeCreator")
   challengeEntries            ChallengeEntry[]           @relation("ChallengeEntrant")
   gameRounds                  GameRound[]
@@ -3190,4 +3191,26 @@ model ReviewDone {
   at         DateTime     @default(now())
 
   @@id([userId, questionId])
+}
+
+/// A student's public page (/u/{handle}): off until they turn it on; shows only what they chose.
+model PublicProfile {
+  userId           String   @id
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Lower-case letters, digits, hyphens. Unique.
+  handle           String   @unique
+  enabled          Boolean  @default(false)
+  headline         String   @default("")
+  bio              String   @default("")
+  /// Random key in the private bucket (served through the API, never a direct link).
+  photoKey         String?
+  showLinks        Boolean  @default(true)
+  showCertificates Boolean  @default(true)
+  showBadges       Boolean  @default(true)
+  showPoints       Boolean  @default(true)
+  /// An admin took the page down (the student can't turn it back on).
+  hiddenAt         DateTime?
+  hiddenById       String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
 }

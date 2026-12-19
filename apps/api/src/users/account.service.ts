@@ -96,6 +96,7 @@ export class AccountService {
       where: { id: userId },
       include: {
         profile: { include: { skills: true } },
+        publicProfile: true,
         applications: {
           include: {
             course: { select: { slug: true, titleEn: true } },
@@ -445,6 +446,9 @@ export class AccountService {
       badges: badges.map((b) => ({ badge: b.badge, course: b.course, week: b.period, reason: b.reason, awardedAt: b.awardedAt })),
       leaderboards: leaderboards.map((l) => ({ course: l.course, shownOnLeaderboard: l.optedIn, changedAt: l.updatedAt })),
       shownOnAcademyLeaderboard: Boolean(user.profile?.showOnAcademyBoard),
+      publicPage: user.publicProfile
+        ? (({ userId: _u, photoKey, hiddenById: _h, ...p }) => ({ ...p, hasPhoto: Boolean(photoKey), page: this.email.url(user.locale, `/u/${p.handle}`) }))(user.publicProfile)
+        : null,
       eventShareImages: eventShareCards.map((c) => ({
         event: c.attendance.event,
         page: this.email.url(user.locale, `/events/share/${c.id}`),
@@ -564,6 +568,12 @@ export class AccountService {
     // Off every leaderboard at once (boards also skip deleted accounts).
     await this.prisma.leaderboardOptIn.deleteMany({ where: { userId } });
     await this.prisma.profile.updateMany({ where: { userId }, data: { showOnAcademyBoard: false } });
+    // Their public page goes at once, with its photo.
+    const page = await this.prisma.publicProfile.findUnique({ where: { userId }, select: { photoKey: true } });
+    if (page) {
+      await this.prisma.publicProfile.delete({ where: { userId } });
+      if (page.photoKey) await this.profiles.safeDelete(page.photoKey);
+    }
     // Off every waiting list: nobody should email a deleted account about new courses.
     await this.prisma.courseInterest.deleteMany({ where: { OR: [{ userId }, { email: user.email.toLowerCase() }] } });
     // Invites to this address that were never used: nobody should be enrolled or emailed with it now.
