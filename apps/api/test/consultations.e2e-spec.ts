@@ -82,8 +82,8 @@ describe('consultations (e2e)', () => {
   });
 
   afterAll(async () => {
-    const { instapayHandle, instapayName, orangeCashNumber, orangeCashName, supportWhatsapp } = previous;
-    await http().put('/api/admin/settings').set('Cookie', admin.cookie).send({ instapayHandle, instapayName, orangeCashNumber, orangeCashName, supportWhatsapp }).expect(200);
+    const { instapayHandle, instapayName, instapayLink, orangeCashNumber, orangeCashName, supportWhatsapp } = previous;
+    await http().put('/api/admin/settings').set('Cookie', admin.cookie).send({ instapayHandle, instapayName, instapayLink, orangeCashNumber, orangeCashName, supportWhatsapp }).expect(200);
     await app.close();
   });
 
@@ -112,11 +112,19 @@ describe('consultations (e2e)', () => {
     const student = await createUser(app, prisma, { prefix: 'cons-pay' });
     expect((await http().get('/api/consultations/payment').set('Cookie', student.cookie).expect(200)).body).toEqual({
       methods: [
-        { kind: 'INSTAPAY', handle: 'academy@instapay', name: 'MLOps MENA' },
-        { kind: 'ORANGE_CASH', handle: '01200000000', name: 'Academy' },
+        { kind: 'INSTAPAY', handle: 'academy@instapay', name: 'MLOps MENA', link: '', qr: null },
+        { kind: 'ORANGE_CASH', handle: '01200000000', name: 'Academy', link: '', qr: null },
       ],
       supportWhatsapp: '+20 100 123 4567',
     });
+    // An InstaPay payment link in Settings adds the link and its QR code to InstaPay only.
+    await http().put('/api/admin/settings').set('Cookie', admin.cookie).send({ instapayLink: 'https://evil.example/pay' }).expect(400);
+    await http().put('/api/admin/settings').set('Cookie', admin.cookie).send({ instapayLink: 'https://ipn.eg/S/academy/instapay/AbC123' }).expect(200);
+    const withLink = (await http().get('/api/consultations/payment').set('Cookie', student.cookie).expect(200)).body as { methods: { kind: string; link: string; qr: string | null }[] };
+    expect(withLink.methods[0]).toMatchObject({ kind: 'INSTAPAY', link: 'https://ipn.eg/S/academy/instapay/AbC123' });
+    expect(withLink.methods[0]?.qr).toMatch(/^data:image\/svg\+xml;base64,/);
+    expect(withLink.methods[1]).toMatchObject({ kind: 'ORANGE_CASH', link: '', qr: null });
+    await http().put('/api/admin/settings').set('Cookie', admin.cookie).send({ instapayLink: '' }).expect(200);
 
     expect((await pay(student.cookie, { file: null }).expect(400)).body.code).toBe('FILE_REQUIRED');
     expect((await pay(student.cookie, { method: 'VODAFONE_CASH' }).expect(400)).body.code).toBe('METHOD_NOT_AVAILABLE');

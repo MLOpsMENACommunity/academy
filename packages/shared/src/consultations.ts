@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { couponInputSchema, normalizeCouponCode, type AdminCouponDto } from './coupons';
 import type { Localized } from './labels';
-import { realValue } from './settings';
+import { instapayLinkOf, realValue } from './settings';
 import { isValidTimezone } from './time';
 
 // ------------------------------------------------------------------ rules
@@ -40,6 +40,7 @@ export type ConsultationWallet = (typeof CONSULTATION_WALLETS)[number];
 type WalletSettings = {
   instapayHandle: string;
   instapayName: string;
+  instapayLink: string;
   vodafoneCashNumber: string;
   vodafoneCashName: string;
   orangeCashNumber: string;
@@ -48,15 +49,23 @@ type WalletSettings = {
   etisalatCashName: string;
 };
 
-/** The wallets with real details in Settings, in this order: InstaPay, Vodafone Cash, Orange Cash, e& money. */
-export function consultationPaymentMethods(s: WalletSettings): ConsultationPaymentMethod[] {
+/**
+ * The wallets with real details in Settings, in this order: InstaPay, Vodafone Cash, Orange Cash, e& money.
+ * `qr` turns the InstaPay link into a QR image (the API passes its generator; null = no QR).
+ */
+export function consultationPaymentMethods(s: WalletSettings, qr: (link: string) => string | null = () => null): ConsultationPaymentMethod[] {
   const all: [ConsultationWallet, string, string][] = [
     ['INSTAPAY', s.instapayHandle, s.instapayName],
     ['VODAFONE_CASH', s.vodafoneCashNumber, s.vodafoneCashName],
     ['ORANGE_CASH', s.orangeCashNumber, s.orangeCashName],
     ['ETISALAT_CASH', s.etisalatCashNumber, s.etisalatCashName],
   ];
-  return all.filter(([, handle]) => realValue(handle)).map(([kind, handle, name]) => ({ kind, handle: realValue(handle), name: realValue(name) }));
+  return all
+    .filter(([, handle]) => realValue(handle))
+    .map(([kind, handle, name]) => {
+      const link = kind === 'INSTAPAY' ? instapayLinkOf(s) : '';
+      return { kind, handle: realValue(handle), name: realValue(name), link, qr: link ? qr(link) : null };
+    });
 }
 
 /** "InstaPay", "Vodafone Cash", … in the reader's language. */
@@ -497,6 +506,10 @@ export interface ConsultationPaymentMethod {
   handle: string;
   /** The account or wallet name ('' when not set). */
   name: string;
+  /** InstaPay only: the payment link that opens the app ('' when not set). */
+  link: string;
+  /** InstaPay only: a QR code of the link, as an SVG data URL (null without a link). */
+  qr: string | null;
 }
 
 /** How to pay (from Settings): only the wallets that are set. Empty `methods` = payments aren't open yet. */
