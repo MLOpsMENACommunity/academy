@@ -13,6 +13,7 @@ import {
   paymentsConfigured,
   configuredPaymentMethods,
   publicContact,
+  instapayLinkOf,
   realValue,
   paymentProofSchema,
   type AdminPaymentDto,
@@ -31,6 +32,7 @@ import { detectFileType, MAX_UPLOAD_BYTES } from '../storage/file-type';
 import { SIGNED_URL_TTL_SECONDS, StorageService } from '../storage/storage.service';
 import { PaymentAlertsService, paymentAlerts } from '../telegram/payment-alerts.service';
 import { CouponsService } from './coupons.service';
+import { instapayQr } from './instapay-qr';
 import { XpayClient } from './xpay.client';
 
 const PAYABLE = ['AWAITING_PAYMENT', 'PAYMENT_REJECTED'] as const;
@@ -94,6 +96,8 @@ export class PaymentsService {
       currency: app.course.currency,
       instapayHandle: realValue(s.instapayHandle),
       instapayName: realValue(s.instapayName),
+      instapayLink: instapayLinkOf(s),
+      instapayQr: instapayQr(instapayLinkOf(s)),
       vodafoneCashNumber: realValue(s.vodafoneCashNumber),
       vodafoneCashName: realValue(s.vodafoneCashName),
       ...publicContact(s),

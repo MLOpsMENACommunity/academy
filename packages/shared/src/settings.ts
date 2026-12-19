@@ -59,11 +59,34 @@ export function activePromo(b: PromoBanner, now: Date = new Date()): PublicPromo
   return { textEn: b.textEn, textAr: b.textAr, code: b.code, href: b.href, endsAt: b.endsAt };
 }
 
+/** InstaPay links are https on InstaPay's own domains (ipn.eg, instapay.eg), so a typo can't send students elsewhere. */
+export const INSTAPAY_LINK_HOSTS = ['ipn.eg', 'instapay.eg'] as const;
+export function isInstapayLink(v: string): boolean {
+  try {
+    const u = new URL(v);
+    const host = u.hostname.toLowerCase();
+    return u.protocol === 'https:' && !u.username && !u.password && !u.port && INSTAPAY_LINK_HOSTS.some((h) => host === h || host.endsWith(`.${h}`));
+  } catch {
+    return false;
+  }
+}
+const instapayLinkSchema = z
+  .string()
+  .trim()
+  .max(300)
+  .refine(isInstapayLink, 'Paste the InstaPay payment link, e.g. https://ipn.eg/S/name/instapay/AbC123');
+
 /** Admin-editable platform settings (stored as one row per key in `Setting`). */
 export const settingsSchema = z.object({
   /** Empty = not offered. A payment method is shown to students only once its details are set. */
   instapayHandle: z.string().trim().max(100).default(''),
   instapayName: z.string().trim().max(100).default(''),
+  /**
+   * The InstaPay payment link (from the InstaPay app: Share → payment link, e.g.
+   * https://ipn.eg/S/name/instapay/AbC123). Students tap it to open InstaPay with the address
+   * filled in, and the payment pages show a QR code made from it. Empty = no link and no QR.
+   */
+  instapayLink: z.union([z.literal(''), instapayLinkSchema]).default(''),
   vodafoneCashNumber: z.string().trim().max(30).default(''),
   vodafoneCashName: z.string().trim().max(100).default(''),
   /** More wallets, offered for consultations (empty = not offered). */
@@ -121,6 +144,15 @@ export function realValue(v: string | null | undefined): string {
   const s = (v ?? '').trim();
   if (!s || s.includes('[PLACEHOLDER]') || DEAD_EMAILS.includes(s.toLowerCase())) return '';
   return s;
+}
+
+/**
+ * The InstaPay payment link to show students: the link field, or else the InstaPay address field
+ * when an admin pasted the link there. '' unless it is a valid InstaPay link.
+ */
+export function instapayLinkOf(s: { instapayLink?: string | null; instapayHandle?: string | null }): string {
+  for (const v of [realValue(s.instapayLink), realValue(s.instapayHandle)]) if (v && isInstapayLink(v)) return v;
+  return '';
 }
 
 /** The public support contacts, with unset or placeholder values removed. */
