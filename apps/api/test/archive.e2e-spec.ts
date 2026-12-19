@@ -168,8 +168,18 @@ describe('recordings library and speaker pages (e2e)', () => {
     expect(res.body.events[0]).toMatchObject({ past: false, recordingUrl: null });
     expect(res.body.courses.map((c: { slug: string }) => c.slug).sort()).toEqual([`private-${run}`, `public-${run}`]);
     expect(res.body.courses[0]).toMatchObject({ completed: true, cohortNumber: 1 });
+    expect(res.body.consultations).toBe(false);
     const slugs = await http().get('/api/speakers').expect(200);
     expect(slugs.body.map((s: { slug: string }) => s.slug)).toContain(`speaker-${run}`);
+  });
+
+  it('says when a speaker takes consultations', async () => {
+    const sp = await prisma.instructor.findFirstOrThrow({ where: { slug: `speaker-${run}` } });
+    const profile = await prisma.consultantProfile.create({ data: { instructorId: sp.id, enabled: false } });
+    expect((await http().get(`/api/speakers/speaker-${run}`).expect(200)).body.consultations).toBe(false);
+    await prisma.consultantProfile.update({ where: { id: profile.id }, data: { enabled: true } });
+    expect((await http().get(`/api/speakers/speaker-${run}`).expect(200)).body.consultations).toBe(true);
+    await prisma.consultantProfile.delete({ where: { id: profile.id } });
   });
 
   it('hides speakers with nothing public', async () => {

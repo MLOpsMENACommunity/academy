@@ -241,6 +241,7 @@ export class ArchiveService {
           where: { course: { status: { in: [...PUBLIC_COURSE_STATUSES] }, ...PUBLIC_LISTING } },
           include: { course: true },
         },
+        consultant: { select: { enabled: true } },
       },
     });
     if (!s) throw new NotFoundException('Speaker not found');
@@ -256,6 +257,8 @@ export class ArchiveService {
       linkedinUrl: s.linkedinUrl,
       githubUrl: s.githubUrl,
       featuredOrder: s.featuredOrder,
+      // Same rule as the consultations page: an enabled expert profile (the slug is set here).
+      consultations: s.consultant?.enabled ?? false,
       // Sessions they gave, and those they hosted or joined as a guest, newest first.
       events: [
         ...s.events.map((e) => ({ e, role: null })),

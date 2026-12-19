@@ -3518,6 +3518,11 @@
       "referralMemberName": "Member's name",
       "referralMemberHint": "The MLOps MENA community member who told you about us.",
       "referredBy": "referred by {name}"
+    },
+    "consultation": {
+      "title": "Book a consultation",
+      "body": "Book a 1:1 call with {name}: an architecture review, a career question or a second opinion on your ML system.",
+      "cta": "Book a consultation"
     }
   },
   "policy": {
