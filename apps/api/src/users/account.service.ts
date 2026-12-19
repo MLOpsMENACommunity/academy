@@ -682,6 +682,8 @@ export class AccountService {
       this.prisma.liveGameAnswer.deleteMany({ where: { userId } }),
       this.prisma.liveGamePlayer.deleteMany({ where: { userId } }),
       this.prisma.livePollAnswer.deleteMany({ where: { userId } }),
+      // Shared results are public pages: they go with the account.
+      this.prisma.shareCard.deleteMany({ where: { userId } }),
       // Certificates stay on record (serial, course, dates: the public page says "no longer
       // available"); the printed name and the PDF go.
       this.prisma.certificate.updateMany({ where: { enrollment: { userId } }, data: { nameOnCertificate: '', nameOnCertificateAr: null, pdfKey: null, revokeReason: null } }),

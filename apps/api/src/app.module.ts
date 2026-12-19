@@ -48,6 +48,7 @@ import { DriveModule } from './drive/drive.module';
 import { PointsModule } from './points/points.module';
 import { ChallengesModule } from './challenges/challenges.module';
 import { GamesModule } from './games/games.module';
+import { ShareCardsModule } from './share-cards/share-cards.module';
 import { PlacementModule } from './placement/placement.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { QaModule } from './qa/qa.module';
@@ -99,6 +100,7 @@ import { WaitlistModule } from './waitlist/waitlist.module';
     PointsModule,
     ChallengesModule,
     GamesModule,
+    ShareCardsModule,
     PlacementModule,
     BotModule,
     AttendanceModule,

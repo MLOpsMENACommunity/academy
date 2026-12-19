@@ -410,6 +410,7 @@ model User {
   liveGamesHosted             LiveGame[]                 @relation("LiveGameHost")
   liveGamePlays               LiveGamePlayer[]
   livePollAnswers             LivePollAnswer[]
+  shareCards                  ShareCard[]
   challengeEntriesReviewed    ChallengeEntry[]           @relation("ChallengeReviewer")
   certificatesIssued          Certificate[]              @relation("CertificateIssuer")
   earlierCertificates         ExternalCertificate[]      @relation("ExternalCertificateHolder")
@@ -777,6 +778,7 @@ model Course {
   integrityEvents     IntegrityEvent[]
   gameRounds          GameRound[]
   liveGames           LiveGame[]
+  shareCards          ShareCard[]
 
   @@index([status])
 }
@@ -3132,5 +3134,41 @@ model LivePollAnswer {
 
   @@id([pollId, userId])
   @@index([pollId, word])
+  @@index([userId])
+}
+
+enum ShareKind {
+  QUIZ
+  SPEED
+  DAILY
+  LIVE
+}
+
+/// A result a student chose to share publicly (LinkedIn, a link): a frozen snapshot behind a
+/// random id. Revoking hides it at once; deleting the account deletes it.
+model ShareCard {
+  /// 16 random URL-safe characters (not a cuid: the id is the only thing that makes it findable).
+  id            String    @id
+  userId        String
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind          ShareKind
+  /// The quiz submission, game round or live game it came from.
+  sourceId      String
+  courseId      String?
+  course        Course?   @relation(fields: [courseId], references: [id], onDelete: SetNull)
+  name          String
+  courseTitleEn String
+  courseTitleAr String
+  titleEn       String    @default("")
+  titleAr       String    @default("")
+  score         Int
+  right         Int?
+  total         Int?
+  rank          Int?
+  players       Int?
+  createdAt     DateTime  @default(now())
+  revokedAt     DateTime?
+
+  @@unique([userId, kind, sourceId])
   @@index([userId])
 }

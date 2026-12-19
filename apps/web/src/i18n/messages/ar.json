@@ -5300,5 +5300,34 @@
       "right": "أجاب {right} من {answered} إجابة صحيحة",
       "topWrong": "أكثر إجابة خاطئة اختيارًا ({count}):"
     }
+  },
+  "share": {
+    "linkedin": "شارك على LinkedIn",
+    "copyLink": "انسخ الرابط",
+    "hint": "لا تظهر نتيجتك في صفحة عامة إلا عندما تشاركها، ويمكنك إيقاف المشاركة في أي وقت.",
+    "captionCopied": "نُسخ النص والرابط. الصقهما في منشورك على LinkedIn.",
+    "linkCopied": "نُسخ الرابط.",
+    "stopped": "أُوقفت المشاركة وحُذفت الصفحة.",
+    "seePage": "اعرض الصفحة",
+    "stop": "أوقف المشاركة",
+    "caption": {
+      "quiz": "اجتزت اختبار \"{quiz}\" بنسبة {score}% في أكاديمية MLOps MENA. أتعلّم MLOps خطوة بخطوة. #MLOps #MLOpsMENA",
+      "speed": "حققت {score} نقطة في جولة سريعة في أكاديمية MLOps MENA. #MLOps #MLOpsMENA",
+      "daily": "أنهيت تحدي اليوم بـ {score} نقطة في أكاديمية MLOps MENA. #MLOps #MLOpsMENA",
+      "live": "حللت في المركز {rank} من {players} في لعبة أسئلة مباشرة في أكاديمية MLOps MENA ({course}). #MLOps #MLOpsMENA"
+    },
+    "page": {
+      "quiz": "اجتاز {name} اختبار \"{quiz}\" بنسبة {score}%",
+      "live": "حلّ {name} في المركز {rank} من {players} في لعبة أسئلة مباشرة",
+      "daily": "حقق {name} {score} نقطة في التحدي اليومي",
+      "speed": "حقق {name} {score} نقطة في جولة سريعة",
+      "right": "{right} إجابة صحيحة من {total}",
+      "explore": "اعرض الدورة",
+      "join": "تعلّم مع MLOps MENA",
+      "gone": "لم تعد هذه النتيجة مشاركة",
+      "goneText": "أوقف الطالب مشاركتها، أو أن الرابط غير صحيح.",
+      "browse": "تصفّح الدورات",
+      "description": "نتيجة من دورة {course} في أكاديمية MLOps MENA."
+    }
   }
 }

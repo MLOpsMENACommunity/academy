@@ -1565,6 +1565,18 @@ staff: `GET /api/teach/courses/:courseId/live-games/pool`, `POST …/live-games`
 
 ---
 
+### 8.3 Share a result on LinkedIn
+
+Status: **Pending** (#198)
+
+- **Where:** a passed quiz's score screen, the end of a speed round or daily challenge (score above 0), and a player's screen when a live game ends.
+- **Share on LinkedIn** makes the result's public page, opens LinkedIn's share box with that link, and copies a ready caption (en/ar/fr) to paste into the post. **Copy link** makes the same page without opening LinkedIn.
+- **Public page** `/{locale}/s/{id}`: a frozen snapshot only (the student's name, the course, the quiz title or game, the score, right answers, the place in a live game, the date) behind a random 16-character id. No email, photo or other data. Kept out of search (noindex) and never cached. Its LinkedIn picture (Open Graph image, 1200×630) is drawn by the web app in English (Arabic-only names fall back to "An MLOps MENA student"). The course button links back with `utm_source=share_card`.
+- **Rules:** only the student's own result; quizzes only when submitted, graded and passed; live games only after they end. Sharing the same result again returns the same page.
+- **Stop sharing** (under the buttons, after sharing) takes the page down at once ("no longer shared"). Deleting the account deletes the student's share pages.
+- **Cost:** nothing extra: no image storage (the picture is drawn on request) and no third-party service.
+- API: `POST /api/share-cards` `{kind: QUIZ|SPEED|DAILY|LIVE, sourceId}`, `DELETE /api/share-cards/{id}`, public `GET /api/share-cards/{id}`.
+
 ## 9. The speaker portal
 
 **Status:** Live.
@@ -2210,7 +2222,7 @@ One entry per pull request in the academy repository. Newest first.
 
 | PR | Change | Status |
 |---|---|---|
-| #198 | **Quiz games** ([8.2](#82-quiz-games)): a speed round, a daily challenge and Kahoot-style live games built from the questions of quizzes marked **Use in games** (single choice and true/false; not certificate quizzes). Server-timed answers, streaks, boards, up to 20 course points a day from solo games and points for live game players (new ledger reason `GAME`). Teaching → **Games** tab hosts a live game with a 6-digit PIN; students join at `/play`; live screens update over server-sent events. Live game extras: teams (2–4, average score), quick polls and word clouds, multiple-select questions, and a "most missed questions" report. Glass look with animation and the community stickers. Migrations `20261226090000_quiz_games` (tables `GameRound`, `LiveGame`, `LiveGamePlayer`, `LiveGameAnswer`; `Assessment.useInGames`; `PointsReason` gains `GAME`) and `20261226100000_live_game_extras` (`LiveGame.teams/pollId`, `LiveGamePlayer.team`, `LiveGameAnswer.optionIds`, tables `LivePoll`, `LivePollAnswer`) (en/ar/fr) | Pending |
+| #198 | **Quiz games** ([8.2](#82-quiz-games)): a speed round, a daily challenge and Kahoot-style live games built from the questions of quizzes marked **Use in games** (single choice and true/false; not certificate quizzes). Server-timed answers, streaks, boards, up to 20 course points a day from solo games and points for live game players (new ledger reason `GAME`). Teaching → **Games** tab hosts a live game with a 6-digit PIN; students join at `/play`; live screens update over server-sent events. Live game extras: teams (2–4, average score), quick polls and word clouds, multiple-select questions, and a "most missed questions" report. Glass look with animation and the community stickers. Migrations `20261226090000_quiz_games` (tables `GameRound`, `LiveGame`, `LiveGamePlayer`, `LiveGameAnswer`; `Assessment.useInGames`; `PointsReason` gains `GAME`) `20261226100000_live_game_extras` (`LiveGame.teams/pollId`, `LiveGamePlayer.team`, `LiveGameAnswer.optionIds`, tables `LivePoll`, `LivePollAnswer`) and `20261226110000_share_cards` (table `ShareCard`). Share on LinkedIn ([8.3](#83-share-a-result-on-linkedin)): passed quizzes and game results get a public page with a LinkedIn picture, a copied caption and Stop sharing (en/ar/fr) | Pending |
 | #193 | **One transfer, one purchase** ([4.5](#45-payments-paid-courses)): a course payment whose screenshot or reference was already used for a consultation payment is now flagged as a duplicate in Admin → Payments, and its page lists those calls (consultations already checked course payments the other way). No migration (en/ar/fr) | Pending |
 | #191 | **Home page speakers: 7 and See more** ([2.4](#24-speakers)): the home page shows the first 7 speakers by Order on the home page, then a **See more speakers** tile ("+N") that opens /speakers. No migration | Pending |
 | #190 | **Expert settings save** ([9.5](#95-consultations-paid-11-calls)): Save on /consultations/expert answered "Not found" (wrong API path); experts can now save their sessions, prices, hours and meeting link. No migration | Pending |

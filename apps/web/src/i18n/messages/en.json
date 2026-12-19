@@ -5300,5 +5300,34 @@
       "right": "{right} of {answered} got it right",
       "topWrong": "Most picked wrong answer ({count}):"
     }
+  },
+  "share": {
+    "linkedin": "Share on LinkedIn",
+    "copyLink": "Copy link",
+    "hint": "Your result gets its own page only when you share it. You can stop sharing at any time.",
+    "captionCopied": "Caption and link copied. Paste them into your LinkedIn post.",
+    "linkCopied": "Link copied.",
+    "stopped": "Sharing stopped. The page is gone.",
+    "seePage": "See the page",
+    "stop": "Stop sharing",
+    "caption": {
+      "quiz": "I passed \"{quiz}\" with {score}% at MLOps MENA Academy. Learning MLOps step by step. #MLOps #MLOpsMENA",
+      "speed": "I scored {score} points in a speed round at MLOps MENA Academy. #MLOps #MLOpsMENA",
+      "daily": "Today's daily challenge done: {score} points at MLOps MENA Academy. #MLOps #MLOpsMENA",
+      "live": "I finished #{rank} of {players} in a live quiz game at MLOps MENA Academy ({course}). #MLOps #MLOpsMENA"
+    },
+    "page": {
+      "quiz": "{name} passed \"{quiz}\" with {score}%",
+      "live": "{name} finished #{rank} of {players} in a live quiz game",
+      "daily": "{name} scored {score} points in the daily challenge",
+      "speed": "{name} scored {score} points in a speed round",
+      "right": "{right} of {total} answers right",
+      "explore": "See the course",
+      "join": "Learn with MLOps MENA",
+      "gone": "This result is no longer shared",
+      "goneText": "The student stopped sharing it, or the link is wrong.",
+      "browse": "Browse courses",
+      "description": "A result from {course} at MLOps MENA Academy."
+    }
   }
 }

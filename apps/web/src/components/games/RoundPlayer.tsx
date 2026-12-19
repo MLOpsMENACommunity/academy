@@ -13,6 +13,7 @@ import { useI18n } from '@/i18n/client';
 import { intlLocale } from '@/i18n/config';
 import { api } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
+import { ShareResult } from '@/components/share/ShareResult';
 import { useFx } from './fx';
 import {
   AnswerTiles,
@@ -173,6 +174,17 @@ function Round({ slug, roundId }: { slug: string; roundId: string }) {
               {t('games.backToGames')}
             </Link>
           </div>
+          {round.score > 0 && (
+            <div className="glass mt-8 rounded-2xl p-5">
+              <ShareResult
+                kind={round.mode === 'DAILY' ? 'DAILY' : 'SPEED'}
+                sourceId={roundId}
+                caption={t(round.mode === 'DAILY' ? 'share.caption.daily' : 'share.caption.speed', {
+                  score: fmt.format(round.score),
+                })}
+              />
+            </div>
+          )}
         </Container>
       </GameStage>
     );

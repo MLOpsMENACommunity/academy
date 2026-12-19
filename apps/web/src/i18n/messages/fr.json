@@ -5300,5 +5300,34 @@
       "right": "{right} sur {answered} ont bien répondu",
       "topWrong": "Mauvaise réponse la plus choisie ({count}) :"
     }
+  },
+  "share": {
+    "linkedin": "Partager sur LinkedIn",
+    "copyLink": "Copier le lien",
+    "hint": "Votre résultat n'a sa propre page que si vous le partagez. Vous pouvez arrêter à tout moment.",
+    "captionCopied": "Texte et lien copiés. Collez-les dans votre publication LinkedIn.",
+    "linkCopied": "Lien copié.",
+    "stopped": "Partage arrêté. La page a été retirée.",
+    "seePage": "Voir la page",
+    "stop": "Arrêter le partage",
+    "caption": {
+      "quiz": "J'ai réussi « {quiz} » avec {score} % à la MLOps MENA Academy. J'apprends le MLOps pas à pas. #MLOps #MLOpsMENA",
+      "speed": "J'ai marqué {score} points dans une manche rapide à la MLOps MENA Academy. #MLOps #MLOpsMENA",
+      "daily": "Défi du jour terminé : {score} points à la MLOps MENA Academy. #MLOps #MLOpsMENA",
+      "live": "J'ai fini n° {rank} sur {players} dans un quiz en direct à la MLOps MENA Academy ({course}). #MLOps #MLOpsMENA"
+    },
+    "page": {
+      "quiz": "{name} a réussi « {quiz} » avec {score} %",
+      "live": "{name} a fini n° {rank} sur {players} dans un quiz en direct",
+      "daily": "{name} a marqué {score} points au défi du jour",
+      "speed": "{name} a marqué {score} points dans une manche rapide",
+      "right": "{right} bonnes réponses sur {total}",
+      "explore": "Voir le cours",
+      "join": "Apprendre avec MLOps MENA",
+      "gone": "Ce résultat n'est plus partagé",
+      "goneText": "L'étudiant a arrêté de le partager, ou le lien est erroné.",
+      "browse": "Parcourir les cours",
+      "description": "Un résultat du cours {course} à la MLOps MENA Academy."
+    }
   }
 }
