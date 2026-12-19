@@ -225,8 +225,17 @@ the academy with links to matching paths.
 English body unchanged). Eight today, in the CMS order: classical machine learning, basic MLOps
 engineer, DevOps to MLOps, deep learning/NLP/CV/generative AI, AI architecture and design patterns,
 GPU utilization, AWS AI Practitioner (AIF-C01), senior MLOps engineer. The Learn menu lists the
-first four and links to all. Arabic pages show Arabic headings with an English notice. Edit
-roadmaps in the CMS, never in the academy; `pnpm roadmaps:sync --check` reports a stale copy.
+first four and links to all. Edit roadmaps in the CMS, never in the academy;
+`pnpm roadmaps:sync --check` reports a stale copy.
+
+Arabic pages show the full roadmap in Arabic, right to left, with a short note that it is the
+academy's translation (resource titles, tools and code stay in English). The translations are the
+academy's own, in `apps/web/src/content/roadmaps/ar/<slug>.md` (the CMS has only the English
+body, and `pnpm roadmaps:sync` never touches that folder). Each keeps the same headings and links
+as the English body, so phase anchors and links from **My roadmap** work in both languages. Its
+`source:` is the hash of the English body it translates: when a sync changes the English, the script
+lists the stale translations and that Arabic page shows the English body (with the English notice)
+until the translation and its `source` are updated. French pages show the English body.
 
 ### 2.4 Speakers
 
@@ -2062,6 +2071,7 @@ One entry per pull request in the academy repository. Newest first.
 
 | PR | Change | Status |
 |---|---|---|
+| — | **Roadmaps fully in Arabic** ([2.3](#23-roadmaps)): the Arabic roadmap pages show the whole roadmap in Arabic, right to left, instead of the English body: all eight roadmaps translated, with the same phase anchors and resource links (titles of resources stay in English). Translations live in `content/roadmaps/ar/`; a stale one (the CMS changed the English) falls back to English and `pnpm roadmaps:sync` lists it. French still shows the English body. No migration | Pending |
 | #181 | **Order on the home page** ([2.4](#24-speakers)): a number on each speaker in Admin → Speakers puts the most senior instructors first on the home page and /speakers; the home page now shows 8 speakers (4 per row). Migration `20261221090000_speaker_featured_order` adds `Instructor.featuredOrder` | Pending |
 | #180 | **Show on the speakers page** ([2.4](#24-speakers)): a switch on each speaker in Admin → Speakers lists them on /speakers (and gives them a page) before they have a public course or session. Off by default. Migration `20261220110000_speaker_show_on_page` adds `Instructor.showOnSpeakersPage` | Pending |
 | #179 | **Microsoft Clarity and the cookie banner removed** ([13](#13-privacy-and-data)): the site no longer loads Clarity, so the "Accept/Decline" banner and the footer's **Cookie settings** link are gone. Heatmaps come from the first-party **Admin → Analytics** (#173); Umami (cookieless) stays. Privacy Policy (en/ar/fr) no longer mentions Clarity and says only essential cookies are used; CSP no longer allows `*.clarity.ms` or `c.bing.com`; the `NEXT_PUBLIC_CLARITY_ID` build argument is gone. No migration | Pending |

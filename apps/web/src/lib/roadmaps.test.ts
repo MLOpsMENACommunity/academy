@@ -7,6 +7,7 @@ import {
   localizeRoadmap,
   phaseLabel,
   roadmapArabic,
+  roadmapBody,
   websiteRoadmapUrl,
 } from './roadmaps';
 
@@ -100,7 +101,7 @@ describe('open-source roadmaps', () => {
     expect(getRoadmap('nope')).toBeNull();
   });
 
-  it('has an Arabic overview for every roadmap and phase, and keeps the body, anchors and dates English', () => {
+  it('has an Arabic overview for every roadmap and phase, and keeps the anchors and dates English', () => {
     for (const r of getRoadmaps()) {
       const ar = roadmapArabic(r.slug);
       expect(ar, r.slug).toBeDefined();
@@ -113,6 +114,29 @@ describe('open-source roadmaps', () => {
     }
     const full = getRoadmap('senior-mlops-engineer')!;
     expect(localizeRoadmap(full, 'ar').html).toBe(full.html);
+  });
+
+  it('has a current, complete Arabic translation of every body, with the English anchors and links', () => {
+    for (const r of getRoadmaps()) {
+      const en = getRoadmap(r.slug)!;
+      const ar = roadmapBody(r.slug, 'ar');
+      // A sync that changed the English body makes its translation stale: update ar/<slug>.md and its `source`.
+      expect(ar?.lang, `ar/${r.slug}.md is missing or out of date`).toBe('ar');
+      expect(ar!.html).toMatch(/[\u0600-\u06FF]/);
+      const ids = (html: string) => [...html.matchAll(/<h[1-6] id="([^"]+)"/g)].map((m) => m[1]);
+      expect(ids(ar!.html)).toEqual(ids(en.html));
+      for (const p of r.phases) expect(ar!.html).toContain(`id="${p.id}"`);
+      const hrefs = (html: string) =>
+        [...html.matchAll(/<a href="([^"]+)"/g)].map((m) => m[1]).sort();
+      expect(hrefs(ar!.html)).toEqual(hrefs(en.html));
+    }
+  });
+
+  it('shows the English body in English and French, and in Arabic only when there is no current translation', () => {
+    const en = getRoadmap('gpu-utilization')!;
+    expect(roadmapBody('gpu-utilization', 'en')).toEqual({ html: en.html, lang: 'en' });
+    expect(roadmapBody('gpu-utilization', 'fr')).toEqual({ html: en.html, lang: 'en' });
+    expect(roadmapBody('nope', 'ar')).toBeNull();
   });
 
   it('labels phases in the reader’s language', () => {
@@ -140,13 +164,20 @@ describe('roadmap pages', () => {
     ).rejects.toThrow(/NEXT_HTTP_ERROR_FALLBACK;404|NEXT_NOT_FOUND/);
   });
 
-  it('render in Arabic with the English body in a left-to-right block, without calling the API', async () => {
+  it('render in Arabic with the Arabic body in a right-to-left block, without calling the API', async () => {
     const fetchSpy = vi.spyOn(globalThis, 'fetch');
     const { default: Page, generateMetadata } = await import('@/app/[locale]/roadmaps/[slug]/page');
     const params = Promise.resolve({ locale: 'ar', slug: 'devops-to-mlops' });
     const html = renderToStaticMarkup(await Page({ params }));
     expect(html).toContain('خريطة الانتقال من DevOps إلى MLOps');
-    expect(html).toContain('<article dir="ltr" lang="en"');
+    expect(html).toContain('<article dir="rtl" lang="ar"');
+    expect(html).toContain('سدّ فجوة Python والتعلّم الآلي');
+    expect(html).toContain('هذه ترجمة أكاديمية MLOps MENA');
+    expect(html).not.toContain('منشور بالإنجليزية');
+    const fr = renderToStaticMarkup(
+      await Page({ params: Promise.resolve({ locale: 'fr', slug: 'devops-to-mlops' }) }),
+    );
+    expect(fr).toContain('<article dir="ltr" lang="en"');
     // A roadmap, not an article: no link out to the LinkedIn post, only a quiet "first published" line.
     expect(html).not.toContain('linkedin.com/pulse');
     expect(html).toContain('نشرها MLOps MENA لأول مرة في');

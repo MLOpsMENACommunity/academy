@@ -342,6 +342,10 @@ html[lang='ar'] {
     text-decoration-thickness: 1px;
     text-decoration-color: color-mix(in srgb, var(--brand-primary) 45%, transparent);
   }
+  /* In the Arabic translation, resource titles stay English: lay each link out by its own text so quotes and punctuation stay in place. */
+  .prose-roadmap[dir='rtl'] a {
+    unicode-bidi: plaintext;
+  }
   .prose-roadmap a:hover {
     color: var(--brand-primary-hover);
     text-decoration-color: currentColor;
