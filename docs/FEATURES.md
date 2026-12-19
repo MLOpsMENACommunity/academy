@@ -129,6 +129,12 @@ Everything here is public, needs no account, works in English, Arabic (full righ
 layout) and French (`/fr`; text the team writes per course, session or speaker shows in English there until a French version exists), and is fast for everyone because pages are cached at the edge (an admin edit shows publicly
 within about 2–3 minutes).
 
+**After a deploy (stale tabs).** **Status:** Pending. A tab opened before a deploy still runs the old
+build's JavaScript; when it opens another page, that page's code is gone from the new server. Instead of
+Next's "Application error: a client-side exception" screen, the page reloads once by itself and shows the
+new version. Any other page crash in the browser shows "This page didn't load" with a **Reload the page**
+button inside the site's header and footer (en/ar/fr).
+
 **Motion (animations).** **Status:** Pending. Light CSS animations, no animation library:
 
 - **Home hero:** the eyebrow, title (word by word), subtitle, buttons and trust list rise in; soft
@@ -1829,6 +1835,13 @@ The community team's InstaPay, bank and Vodafone Cash details, for paying or rei
 They used to sit in the internal site's repository; they now live only here.
 - **Who:** admins given TEAM_PAYMENTS in Team. The preset is exclusive (SUPER does not include it);
   any number of admins may have it.
+- **On the internal team site:** the Board (founders and community directors) of
+  internal.mlopsmena.com see a member's details on that member's profile there. The site asks the
+  API server to server (`POST /api/internal/team-payments/lookup`, header `x-team-lookup-token` =
+  `TEAM_LOOKUP_TOKEN`, over the server's private Docker network; `/api/internal/*` is never public).
+  It sends the member's work and personal emails and who is looking; each answer is logged as
+  `team_payment.viewed` with `via: internal-site` and the viewer's email. Without the token the
+  endpoint answers 404.
 - **Stored encrypted:** the API encrypts each detail (AES-256-GCM) with `TEAM_DATA_KEY`, which is
   only in the server's environment, never in the database or a backup of it. The person's email is
   bound into each value, so a value copied to another row doesn't decrypt. If the key is missing the
@@ -2151,6 +2164,8 @@ One entry per pull request in the academy repository. Newest first.
 | PR | Change | Status |
 |---|---|---|
 | #202 | **Event photo galleries** ([2.9](#29-community-events-events-section-qr-check-in)): Admin → event → **📸 Photos**: upload many photos, pick the main photo (the event cover), captions EN/AR, order, remove, **Show on home page**. Event page: big main photo, animated grid gallery and a full-screen viewer (swipe, keys, thumbnails); event cards show the photo count. Home page: **Moments from our events**, a moving strip of the ticked photos. New public `GET /api/community-events/home-photos`. New `GET/POST /api/admin/community-events/:id/photos`, `PUT …/photos-order`, `PUT/DELETE …/photos/:photoId`, `POST …/photos/:photoId/main`; `CommunityEventDto` gains `photos` and `photoCount`. Migration `20261229090000_event_photos` (table `EventPhoto` with `showOnHome`) (en/ar/fr) | Pending |
+| #203 | **Team payments on the internal site** ([11](#11-the-admin-panel)): new server-to-server `POST /api/internal/team-payments/lookup` (new optional env `TEAM_LOOKUP_TOKEN`; off without it) so the internal site's Board sees a member's payment details on their profile; each lookup is in the audit log with who looked. No migration | Pending |
+| #201 | **No crash after a deploy** ([2](#2-public-site)): a tab opened before a deploy that opened another page (e.g. Live → Recordings) showed "Application error: a client-side exception"; the page now reloads once by itself and shows the new version. Other browser-side page crashes show a "This page didn't load" message with a reload button (en/ar/fr). No migration | Pending |
 | #199 | **Microsoft Clarity back, without a banner** ([13](#13-privacy-and-data)): Clarity heatmaps and recordings run again on public pages, with no cookie banner and no footer link. EEA/UK/Swiss visitors get Clarity's cookieless mode; Do Not Track/GPC visitors are not recorded. Privacy Policy (en/ar/fr) names Clarity again. CSP allows `*.clarity.ms` and `c.bing.com`; `NEXT_PUBLIC_CLARITY_ID` build argument is back. No migration | Pending |
 | #193 | **One transfer, one purchase** ([4.5](#45-payments-paid-courses)): a course payment whose screenshot or reference was already used for a consultation payment is now flagged as a duplicate in Admin → Payments, and its page lists those calls (consultations already checked course payments the other way). No migration (en/ar/fr) | Pending |
 | #191 | **Home page speakers: 7 and See more** ([2.4](#24-speakers)): the home page shows the first 7 speakers by Order on the home page, then a **See more speakers** tile ("+N") that opens /speakers. No migration | Pending |

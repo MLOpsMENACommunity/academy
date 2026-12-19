@@ -99,7 +99,10 @@
     "notFoundBody": "The page you're looking for doesn't exist or has moved.",
     "goHome": "Go to the homepage",
     "generic": "Something went wrong. Please try again.",
-    "network": "We couldn't reach the server. Check your connection and try again."
+    "network": "We couldn't reach the server. Check your connection and try again.",
+    "pageCrashTitle": "This page didn’t load",
+    "pageCrashBody": "The site was just updated, or the connection dropped. Reload the page to get the latest version.",
+    "reload": "Reload the page"
   },
   "forms": {
     "choose": "Choose…",
