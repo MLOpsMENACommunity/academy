@@ -23,6 +23,7 @@ export function YouTubeFacade({
   title,
   sizes = '(max-width: 768px) 100vw, 640px',
   start = 0,
+  end = null,
   onPosition,
 }: {
   id: string;
@@ -31,6 +32,8 @@ export function YouTubeFacade({
   sizes?: string;
   /** The learn page: seconds to start at (where they stopped last time), read when play is pressed. */
   start?: number;
+  /** Seconds to stop at (a video part); null: the end of the video. */
+  end?: number | null;
   /** The learn page: saves where the student is in the video (the player's JS API is then on). */
   onPosition?: SavePosition;
 }) {
@@ -48,8 +51,8 @@ export function YouTubeFacade({
   const play = () =>
     setSrc(
       onPosition
-        ? youtubeEmbedUrl(id, window.location.origin, { start, autoplay: true })
-        : `https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?autoplay=1&rel=0`,
+        ? youtubeEmbedUrl(id, window.location.origin, { start, end, autoplay: true })
+        : `https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?autoplay=1&rel=0${start > 0 ? `&start=${Math.floor(start)}` : ''}${end ? `&end=${Math.ceil(end)}` : ''}`,
     );
   return (
     <div className="relative aspect-video w-full overflow-hidden rounded-xl bg-ink">

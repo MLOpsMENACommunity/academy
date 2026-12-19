@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { VideoClip } from './video-clip';
 import { LESSON_COMPLETION_SOURCES, type AttendanceStatus, type CourseType, type DeliveryPlatform, type LessonCompletionSource, type RecordingsPlatform } from './enums';
 import type { Material } from './course-content';
 import type { LearnCheckpointDto } from './checkpoints';
@@ -117,6 +118,8 @@ export interface LearnSessionDto {
   /** Only present inside the reveal window. */
   liveUrl: string | null;
   recording: { url: string; kind: RecordingKind; youtubeId: string | null } | null;
+  /** Self-paced lessons that play only part of their video (video-clip.ts); null: the whole video. */
+  clip: VideoClip | null;
   /**
    * Self-paced lessons whose video the academy hosts: a short-lived signed link to the file,
    * played in the academy's own player with the same rules as YouTube lessons. Null otherwise.
