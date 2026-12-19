@@ -232,7 +232,7 @@ describe('consultations (e2e)', () => {
 
   it('with Google Calendar: busy times hide slots, booking makes a Meet event, moving and cancelling update it, expiry falls back', async () => {
     const google = app.get(GoogleCalendar);
-    const scopes = ['openid', 'email', 'https://www.googleapis.com/auth/calendar.freebusy', 'https://www.googleapis.com/auth/calendar.events'];
+    const scopes = ['openid', 'email', 'https://www.googleapis.com/auth/calendar.freebusy', 'https://www.googleapis.com/auth/calendar.events.owned'];
     jest.spyOn(google, 'isEnabled').mockReturnValue(true);
     jest.spyOn(google, 'exchange').mockResolvedValue({ refreshToken: 'refresh-1', email: 'expert@gmail.com', scopes });
     jest.spyOn(google, 'revoke').mockResolvedValue();

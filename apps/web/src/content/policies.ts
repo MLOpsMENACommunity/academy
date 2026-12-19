@@ -33,10 +33,10 @@ interface Policy {
 const UPDATED_EN = 'Last updated: 10 October 2026';
 const UPDATED_AR = 'آخر تحديث: 10 أكتوبر 2026';
 const UPDATED_FR = 'Dernière mise à jour : 10 octobre 2026';
-/** The privacy policy changed later (course invitations; waiting lists need an account; Telegram and Discord usernames; assessments, attendance and certificates; where you stopped in each video; study plans; challenges; visitor analytics; connected Telegram accounts; the academy's own page analytics). */
-const PRIVACY_UPDATED_EN = 'Last updated: 16 December 2026';
-const PRIVACY_UPDATED_AR = 'آخر تحديث: 16 ديسمبر 2026';
-const PRIVACY_UPDATED_FR = 'Dernière mise à jour : 16 décembre 2026';
+/** The privacy policy changed later (course invitations; waiting lists need an account; Telegram and Discord usernames; assessments, attendance and certificates; where you stopped in each video; study plans; challenges; visitor analytics; connected Telegram accounts; the academy's own page analytics; Google Calendar for consultation experts). */
+const PRIVACY_UPDATED_EN = 'Last updated: 19 December 2026';
+const PRIVACY_UPDATED_AR = 'آخر تحديث: 19 ديسمبر 2026';
+const PRIVACY_UPDATED_FR = 'Dernière mise à jour : 19 décembre 2026';
 /** The refund policy changed later (consultations; cancellation; full refunds within 7 days of the start). */
 /** Full refund within this many days after a paid course's first session (self-paced: after enrolment). */
 const REFUND_DAYS = 7;
@@ -232,6 +232,15 @@ export const policies: Record<PolicySlug, Record<Locale, Policy>> = {
           ],
         },
         {
+          heading: 'Google Calendar for consultation experts',
+          body: [
+            'Experts who give consultation calls can connect their Google Calendar from their expert page. Students never connect a calendar. When an expert connects, Google asks them to allow two things: seeing when they are busy (free/busy only, without event titles, guests or details), and creating, changing and deleting events in calendars they own.',
+            'We use this only to run the expert\'s calls: busy times hide the slots the expert cannot take, and for each confirmed call we add one event to the expert\'s calendar, with a Google Meet link and the student as the guest, then move or delete that same event if the call is moved or cancelled. We never read, list or change the expert\'s other events.',
+            'We keep the Google account email the expert connected and an access token that lets us do the above, encrypted in our database, plus the id of each event we created. We do not share this data, sell it, use it for advertising, or use it to train AI or machine-learning models, and no one at the academy can read the expert\'s calendar. The expert can disconnect at any time from their expert page or from their Google Account\'s third-party access settings; we then delete the token and stop using their calendar.',
+            "MLOps MENA Academy's use and transfer of information received from Google APIs adheres to the Google API Services User Data Policy, including the Limited Use requirements.",
+          ],
+        },
+        {
           heading: 'Payment screenshots and CVs',
           body: [
             'Screenshots and CVs are stored in a private storage bucket. Only academy administrators can open them, through links that expire within five minutes, and every view is logged.',
@@ -350,6 +359,15 @@ export const policies: Record<PolicySlug, Record<Locale, Policy>> = {
           ],
         },
         {
+          heading: 'تقويم Google لخبراء الاستشارات',
+          body: [
+            'يمكن للخبراء الذين يقدمون مكالمات الاستشارة ربط تقويم Google من صفحة الخبير الخاصة بهم. لا يربط الطلاب أي تقويم. عند الربط، يطلب Google من الخبير السماح بأمرين: معرفة أوقات انشغاله (أوقات الانشغال فقط، دون عناوين المواعيد أو ضيوفها أو تفاصيلها)، وإنشاء المواعيد وتعديلها وحذفها في التقويمات التي يملكها.',
+            'نستخدم ذلك لتشغيل مكالمات الخبير فقط: تُخفي أوقات الانشغال المواعيد التي لا يستطيع الخبير أخذها، ولكل مكالمة مؤكدة نضيف موعدًا واحدًا إلى تقويم الخبير برابط Google Meet والطالب ضيفًا فيه، ثم ننقل الموعد نفسه أو نحذفه إذا تغيّر موعد المكالمة أو أُلغيت. لا نقرأ مواعيد الخبير الأخرى ولا نعرضها ولا نغيّرها.',
+            'نحتفظ ببريد حساب Google الذي ربطه الخبير، ورمز وصول يتيح لنا ما سبق مشفرًا في قاعدة بياناتنا، ومعرّف كل موعد أنشأناه. لا نشارك هذه البيانات ولا نبيعها ولا نستخدمها للإعلانات ولا لتدريب نماذج الذكاء الاصطناعي أو تعلم الآلة، ولا يستطيع أي شخص في الأكاديمية قراءة تقويم الخبير. يمكن للخبير إلغاء الربط في أي وقت من صفحة الخبير أو من إعدادات وصول الجهات الخارجية في حساب Google، فنحذف الرمز ونتوقف عن استخدام تقويمه.',
+            'يلتزم استخدام أكاديمية MLOps MENA للمعلومات التي تتلقاها من واجهات Google البرمجية ونقلها بسياسة بيانات المستخدمين لخدمات Google API (Google API Services User Data Policy)، بما في ذلك متطلبات الاستخدام المحدود (Limited Use).',
+          ],
+        },
+        {
           heading: 'لقطات الدفع والسير الذاتية',
           body: [
             'تُخزَّن لقطات الشاشة والسير الذاتية في مساحة تخزين خاصة. لا يمكن فتحها إلا لمسؤولي الأكاديمية عبر روابط تنتهي صلاحيتها خلال خمس دقائق، ويُسجَّل كل اطلاع عليها.',
@@ -465,6 +483,15 @@ export const policies: Record<PolicySlug, Record<Locale, Policy>> = {
             'Si vous vous inscrivez comme intervenant, nous conservons votre candidature (nom, téléphone ou WhatsApp, LinkedIn, un lien GitHub facultatif, poste et entreprise, pays, courte biographie, un lien de photo facultatif, comment vous nous avez connus et, si un membre de la communauté vous a recommandé, le nom de ce membre, les thèmes, si vous proposez une session, un cours ou un podcast et ses détails facultatifs, le format, la langue et les mois préférés), la décision et la note de l’équipe, ainsi que les créneaux que vous réservez avec le titre, le résumé et les détails que vous fournissez.',
             'Nous les utilisons pour examiner votre candidature, planifier et annoncer votre session, et vous contacter à son sujet. Lorsque vous réservez ou annulez un créneau, l’équipe des sessions de l’académie reçoit par e-mail votre nom, votre e-mail, l’horaire et les détails de la session. Lorsque nous vous approuvons, nous créons une page publique d’intervenant à partir de votre nom, poste, biographie, photo et LinkedIn ; vous pouvez nous demander de la modifier à tout moment.',
             'Votre candidature et vos réservations sont incluses lorsque vous téléchargez vos données. Supprimer votre compte libère vos réservations à venir et, après 30 jours, supprime votre candidature. Votre page publique d’intervenant et vos sessions passées restent dans l’historique des sessions de la communauté, sauf si vous nous demandez de les retirer via {contact}.',
+          ],
+        },
+        {
+          heading: 'Google Agenda pour les experts des consultations',
+          body: [
+            'Les experts qui donnent des consultations peuvent connecter leur Google Agenda depuis leur page d’expert. Les étudiants ne connectent jamais d’agenda. Lors de la connexion, Google demande à l’expert d’autoriser deux choses : voir quand il est occupé (créneaux occupés uniquement, sans titres, invités ni détails des événements), et créer, modifier et supprimer des événements dans les agendas dont il est propriétaire.',
+            'Nous l’utilisons uniquement pour les appels de l’expert : les créneaux occupés masquent les horaires qu’il ne peut pas prendre, et pour chaque appel confirmé nous ajoutons un seul événement à son agenda, avec un lien Google Meet et l’étudiant comme invité, puis nous déplaçons ou supprimons ce même événement si l’appel est déplacé ou annulé. Nous ne lisons, ne listons ni ne modifions jamais ses autres événements.',
+            'Nous conservons l’e-mail du compte Google connecté et un jeton d’accès permettant ce qui précède, chiffré dans notre base de données, ainsi que l’identifiant de chaque événement créé. Nous ne partageons ni ne vendons ces données, ne les utilisons pas pour la publicité ni pour entraîner des modèles d’IA ou d’apprentissage automatique, et personne à l’académie ne peut lire l’agenda de l’expert. L’expert peut se déconnecter à tout moment depuis sa page d’expert ou depuis les paramètres d’accès tiers de son compte Google ; nous supprimons alors le jeton et cessons d’utiliser son agenda.',
+            'L’utilisation et le transfert par MLOps MENA Academy des informations reçues des API Google respectent la Google API Services User Data Policy, y compris les exigences de Limited Use (utilisation limitée).',
           ],
         },
         {

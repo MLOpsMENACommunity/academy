@@ -53,7 +53,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { SettingsService } from '../settings/settings.service';
 import { detectFileType, MAX_UPLOAD_BYTES } from '../storage/file-type';
 import { SIGNED_URL_TTL_SECONDS, StorageService } from '../storage/storage.service';
-import { GoogleCalendar, GoogleCalendarExpired } from './google-calendar';
+import { GOOGLE_CALENDAR_EVENT_SCOPES_ACCEPTED, GoogleCalendar, GoogleCalendarExpired } from './google-calendar';
 
 const REFERENCE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 /** Busy times read from an expert's Google Calendar are reused this long for the slot lists. */
@@ -631,8 +631,9 @@ export class ConsultationsService {
     const p = await this.ownProfile(session.id);
     try {
       const r = await this.google.exchange(code);
-      const needed = ['https://www.googleapis.com/auth/calendar.freebusy', 'https://www.googleapis.com/auth/calendar.events'];
-      if (!needed.every((s) => r.scopes.includes(s))) {
+      const canSeeBusy = r.scopes.includes('https://www.googleapis.com/auth/calendar.freebusy');
+      const canManageEvents = GOOGLE_CALENDAR_EVENT_SCOPES_ACCEPTED.some((s) => r.scopes.includes(s));
+      if (!canSeeBusy || !canManageEvents) {
         await this.google.revoke(r.refreshToken);
         return page('permissions');
       }
