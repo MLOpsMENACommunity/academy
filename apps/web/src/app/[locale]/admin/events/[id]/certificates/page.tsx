@@ -21,6 +21,7 @@ import { api } from '@/lib/api';
 import { downloadViaApi } from '@/lib/download';
 import { errorMessage } from '@/lib/errors';
 import { formatDate } from '@/lib/format';
+import { LoadingLine } from '@/components/ui/LogoLoader';
 
 type Kind = 'ATTENDANCE' | 'COMPLETION';
 type Action = { row: EventCertificateRosterRow; cert: EventCertificateSummary; kind: 'revoke' | 'reissue' };
@@ -94,7 +95,7 @@ export default function EventCertificatesAdmin() {
     }
   }
 
-  if (!data) return error ? <Alert tone="danger">{error}</Alert> : <p className="text-muted">{t('admin.common.loading')}</p>;
+  if (!data) return error ? <Alert tone="danger">{error}</Alert> : <LoadingLine>{t('admin.common.loading')}</LoadingLine>;
   const title = (locale === 'ar' && data.event.titleAr) || data.event.titleEn;
   const kindLabel = (k: Kind) => t(k === 'ATTENDANCE' ? 'eventCerts.attendance' : 'eventCerts.completion');
   const pendingAll = (k: Kind) => data.rows.filter((r) => !certOf(r, k) && (k === 'ATTENDANCE' || r.completionEligible)).length;

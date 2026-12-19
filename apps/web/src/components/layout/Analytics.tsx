@@ -3,8 +3,10 @@
 import { ANALYTICS_EVENTS, type AnalyticsEvent, isAnalyticsRoute } from '@academy/shared';
 import { usePathname } from 'next/navigation';
 import Script from 'next/script';
-import { useEffect, useRef, useState } from 'react';
-import { analyticsConfig, plausibleEnabled, trackEvent, umamiEnabled } from '@/lib/analytics';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { analyticsConfig, clarityEnabled, plausibleEnabled, trackEvent, umamiEnabled } from '@/lib/analytics';
+
+type ClarityFn = ((...args: unknown[]) => void) & { q?: unknown[][] };
 
 type PlausibleFn = (event: string, opts?: { u?: string }) => void;
 type UmamiApi = { track: (props?: (p: Record<string, unknown>) => Record<string, unknown>) => void };
@@ -16,14 +18,46 @@ type UmamiApi = { track: (props?: (p: Record<string, unknown>) => Record<string,
  *   after a client-side navigation.
  * The script loads after the page is interactive, so it doesn't slow it down. Nothing here
  * changes the server-rendered HTML, so the edge cache keeps serving one copy to everyone.
- * Heatmaps come from the academy's own analytics (SiteTracker, Admin → Analytics): no cookie,
- * so no consent banner. Microsoft Clarity was removed for that reason.
+ * - Microsoft Clarity: heatmaps and recordings, only on pages that may be measured. There is no
+ *   banner: the site sends no consent signal, so Clarity applies its own default. For visitors
+ *   from the EEA, UK and Switzerland that means no cookies (cookieless, sessions not linked);
+ *   elsewhere it sets its usual cookies. Visitors with
+ *   Global Privacy Control or Do Not Track on are not recorded. On an excluded page the recording
+ *   is stopped and the page fully masked. The Privacy Policy names Clarity (its terms require it).
+ * The academy's own analytics (SiteTracker, Admin → Analytics) runs separately.
  */
 export function Analytics() {
   const pathname = usePathname() ?? '/';
   const allowed = isAnalyticsRoute(pathname);
   const [scriptReady, setScriptReady] = useState(false);
   const lastTracked = useRef<string | null>(null);
+  // Decided after mount (browser-only signals), so the server HTML stays the same for everyone.
+  const [clarityOn, setClarityOn] = useState(false);
+
+  useEffect(() => {
+    if (!clarityEnabled) return;
+    const nav = navigator as Navigator & { globalPrivacyControl?: boolean };
+    setClarityOn(!nav.globalPrivacyControl && nav.doNotTrack !== '1');
+  }, []);
+
+  // Clarity: stop and mask on excluded pages, start again on public ones. A layout effect, so an
+  // excluded page is masked before it is painted. The queue stub makes the calls count before the
+  // tag has loaded (the tag replays them in order).
+  useLayoutEffect(() => {
+    if (!clarityOn) return;
+    const w = window as unknown as { clarity?: ClarityFn };
+    try {
+      if (!w.clarity) {
+        const stub: ClarityFn = (...args: unknown[]) => void (stub.q = stub.q || []).push(args);
+        w.clarity = stub;
+      }
+      if (allowed) document.body.removeAttribute('data-clarity-mask');
+      else document.body.setAttribute('data-clarity-mask', 'true');
+      w.clarity(allowed ? 'start' : 'stop');
+    } catch {
+      // Never break the page; the mask still hides excluded pages.
+    }
+  }, [clarityOn, allowed]);
 
   // Page views, by hand (auto-track is off). Only the path: query strings can carry tokens.
   useEffect(() => {
@@ -72,6 +106,11 @@ export function Analytics() {
           strategy="afterInteractive"
           onReady={() => setScriptReady(true)}
         />
+      )}
+      {clarityOn && allowed && (
+        <Script id="clarity" strategy="lazyOnload">
+          {`(function(c,l,a,r,i){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};var t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;var y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);})(window,document,'clarity','script',${JSON.stringify(analyticsConfig.clarityId)});`}
+        </Script>
       )}
     </>
   );

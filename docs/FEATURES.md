@@ -18,6 +18,7 @@ Every feature carries one status. As of 27 Oct 2026:
 
 | Status | Meaning | What it contains |
 |---|---|---|
+| #206 | **Logo loading animation** ([2. Public site](#2-public-site), Motion): the round spinner is replaced by the academy logo with a light running along its infinity sign, on page loading, busy buttons and the "Loading…" lines across admin, teach, learn and points. SVG/CSS (`LogoLoader`), plain logo under "reduce motion". No migration | Pending |
 | — | **All the website's roadmaps in the academy** ([2.3](#23-roadmaps)): `/roadmaps` shows the eight published roadmaps of the mlopsmena.com CMS instead of three: classical machine learning, deep learning/NLP/CV/generative AI, AI architecture and design patterns, GPU utilization and AWS AI Practitioner (AIF-C01) are new, in English and Arabic. `pnpm roadmaps:sync` now reads the CMS (`https://admin.mlopsmena.com/api/public/content`; `CMS_API_URL`, `--file` for a saved snapshot) because the website moved its roadmaps from `content/roadmaps/*.md` to the CMS; the Arabic overview moved from `content/roadmaps-ar.ts` into each file's front matter; order follows the CMS. The Learn menu lists the first four roadmaps. No migration | Pending |
 | — | **Business address on Contact and About** (Paymob checklist): the business details show the full office address (Nasr City, Administrative Office F, 7th Floor, 1 Mostafa El Nahas St., intersection with Main Abbas El Akkad St., Cairo) in English and Arabic instead of "Cairo, Egypt", under the label Address / العنوان. No migration | Pending |
 | — | **Tax registration number on Contact and About** (Paymob website checklist): the business details on `/contact` and `/about` add the company on the tax card (Opsedia) and its tax registration number, 774-206-292, in both languages (the number stays left-to-right in Arabic). One place to edit: `apps/web/src/content/business-details.ts`. No migration | Pending |
@@ -148,6 +149,10 @@ within about 2–3 minutes).
 - **Progress:** progress bars (learn page, my courses, learning paths, topic scores) grow from empty on
   load; each domain plan on **My roadmap** rises in one after another.
 - **Badges:** badges on the dashboard, Profile → Points and a challenge page pop in.
+- **Loading:** every loading state shows the logo with a light running along its infinity sign: the
+  page loader, a busy button (in the button's text colour, beside "Loading…"/"Paying…" etc.) and the
+  "Loading…" lines of admin, teach, learn and points sections. With "reduce motion" the plain logo
+  is shown instead.
 - **Scroll reveal:** home sections rise in as they scroll into view, in browsers that support
   scroll-driven animations (others show them at once).
 - **Reduced motion:** with the system's "reduce motion" setting, none of this runs: the page is shown
@@ -233,8 +238,17 @@ the academy with links to matching paths.
 English body unchanged). Eight today, in the CMS order: classical machine learning, basic MLOps
 engineer, DevOps to MLOps, deep learning/NLP/CV/generative AI, AI architecture and design patterns,
 GPU utilization, AWS AI Practitioner (AIF-C01), senior MLOps engineer. The Learn menu lists the
-first four and links to all. Arabic pages show Arabic headings with an English notice. Edit
-roadmaps in the CMS, never in the academy; `pnpm roadmaps:sync --check` reports a stale copy.
+first four and links to all. Edit roadmaps in the CMS, never in the academy;
+`pnpm roadmaps:sync --check` reports a stale copy.
+
+Arabic pages show the full roadmap in Arabic, right to left, with a short note that it is the
+academy's translation (resource titles, tools and code stay in English). The translations are the
+academy's own, in `apps/web/src/content/roadmaps/ar/<slug>.md` (the CMS has only the English
+body, and `pnpm roadmaps:sync` never touches that folder). Each keeps the same headings and links
+as the English body, so phase anchors and links from **My roadmap** work in both languages. Its
+`source:` is the hash of the English body it translates: when a sync changes the English, the script
+lists the stale translations and that Arabic page shows the English body (with the English notice)
+until the translation and its `source` are updated. French pages show the English body.
 
 ### 2.4 Speakers
 
@@ -1800,7 +1814,9 @@ The wallet numbers and names live in Admin → Settings (the database), never in
    sides (no "tomorrow" email within 2 hours of booking); payment screenshots are deleted after the
    retention period (Settings, 180 days), never while waiting for review; the record stays.
 8. **Google Calendar (optional, per expert):** on `/consultations/expert` the expert connects their
-   Google Calendar (free/busy and events only). Their busy times disappear from the open times; a
+   Google Calendar (free/busy, and events in calendars they own: `calendar.events.owned`, the scope the
+   Google consent screen declares for verification; connections made earlier with `calendar.events`
+   keep working). Their busy times disappear from the open times; a
    booked call is added to their calendar with its **own Google Meet link** and the student invited;
    moving or cancelling updates or removes the event. If Google fails or the connection stops,
    times still show, the expert is emailed to reconnect, and calls use their fixed link (booking is
@@ -2220,9 +2236,13 @@ same email is never sent twice.
   run on admin, teach, speaker, sign-in, password, profile, dashboard, onboarding, apply/notify, expert
   pages with the booking forms and bookings, event check-in, event share images, certificates, contact,
   unsubscribe, waitlist or quiz pages (`ANALYTICS_EXCLUDED_ROUTES` in `packages/shared/src/analytics.ts`).
-  No name, email or user id is sent. Retention: 6 months. Heatmaps come from the first-party **Site
-  analytics** below; Microsoft Clarity and its cookie banner were removed, so there is no cookie banner.
-  Only essential cookies are used (session, language).
+  No name, email or user id is sent. Retention: 6 months. **Microsoft Clarity** (heatmaps, anonymised
+  recordings, typed text masked) runs on the same pages, with **no cookie banner**: no consent signal is
+  sent, so Clarity sets no cookies for visitors from the EEA, UK and Switzerland and its usual cookies
+  elsewhere; it is skipped when Do Not Track or GPC is on, and stopped with the page masked on a
+  client-side move to an excluded page. Retention 30 days. The Privacy Policy names Clarity (en/ar/fr),
+  as Clarity's terms require; nothing else on the site mentions it. Heatmaps also come from the
+  first-party **Site analytics** below.
 - **Site analytics** (first party, Admin → Analytics, one account only): page views, time, scroll and
   click positions in our own database, linked to the account when signed in; no cookie; not on staff
   screens or secret links; click text dropped on personal pages; Do Not Track / GPC respected; in "download my
@@ -2265,10 +2285,13 @@ One entry per pull request in the academy repository. Newest first.
 | PR | Change | Status |
 |---|---|---|
 | #198 | **Quiz games** ([8.2](#82-quiz-games)): a speed round, a daily challenge and Kahoot-style live games built from the questions of quizzes marked **Use in games** (single choice and true/false; not certificate quizzes). Server-timed answers, streaks, boards, up to 20 course points a day from solo games and points for live game players (new ledger reason `GAME`). Teaching → **Games** tab hosts a live game with a 6-digit PIN; students join at `/play`; live screens update over server-sent events. Live game extras: teams (2–4, average score), quick polls and word clouds, multiple-select questions, and a "most missed questions" report. Glass look with animation and the community stickers. Migrations `20261226090000_quiz_games` (tables `GameRound`, `LiveGame`, `LiveGamePlayer`, `LiveGameAnswer`; `Assessment.useInGames`; `PointsReason` gains `GAME`) `20261226100000_live_game_extras` (`LiveGame.teams/pollId`, `LiveGamePlayer.team`, `LiveGameAnswer.optionIds`, tables `LivePoll`, `LivePollAnswer`) `20261226110000_share_cards` (table `ShareCard`) `20261226120000_review_cards` (table `ReviewDone`) `20261226130000_friday_cup` (`GameMode` and `ShareKind` gain `CUP`) `20261226140000_academy_board` (`Profile.showOnAcademyBoard`) and `20261226150000_public_profiles` (table `PublicProfile`). Friday Cup: a weekly round with the same questions for everyone and +15/+10/+5 points for the top three. Academy leaderboard ([8.5](#85-academy-leaderboard)): `/leaderboard`, points from all courses this month or all time, its own opt-in, admin on/off switch. Student public pages ([8.6](#86-student-public-pages)): `/u/{handle}` with photo, headline, bio, links, certificates, badges and points, off by default, admin take-down. Review cards ([8.4](#84-review-cards)): Profile → Review lists the questions missed in quizzes and games by topic, with Got it; game data added to the personal data export. Share on LinkedIn ([8.3](#83-share-a-result-on-linkedin)): passed quizzes and game results get a public page with a LinkedIn picture, a copied caption and Stop sharing (en/ar/fr) | Pending |
+| #199 | **Microsoft Clarity back, without a banner** ([13](#13-privacy-and-data)): Clarity heatmaps and recordings run again on public pages, with no cookie banner and no footer link. EEA/UK/Swiss visitors get Clarity's cookieless mode; Do Not Track/GPC visitors are not recorded. Privacy Policy (en/ar/fr) names Clarity again. CSP allows `*.clarity.ms` and `c.bing.com`; `NEXT_PUBLIC_CLARITY_ID` build argument is back. No migration | Pending |
 | #193 | **One transfer, one purchase** ([4.5](#45-payments-paid-courses)): a course payment whose screenshot or reference was already used for a consultation payment is now flagged as a duplicate in Admin → Payments, and its page lists those calls (consultations already checked course payments the other way). No migration (en/ar/fr) | Pending |
 | #191 | **Home page speakers: 7 and See more** ([2.4](#24-speakers)): the home page shows the first 7 speakers by Order on the home page, then a **See more speakers** tile ("+N") that opens /speakers. No migration | Pending |
+| #192 | **Google Calendar app verification** ([9.5](#95-consultations-paid-11-calls), [13](#13-privacy-and-data)): experts connect with the narrower `calendar.events.owned` scope instead of `calendar.events` (earlier connections still accepted), and the Privacy Policy (en/ar/fr) gets a **Google Calendar for consultation experts** section: what is accessed, why, storage, no sharing/ads/AI training, how to disconnect, and Google's Limited Use statement. Needed for Google's OAuth verification, which removes the "Google hasn't verified this app" screen. No migration | Pending |
 | #190 | **Expert settings save** ([9.5](#95-consultations-paid-11-calls)): Save on /consultations/expert answered "Not found" (wrong API path); experts can now save their sessions, prices, hours and meeting link. No migration | Pending |
 | #188 | **Consultations booking journey and promo codes** ([9.5](#95-consultations-paid-11-calls)): `/consultations` shows one card per expert (experience, education, what they can help with, session names, **Book a call**) with no prices, in the order set in Admin → Consultations → Experts (filled: Aya, Sameh, Hossam, Omar Salah, Radwa, Basem, then Mohamed Samy and Ahmed Abdelaal behind **See more experts**). The expert page is a 3-step journey: choose a session, pick a day and time, then see the price, apply a promo code and pay by InstaPay or Vodafone Cash. The picked time is held while the payment is reviewed and booked automatically on approval. New **Admin → Consultations → Promo codes** (FINANCE): codes for one expert or every expert, % or EGP, limits and dates. New `POST /api/consultations/experts/:slug/quote` and `GET/POST/PUT/DELETE /api/admin/consultations/coupons`. Migration `20261225090000_consultation_booking_journey` (table `ConsultationCoupon`; booking columns for the held time and the code; expert order, experience, education and "can help with", filled for the 8 experts from their LinkedIn profiles when blank; session types may last 15 to 120 minutes). The list has a search, filters and redesigned cards (View profile, Book a call); the expert page has a profile header, experience timeline and a booking panel with a progress bar. Motion (off with reduced motion, no text opacity fades): cards rise in and lift on hover, the title words rise, each booking step unrolls and on phones scrolls into view (en/ar/fr) | Pending |
+| #189 | **Roadmaps fully in Arabic** ([2.3](#23-roadmaps)): the Arabic roadmap pages show the whole roadmap in Arabic, right to left, instead of the English body: all eight roadmaps translated, with the same phase anchors and resource links (titles of resources stay in English). Translations live in `content/roadmaps/ar/`; a stale one (the CMS changed the English) falls back to English and `pnpm roadmaps:sync` lists it. French still shows the English body. No migration | Pending |
 | #184 | **Course builder preset and payments for finance only** ([1](#1-who-can-do-what)): new `COURSE_BUILDER` admin preset (Admin → Courses: Details, Questions, Sessions, Assessments; create, edit, duplicate; quizzes without grading; private-course email list hidden and kept). Admins without FINANCE or SUPER no longer get payment records in an application's detail, nor the pending-payments count on the dashboard; a course builder sees no application or enrolled numbers. Migration: `AdminPermission` gains `COURSE_BUILDER` (additive) (en/ar/fr) | Pending |
 | #182 | **Experts list order** ([9.5](#95-consultations-paid-11-calls)): `/consultations` lists experts by their speaker's Order on the home page (1 first), then by name, so senior experts come first. No migration | Pending |
 | #178 | **Team payment details** ([11](#11-the-admin-panel)): new **Admin → Team payments** for admins with the new exclusive `TEAM_PAYMENTS` preset (SUPER doesn't get it). The community team's InstaPay, bank and Vodafone Cash details, encrypted with AES-256-GCM (`TEAM_DATA_KEY`, new optional env; page off without it); list without the details, **Show details** logged in the audit log every time, add, edit, delete, and import from the team directory spreadsheet (read in the browser). New routes `GET/POST /api/admin/team-payments`, `GET/PUT/DELETE /api/admin/team-payments/:id`, `POST /api/admin/team-payments/import`. Migration `20261223090000_team_payments` (table `TeamPaymentDetail`, enum value `AdminPermission.TEAM_PAYMENTS`) | Pending |

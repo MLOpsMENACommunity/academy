@@ -11,6 +11,7 @@ import { useI18n } from '@/i18n/client';
 import { api } from '@/lib/api';
 import { downloadViaApi } from '@/lib/download';
 import { errorMessage } from '@/lib/errors';
+import { LoadingLine } from '@/components/ui/LogoLoader';
 
 /** My courses → {course} → Gradebook: pick an assessment to see every student and grade; export the whole course. */
 export function TeachingGradebook({ courseId, endpoints }: { courseId: string; endpoints: AssessmentEndpoints }) {
@@ -49,7 +50,7 @@ export function TeachingGradebook({ courseId, endpoints }: { courseId: string; e
         ⬇ {a('exportGradebook')}
       </Button>
       {rows === null ? (
-        <p className="text-muted">{t('admin.common.loading')}</p>
+        <LoadingLine>{t('admin.common.loading')}</LoadingLine>
       ) : rows.length === 0 ? (
         <p className="text-muted">{a('none')}</p>
       ) : (

@@ -14,6 +14,7 @@ import { api, ApiError } from '@/lib/api';
 import { downloadViaApi } from '@/lib/download';
 import { errorMessage } from '@/lib/errors';
 import { formatDate, formatDateTime } from '@/lib/format';
+import { LoadingLine } from '@/components/ui/LogoLoader';
 
 type Filter = 'all' | EventProjectStatus;
 const FILTERS: Filter[] = ['all', 'SUBMITTED', 'CHANGES_REQUESTED', 'GRADED'];
@@ -49,7 +50,7 @@ export default function EventProjectsAdmin() {
     }
   }
 
-  if (!data) return error ? <Alert tone="danger">{error}</Alert> : <p className="text-muted">{t('admin.common.loading')}</p>;
+  if (!data) return error ? <Alert tone="danger">{error}</Alert> : <LoadingLine>{t('admin.common.loading')}</LoadingLine>;
   const title = (locale === 'ar' && data.event.titleAr) || data.event.titleEn;
   const rows = data.rows.filter((r) => filter === 'all' || r.status === filter);
   const countOf: Record<Filter, number> = { all: data.rows.length, SUBMITTED: data.counts.submitted, CHANGES_REQUESTED: data.counts.changesRequested, GRADED: data.counts.graded };

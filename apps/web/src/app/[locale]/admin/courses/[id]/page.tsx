@@ -30,6 +30,7 @@ import { VideoQuestionsPanel } from '@/components/admin/VideoQuestionsPanel';
 import { Badge } from '@/components/ui/Badge';
 import { useI18n } from '@/i18n/client';
 import { api, ApiError } from '@/lib/api';
+import { LoadingLine } from '@/components/ui/LogoLoader';
 
 const TABS = ['details', 'staff', 'questions', 'applications', 'sessions', 'attendance', 'assessments', 'leaderboard', 'enrolled', 'invites', 'coupons', 'certificates', 'announcements', 'waitlist', 'feedback', 'testimonials', 'automation'] as const;
 type Tab = (typeof TABS)[number];
@@ -88,7 +89,7 @@ function CourseEditor() {
   };
 
   if (error) return <Alert tone="danger">{t(error === 'notFound' ? 'errors.notFound' : 'errors.generic')}</Alert>;
-  if (!course) return <p className="text-muted">{t('admin.common.loading')}</p>;
+  if (!course) return <LoadingLine>{t('admin.common.loading')}</LoadingLine>;
 
   return (
     <div>

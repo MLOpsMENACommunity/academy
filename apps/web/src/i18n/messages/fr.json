@@ -3854,6 +3854,7 @@
     "whoFor": "Pour qui",
     "published": "Publiée pour la première fois par MLOps MENA le {date}",
     "englishNotice": "La feuille de route complète ci-dessous est publiée en anglais. Les liens vers chaque ressource fonctionnent de la même façon quelle que soit la langue.",
+    "translatedNotice": "Ceci est la traduction de la feuille de route anglaise par l'Académie MLOps MENA. Les titres des ressources, les outils et le code restent en anglais, et la plupart des ressources liées sont en anglais.",
     "otherRoadmaps": "Autres feuilles de route",
     "pathsTitle": "Vous préférez un parcours guidé ?",
     "pathsBody": "Les parcours d'apprentissage MLOps MENA ordonnent les cours de l'académie et les enregistrements gratuits, étape par étape.",
