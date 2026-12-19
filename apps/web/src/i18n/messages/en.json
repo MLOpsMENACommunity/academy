@@ -4606,7 +4606,9 @@
         "COUPON_EXPIRED": "This code has expired.",
         "COUPON_USED_UP": "This code has been used the maximum number of times.",
         "COUPON_NO_DISCOUNT": "This code gives no discount on this session."
-      }
+      },
+      "bookSub": "Pick a session and a time: you see the price before you pay.",
+      "linkedin": "LinkedIn"
     },
     "mine": {
       "title": "My consultations",
@@ -4812,7 +4814,19 @@
     "seeLess": "Show fewer experts",
     "bookWith": "Book a call with {name}",
     "experience": "Experience",
-    "education": "Education"
+    "education": "Education",
+    "howTitle": "How it works",
+    "searchLabel": "Search experts",
+    "searchPlaceholder": "Search by name, skill or company",
+    "filterLabel": "Show",
+    "filterAll": "All experts",
+    "filterCalls": "1:1 calls",
+    "filterCompanies": "For companies",
+    "noMatch": "No expert matches your search.",
+    "clearSearch": "Clear search",
+    "viewProfile": "View profile",
+    "moreHelps": "+{count} more",
+    "count": "{count, plural, one {# expert} other {# experts}}"
   },
   "challenges": {
     "title": "Challenges",

@@ -3,9 +3,10 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { BookingPanel } from '@/components/consultations/BookingPanel';
-import { ProfileList } from '@/components/consultations/ExpertGrid';
 import { ExpertAvatar, expertName } from '@/components/consultations/shared';
+import { buttonClass } from '@/components/ui/Button';
 import { Container } from '@/components/ui/Container';
+import { IconBriefcase, IconCheck, IconClock, IconGraduation, IconLinkedIn } from '@/components/ui/Icons';
 import { isLocale } from '@/i18n/config';
 import { createTranslator } from '@/i18n/translator';
 import { alternates, notFoundMetadata } from '@/lib/seo';
@@ -47,56 +48,121 @@ export default async function ExpertPage({ params }: Props) {
   const experience = profileLines(pick(locale, e.experienceEn, e.experienceAr));
   const education = profileLines(pick(locale, e.educationEn, e.educationAr));
 
+  const sessions = e.offerings.map((o) => ({ id: o.id, name: pick(locale, o.nameEn, o.nameAr), min: o.durationMin }));
+
   return (
-    <Container className="py-8 sm:py-12">
-      <Link href={`/${locale}/consultations`} className="text-[0.9375rem] text-muted hover:text-fg">
-        {t('consultations.expert.back')}
-      </Link>
-      <div className="mt-6 grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">
-        <div>
-          <div className="flex items-center gap-5">
-            <ExpertAvatar name={name} photoUrl={e.photoUrl} size="lg" />
-            <div className="min-w-0">
-              <h1 className="text-[1.75rem] sm:text-[2rem]">{name}</h1>
-              <p className="mt-1 text-muted">{pick(locale, e.titleEn, e.titleAr)}</p>
+    <>
+      <section className="relative border-b border-line bg-muted-bg">
+        <div className="h-28 bg-linear-to-br from-logo-cyan-soft via-primary-soft to-logo-green-soft sm:h-36">
+          <Container className="pt-4">
+            <Link href={`/${locale}/consultations`} className="text-[0.9375rem] font-medium text-fg/80 hover:text-fg">
+              {t('consultations.expert.back')}
+            </Link>
+          </Container>
+        </div>
+        <Container className="relative pb-8">
+          <div className="-mt-14 flex flex-col items-center gap-5 text-center sm:-mt-16 sm:flex-row sm:items-end sm:text-start">
+            <ExpertAvatar name={name} photoUrl={e.photoUrl} size="hero" />
+            <div className="min-w-0 flex-1 sm:pb-1">
+              <h1 className="text-[1.75rem] sm:text-[2.25rem]">{name}</h1>
+              <p className="mt-1 text-[1.0625rem] text-muted">{pick(locale, e.titleEn, e.titleAr)}</p>
+              {sessions.length > 0 && (
+                <ul aria-label={t('consultations.sessions')} className="mt-3 flex flex-wrap justify-center gap-2 sm:justify-start">
+                  {sessions.map((o) => (
+                    <li key={o.id} className="inline-flex items-center gap-1.5 rounded-full border border-line bg-card px-3 py-1 text-[0.8125rem] text-body">
+                      <IconClock size={14} />
+                      {o.name} · {t('consultations.minutes', { min: o.min })}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+            <div className="flex gap-2 sm:pb-1">
               {e.linkedinUrl && (
-                <a href={e.linkedinUrl} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block text-[0.9375rem] text-primary hover:underline">
-                  LinkedIn
+                <a href={e.linkedinUrl} target="_blank" rel="noopener noreferrer" className={buttonClass('secondary', 'md')}>
+                  <IconLinkedIn size={18} />
+                  {t('consultations.expert.linkedin')}
                 </a>
               )}
+              <a href="#book" className={buttonClass('accent', 'md', 'lg:hidden')}>
+                {t('consultations.bookCta')}
+              </a>
             </div>
           </div>
-          {(experience.length > 0 || education.length > 0 || helps.length > 0) && (
-            <div className="mt-8 grid gap-4 sm:grid-cols-2">
-              {experience.length > 0 && (
-                <section className="rounded-card border border-line bg-card p-5">
-                  <ProfileList title={t('consultations.experience')} icon="💼" items={experience} />
-                </section>
-              )}
-              {education.length > 0 && (
-                <section className="rounded-card border border-line bg-card p-5">
-                  <ProfileList title={t('consultations.education')} icon="🎓" items={education} />
-                </section>
-              )}
-              {helps.length > 0 && (
-                <section className="rounded-card border border-primary/30 bg-primary-soft/40 p-5 sm:col-span-2">
-                  <ProfileList title={t('consultations.helpsWith')} icon="✓" items={helps} accent />
-                </section>
-              )}
-            </div>
-          )}
-          {bio && (
-            <section aria-labelledby="about" className="mt-8">
-              <h2 id="about" className="text-[1.375rem]">
-                {t('consultations.expert.about')}
-              </h2>
-              <p className="mt-3 leading-relaxed whitespace-pre-line text-body">{bio}</p>
-            </section>
-          )}
-          <p className="mt-8 text-[0.9375rem] leading-relaxed text-muted">{t('consultations.expert.policy')}</p>
+        </Container>
+      </section>
+
+      <Container className="py-8 sm:py-12">
+        <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">
+          <div className="flex min-w-0 flex-col gap-8">
+            {helps.length > 0 && (
+              <section aria-labelledby="helps" className="rounded-2xl border border-primary/25 bg-primary-soft/50 p-5 sm:p-6">
+                <h2 id="helps" className="text-[1.25rem]">
+                  {t('consultations.helpsWith')}
+                </h2>
+                <ul className="mt-4 grid gap-x-6 gap-y-2.5 sm:grid-cols-2">
+                  {helps.map((h) => (
+                    <li key={h} className="flex gap-2.5 text-[0.9375rem] text-body">
+                      <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-primary text-white">
+                        <IconCheck size={13} strokeWidth={2.6} />
+                      </span>
+                      <span className="leading-snug">{h}</span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+
+            {experience.length > 0 && (
+              <section aria-labelledby="experience">
+                <h2 id="experience" className="flex items-center gap-2 text-[1.25rem]">
+                  <span className="text-primary">
+                    <IconBriefcase size={20} />
+                  </span>
+                  {t('consultations.experience')}
+                </h2>
+                <ol className="mt-4 flex flex-col border-s-2 border-line ps-5">
+                  {experience.map((x, i) => (
+                    <li key={x} className="relative pb-4 last:pb-0">
+                      <span aria-hidden className={`absolute -start-[1.6rem] top-1.5 size-3 rounded-full ring-4 ring-page ${i === 0 ? 'bg-primary' : 'bg-line-strong'}`} />
+                      <p className={`leading-snug ${i === 0 ? 'font-medium text-fg' : 'text-body'}`}>{x}</p>
+                    </li>
+                  ))}
+                </ol>
+              </section>
+            )}
+
+            {education.length > 0 && (
+              <section aria-labelledby="education">
+                <h2 id="education" className="flex items-center gap-2 text-[1.25rem]">
+                  <span className="text-primary">
+                    <IconGraduation size={20} />
+                  </span>
+                  {t('consultations.education')}
+                </h2>
+                <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+                  {education.map((x) => (
+                    <li key={x} className="rounded-xl border border-line bg-card p-4 text-[0.9375rem] leading-snug text-body">
+                      {x}
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+
+            {bio && (
+              <section aria-labelledby="about">
+                <h2 id="about" className="text-[1.25rem]">
+                  {t('consultations.expert.about')}
+                </h2>
+                <p className="mt-3 leading-relaxed whitespace-pre-line text-body">{bio}</p>
+              </section>
+            )}
+            <p className="text-[0.9375rem] leading-relaxed text-muted">{t('consultations.expert.policy')}</p>
+          </div>
+          <BookingPanel expert={e} />
         </div>
-        <BookingPanel expert={e} />
-      </div>
-    </Container>
+      </Container>
+    </>
   );
 }

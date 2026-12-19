@@ -154,7 +154,9 @@ describe('schemas', () => {
     expect(consultationOfferingSchema.safeParse(coaching).success).toBe(true);
     expect(consultationOfferingSchema.safeParse(company).success).toBe(true);
     expect(consultationOfferingSchema.safeParse({ ...coaching, currency: 'USD' }).success).toBe(false);
-    expect(consultationOfferingSchema.safeParse({ ...coaching, durationMin: 45 }).success).toBe(false);
+    expect(consultationOfferingSchema.safeParse({ ...coaching, durationMin: 45 }).success).toBe(true);
+    expect(consultationOfferingSchema.safeParse({ ...coaching, durationMin: 50 }).success).toBe(false);
+    expect(consultationOfferingSchema.safeParse({ ...coaching, durationMin: 180 }).success).toBe(false);
     expect(consultationOfferingSchema.safeParse({ ...coaching, price: 0 }).success).toBe(false);
   });
 

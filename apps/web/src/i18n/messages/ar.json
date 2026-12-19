@@ -4606,7 +4606,9 @@
         "COUPON_EXPIRED": "انتهت صلاحية هذا الكود.",
         "COUPON_USED_UP": "استُخدم هذا الكود الحد الأقصى من المرات.",
         "COUPON_NO_DISCOUNT": "هذا الكود لا يعطي خصمًا على هذه الجلسة."
-      }
+      },
+      "bookSub": "اختر الجلسة والموعد، وسترى السعر قبل الدفع.",
+      "linkedin": "LinkedIn"
     },
     "mine": {
       "title": "استشاراتي",
@@ -4812,7 +4814,19 @@
     "seeLess": "عرض خبراء أقل",
     "bookWith": "احجز مكالمة مع {name}",
     "experience": "الخبرة",
-    "education": "التعليم"
+    "education": "التعليم",
+    "howTitle": "كيف تعمل الاستشارات",
+    "searchLabel": "ابحث عن خبير",
+    "searchPlaceholder": "ابحث بالاسم أو المهارة أو الشركة",
+    "filterLabel": "عرض",
+    "filterAll": "كل الخبراء",
+    "filterCalls": "مكالمات فردية",
+    "filterCompanies": "للشركات",
+    "noMatch": "لا يوجد خبير يطابق بحثك.",
+    "clearSearch": "مسح البحث",
+    "viewProfile": "عرض الملف",
+    "moreHelps": "+{count} أخرى",
+    "count": "{count, plural, one {خبير واحد} two {خبيران} few {# خبراء} many {# خبيرًا} other {# خبير}}"
   },
   "challenges": {
     "title": "التحدّيات",

@@ -1595,13 +1595,19 @@ confirmed email, SPEAKERS admins (who is listed) and FINANCE admins (payments an
 checked by hand until Paymob arrives. **Pick a time, pay, and the time is held until the payment is checked.**
 The wallet numbers and names live in Admin → Settings (the database), never in the code.
 
-0. **The experts list** (`/consultations`): one card per expert with photo, name, title, up to 3
-   lines of **Experience**, 2 of **Education**, 4 of **Can help with** (or the start of the bio when
-   none are set), the names of their session types and a **Book a call** button; **no prices**.
-   Order: **Order on the consultations page** (Admin → Consultations → Experts; 1 first), then the
-   speaker's Order on the home page, then by name. The first six show; **See more experts** shows
-   the rest. Experience, education and "can help with" are one item per line, up to 6 each, in
-   English and Arabic, edited by the expert (`/consultations/expert`) or SPEAKERS admins.
+0. **The experts list** (`/consultations`): a search (name, skill, company, school) and filters
+   (**All experts**, **1:1 calls**, **For companies** when an expert takes company requests), then
+   one card per expert: photo, name, title, the first line of **Experience** (current role) and of
+   **Education**, up to 4 **Can help with** chips (+N more), the names of their session types,
+   **View profile** and **Book a call** (straight to the booking panel); **no prices**. The expert's
+   page shows every "can help with" line, the experience as a timeline, the education, the bio and
+   the booking panel. Order: **Order on the consultations page** (Admin → Consultations → Experts;
+   1 first), then the speaker's Order on the home page, then by name. The first six show; **See more
+   experts** shows the rest (a search or filter shows every match). Experience, education and "can
+   help with" are one item per line, up to 6 each (100 characters a line), in English and Arabic,
+   edited by the expert (`/consultations/expert`) or SPEAKERS admins. A new expert needs no code:
+   add the speaker (name, photo, bio, LinkedIn) in Admin → Speakers, then list them, write their
+   profile lines and set their sessions and prices in Admin → Consultations → Experts.
 1. **Listing an expert** (Admin → Consultations → Experts, SPEAKERS): on a speaker profile with a
    public page, set the prices (EGP, from 1, for 30 and/or 60 minutes), a fixed Meet or Zoom link,
    the time zone, weekly hours (on the hour or half hour), minimum notice (default 24 h, at least 3 h)
@@ -1662,7 +1668,7 @@ The wallet numbers and names live in Admin → Settings (the database), never in
    speaker profile with bookings can't be deleted, only unlisted.
 10. **Session types (optional, per expert):** besides the plain 30/60-minute prices, an expert can
     have up to 6 named session types, each with an English and Arabic name and description, a
-    length (30 or 60 minutes) and a price. Two kinds:
+    length (15, 30, 45, 60, 90 or 120 minutes) and a price. Two kinds:
     - **Book and pay on the site** (EGP only): works like any call (pick a time, pay, review, book);
       the booking keeps the type's name and price even if the type changes or is removed later.
     - **Request, then invoice** (EGP or USD), e.g. company consultations: no payment and no time on
@@ -2114,7 +2120,7 @@ One entry per pull request in the academy repository. Newest first.
 
 | PR | Change | Status |
 |---|---|---|
-| #188 | **Consultations booking journey and promo codes** ([9.5](#95-consultations-paid-11-calls)): `/consultations` shows one card per expert (experience, education, what they can help with, session names, **Book a call**) with no prices, in the order set in Admin → Consultations → Experts (filled: Sameh, Aya, Hossam, Omar Salah, Radwa, Basem, then Mohamed Samy and Ahmed Abdelaal behind **See more experts**). The expert page is a 3-step journey: choose a session, pick a day and time, then see the price, apply a promo code and pay by InstaPay or Vodafone Cash. The picked time is held while the payment is reviewed and booked automatically on approval. New **Admin → Consultations → Promo codes** (FINANCE): codes for one expert or every expert, % or EGP, limits and dates. New `POST /api/consultations/experts/:slug/quote` and `GET/POST/PUT/DELETE /api/admin/consultations/coupons`. Migration `20261225090000_consultation_booking_journey` (table `ConsultationCoupon`; booking columns for the held time and the code; expert order, experience, education and "can help with", filled for the 8 experts from their bios when blank) (en/ar/fr) | Pending |
+| #188 | **Consultations booking journey and promo codes** ([9.5](#95-consultations-paid-11-calls)): `/consultations` shows one card per expert (experience, education, what they can help with, session names, **Book a call**) with no prices, in the order set in Admin → Consultations → Experts (filled: Aya, Sameh, Hossam, Omar Salah, Radwa, Basem, then Mohamed Samy and Ahmed Abdelaal behind **See more experts**). The expert page is a 3-step journey: choose a session, pick a day and time, then see the price, apply a promo code and pay by InstaPay or Vodafone Cash. The picked time is held while the payment is reviewed and booked automatically on approval. New **Admin → Consultations → Promo codes** (FINANCE): codes for one expert or every expert, % or EGP, limits and dates. New `POST /api/consultations/experts/:slug/quote` and `GET/POST/PUT/DELETE /api/admin/consultations/coupons`. Migration `20261225090000_consultation_booking_journey` (table `ConsultationCoupon`; booking columns for the held time and the code; expert order, experience, education and "can help with", filled for the 8 experts from their LinkedIn profiles when blank; session types may last 15 to 120 minutes). The list has a search, filters and redesigned cards (View profile, Book a call); the expert page has a profile header, experience timeline and a booking panel (en/ar/fr) | Pending |
 | #184 | **Course builder preset and payments for finance only** ([1](#1-who-can-do-what)): new `COURSE_BUILDER` admin preset (Admin → Courses: Details, Questions, Sessions, Assessments; create, edit, duplicate; quizzes without grading; private-course email list hidden and kept). Admins without FINANCE or SUPER no longer get payment records in an application's detail, nor the pending-payments count on the dashboard; a course builder sees no application or enrolled numbers. Migration: `AdminPermission` gains `COURSE_BUILDER` (additive) (en/ar/fr) | Pending |
 | #182 | **Experts list order** ([9.5](#95-consultations-paid-11-calls)): `/consultations` lists experts by their speaker's Order on the home page (1 first), then by name, so senior experts come first. No migration | Pending |
 | #178 | **Team payment details** ([11](#11-the-admin-panel)): new **Admin → Team payments** for admins with the new exclusive `TEAM_PAYMENTS` preset (SUPER doesn't get it). The community team's InstaPay, bank and Vodafone Cash details, encrypted with AES-256-GCM (`TEAM_DATA_KEY`, new optional env; page off without it); list without the details, **Show details** logged in the audit log every time, add, edit, delete, and import from the team directory spreadsheet (read in the browser). New routes `GET/POST /api/admin/team-payments`, `GET/PUT/DELETE /api/admin/team-payments/:id`, `POST /api/admin/team-payments/import`. Migration `20261223090000_team_payments` (table `TeamPaymentDetail`, enum value `AdminPermission.TEAM_PAYMENTS`) | Pending |

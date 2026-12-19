@@ -10,6 +10,14 @@ import { isValidTimezone } from './time';
 export const CONSULTATION_DURATIONS = [30, 60] as const;
 export type ConsultationDuration = (typeof CONSULTATION_DURATIONS)[number];
 
+/** Lengths an expert can give a session type (offering). */
+export const CONSULTATION_OFFERING_DURATIONS = [15, 30, 45, 60, 90, 120] as const;
+export type ConsultationOfferingDuration = (typeof CONSULTATION_OFFERING_DURATIONS)[number];
+const offeringDuration = z
+  .number()
+  .int()
+  .refine((n): n is ConsultationOfferingDuration => (CONSULTATION_OFFERING_DURATIONS as readonly number[]).includes(n), 'Choose 15, 30, 45, 60, 90 or 120 minutes');
+
 /** Slots start on the hour and half hour of the expert's own clock. */
 export const CONSULTATION_SLOT_STEP_MIN = 30;
 
@@ -126,7 +134,7 @@ export const consultationOfferingSchema = z
     descriptionEn: z.string().trim().max(1000).default(''),
     descriptionAr: z.string().trim().max(1000).default(''),
     mode: z.enum(CONSULTATION_OFFERING_MODES),
-    durationMin: z.union([z.literal(30), z.literal(60)]),
+    durationMin: offeringDuration,
     price: z.number().int().min(1).max(100_000),
     currency: z.enum(CONSULTATION_CURRENCIES),
   })
@@ -272,7 +280,7 @@ export type ConsultationRejectInput = z.infer<typeof consultationRejectSchema>;
 export const consultationCancelSchema = z.object({ reason: z.string().trim().max(500).default('') });
 export type ConsultationCancelInput = z.infer<typeof consultationCancelSchema>;
 
-export const consultationSlotsQuerySchema = z.object({ duration: z.coerce.number().pipe(z.union([z.literal(30), z.literal(60)])) });
+export const consultationSlotsQuerySchema = z.object({ duration: z.coerce.number().pipe(offeringDuration) });
 
 export const adminConsultationsQuerySchema = z.object({ status: z.enum(CONSULTATION_STATUSES).optional() });
 
@@ -401,7 +409,7 @@ export interface ConsultationOfferingDto {
   descriptionEn: string;
   descriptionAr: string;
   mode: ConsultationOfferingMode;
-  durationMin: 30 | 60;
+  durationMin: ConsultationOfferingDuration;
   price: number;
   currency: ConsultationCurrency;
 }

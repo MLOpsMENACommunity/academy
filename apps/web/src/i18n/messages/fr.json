@@ -4606,7 +4606,9 @@
         "COUPON_EXPIRED": "Ce code a expiré.",
         "COUPON_USED_UP": "Ce code a été utilisé le nombre maximal de fois.",
         "COUPON_NO_DISCOUNT": "Ce code ne donne pas de réduction sur cette séance."
-      }
+      },
+      "bookSub": "Choisissez une séance et un créneau : vous voyez le prix avant de payer.",
+      "linkedin": "LinkedIn"
     },
     "mine": {
       "title": "Mes consultations",
@@ -4812,7 +4814,19 @@
     "seeLess": "Afficher moins d'experts",
     "bookWith": "Réserver un appel avec {name}",
     "experience": "Expérience",
-    "education": "Formation"
+    "education": "Formation",
+    "howTitle": "Comment ça marche",
+    "searchLabel": "Rechercher un expert",
+    "searchPlaceholder": "Rechercher par nom, compétence ou entreprise",
+    "filterLabel": "Afficher",
+    "filterAll": "Tous les experts",
+    "filterCalls": "Appels 1:1",
+    "filterCompanies": "Pour les entreprises",
+    "noMatch": "Aucun expert ne correspond à votre recherche.",
+    "clearSearch": "Effacer la recherche",
+    "viewProfile": "Voir le profil",
+    "moreHelps": "+{count} de plus",
+    "count": "{count, plural, one {# expert} other {# experts}}"
   },
   "challenges": {
     "title": "Défis",

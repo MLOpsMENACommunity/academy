@@ -44,11 +44,13 @@ export function dateKey(iso: string, timeZone: string): string {
 
 const tints = ['bg-logo-cyan-soft text-info', 'bg-logo-green-soft text-success', 'bg-logo-amber-soft text-accent', 'bg-logo-orange-soft text-accent'] as const;
 
-export function ExpertAvatar({ name, photoUrl, index = 0, size = 'md' }: { name: string; photoUrl: string | null; index?: number; size?: 'md' | 'lg' }) {
-  const dim = size === 'lg' ? 'size-24' : 'size-16';
+const DIMS = { md: 'size-16 ring-1 ring-line', lg: 'size-24 ring-1 ring-line', xl: 'size-24 ring-4 ring-card shadow-md sm:size-28', hero: 'size-28 ring-4 ring-card shadow-md sm:size-36' } as const;
+
+export function ExpertAvatar({ name, photoUrl, index = 0, size = 'md' }: { name: string; photoUrl: string | null; index?: number; size?: keyof typeof DIMS }) {
+  const dim = DIMS[size];
   if (photoUrl) {
     // unoptimized: photos are small already, and admins may paste them from any host.
-    return <Image src={photoUrl} alt="" width={96} height={96} unoptimized className={`${dim} shrink-0 rounded-full bg-muted-bg object-cover ring-1 ring-line`} />;
+    return <Image src={photoUrl} alt="" width={144} height={144} unoptimized className={`${dim} shrink-0 rounded-full bg-muted-bg object-cover`} />;
   }
   const letters = name
     .replace(/^(eng|dr|prof)\.?\s+/i, '')
@@ -59,7 +61,7 @@ export function ExpertAvatar({ name, photoUrl, index = 0, size = 'md' }: { name:
     .join('')
     .toUpperCase();
   return (
-    <span aria-hidden className={`grid ${dim} shrink-0 place-items-center rounded-full text-lg font-semibold ${tints[index % tints.length]}`}>
+    <span aria-hidden className={`grid ${dim} shrink-0 place-items-center rounded-full text-xl font-semibold ${tints[index % tints.length]}`}>
       {letters}
     </span>
   );

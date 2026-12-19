@@ -39,6 +39,7 @@ import {
   type GoogleCalendarStatusDto,
   type Locale,
   type MyConsultationDto,
+  type ConsultationOfferingDuration,
 } from '@academy/shared';
 import { Prisma, type ConsultantProfile, type ConsultationBooking, type ConsultationOffering, type Instructor } from '@prisma/client';
 import { formatDueAt } from '../assessments/due-format';
@@ -105,7 +106,7 @@ function offeringDto(o: ConsultationOffering): ConsultationOfferingDto {
     descriptionEn: o.descriptionEn,
     descriptionAr: o.descriptionAr,
     mode: o.mode as ConsultationOfferingDto['mode'],
-    durationMin: o.durationMin as 30 | 60,
+    durationMin: o.durationMin as ConsultationOfferingDuration,
     price: o.price,
     currency: o.currency as ConsultationOfferingDto['currency'],
   };

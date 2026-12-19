@@ -1,6 +1,6 @@
 'use client';
 
-import { CONSULTATION_MAX_OFFERINGS, DEFAULT_TIMEZONE, minutesOf, type AvailabilityWindow, type ConsultantSettingsBody, type ConsultantSettingsDto, type ConsultationOfferingDto } from '@academy/shared';
+import { CONSULTATION_MAX_OFFERINGS, CONSULTATION_OFFERING_DURATIONS, DEFAULT_TIMEZONE, minutesOf, type AvailabilityWindow, type ConsultantSettingsBody, type ConsultantSettingsDto, type ConsultationOfferingDto, type ConsultationOfferingDuration } from '@academy/shared';
 import { useState } from 'react';
 import { CheckboxField, SelectField, TextAreaField, TextField } from '@/components/forms/fields';
 import { Alert } from '@/components/ui/Alert';
@@ -230,8 +230,8 @@ export function ConsultantSettingsForm({
               <SelectField
                 label={t('consultations.settings.offeringLength')}
                 value={String(o.durationMin)}
-                onChange={(v) => v && setOffering(i, { durationMin: Number(v) as 30 | 60 })}
-                options={[30, 60].map((m) => ({ value: String(m), label: t('consultations.minutes', { min: m }) }))}
+                onChange={(v) => v && setOffering(i, { durationMin: Number(v) as ConsultationOfferingDuration })}
+                options={CONSULTATION_OFFERING_DURATIONS.map((m) => ({ value: String(m), label: t('consultations.minutes', { min: m }) }))}
               />
               <TextField
                 label={t('consultations.settings.offeringPrice')}

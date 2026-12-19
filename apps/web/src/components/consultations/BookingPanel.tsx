@@ -16,7 +16,7 @@ import { useAuth } from '@/components/auth/AuthProvider';
 import { TextAreaField, TextField } from '@/components/forms/fields';
 import { Alert } from '@/components/ui/Alert';
 import { Button, buttonClass } from '@/components/ui/Button';
-import { Card } from '@/components/ui/Card';
+import { IconClock } from '@/components/ui/Icons';
 import { useI18n } from '@/i18n/client';
 import type { Translate } from '@/i18n/translator';
 import { api, ApiError } from '@/lib/api';
@@ -30,7 +30,7 @@ const MAX_BYTES = 5 * 1024 * 1024;
 const ACCEPT = ['image/jpeg', 'image/png', 'application/pdf'];
 
 /** What a student can pick: a plain call length, or one of the expert's named offerings. */
-type Choice = { key: string; label: string; description: string; durationMin: 30 | 60; priceEgp: number | null; offering: ConsultationOfferingDto | null };
+type Choice = { key: string; label: string; description: string; durationMin: number; priceEgp: number | null; offering: ConsultationOfferingDto | null };
 
 /**
  * The booking journey, one step at a time: choose a session (no prices yet), pick a day and time,
@@ -165,8 +165,12 @@ export function BookingPanel({ expert }: { expert: ConsultantDetailDto }) {
   const total = quote ? quote.totalEgp : price;
 
   return (
-    <Card className="flex h-fit min-w-0 flex-col gap-6 p-5 lg:sticky lg:top-6">
-      <h2 className="text-[1.25rem]">{t('consultations.expert.bookTitle')}</h2>
+    <div id="book" className="flex h-fit min-w-0 scroll-mt-6 flex-col gap-6 overflow-hidden rounded-2xl border border-line bg-card shadow-md lg:sticky lg:top-6">
+      <div className="bg-linear-to-br from-primary to-primary-hover px-5 py-4 text-white sm:px-6">
+        <h2 className="text-[1.25rem] text-white">{t('consultations.expert.bookTitle')}</h2>
+        <p className="mt-0.5 text-[0.875rem] text-white/85">{t('consultations.expert.bookSub')}</p>
+      </div>
+      <div className="flex min-w-0 flex-col gap-6 px-5 pb-5 sm:px-6 sm:pb-6">
 
       {/* 1. The session */}
       <section aria-labelledby="step-session" className="flex flex-col gap-3">
@@ -180,13 +184,22 @@ export function BookingPanel({ expert }: { expert: ConsultantDetailDto }) {
                 type="button"
                 aria-pressed={on}
                 onClick={() => choose(c.key)}
-                className={`flex flex-col gap-1 rounded-xl border p-4 text-start transition-colors ${on ? 'border-primary bg-primary-soft' : 'border-line hover:border-primary hover:bg-muted-bg'}`}
+                className={`flex gap-3 rounded-xl border p-4 text-start transition-colors ${on ? 'border-primary bg-primary-soft ring-1 ring-primary' : 'border-line hover:border-primary hover:bg-muted-bg'}`}
               >
-                <span className="flex items-center justify-between gap-3">
-                  <span className={`font-semibold ${on ? 'text-primary' : 'text-fg'}`}>{c.label}</span>
-                  <span className="shrink-0 text-[0.8125rem] text-muted">{t('consultations.minutes', { min: c.durationMin })}</span>
+                <span aria-hidden className={`mt-0.5 grid size-5 shrink-0 place-items-center rounded-full border-2 ${on ? 'border-primary' : 'border-line-strong'}`}>
+                  {on && <span className="size-2.5 rounded-full bg-primary" />}
                 </span>
-                {c.description && <span className={`text-[0.875rem] leading-relaxed text-body ${on ? '' : 'line-clamp-2'}`}>{c.description}</span>}
+                <span className="flex min-w-0 flex-1 flex-col gap-1">
+                  <span className={`font-semibold ${on ? 'text-primary' : 'text-fg'}`}>{c.label}</span>
+                  <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.8125rem] text-muted">
+                    <span className="inline-flex items-center gap-1">
+                      <IconClock size={14} />
+                      {t('consultations.minutes', { min: c.durationMin })}
+                    </span>
+                    {c.offering?.mode === 'REQUEST' && <span className="rounded-full bg-logo-amber-soft px-2 py-0.5 text-accent">{t('consultations.filterCompanies')}</span>}
+                  </span>
+                  {c.description && <span className={`text-[0.875rem] leading-relaxed text-body ${on ? '' : 'line-clamp-2'}`}>{c.description}</span>}
+                </span>
               </button>
             );
           })}
@@ -348,7 +361,8 @@ export function BookingPanel({ expert }: { expert: ConsultantDetailDto }) {
           )}
         </section>
       )}
-    </Card>
+      </div>
+    </div>
   );
 }
 
