@@ -25,7 +25,7 @@ import {
   type TalentInsightsDto,
 } from '@academy/shared';
 import Link from 'next/link';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ProfileFilters } from '@/components/admin/ProfileFilters';
 import { useQueryState } from '@/components/admin/query';
 import { Alert } from '@/components/ui/Alert';
@@ -115,6 +115,9 @@ export function TalentInsights() {
   const [error, setError] = useState(false);
   const [q, setQ] = useState(params.q ?? '');
   useEffect(() => setQ(params.q ?? ''), [params.q]);
+  // "Show them" filters the page to the role, then brings the bench (who fits) into view once it has loaded.
+  const benchRef = useRef<HTMLDivElement>(null);
+  const scrollToBench = useRef(false);
 
   useEffect(() => {
     let current = true;
@@ -126,6 +129,23 @@ export function TalentInsights() {
       current = false;
     };
   }, [query]);
+
+  const revealBench = () => {
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    benchRef.current?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+  };
+  useEffect(() => {
+    if (!d || !scrollToBench.current) return;
+    scrollToBench.current = false;
+    revealBench();
+  }, [d]);
+  const showRole = (skills: string) => {
+    // Already filtered to this role: nothing reloads, so scroll now.
+    if (params.skills === skills) return revealBench();
+    scrollToBench.current = true;
+    set({ skills });
+  };
+  const activeRole = d?.roles.find((r) => r.skills === params.skills);
 
   // The students directory takes the same filters (not the population), and exports them as CSV.
   const studentsQuery = (() => {
@@ -207,8 +227,9 @@ export function TalentInsights() {
             <ul className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
               {d.roles.map((r) => {
                 const def = TALENT_ROLES.find((x) => x.key === r.key)!;
+                const active = activeRole?.key === r.key;
                 return (
-                  <li key={r.key} className="flex flex-col rounded-xl border border-line p-4" data-testid={`talent-role-${r.key}`}>
+                  <li key={r.key} className={`flex flex-col rounded-xl border p-4 ${active ? 'border-primary ring-1 ring-primary' : 'border-line'}`} data-testid={`talent-role-${r.key}`}>
                     <p className="font-semibold text-fg">{talentRoleLabels[r.key][locale]}</p>
                     <p className="mt-1">
                       <span className="text-3xl font-semibold tabular-nums text-fg">{r.total}</span>{' '}
@@ -226,8 +247,8 @@ export function TalentInsights() {
                     <p className="mt-2 text-xs text-muted">
                       {t('admin.talents.roles.requires')}: {Object.entries(def.skills).map(([s, min]) => `${skill(s)} ${min}+`).join(' · ')}
                     </p>
-                    <button type="button" className={buttonClass('secondary', 'sm', 'mt-3 self-start')} onClick={() => set({ skills: r.skills })} disabled={r.total === 0}>
-                      {t('admin.talents.roles.show')}
+                    <button type="button" className={buttonClass('secondary', 'sm', 'mt-3 self-start')} onClick={() => showRole(r.skills)} disabled={r.total === 0} aria-pressed={active}>
+                      {t(active ? 'admin.talents.roles.shown' : 'admin.talents.roles.show')}
                     </button>
                   </li>
                 );
@@ -308,9 +329,17 @@ export function TalentInsights() {
             </Card>
           ))}
 
-          <Card className="mt-6">
+          <Card ref={benchRef} className="mt-6 scroll-mt-4">
             <h2 className="text-xl">{t('admin.talents.bench.title')}</h2>
             <p className="mt-1 text-sm text-muted">{t('admin.talents.bench.note', { count: TALENT_BENCH_SIZE })}</p>
+            {activeRole && (
+              <p className="mt-3 flex flex-wrap items-center gap-2 rounded-lg bg-muted-bg px-3 py-2 text-sm" data-testid="talent-bench-role">
+                <span>{t('admin.talents.roles.fitting', { role: talentRoleLabels[activeRole.key][locale], count: activeRole.total })}</span>
+                <button type="button" className="text-muted underline" onClick={() => set({ skills: undefined })}>
+                  {t('admin.talents.roles.clear')}
+                </button>
+              </p>
+            )}
             <div className="mt-4 overflow-x-auto">
               <table className="w-full min-w-[56rem] text-sm" data-testid="talent-bench">
                 <thead className="bg-muted-bg text-xs text-muted">

@@ -1050,6 +1050,9 @@
         "available": "متاح",
         "requires": "يتطلّب",
         "show": "اعرضهم",
+        "shown": "معروضون بالأسفل",
+        "fitting": "يتم عرض من يناسب دور {role} ({count}).",
+        "clear": "إلغاء",
         "bands": {
           "junior": "مبتدئ",
           "mid": "متوسط",
