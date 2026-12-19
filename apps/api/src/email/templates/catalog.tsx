@@ -217,6 +217,19 @@ export type EmailTemplate =
       reason: string;
       url: string;
     }
+  /** Consultations: to the expert, someone booked and paid for a call (payment under review). */
+  | {
+      name: 'consultationNewBooking';
+      studentName: string;
+      /** The session type's name, or empty for a plain call length. */
+      session: string;
+      durationMin: number;
+      /** The time the student picked, in the expert's zone, or empty when they book after approval. */
+      when: string;
+      note: string;
+      reference: string;
+      url: string;
+    }
   /** Consultations: paid and confirmed, with the meeting link (to the student and the expert). */
   | {
       name: 'consultationConfirmed';
@@ -1171,6 +1184,31 @@ export function buildEmail(t: EmailTemplate, locale: Locale): Built {
       return {
         subject: copy.subject,
         element: <Layout {...base} preview={copy.subject} heading={copy.heading} paragraphs={copy.lines} cta={{ label: copy.cta, url: t.url }} />,
+      };
+    }
+    case 'consultationNewBooking': {
+      const subject = ar ? `حجز جديد: ${t.studentName} حجز مكالمة معك` : fr ? `Nouvelle réservation : ${t.studentName} a réservé un appel avec vous` : `New booking: ${t.studentName} booked a call with you`;
+      const what = t.session
+        ? ar ? `${t.session} (${t.durationMin} دقيقة)` : `${t.session} (${t.durationMin} min)`
+        : ar ? `مكالمة ${t.durationMin} دقيقة` : fr ? `un appel de ${t.durationMin} minutes` : `a ${t.durationMin}-minute call`;
+      return {
+        subject,
+        element: (
+          <Layout
+            {...base}
+            preview={subject}
+            heading={ar ? 'لديك حجز جديد' : fr ? 'Vous avez une nouvelle réservation' : 'You have a new booking'}
+            paragraphs={[
+              ar ? `حجز ${t.studentName} ${what} معك ودفع ثمنها. رقم الحجز: ${t.reference}.` : fr ? `${t.studentName} a réservé ${what} avec vous et a payé. Référence : ${t.reference}.` : `${t.studentName} booked ${what} with you and paid for it. Reference: ${t.reference}.`,
+              t.when
+                ? ar ? `الموعد الذي اختاره: ${t.when}.` : fr ? `L’horaire choisi : ${t.when}.` : `The time they picked: ${t.when}.`
+                : ar ? 'سيختار الموعد من أوقاتك المتاحة بعد تأكيد الدفع.' : fr ? 'La personne choisira un horaire parmi vos disponibilités une fois le paiement confirmé.' : "They'll pick a time from your open times once the payment is confirmed.",
+              ...(t.note ? [ar ? `ما يريد مناقشته: ${t.note}` : fr ? `Ce dont la personne souhaite parler : ${t.note}` : `What they'd like to talk about: ${t.note}`] : []),
+              ar ? 'يراجع فريق الأكاديمية الدفع الآن، ثم يصلك بريد التأكيد مع رابط المكالمة.' : fr ? 'L’équipe de l’académie vérifie le paiement. Ensuite, vous recevrez la confirmation avec le lien de la réunion.' : "The academy team is checking the payment now. Then you'll get the confirmation with the meeting link.",
+            ]}
+            cta={{ label: ar ? 'افتح صفحة الخبير' : fr ? 'Ouvrir votre espace expert' : 'Open your expert page', url: t.url }}
+          />
+        ),
       };
     }
     case 'consultationConfirmed': {

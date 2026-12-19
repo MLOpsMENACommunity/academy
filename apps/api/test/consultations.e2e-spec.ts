@@ -129,6 +129,11 @@ describe('consultations (e2e)', () => {
     expect(res.body.reference).toMatch(/^C-[A-Z2-9]{6}$/);
     expect(await emails(`consultation-received:${res.body.id}`)).toHaveLength(1);
     expect(await prisma.notification.count({ where: { userId: finance.id, type: 'consultation.payment' } })).toBeGreaterThan(0);
+    // The expert hears about it at once, by email and in the app.
+    const told = await emails(`consultation-new-booking:${res.body.id}`);
+    expect(told).toHaveLength(1);
+    expect(told[0]).toMatchObject({ userId: expert.id });
+    expect(await prisma.notification.findFirst({ where: { userId: expert.id, type: 'consultation.new_booking' } })).toMatchObject({ link: '/consultations/expert' });
     // Nothing is held before the call is paid and booked.
     expect(await slots()).toEqual(before);
     // Only their own.

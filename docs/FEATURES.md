@@ -1635,7 +1635,9 @@ The wallet numbers and names live in Admin → Settings (the database), never in
    Orange Cash or e& money, each shown once its number is set in Settings), sends the amount,
    and uploads the transfer screenshot (JPG, PNG or PDF, up to 5 MB) with an optional reference
    and a note for the expert. The booking is **Payment being checked**; the student gets
-   `consultationPayment` (received) and FINANCE admins an in-app notification. At most 3 calls
+   `consultationPayment` (received), the **expert** gets `consultationNewBooking` (who booked, the
+   session, the time they picked and their note; the payment is being checked) and an in-app
+   notification, and FINANCE admins an in-app notification and a Telegram alert (11.2). At most 3 calls
    paid but not booked per student; 5 uploads a minute. The **picked time is held** for them while
    the payment is under review (other students don't see it; a rejection or cancellation gives it
    back).
@@ -1999,6 +2001,17 @@ account connection:
 - **Privacy:** the Telegram account id and the connection date are in the data export; deleting the
   account disconnects it at once and forgets its waiting join requests.
 
+**Payment alerts on Telegram** (Pending): admins with FINANCE or SUPER who connected their Telegram
+account (Profile → Community → **Connect Telegram**, as above) get a private message from the bot,
+in their language, with a link to the admin page, when:
+- a student sends a transfer proof for a paid course (course, amount, wallet),
+- XPay confirms an online card payment (course, amount),
+- XPay took a card payment the application could not accept (needs a refund),
+- a student pays for a consultation (expert, length, amount paid after the code, wallet).
+
+The alert never has the student's name, phone, email or transfer details: those stay in the admin.
+Best effort: a failed alert never fails or slows the payment. Off while the bot isn't configured.
+
 ---
 
 ## 12. Emails and notifications
@@ -2143,6 +2156,7 @@ One entry per pull request in the academy repository. Newest first.
 
 | PR | Change | Status |
 |---|---|---|
+| #PR | **Payment alerts on Telegram and new-booking emails to experts** ([11.2](#112-telegram-course-groups), [9.5](#95-consultations-paid-11-calls)): FINANCE and SUPER admins who connected Telegram get a bot message for every course transfer proof, confirmed card payment, card payment needing a refund and consultation payment (course or expert, amount, link; no student details). The expert now gets the `consultationNewBooking` email and an in-app notification as soon as someone books and pays, not only after approval. No migration (en/ar/fr) | Pending |
 | #203 | **Team payments on the internal site** ([11](#11-the-admin-panel)): new server-to-server `POST /api/internal/team-payments/lookup` (new optional env `TEAM_LOOKUP_TOKEN`; off without it) so the internal site's Board sees a member's payment details on their profile; each lookup is in the audit log with who looked. No migration | Pending |
 | #199 | **Microsoft Clarity back, without a banner** ([13](#13-privacy-and-data)): Clarity heatmaps and recordings run again on public pages, with no cookie banner and no footer link. EEA/UK/Swiss visitors get Clarity's cookieless mode; Do Not Track/GPC visitors are not recorded. Privacy Policy (en/ar/fr) names Clarity again. CSP allows `*.clarity.ms` and `c.bing.com`; `NEXT_PUBLIC_CLARITY_ID` build argument is back. No migration | Pending |
 | #193 | **One transfer, one purchase** ([4.5](#45-payments-paid-courses)): a course payment whose screenshot or reference was already used for a consultation payment is now flagged as a duplicate in Admin → Payments, and its page lists those calls (consultations already checked course payments the other way). No migration (en/ar/fr) | Pending |

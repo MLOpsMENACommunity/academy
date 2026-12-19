@@ -1,6 +1,6 @@
 import { Injectable, Module, type OnApplicationBootstrap } from '@nestjs/common';
 import { ScheduledJob, type ScheduledJobRunner } from '../jobs/jobs-registry';
-import { TELEGRAM_FETCH, TelegramApi } from './telegram-api';
+import { TelegramApiModule } from './telegram-api.module';
 import { AdminTelegramController, LearnTelegramController, MeTelegramController, TelegramWebhookController } from './telegram.controller';
 import { TelegramService } from './telegram.service';
 
@@ -22,8 +22,9 @@ export class TelegramJobs implements ScheduledJobRunner, OnApplicationBootstrap 
 }
 
 @Module({
+  imports: [TelegramApiModule],
   controllers: [TelegramWebhookController, MeTelegramController, LearnTelegramController, AdminTelegramController],
-  providers: [{ provide: TELEGRAM_FETCH, useValue: ((input, init) => fetch(input, init)) satisfies typeof fetch }, TelegramApi, TelegramService, TelegramJobs],
+  providers: [TelegramService, TelegramJobs],
   exports: [TelegramService],
 })
 export class TelegramModule {}
