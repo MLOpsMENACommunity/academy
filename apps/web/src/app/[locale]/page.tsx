@@ -41,6 +41,9 @@ const grid = 'grid gap-5 sm:grid-cols-2 lg:grid-cols-4';
 /** The moving topic strip under the hero (technical names, the same in every language). */
 const TOPICS = ['MLOps', 'LLMOps', 'Kubernetes', 'MLflow', 'RAG', 'AI agents', 'Model monitoring', 'Data engineering', 'Docker', 'CI/CD for ML', 'Feature stores', 'Vector databases'];
 
+/** Speakers shown on the home page before the "See more" tile (two rows of 4 with it). */
+const HOME_SPEAKERS = 7;
+
 function SeeAll({ href, children }: { href: string; children: ReactNode }) {
   return (
     <Link href={href} className="inline-flex min-h-11 items-center gap-1.5 font-medium text-primary hover:text-primary-hover hover:underline">
@@ -104,7 +107,8 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
     // The rest is optional: a section is left out rather than failing the page.
     serverGetOr<{ upcoming: PublicEventDto[] }>('/events', { upcoming: [] }).then((e) => e.upcoming),
     serverGetOr<RecordingsDto>('/recordings', { items: [], topics: [], categories: [] }).then((r) => r.items),
-    loadSpeakers(8),
+    // The top 7 by Admin → Speakers "Order on the home page"; the 8th tile links to everyone else.
+    loadSpeakers(HOME_SPEAKERS),
     serverGetOr<{ slug: string }[]>('/speakers', []).then((s) => s.length),
   ]);
   const rank = (c: CourseSummaryDto) => (c.completed ? 2 : c.availability === 'OPEN' ? 0 : c.availability === 'UPCOMING' ? 1 : 3);
@@ -347,6 +351,16 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                   <SpeakerTile speaker={s} locale={locale} index={i} />
                 </li>
               ))}
+              {speakerCount > speakers.length && (
+                <li className="flex">
+                  <Link href={`/${locale}/speakers`} className="group flex min-w-0 flex-col gap-2.5 rounded-xl text-body">
+                    <span aria-hidden className="grid size-16 shrink-0 place-items-center rounded-full bg-primary-soft text-lg font-semibold text-primary ring-1 ring-line sm:size-18">
+                      +{speakerCount - speakers.length}
+                    </span>
+                    <span className="font-medium text-fg group-hover:text-primary group-hover:underline">{t('home.moreSpeakers')}</span>
+                  </Link>
+                </li>
+              )}
             </ul>
           </Container>
         </section>
