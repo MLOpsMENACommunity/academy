@@ -13,6 +13,7 @@ import {
   paymentsConfigured,
   configuredPaymentMethods,
   publicContact,
+  instapayLinkOf,
   realValue,
   paymentProofSchema,
   type AdminPaymentDto,
@@ -29,7 +30,9 @@ import { PrismaService } from '../prisma/prisma.service';
 import { SettingsService } from '../settings/settings.service';
 import { detectFileType, MAX_UPLOAD_BYTES } from '../storage/file-type';
 import { SIGNED_URL_TTL_SECONDS, StorageService } from '../storage/storage.service';
+import { PaymentAlertsService, paymentAlerts } from '../telegram/payment-alerts.service';
 import { CouponsService } from './coupons.service';
+import { instapayQr } from './instapay-qr';
 import { XpayClient } from './xpay.client';
 
 const PAYABLE = ['AWAITING_PAYMENT', 'PAYMENT_REJECTED'] as const;
@@ -68,12 +71,13 @@ export class PaymentsService {
     private readonly audit: AuditService,
     private readonly xpay: XpayClient,
     private readonly coupons: CouponsService,
+    private readonly alerts: PaymentAlertsService,
   ) {}
 
   private async ownApplication(userId: string, applicationId: string) {
     const app = await this.prisma.application.findFirst({
       where: { id: applicationId, userId },
-      include: { course: { select: { type: true, price: true, currency: true, recordingsPlatform: true } } },
+      include: { course: { select: { type: true, price: true, currency: true, recordingsPlatform: true, titleEn: true, titleAr: true } } },
     });
     if (!app) throw new NotFoundException('Application not found');
     if (app.course.type !== 'PAID') throw new BadRequestException({ code: 'NOT_PAID', message: 'This course is free' });
@@ -92,6 +96,8 @@ export class PaymentsService {
       currency: app.course.currency,
       instapayHandle: realValue(s.instapayHandle),
       instapayName: realValue(s.instapayName),
+      instapayLink: instapayLinkOf(s),
+      instapayQr: instapayQr(instapayLinkOf(s)),
       vodafoneCashNumber: realValue(s.vodafoneCashNumber),
       vodafoneCashName: realValue(s.vodafoneCashName),
       ...publicContact(s),
@@ -179,6 +185,7 @@ export class PaymentsService {
       });
       throw err;
     }
+    void this.alerts.send(paymentAlerts.courseProof(app.course, p.amount, app.course.currency, p.method, applicationId));
     return toMyPayment(payment!);
   }
 

@@ -96,7 +96,10 @@
     "notFoundBody": "The page you're looking for doesn't exist or has moved.",
     "goHome": "Go to the homepage",
     "generic": "Something went wrong. Please try again.",
-    "network": "We couldn't reach the server. Check your connection and try again."
+    "network": "We couldn't reach the server. Check your connection and try again.",
+    "pageCrashTitle": "This page didn’t load",
+    "pageCrashBody": "The site was just updated, or the connection dropped. Reload the page to get the latest version.",
+    "reload": "Reload the page"
   },
   "forms": {
     "choose": "Choose…",
@@ -121,6 +124,7 @@
       "mlExperience": "Your ML/AI experience can't be more than your total professional experience.",
       "mustAccept": "You must accept this to continue.",
       "driveUrl": "Must be a Google Drive link (https://drive.google.com/…)",
+      "instapayLink": "Paste the InstaPay payment link (https://ipn.eg/…)",
       "price": "Paid courses need a price above 0; free courses must be 0",
       "arabicToPublish": "Needed before the course goes public. Drafts can be saved in English only.",
       "liveLinkToPublish": "Add the live link before publishing.",
@@ -288,7 +292,14 @@
       "ACADEMY_BOARD_OFF": "The academy leaderboard is turned off for now.",
       "HANDLE_TAKEN": "This address is taken. Try another.",
       "PUBLIC_PROFILES_OFF": "Public pages are turned off for now.",
-      "PUBLIC_PROFILE_NOT_SAVED": "Save your page first."
+      "PUBLIC_PROFILE_NOT_SAVED": "Save your page first.",
+      "NOT_A_SPEAKER": "Only speakers can offer consultations.",
+      "ALREADY_APPLIED": "Your request is already with the academy team.",
+      "CONSULTANT_NOT_APPROVED": "The academy team hasn't approved your consultations yet.",
+      "LISTING_NEEDS_PRICE": "Add a price or a session type before showing yourself.",
+      "TOO_MANY_COUPONS": "You can keep up to 20 promo codes. Delete or reuse one.",
+      "ALREADY_APPROVED": "This expert is already approved.",
+      "ALREADY_DENIED": "This request is already denied."
     },
     "termsNotice": "By creating an account you agree to the {terms} and {privacy}.",
     "googleHint": "If you signed up with Google, use “Continue with Google”.",
@@ -670,6 +681,9 @@
     "step1": "Send exactly {amount} using one of the methods below.",
     "step2": "Keep the transaction reference number from the receipt.",
     "step3": "Upload a screenshot of the confirmation and fill in the details below.",
+    "instapayOpen": "Open in InstaPay",
+    "instapayQrAlt": "QR code for the InstaPay payment link",
+    "instapayQrHint": "On a computer? Scan this with your phone's camera to open InstaPay.",
     "instapay": "InstaPay",
     "vodafone": "Vodafone Cash",
     "handle": "Address / handle",
@@ -1470,7 +1484,9 @@
         "PAGE_LEFT_VIDEO": "Left during video",
         "PAGE_LEFT_QUESTION": "Left during a question",
         "COPY_QUESTION": "Tried to copy a question"
-      }
+      },
+      "freePreview": "Free sample lesson: anyone can watch or read it from the course page, without enrolling (YouTube videos and reading lessons only)",
+      "badgeFreePreview": "Free sample"
     },
     "settings": {
       "title": "Settings",
@@ -1479,6 +1495,7 @@
       "windows": "Timing & retention",
       "instapayHandle": "InstaPay address / handle",
       "instapayName": "InstaPay account name",
+      "instapayLink": "InstaPay payment link",
       "vodafoneCashNumber": "Vodafone Cash number",
       "vodafoneCashName": "Vodafone Cash wallet name",
       "supportEmail": "Support email",
@@ -1488,6 +1505,7 @@
       "placeholderWarning": "No payment method is set up yet. Students can't pay until you add InstaPay or Vodafone Cash details.",
       "hints": {
         "instapayHandle": "Leave empty to stop offering InstaPay.",
+        "instapayLink": "From the InstaPay app: share your payment link (https://ipn.eg/…). Students get an Open in InstaPay button and a QR code. Leave empty for neither.",
         "vodafoneCashNumber": "Leave empty to stop offering Vodafone Cash.",
         "supportEmail": "A real, monitored inbox. Shown on the contact and policy pages and in payment help. Empty: those pages point to the community channels.",
         "supportWhatsapp": "International format, e.g. +20 100 123 4567. Shown in payment help and on the contact page. Empty: hidden.",
@@ -1806,6 +1824,7 @@
         "timeLimit": "Time limit (minutes)",
         "timeLimitHint": "Empty = no limit. Checked on the server.",
         "shuffle": "Shuffle questions and options for each attempt",
+        "shuffleHint": "Recommended: each student gets the questions and answers in a different order, so a screenshot helps nobody else.",
         "save": "Save assessment",
         "errors": {
           "questions": "Add at least one question before publishing.",
@@ -1829,7 +1848,10 @@
         "drawCountHint": "Empty = every question. Otherwise each attempt draws this many from the questions below (a question bank).",
         "balanceByTopic": "Balance the draw across topics (each topic in proportion to its number of questions)",
         "useInGames": "Use its questions in the course's quiz games",
-        "useInGamesHint": "Its single-choice and true/false questions appear in the speed round, the daily challenge and live games, which show each answer straight away. Not for quizzes that count for the certificate."
+        "useInGamesHint": "Its single-choice and true/false questions appear in the speed round, the daily challenge and live games, which show each answer straight away. Not for quizzes that count for the certificate.",
+        "secondsPerQuestion": "Seconds per question",
+        "secondsPerQuestionHint": "Empty = no per-question timer. Otherwise students see one question at a time, with no going back, and a question ends when its time runs out (10–600).",
+        "balanceByTopic": "Balance the draw across topics (each topic in proportion to its number of questions)"
       },
       "builder": {
         "title": "Questions",
@@ -1898,7 +1920,13 @@
         "open": "Open",
         "file": "PDF",
         "none": "No students match.",
-        "by": "by {name}"
+        "by": "by {name}",
+        "integrity": {
+          "hint": "Possible cheating, reported by the student's browser during the quiz: a signal, not proof.",
+          "PAGE_LEFT": "Left the page: {count}",
+          "COPY": "Copy attempts: {count}",
+          "SCREENSHOT": "Screenshot keys: {count}"
+        }
       },
       "grading": {
         "title": "Submission",
@@ -2784,7 +2812,8 @@
         "intro": "Promo codes for consultations. A code is for one expert or for every expert; the student types it at the payment step after picking a time. Amounts are in EGP, and at least 1 EGP stays due.",
         "for": "For",
         "everyExpert": "Every expert",
-        "paid": "{count, plural, =0 {no paid calls yet} one {# paid call} other {# paid calls}}"
+        "paid": "{count, plural, =0 {no paid calls yet} one {# paid call} other {# paid calls}}",
+        "byExpert": "made by the expert"
       }
     },
     "hostedVideos": {
@@ -3556,6 +3585,11 @@
       "referralMemberName": "Member's name",
       "referralMemberHint": "The MLOps MENA community member who told you about us.",
       "referredBy": "referred by {name}"
+    },
+    "consultation": {
+      "title": "Book a consultation",
+      "body": "Book a 1:1 call with {name}: an architecture review, a career question or a second opinion on your ML system.",
+      "cta": "Book a consultation"
     }
   },
   "policy": {
@@ -3943,6 +3977,7 @@
       "review": "Review and submit",
       "submit": "Submit answers",
       "timeLeft": "Time left",
+      "timeSpent": "Time spent",
       "timeUp": "Time's up: submitting your answers…",
       "secondsLeft": "{seconds} seconds left",
       "unanswered": "Not answered yet.",
@@ -4023,7 +4058,20 @@
     "true": "True",
     "false": "False",
     "practice": "Practice exam",
-    "drawnFromBank": "Each attempt draws different questions from a bank."
+    "drawnFromBank": "Each attempt draws different questions from a bank.",
+    "guard": {
+      "copy": "Copying quiz questions isn't allowed. The course team can see copy attempts.",
+      "hiddenTitle": "Questions hidden",
+      "hiddenLeft": "You left the quiz page, so the questions were hidden. The course team can see how often this happens. The timer keeps running.",
+      "hiddenScreenshot": "A screenshot key was pressed, so the questions were hidden. Screenshots of quizzes are not allowed, and every question shows your name and email.",
+      "continue": "Continue the quiz"
+    },
+    "paced": {
+      "questionTime": "Time for this question",
+      "noGoingBack": "One question at a time. You can't go back to a question.",
+      "finish": "Finish the quiz",
+      "perQuestion": "{seconds} seconds per question, one at a time"
+    }
   },
   "points": {
     "title": "Points & badges",
@@ -4767,11 +4815,41 @@
       "notSetUp": "Consultations aren't set up for your profile. Ask the academy team if you'd like to offer calls.",
       "back": "Consultations",
       "listed": "You're listed: students can book calls with you in the hours below.",
-      "notListed": "You're not listed right now: students can't book new calls. The academy team turns listing on.",
+      "notListed": "You're not shown on the consultations page right now: students can't book new calls.",
       "upcoming": "Upcoming calls",
       "none": "No calls booked yet.",
       "settings": "Your hours, link and prices",
-      "noTimeYet": "paid, no time yet"
+      "noTimeYet": "paid, no time yet",
+      "offerTitle": "Offer consultations",
+      "offerBody": "Give paid 1:1 calls with the academy. Ask the team once; then you set your own hours, prices, calendar and promo codes.",
+      "offerOpen": "Ask to offer consultations",
+      "pendingBody": "Your request to offer consultations is with the academy team.",
+      "deniedBody": "Your request to offer consultations wasn't approved. You can ask again.",
+      "apply": {
+        "title": "Ask to offer consultations",
+        "intro": "Not every speaker gives consultations, so the academy team reviews each request. Once approved, you manage everything yourself: hours, prices, session types, Google Calendar, your listing and your promo codes.",
+        "message": "What would you help with?",
+        "messageHint": "Topics, who it's for, and your experience. The team reads this.",
+        "send": "Send request",
+        "sent": "Request sent. You'll get a notice here when the team answers."
+      },
+      "status": {
+        "PENDING": "Your request is with the academy team. Meanwhile, set up your hours, prices and calendar below so you're ready the moment it's approved.",
+        "DENIED": "Your request wasn't approved. The team's reason:",
+        "askAgain": "Ask again"
+      },
+      "listing": {
+        "title": "Your listing",
+        "on": "You're shown on the consultations page: students can book calls with you.",
+        "off": "You're hidden: students can't book new calls. Calls already paid for stay as they are.",
+        "show": "Show me on the consultations page",
+        "hide": "Hide me",
+        "needs": "To show yourself you need a price or a session type, and a meeting link or a connected Google Calendar."
+      },
+      "coupons": {
+        "title": "Your promo codes",
+        "intro": "Codes for your calls only. Students type them at the payment step after picking a time. Amounts are in EGP, and at least 1 EGP stays due."
+      }
     },
     "admin": {
       "title": "Consultations",
@@ -4825,7 +4903,21 @@
         "CLOSED": "Close"
       },
       "heldAt": "Time held for the student: {time}",
-      "promo": "Promo code {code}: −{discount}"
+      "promo": "Promo code {code}: −{discount}",
+      "status": {
+        "PENDING": "Waiting for approval",
+        "APPROVED": "Approved",
+        "DENIED": "Denied"
+      },
+      "applicationsTitle": "Requests to offer consultations",
+      "applied": "asked {time}",
+      "approveHint": "Approving doesn't list them: they set up their hours, prices and calendar, then show themselves when ready.",
+      "approveExpert": "Approve",
+      "denyExpert": "Deny",
+      "stopExpert": "Stop their consultations",
+      "denyReason": "Reason (the speaker sees it)",
+      "denyYes": "Deny",
+      "deniedNote": "Denied: {reason}"
     },
     "google": {
       "title": "Google Calendar",
@@ -5485,5 +5577,41 @@
       "badges": "Badges",
       "cta": "Free and paid courses in MLOps and AI engineering, in Arabic and English."
     }
+  },
+  "streak": {
+    "title": "Learning streak",
+    "days": "{count, plural, one {# day} other {# days}}",
+    "start": "Finish a lesson, a quiz or a game today to start a streak.",
+    "doneToday": "You learned today. See you tomorrow.",
+    "keepItUp": "Learn something today to keep your streak going.",
+    "lastWeek": "The last 7 days",
+    "state": {
+      "done": "Learned",
+      "frozen": "Covered by a freeze",
+      "missed": "Missed",
+      "today": "Today, not yet"
+    },
+    "freezeReady": "One missed day this week is covered by a free freeze.",
+    "freezeUsed": "This week's freeze is used: don't miss another day.",
+    "next": "Badge at {count} days."
+  },
+  "whatNext": {
+    "title": "What to learn next",
+    "intro": "You finished {course}. These courses build on it.",
+    "inPath": "Next in {path}",
+    "sameTopic": "Same topics, the next step up",
+    "roadmap": "See your personal roadmap"
+  },
+  "freeLessons": {
+    "title": "Try a free lesson",
+    "intro": "Watch or read these lessons before you enrol.",
+    "video": "Video",
+    "reading": "Reading",
+    "freeLesson": "Free lesson from {course}",
+    "ctaTitle": "Liked it? The full course has much more.",
+    "ctaFree": "Enrol for free",
+    "ctaPaid": "See the full course",
+    "more": "More free lessons",
+    "back": "Back to the course"
   }
 }

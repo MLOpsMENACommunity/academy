@@ -6,6 +6,7 @@ import { LeaderboardService } from './leaderboard.service';
 import { PointsController } from './points.controller';
 import { PointsJobs } from './points.jobs';
 import { PointsService } from './points.service';
+import { StreakService } from './streak.service';
 
 /**
  * Points, badges and course leaderboards. Depends only on global services (Prisma, settings,
@@ -14,7 +15,7 @@ import { PointsService } from './points.service';
  */
 @Module({
   controllers: [PointsController, AdminPointsController],
-  providers: [AcademyBoardService, PointsService, BadgesService, LeaderboardService, PointsJobs],
+  providers: [AcademyBoardService, PointsService, BadgesService, LeaderboardService, PointsJobs, StreakService],
   exports: [PointsService, LeaderboardService, PointsJobs],
 })
 export class PointsModule {}

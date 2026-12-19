@@ -76,6 +76,8 @@ const envSchema = z.object({
    */
   TELEGRAM_BOT_TOKEN: z.string().regex(/^\d+:[\w-]{20,}$/, 'expected a BotFather token (123456:ABC…)').optional(),
   TELEGRAM_WEBHOOK_SECRET: z.string().regex(/^[\w-]{32,256}$/, '32–256 letters, digits, _ or -').optional(),
+  /** Optional: a Telegram chat (e.g. the finance team's group, which has the bot) that also gets every payment alert. */
+  TELEGRAM_ALERTS_CHAT_ID: z.string().regex(/^-?\d{1,20}$/, 'a Telegram chat id (digits, groups start with -)').optional(),
 
   /** "router" spreads mail over the free tiers of Resend, Brevo and Mailjet (email/email-router.ts). */
   EMAIL_PROVIDER: z.enum(['smtp', 'resend', 'cloudflare', 'router', 'log']).default('smtp'),
@@ -168,6 +170,12 @@ const envSchema = z.object({
     .trim()
     .refine((v) => decodeKey(v) !== null, 'must be 32 bytes: 64 hex characters or base64 (openssl rand -hex 32)')
     .optional(),
+  /**
+   * Shared secret for POST /api/internal/team-payments/lookup, which the internal team site
+   * (another container on the same server) calls so the Board sees a member's details on their
+   * profile. Unset turns the endpoint off. Generate: openssl rand -hex 32
+   */
+  TEAM_LOOKUP_TOKEN: z.string().trim().min(32).optional(),
 
   // ---- Capacity (see DEPLOY.md, "Capacity and caching"). Sized for one ¼-vCPU, 1 GiB container.
   /** Prisma's pgbouncer mode, for a PgBouncer older than 1.21 or without prepared statements (Neon's pooler needs neither; see prisma/database-url.ts). Local only: on Cloudflare add pgbouncer=true to DATABASE_URL instead. */

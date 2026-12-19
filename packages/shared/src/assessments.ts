@@ -28,6 +28,11 @@ export const MAX_QUESTIONS = 200;
 export const MAX_OPTIONS = 10;
 /** Seconds a quiz answer may arrive after the time limit (network, clock drift). */
 export const QUIZ_GRACE_SECONDS = 60;
+/** Per-question timer (Assessment.secondsPerQuestion): the shortest and longest time a question may get. */
+export const MIN_SECONDS_PER_QUESTION = 10;
+export const MAX_SECONDS_PER_QUESTION = 600;
+/** Seconds an answer to a timed question may arrive after its countdown (network, clock drift). */
+export const PACED_GRACE_SECONDS = 3;
 
 // ------------------------------------------------------------------ URLs
 
@@ -199,9 +204,15 @@ export function answersRevealed(a: {
  * When a quiz attempt must end: the time limit from its start, or the due date when late
  * work isn't accepted, whichever comes first. Null = no end.
  */
-export function attemptEnd(a: { timeLimitMin: number | null; dueAt: Date | string | null; allowLate: boolean }, startedAt: Date): Date | null {
+export function attemptEnd(
+  a: { timeLimitMin: number | null; dueAt: Date | string | null; allowLate: boolean; secondsPerQuestion?: number | null },
+  startedAt: Date,
+  /** Questions in the attempt: with a per-question timer the attempt ends after the last one's slot. */
+  questionCount = 0,
+): Date | null {
   const ends = [
     a.timeLimitMin ? startedAt.getTime() + a.timeLimitMin * 60_000 : null,
+    a.secondsPerQuestion && questionCount > 0 ? startedAt.getTime() + questionCount * pacedSlotMs(a.secondsPerQuestion) : null,
     a.dueAt && !a.allowLate ? new Date(a.dueAt).getTime() : null,
   ].filter((x): x is number => x !== null);
   return ends.length ? new Date(Math.min(...ends)) : null;
@@ -585,6 +596,14 @@ export const assessmentInputSchema = z
     scoring: z.enum(SCORING_POLICIES).default('BEST'),
     revealAnswers: z.enum(REVEAL_POLICIES).default('AFTER_SUBMIT'),
     timeLimitMin: z.coerce.number().int().min(1).max(600).nullish().transform((v) => v ?? null),
+    /** Quizzes: a countdown per question, one question at a time, no going back (null = off). */
+    secondsPerQuestion: z.coerce
+      .number()
+      .int()
+      .min(MIN_SECONDS_PER_QUESTION)
+      .max(MAX_SECONDS_PER_QUESTION)
+      .nullish()
+      .transform((v) => v ?? null),
     shuffle: z.boolean().default(false),
     /** Quizzes: each attempt draws this many of the questions (null = all of them). */
     drawCount: z.coerce.number().int().min(1).max(MAX_DRAW_COUNT).nullish().transform((v) => v ?? null),
@@ -685,6 +704,8 @@ export interface AssessmentSummaryDto {
   submissionKind: SubmissionKind | null;
   attemptsAllowed: number;
   timeLimitMin: number | null;
+  /** Quizzes with a countdown per question (one at a time, no going back); null = off. */
+  secondsPerQuestion: number | null;
   /** Questions in one attempt (a quiz that draws from a bank: the draw count). */
   questionCount: number;
   /** Quizzes drawing from a bank: questions per attempt (null = every question). */
@@ -739,7 +760,18 @@ export interface QuizAttemptDto {
   deadline: string | null;
   /** The server's clock when this was sent (ISO), so the countdown ignores a wrong device clock. */
   serverNow: string;
+  /** Timed questions: only the question on screen now (empty once all are over). */
   questions: QuizQuestionDto[];
+  /** The student's name and email, drawn across the questions so a leaked screenshot shows who took it. */
+  watermark: string;
+  /** A per-question countdown (one question at a time, no going back); null = all questions at once. */
+  paced: { index: number; total: number; secondsPerQuestion: number; questionDeadline: string } | null;
+}
+
+/** The reply to a timed question's answer: the next question, or the result after the last one. */
+export interface PacedAnswerResultDto {
+  attempt: QuizAttemptDto | null;
+  result: QuizResultDto | null;
 }
 
 export interface QuizReviewDto {
@@ -842,6 +874,8 @@ export interface GradebookRow {
   hasFile: boolean;
   /** Who graded the counted submission (an admin's or a teaching speaker's name). */
   gradedBy: string | null;
+  /** Quizzes: possible-cheating signals, all attempts together (null for labs and assignments). */
+  integrity: QuizIntegrityCounts | null;
 }
 
 export interface AdminSubmissionDto {
@@ -870,3 +904,65 @@ export interface AdminSubmissionDto {
   /** Quizzes: each question with the student's choice and the key. */
   review: QuizReviewDto | null;
 }
+
+// ------------------------------------------------------------------ timed questions
+
+/** One question's slot: its countdown plus the grace for a late answer. */
+export function pacedSlotMs(secondsPerQuestion: number): number {
+  return (secondsPerQuestion + PACED_GRACE_SECONDS) * 1000;
+}
+
+export interface PacedPosition {
+  /** The question on screen now (0-based); equal to the question count once every question is over. */
+  index: number;
+  /** When that question was shown. */
+  questionStartedAt: Date;
+  /** When its countdown ends (the grace comes after). */
+  deadline: Date;
+  /** Every question has been answered or has run out. */
+  finished: boolean;
+}
+
+/**
+ * Where a timed attempt (a per-question countdown, one question at a time) stands now. Questions
+ * whose slot ran out while the student was away are skipped (no answer), so leaving the page or
+ * reloading never stops the clock. Pure: the server stores the index and when it was shown.
+ */
+export function pacedPosition(secondsPerQuestion: number, stored: { index: number; questionStartedAt: Date }, total: number, now: Date): PacedPosition {
+  const slot = pacedSlotMs(secondsPerQuestion);
+  let index = stored.index;
+  let start = stored.questionStartedAt.getTime();
+  if (index < total && now.getTime() - start > slot) {
+    const skipped = Math.floor((now.getTime() - start) / slot);
+    index = Math.min(total, index + skipped);
+    start += skipped * slot;
+  }
+  return { index, questionStartedAt: new Date(start), deadline: new Date(start + secondsPerQuestion * 1000), finished: index >= total };
+}
+
+// ------------------------------------------------------------------ quiz integrity
+
+/**
+ * Possible-cheating signals during a quiz attempt, shown to the course team in the gradebook. The
+ * browser reports them, so they are signals, not proof, and they never block anyone by themselves.
+ *   PAGE_LEFT   switched tab, app or window (the questions are hidden meanwhile)
+ *   COPY        tried to copy, cut, drag or right-click a question
+ *   SCREENSHOT  pressed a screenshot key (Print Screen, or Cmd/Win + Shift)
+ */
+export const QUIZ_INTEGRITY_KINDS = ['PAGE_LEFT', 'COPY', 'SCREENSHOT'] as const;
+export type QuizIntegrityKind = (typeof QUIZ_INTEGRITY_KINDS)[number];
+
+/** POST /learn/:slug/assessments/:id/integrity */
+export const quizIntegritySchema = z.object({ kind: z.enum(QUIZ_INTEGRITY_KINDS) }).strict();
+
+/** Per attempt, in the gradebook and the submission view. */
+export type QuizIntegrityCounts = Record<QuizIntegrityKind, number>;
+
+/** POST /learn/:slug/assessments/:id/answer: a timed question's answer (empty = none). */
+export const pacedAnswerSchema = z
+  .object({
+    questionId: z.string().min(1).max(64),
+    answer: z.array(z.string().min(1).max(64)).max(MAX_OPTIONS),
+  })
+  .strict();
+export type PacedAnswerInput = z.infer<typeof pacedAnswerSchema>;

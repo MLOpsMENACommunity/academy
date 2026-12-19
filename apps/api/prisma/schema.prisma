@@ -841,6 +841,8 @@ model CourseSession {
   assignmentUrl String?
   /// Self-paced courses: this video doesn't count toward the certificate.
   optional      Boolean  @default(false)
+  /// A free sample lesson: shown to anyone from the course page (YouTube or reading lessons only).
+  freePreview   Boolean  @default(false)
   /// The course outline module this lesson belongs to (1-based position in Course.outline); null: none.
   module        Int?
   /// Self-paced reading lesson (no video): its text in Markdown. Arabic falls back to English.
@@ -2115,6 +2117,8 @@ model Assessment {
   scoring              ScoringPolicy    @default(BEST)
   revealAnswers        RevealPolicy     @default(AFTER_SUBMIT)
   timeLimitMin         Int?
+  /// Quizzes only: a countdown per question, one question at a time with no going back (null = off).
+  secondsPerQuestion   Int?
   shuffle              Boolean          @default(false)
   /// Quizzes only: each attempt draws this many questions from the bank (null = every question).
   drawCount            Int?
@@ -2173,40 +2177,52 @@ model QuizOption {
 }
 
 model Submission {
-  id               String     @id @default(cuid())
-  assessmentId     String
-  assessment       Assessment @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
-  userId           String
-  user             User       @relation("SubmissionStudent", fields: [userId], references: [id], onDelete: Cascade)
+  id                String     @id @default(cuid())
+  assessmentId      String
+  assessment        Assessment @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  userId            String
+  user              User       @relation("SubmissionStudent", fields: [userId], references: [id], onDelete: Cascade)
   /// 1, 2, 3… per student. Labs and assignments keep one row that resubmissions update.
-  attempt          Int        @default(1)
+  attempt           Int        @default(1)
   /// Quiz answers: { [questionId]: optionId[] }.
-  answers          Json?
+  answers           Json?
   /// Quizzes with a draw count: the questions this attempt drew (graded, reviewed and resumed
   /// with exactly these). Empty = every question of the quiz.
-  drawnQuestionIds String[]   @default([])
-  url              String?
-  fileKey          String?
-  fileName         String?
-  fileDeletedAt    DateTime?
-  note             String?
+  drawnQuestionIds  String[]   @default([])
+  url               String?
+  fileKey           String?
+  fileName          String?
+  fileDeletedAt     DateTime?
+  note              String?
   /// The student ticked "My repository is public" / "Anyone with the link can view".
-  attested         Boolean    @default(false)
-  repoCheck        RepoCheck?
+  attested          Boolean    @default(false)
+  repoCheck         RepoCheck?
   /// Quizzes: when the attempt was opened (the time limit runs from here).
-  startedAt        DateTime   @default(now())
+  startedAt         DateTime   @default(now())
+  /// Quizzes with a per-question timer: the question on screen (0-based, in the attempt's order)
+  /// and when it was shown. Answers are stored in `answers` one question at a time.
+  questionIndex     Int        @default(0)
+  questionStartedAt DateTime?
+  /// Quizzes: possible-cheating signals during the attempt (QUIZ_INTEGRITY_KINDS), each counted
+  /// once per few seconds. Shown to the course team; they never block the student by themselves.
+  pageLeftCount     Int        @default(0)
+  pageLeftAt        DateTime?
+  copyCount         Int        @default(0)
+  copyAt            DateTime?
+  screenshotCount   Int        @default(0)
+  screenshotAt      DateTime?
   /// Null while a quiz attempt is in progress.
-  submittedAt      DateTime?
-  late             Boolean    @default(false)
-  score            Float?
-  maxScore         Int
-  gradedAt         DateTime?
-  gradedById       String?
-  gradedBy         User?      @relation("SubmissionGrader", fields: [gradedById], references: [id], onDelete: SetNull)
-  feedback         String?
-  rubricNotes      String?
-  createdAt        DateTime   @default(now())
-  updatedAt        DateTime   @updatedAt
+  submittedAt       DateTime?
+  late              Boolean    @default(false)
+  score             Float?
+  maxScore          Int
+  gradedAt          DateTime?
+  gradedById        String?
+  gradedBy          User?      @relation("SubmissionGrader", fields: [gradedById], references: [id], onDelete: SetNull)
+  feedback          String?
+  rubricNotes       String?
+  createdAt         DateTime   @default(now())
+  updatedAt         DateTime   @updatedAt
 
   @@unique([assessmentId, userId, attempt])
   @@index([userId])
@@ -2564,6 +2580,15 @@ model ConsultantProfile {
   /// Degrees and schools, one per line.
   educationEn        String     @default("")
   educationAr        String     @default("")
+  /// "APPROVED" | "PENDING" | "DENIED" (CHECK constraint). A speaker's own request to offer
+  /// consultations starts PENDING; the speakers team approves or denies it. Only APPROVED can be listed.
+  status             String     @default("APPROVED")
+  /// What the speaker wrote when asking to offer consultations.
+  applicationMessage String     @default("")
+  appliedAt          DateTime?
+  /// Why the request was denied (shown to the speaker).
+  decisionNote       String?
+  reviewedAt         DateTime?
   createdAt          DateTime   @default(now())
   updatedAt          DateTime   @updatedAt
 
@@ -2724,6 +2749,8 @@ model ConsultationCoupon {
   active       Boolean               @default(true)
   /// For the team only.
   note         String?
+  /// Made by the expert on their own page (consultations/expert), not by an admin.
+  createdByExpert Boolean            @default(false)
   createdAt    DateTime              @default(now())
   updatedAt    DateTime              @updatedAt
   bookings     ConsultationBooking[]

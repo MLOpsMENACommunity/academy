@@ -51,6 +51,16 @@ export function isReadingLesson(s: { recordingUrl: string | null; videoKey: stri
   return !isVideoLesson(s) && Boolean(s.readingEn?.trim());
 }
 
+/**
+ * A free sample lesson that can be shown to anyone (FEATURES.md 2.1): marked free, and either a
+ * reading lesson or a YouTube video (videos the academy hosts privately are never previewed).
+ */
+export function canPreviewLesson(s: { freePreview: boolean; recordingUrl: string | null; videoKey: string | null; readingEn: string | null }): boolean {
+  if (!s.freePreview) return false;
+  if (isReadingLesson(s)) return true;
+  return !s.videoKey && Boolean(s.recordingUrl && youtubeId(s.recordingUrl));
+}
+
 /** The lessons a self-paced course's certificate needs: every video or reading not marked optional. */
 export function isRequiredLesson(s: { recordingUrl: string | null; videoKey: string | null; readingEn: string | null; optional: boolean }): boolean {
   return (isVideoLesson(s) || isReadingLesson(s)) && !s.optional;

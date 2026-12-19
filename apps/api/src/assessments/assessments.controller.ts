@@ -3,11 +3,15 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiConsumes, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import {
+  pacedAnswerSchema,
   quizAnswersSchema,
+  quizIntegritySchema,
   workSubmissionSchema,
   type AssessmentDetailDto,
   type AssessmentSummaryDto,
   type MySubmissionDto,
+  type PacedAnswerInput,
+  type PacedAnswerResultDto,
   type QuizAttemptDto,
   type QuizResultDto,
   type WorkSubmissionInput,
@@ -53,6 +57,30 @@ export class AssessmentsController {
     @Body(new ZodPipe(quizAnswersSchema)) body: z.infer<typeof quizAnswersSchema>,
   ): Promise<QuizResultDto> {
     return this.assessments.submitQuiz(user, slug, id, body.answers);
+  }
+
+  @Post(':id/answer')
+  @HttpCode(200)
+  @Throttle({ default: { limit: 120, ttl: 60_000 } })
+  answerPaced(
+    @CurrentUser() user: AuthUser,
+    @Param('slug') slug: string,
+    @Param('id') id: string,
+    @Body(new ZodPipe(pacedAnswerSchema)) body: PacedAnswerInput,
+  ): Promise<PacedAnswerResultDto> {
+    return this.assessments.answerPaced(user, slug, id, body);
+  }
+
+  @Post(':id/integrity')
+  @HttpCode(204)
+  @Throttle({ default: { limit: 60, ttl: 60_000 } })
+  async integrity(
+    @CurrentUser() user: AuthUser,
+    @Param('slug') slug: string,
+    @Param('id') id: string,
+    @Body(new ZodPipe(quizIntegritySchema)) body: z.infer<typeof quizIntegritySchema>,
+  ): Promise<void> {
+    await this.assessments.integrity(user, slug, id, body.kind);
   }
 
   @Post(':id/submission')

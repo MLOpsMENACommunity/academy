@@ -1,5 +1,5 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
-import { couponDiscount, couponState, type ConsultationCouponDto, type ConsultationCouponInput } from '@academy/shared';
+import { CONSULTATION_MAX_EXPERT_COUPONS, couponDiscount, couponState, type ConsultationCouponDto, type ConsultationCouponInput, type CouponInput } from '@academy/shared';
 import { Prisma, type ConsultationCoupon } from '@prisma/client';
 import { AuditService } from '../audit/audit.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -50,8 +50,10 @@ export class ConsultationCouponsService {
     await tx.$queryRaw`SELECT "id" FROM "ConsultationCoupon" WHERE "code" = ${code} FOR UPDATE`;
   }
 
-  async list(): Promise<ConsultationCouponDto[]> {
+  /** All codes (admins), or one expert's own (their page: only codes for their calls). */
+  async list(consultantId?: string): Promise<ConsultationCouponDto[]> {
     const coupons = await this.prisma.consultationCoupon.findMany({
+      where: consultantId ? { consultantId } : {},
       include: { consultant: { select: { instructorId: true, instructor: { select: { name: true } } } } },
       orderBy: { createdAt: 'desc' },
     });
@@ -83,6 +85,7 @@ export class ConsultationCouponsService {
       createdAt: c.createdAt.toISOString(),
       instructorId: c.consultant?.instructorId ?? null,
       expertName: c.consultant?.instructor.name ?? null,
+      createdByExpert: c.createdByExpert,
     };
   }
 
@@ -129,8 +132,44 @@ export class ConsultationCouponsService {
     await this.audit.log({ actorId, action: 'consultation_coupon.deleted', entityType: 'ConsultationCoupon', entityId: id, metadata: { code: existing.code } });
   }
 
-  private async one(id: string): Promise<ConsultationCouponDto> {
-    const dto = (await this.list()).find((x) => x.id === id);
+  // ------------------------------------------------------------ the expert's own codes
+
+  /** A code made on the expert's page: for their calls only, at most CONSULTATION_MAX_EXPERT_COUPONS. */
+  async createForExpert(consultantId: string, input: CouponInput, actorId: string): Promise<ConsultationCouponDto> {
+    const count = await this.prisma.consultationCoupon.count({ where: { consultantId } });
+    if (count >= CONSULTATION_MAX_EXPERT_COUPONS) {
+      throw new ConflictException({ code: 'TOO_MANY_COUPONS', message: `You can keep up to ${CONSULTATION_MAX_EXPERT_COUPONS} promo codes. Delete or reuse one.` });
+    }
+    try {
+      const c = await this.prisma.consultationCoupon.create({ data: { ...input, consultantId, createdByExpert: true } });
+      await this.audit.log({ actorId, action: 'consultation_coupon.created', entityType: 'ConsultationCoupon', entityId: c.id, metadata: { code: c.code, consultantId, byExpert: true } });
+      return this.one(c.id, consultantId);
+    } catch (err) {
+      throw this.duplicate(err);
+    }
+  }
+
+  /** The expert edits any code for their calls (also ones an admin made for them); never others'. */
+  async updateForExpert(consultantId: string, id: string, input: CouponInput, actorId: string): Promise<ConsultationCouponDto> {
+    const existing = await this.prisma.consultationCoupon.findFirst({ where: { id, consultantId }, select: { id: true } });
+    if (!existing) throw new NotFoundException('Promo code not found');
+    try {
+      const c = await this.prisma.consultationCoupon.update({ where: { id }, data: input });
+      await this.audit.log({ actorId, action: 'consultation_coupon.updated', entityType: 'ConsultationCoupon', entityId: c.id, metadata: { code: c.code, consultantId, active: c.active, byExpert: true } });
+      return this.one(c.id, consultantId);
+    } catch (err) {
+      throw this.duplicate(err);
+    }
+  }
+
+  async deleteForExpert(consultantId: string, id: string, actorId: string): Promise<void> {
+    const existing = await this.prisma.consultationCoupon.findFirst({ where: { id, consultantId }, select: { id: true } });
+    if (!existing) throw new NotFoundException('Promo code not found');
+    await this.delete(id, actorId);
+  }
+
+  private async one(id: string, consultantId?: string): Promise<ConsultationCouponDto> {
+    const dto = (await this.list(consultantId)).find((x) => x.id === id);
     if (!dto) throw new NotFoundException('Promo code not found');
     return dto;
   }

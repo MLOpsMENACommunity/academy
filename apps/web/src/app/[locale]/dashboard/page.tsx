@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import { isLocale } from '@/i18n/config';
 import { LEARNING_PATHS, resolveSteps } from '@/lib/paths';
 import { serverGetOr } from '@/lib/server-api';
+import type { WhatNextData } from '@/components/certificates/WhatNext';
 import { Dashboard, type CourseMeta, type DashboardPath } from './Dashboard';
 
 export const metadata: Metadata = { robots: { index: false } };
@@ -26,5 +27,17 @@ export default async function DashboardPage({ params }: { params: Promise<{ loca
   const paths: DashboardPath[] = LEARNING_PATHS.map((p) => ({ slug: p.slug, title: p.title[locale], steps: resolveSteps(p, courses, recordings, locale) })).filter(
     (p) => p.steps.length > 0,
   );
-  return <Dashboard courses={meta} paths={paths} />;
+  // "What to learn next" after a certificate (FEATURES.md 7.2): public course facts and path order only.
+  const next: WhatNextData = {
+    catalog: courses.map((c) => ({
+      slug: c.slug,
+      titleEn: c.titleEn,
+      titleAr: c.titleAr,
+      topics: c.topics,
+      levels: c.levels,
+      available: !c.completed && (c.comingSoon || c.availability !== 'CLOSED'),
+    })),
+    paths: LEARNING_PATHS.map((p) => ({ slug: p.slug, title: p.title[locale], courseSlugs: p.steps.flatMap((s) => (s.kind === 'course' ? [s.slug] : [])) })),
+  };
+  return <Dashboard courses={meta} paths={paths} next={next} />;
 }

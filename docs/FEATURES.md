@@ -46,9 +46,11 @@ When a release reaches staging, change its "Merged" entries to "Staging"; when i
 6. [Assessments](#6-assessments-quizzes-labs-assignments)
    - [Placement test](#61-placement-test)
 7. [Certificates](#7-certificates)
+   - [What to learn next](#72-what-to-learn-next)
 8. [Points, badges and leaderboards](#8-points-badges-and-leaderboards)
    - [Cohort challenges](#81-cohort-challenges)
    - [Quiz games](#82-quiz-games)
+   - [Learning streak](#87-learning-streak)
 9. [The speaker portal](#9-the-speaker-portal)
    - [Consultations](#95-consultations-paid-11-calls)
 10. [Live sessions (admin side)](#10-live-sessions-admin-side)
@@ -133,6 +135,12 @@ Everything here is public, needs no account, works in English, Arabic (full righ
 layout) and French (`/fr`; text the team writes per course, session or speaker shows in English there until a French version exists), and is fast for everyone because pages are cached at the edge (an admin edit shows publicly
 within about 2–3 minutes).
 
+**After a deploy (stale tabs).** **Status:** Pending. A tab opened before a deploy still runs the old
+build's JavaScript; when it opens another page, that page's code is gone from the new server. Instead of
+Next's "Application error: a client-side exception" screen, the page reloads once by itself and shows the
+new version. Any other page crash in the browser shows "This page didn't load" with a **Reload the page**
+button inside the site's header and footer (en/ar/fr).
+
 **Motion (animations).** **Status:** Pending. Light CSS animations, no animation library:
 
 - **Home hero:** the eyebrow, title (word by word), subtitle, buttons and trust list rise in; soft
@@ -213,6 +221,14 @@ each course card here (`/courses/<slug>?ref=main-site`, see [INTEGRATION.md](../
   can't change it). API: `GET /api/courses/:slug/private` (`{ private: true }` or 404, uncached: says
   only that a private course exists), `GET /api/me/private-courses`; a private course's
   `GET /api/courses/:slug` answer is `private, no-store`.
+- **Free sample lessons** (Pending, this PR): the course team ticks **Free sample lesson** on a lesson
+  (Admin → Courses → Sessions). A public course then shows **Try a free lesson** on its page, and anyone,
+  signed in or not, can watch or read it at `/courses/<slug>/lessons/<order>`, which ends with a call to
+  enrol (**Enrol for free** or **See the full course**) and the course's other free lessons. Only YouTube
+  videos and reading lessons can be samples (videos the academy hosts privately, Drive links and private
+  courses never are); the lesson's files, quizzes and checkpoint questions stay enrolled-only, and a
+  sample counts for nothing until the student enrols. API: `GET /api/courses/:slug/lessons/:order/preview`
+  (public, 404 for any lesson that isn't a sample); `freePreview` on each session of the course page.
 - **Prices** show in Egyptian pounds unambiguously: "EGP 5,000" in English, "5,000 جنيه مصري" in Arabic.
 - **Tracking:** `ref` and UTM parameters are kept through sign-up and stored on the application.
 - **Current courses:** *AI Architecture Design* (free, Open, 6 live sessions on Sundays from 18 Oct
@@ -259,7 +275,9 @@ speaker.
 anyone an admin ticked **Show on the speakers page** (Admin → Speakers → edit). Speakers with an
 **Order on the home page** number come first (1 first), on the home page (the first 7, then a **See more speakers** tile with how many others there are) and on
 `/speakers`; the rest follow, most active first. `/speakers/<slug>` shows photo, title,
-bio, LinkedIn/GitHub, their courses and sessions (upcoming and past, with recordings). The page links
+bio, LinkedIn/GitHub, their courses and sessions (upcoming and past, with recordings). A speaker who
+takes consultations (an enabled expert in Admin → Consultations → Experts, so listed on `/consultations`)
+gets a **Book a consultation** box right under the bio, linking to their `/consultations/<slug>` page. The page links
 to the speaker portal sign-up ("I'm a speaker"). Old slugs redirect to the new one. Speaker records
 come from Admin → Speakers, the speaker portal (approved applications) and the archive import of the
 community website.
@@ -647,7 +665,10 @@ the retention period (Settings, default 180 days); the student is told and can u
 
 1. When accepted, the student sees **Complete payment** with the amount and the academy's InstaPay
    handle and/or Vodafone Cash number (from Settings; a method is offered only once its details are
-   set).
+   set). When Admin → Settings has an **InstaPay payment link** (https on `ipn.eg` or `instapay.eg`,
+   e.g. `https://ipn.eg/S/name/instapay/AbC123`), the InstaPay box also has an **Open in InstaPay**
+   button and a QR code made from that link (scan it with a phone on a computer). Without a link,
+   neither is shown.
 2. The student pays outside the academy, then submits proof: method, amount, transaction reference,
    sender name and phone/handle, date paid, and a screenshot (JPG, PNG or PDF, 5 MB). 10 a minute.
 3. Admin → Payments (FINANCE): pending proofs with flags for **duplicate reference**, **duplicate
@@ -1133,7 +1154,8 @@ Assessments):
 - **Quiz builder:** single choice, multiple choice (all-or-nothing) and true/false; each question has a
   weight, the correct answer(s) and an explanation. Settings: attempts (0 = unlimited), best or last
   attempt counts, reveal answers (never / after the last attempt / after the due date), time limit,
-  shuffle. Up to 200 questions. Each question can have an optional **topic** (up to 60 characters);
+  shuffle (on by default for new quizzes: each attempt gets the questions and the options in its own
+  order), **seconds per question** (10–600; empty = off). Up to 200 questions. Each question can have an optional **topic** (up to 60 characters);
   the question list shows the topics with how many questions each has.
 - **Question bank and practice exams:** **Questions per attempt** (1–500; empty = every question) makes
   the quiz a bank: each attempt draws that many questions at random, stored with the attempt, so a
@@ -1174,7 +1196,25 @@ Assessments):
 
 ### Taking (students)
 
+- **Screenshot and copy protection** (every quiz). No web page can block a screenshot, so a quiz makes
+  one less useful: the questions are hidden whenever the page loses focus (another tab, app or window,
+  and many screenshot tools, which take focus) or a screenshot key is pressed (Print Screen, Cmd+Shift
+  on a Mac, Windows+Shift); the student presses **Continue the quiz** to see them again, and any timer
+  keeps running. Every question carries a faint watermark with the student's name and email, so a
+  leaked picture shows whose attempt it was. Questions can't be selected, copied, cut, dragged,
+  right-clicked or printed. Leaving the page, copy attempts and screenshot keys are counted per
+  attempt (the same kind within 10 seconds counts once) and shown to the course team in the gradebook
+  ("Left the page: 2"), and are in the student's data export. They are signals from the browser, not
+  proof, and never block anyone. Copy blocking is for quizzes only (lessons and community stay copyable).
+- **Seconds per question** (a per-question timer): the student sees one question at a time with its own
+  countdown and can't go back. The server sends only the question on screen and keeps the clock: an
+  answer counts only for that question and within its time plus 3 seconds; at zero the current choice
+  is sent by itself; a question whose time ran out while the student was away or reloading is skipped
+  (no answer). After the last question the attempt is graded; an abandoned attempt is closed later and
+  graded on the answers it has. The quiz's own time limit and a hard due date still apply. Switching the
+  timer on or off doesn't change attempts already open.
 - Quiz player: one question per screen on phones, all on one page on wider screens; progress bar;
+  a **Time spent** clock that runs from when the attempt was opened (every quiz, timed or not);
   countdown to the server's deadline that submits automatically at zero; a confirm step lists unanswered
   questions; answers survive a reload. Score screen (e.g. 15/20, 75 %, passed); answer review with
   explanations once the reveal rule allows. With the review, a quiz with topics shows a **Score by
@@ -1196,7 +1236,8 @@ Assessments):
 
 - **Gradebook** per assessment: filters All, To grade, Graded, Late, Missing; GitHub check result; PDF
   through a 5-minute link (audited); grade with score, feedback and rubric notes. Quizzes grade
-  themselves. Rows show "by {name}".
+  themselves. Rows show "by {name}". Quiz rows show the integrity signals of all the student's
+  attempts (left the page, copy attempts, screenshot keys) when there are any.
 - **Gradebook CSV** per course: students × published assessments, total, percent and "certificate
   assessments passed".
 
@@ -1395,6 +1436,20 @@ language, and sees the score per criterion and the feedback on the event page. A
 makes the attendee eligible for the Certificate of Completion (sent by the team from Certificates).
 Audited.
 
+### 7.2 What to learn next
+
+**Status:** Pending (this PR). **Who:** students with a course certificate. **Use:** keep learning after a
+course instead of stopping at the certificate.
+
+- **Where:** on the dashboard, under **My certificates**, for the latest valid course certificate.
+- **What it suggests:** up to three courses: first the next course in each learning path that holds the
+  finished course, then courses that share a topic with it, at the same level or above (most shared
+  topics first). Courses the student already applied to, is enrolled in or finished are left out, and so
+  are past cohorts and closed courses (coming-soon courses stay in). A link to the personal roadmap
+  (/my-roadmap) is always shown.
+- **How:** pure rules in `packages/shared/src/whats-next.ts`, from public course facts and the learning
+  paths in `apps/web/src/lib/paths.ts`; no new data and no AI.
+
 ---
 
 ## 8. Points, badges and leaderboards
@@ -1432,7 +1487,7 @@ for the two courses are in [POINTS.md](POINTS.md).
 
 Status: **Pending** (#198)
 
-- Every badge can have a picture next to its emoji. The 8 built-in badges ship with colourful comic-style round pictures made with Gemini (`apps/web/public/badges/<code>.webp`, about 10 KB each); migration `20261226160000_badge_images` adds `Badge.imageUrl` and sets them.
+- Every badge can have a picture next to its emoji. The 8 built-in badges ship with colourful comic-style round pictures made with Gemini (`apps/web/public/badges/<code>.webp`, about 10 KB each); migration `20270101160000_badge_images` adds `Badge.imageUrl` and sets them.
 - **Admin → Points & badges**: **Picture** on each badge uploads, changes or removes it (PNG, JPG or WebP up to 5 MB; an animated WebP plays as is). A new manual badge can get one when it is created. Without a picture the emoji shows.
 - On the site the picture wiggles and bobs, a shine sweeps across it now and then and it pops on hover (transform only; nothing fades). With reduced motion it stays still.
 - Accepted values: an uploaded image (`/api/media/…`), an https URL, or a built-in `/badges/<name>.webp`.
@@ -1631,7 +1686,7 @@ Status: **Pending** (#198)
 - **What counts:** course points from every course added together (quizzes, games, the Friday Cup, sessions, attendance, certificates, manual points), less removed entries. **This month** counts points earned in the Cairo calendar month; **All time** counts them all. The top three get a podium, then up to 25 rows, each with how many courses the points came from.
 - **Privacy:** its own switch, **Show me on the academy leaderboard**, off by default and separate from each course board (those only cover classmates). Everyone else is counted but not named; each student sees, privately, where they stand or would stand. Deleting an account turns it off. The choice is in the personal data export.
 - **Admin:** Admin → Settings → Leaderboard → **Academy leaderboard** turns the page off (the API answers `ACADEMY_BOARD_OFF`).
-- API: `GET /api/leaderboard?scope=month|all`, `PUT /api/leaderboard/opt-in` `{show}`. Migration `20261226140000_academy_board` (`Profile.showOnAcademyBoard`).
+- API: `GET /api/leaderboard?scope=month|all`, `PUT /api/leaderboard/opt-in` `{show}`. Migration `20270101140000_academy_board` (`Profile.showOnAcademyBoard`).
 
 ### 8.6 Student public pages
 
@@ -1644,7 +1699,25 @@ Status: **Pending** (#198)
 - **Share:** the live page has View my page and **Share on LinkedIn** (caption copied).
 - **Admin:** Admin → Points & badges → **Public pages** lists published pages with **Take down / Restore** (audited; the student sees it was taken down). Admin → Settings → **Student public pages** turns every page off.
 - **Privacy:** deleting the account removes the page and photo at once; the page settings are in the personal data export.
-- API: `GET/PUT /api/me/public-profile`, `POST/DELETE/GET /api/me/public-profile/photo`, `GET /api/u/:handle`, `GET /api/u/:handle/photo`, `GET /api/admin/public-profiles`, `PUT /api/admin/public-profiles/:userId/hidden`. Migration `20261226150000_public_profiles` (table `PublicProfile`).
+- API: `GET/PUT /api/me/public-profile`, `POST/DELETE/GET /api/me/public-profile/photo`, `GET /api/u/:handle`, `GET /api/u/:handle/photo`, `GET /api/admin/public-profiles`, `PUT /api/admin/public-profiles/:userId/hidden`. Migration `20270101150000_public_profiles` (table `PublicProfile`).
+
+### 8.7 Learning streak
+
+**Status:** Pending (this PR). **Who:** every signed-in student. **Use:** a reason to learn a little
+every day, like a daily streak in a language app.
+
+- **What counts:** a day (Cairo time) counts when the student completes a lesson, submits a quiz,
+  lab or assignment, attends a live session (Present or Partial in the attendance) or plays a quiz game.
+  Nothing new is stored: the streak is worked out from those records each time it is shown.
+- **Freeze:** one missed day a week (Sunday to Saturday) is covered for free and keeps the streak
+  without adding to it; a second missed day in the same week ends it. Freezes are never sold.
+- **Where:** the **Learning streak** card on the dashboard: the number of days, today's status, the
+  last 7 days (learned, covered by a freeze, missed, today) and whether this week's freeze is free.
+- **Badges:** *7-day streak* 🔥, *30-day streak* ⚡ and *100-day streak* 🌟, each once per student
+  (automatic, awarded when the card is loaded with that streak).
+- **API:** `GET /api/me/streak`. Rules: `packages/shared/src/streak.ts`.
+
+---
 
 ## 9. The speaker portal
 
@@ -1784,7 +1857,24 @@ The wallet numbers and names live in Admin → Settings (the database), never in
    the time zone, weekly hours (on the hour or half hour), minimum notice (default 24 h, at least 3 h)
    and how far ahead students can book (default 30 days). Listing needs a price, and a link or a
    connected Google Calendar. An expert with a linked account can change all of this on
-   `/consultations/expert` (not whether they're listed); admins can be experts too.
+   `/consultations/expert`; admins can be experts too. Setting an expert up here approves them.
+1a. **Speakers ask to offer consultations** (`/consultations/expert`, any account with a speaker
+   profile): a speaker who isn't an expert yet sees **Offer consultations** on `/speaker` and asks
+   with a short message (20 to 1,500 characters; `POST /api/consultations/expert/application`).
+   The request is **waiting for approval** (SPEAKERS admins get an in-app notice, no email) and the
+   speaker can already set hours, prices, session types and Google Calendar. In Admin →
+   Consultations → Experts, **Requests to offer consultations** lists them with the message;
+   SPEAKERS admins **Approve** or **Deny** with a reason the speaker sees
+   (`POST /api/admin/consultations/experts/:instructorId/decision`); the speaker is told in the app.
+   A denied speaker may ask again. **Stop their consultations** (deny on an approved expert) unlists
+   them; calls already paid for stay. Experts set up before this are approved.
+1b. **The expert controls their own listing and codes** (approved experts only): **Show me on the
+   consultations page / Hide me** (`PUT /api/consultations/expert/listing`; showing needs a price or
+   a session type and a link or a connected Google Calendar), and **Your promo codes**, the same
+   fields as 3a but always for their own calls only, up to 20
+   (`GET/POST/PUT/DELETE /api/consultations/expert/coupons`). They see and edit only codes for
+   their calls (also ones an admin made for them), never codes for every expert or for another
+   expert. Admin → Consultations → Promo codes marks codes **made by the expert**.
 2. **The booking journey** (`/consultations/<expert>`): the expert's experience, education, what
    they can help with and bio, and a panel in three steps: **1. Choose a session** (the session
    types and plain call lengths, with descriptions and length, no price), **2. Pick a day and time**
@@ -1793,10 +1883,13 @@ The wallet numbers and names live in Admin → Settings (the database), never in
    price and the request form after step 1. Signing in from step 3 comes back with the same
    session and time (`?session=…&time=…`).
 3. **Paying:** a signed-in student, after picking a time, picks a wallet (InstaPay, Vodafone Cash,
-   Orange Cash or e& money, each shown once its number is set in Settings), sends the amount,
+   Orange Cash or e& money, each shown once its number is set in Settings), sends the amount
+   (picking InstaPay shows **Open in InstaPay** and the QR code when the link is set in Settings),
    and uploads the transfer screenshot (JPG, PNG or PDF, up to 5 MB) with an optional reference
    and a note for the expert. The booking is **Payment being checked**; the student gets
-   `consultationPayment` (received) and FINANCE admins an in-app notification. At most 3 calls
+   `consultationPayment` (received), the **expert** gets `consultationNewBooking` (who booked, the
+   session, the time they picked and their note; the payment is being checked) and an in-app
+   notification, and FINANCE admins an in-app notification and a Telegram alert (11.2). At most 3 calls
    paid but not booked per student; 5 uploads a minute. The **picked time is held** for them while
    the payment is under review (other students don't see it; a rejection or cancellation gives it
    back).
@@ -1857,8 +1950,9 @@ The wallet numbers and names live in Admin → Settings (the database), never in
 **Pages:** **Consultations** in the top menu (`/consultations`); `/consultations/<expert>` (session,
 time, then price, promo code and payment); **My consultations** in the account menu (`/consultations/bookings` and each
 booking: review status, rejection reason, book a time, the link and calendar buttons, change time);
-`/consultations/expert` (the expert's paid and booked calls, Google Calendar, hours, link and prices;
-a card on `/speaker` and `/consultations` for experts); **Admin → Consultations** (Bookings, Requests and Promo codes for FINANCE;
+`/consultations/expert` (the expert's paid and booked calls, listing switch, Google Calendar, hours,
+link, prices and promo codes, or the request form for speakers who aren't experts yet; a card on
+`/speaker` and `/consultations` for experts and for speakers who may ask); **Admin → Consultations** (Bookings, Requests and Promo codes for FINANCE;
 Experts for SPEAKERS, with each expert's Google status). Admin → Settings has the Orange Cash and e&
 money fields.
 
@@ -1940,7 +2034,7 @@ on their first section. The sections:
 | Media | CONTENT | Upload images and set course and session covers, speaker photos, recording and playlist links; no student data |
 | Team | SUPER | Admins and their presets ([ADMIN-ROLES.md](ADMIN-ROLES.md)) |
 | Team payments | TEAM_PAYMENTS only (not SUPER) | The community team's payment details, encrypted (below) |
-| Settings | SUPER | Promotion banner, payment details, support email and WhatsApp, live link window (60 min), retention days (180), session points (5), certificate points (50), session team emails, speaker booking limit (2) and cancel window (3 days) |
+| Settings | SUPER | Promotion banner, payment details (with the InstaPay payment link), support email and WhatsApp, live link window (60 min), retention days (180), session points (5), certificate points (50), session team emails, speaker booking limit (2) and cancel window (3 days) |
 | Audit | SUPER | Every admin action with who, when and ids (filterable) |
 
 **Course tabs** (Admin → Courses → course): Details (ACADEMIC), Questions (ACADEMIC), Applications
@@ -1976,6 +2070,13 @@ The community team's InstaPay, bank and Vodafone Cash details, for paying or rei
 They used to sit in the internal site's repository; they now live only here.
 - **Who:** admins given TEAM_PAYMENTS in Team. The preset is exclusive (SUPER does not include it);
   any number of admins may have it.
+- **On the internal team site:** the Board (founders and community directors) of
+  internal.mlopsmena.com see a member's details on that member's profile there. The site asks the
+  API server to server (`POST /api/internal/team-payments/lookup`, header `x-team-lookup-token` =
+  `TEAM_LOOKUP_TOKEN`, over the server's private Docker network; `/api/internal/*` is never public).
+  It sends the member's work and personal emails and who is looking; each answer is logged as
+  `team_payment.viewed` with `via: internal-site` and the viewer's email. Without the token the
+  endpoint answers 404.
 - **Stored encrypted:** the API encrypts each detail (AES-256-GCM) with `TEAM_DATA_KEY`, which is
   only in the server's environment, never in the database or a backup of it. The person's email is
   bound into each value, so a value copied to another row doesn't decrypt. If the key is missing the
@@ -2153,6 +2254,17 @@ account connection:
 - **Privacy:** the Telegram account id and the connection date are in the data export; deleting the
   account disconnects it at once and forgets its waiting join requests.
 
+**Payment alerts on Telegram** (Pending): admins with FINANCE or SUPER who connected their Telegram
+account (Profile → Community → **Connect Telegram**, as above) get a private message from the bot,
+in their language, with a link to the admin page, when:
+- a student sends a transfer proof for a paid course (course, amount, wallet),
+- XPay confirms an online card payment (course, amount),
+- XPay took a card payment the application could not accept (needs a refund),
+- a student pays for a consultation (expert, length, amount paid after the code, wallet).
+
+The alert never has the student's name, phone, email or transfer details: those stay in the admin.
+Best effort: a failed alert never fails or slows the payment. Off while the bot isn't configured.
+
 ---
 
 ## 12. Emails and notifications
@@ -2297,8 +2409,18 @@ One entry per pull request in the academy repository. Newest first.
 
 | PR | Change | Status |
 |---|---|---|
-| #198 | **Quiz games** ([8.2](#82-quiz-games)): a speed round, a daily challenge and Kahoot-style live games built from the questions of quizzes marked **Use in games** (single choice and true/false; not certificate quizzes). Server-timed answers, streaks, boards, up to 20 course points a day from solo games and points for live game players (new ledger reason `GAME`). Teaching → **Games** tab hosts a live game with a 6-digit PIN; students join at `/play`; live screens update over server-sent events. Live game extras: teams (2–4, average score), quick polls and word clouds, multiple-select questions, and a "most missed questions" report. Glass look with animation and the community stickers. Migrations `20261226090000_quiz_games` (tables `GameRound`, `LiveGame`, `LiveGamePlayer`, `LiveGameAnswer`; `Assessment.useInGames`; `PointsReason` gains `GAME`) `20261226100000_live_game_extras` (`LiveGame.teams/pollId`, `LiveGamePlayer.team`, `LiveGameAnswer.optionIds`, tables `LivePoll`, `LivePollAnswer`) `20261226110000_share_cards` (table `ShareCard`) `20261226120000_review_cards` (table `ReviewDone`) `20261226130000_friday_cup` (`GameMode` and `ShareKind` gain `CUP`) `20261226140000_academy_board` (`Profile.showOnAcademyBoard`) `20261226150000_public_profiles` (table `PublicProfile`) and `20261226160000_badge_images` (`Badge.imageUrl`; built-in badges get Gemini-made pictures that float and shine, editable in Admin → Points & badges). Friday Cup: a weekly round with the same questions for everyone and +15/+10/+5 points for the top three. Academy leaderboard ([8.5](#85-academy-leaderboard)): `/leaderboard`, points from all courses this month or all time, its own opt-in, admin on/off switch. Student public pages ([8.6](#86-student-public-pages)): `/u/{handle}` with photo, headline, bio, links, certificates, badges and points, off by default, admin take-down. Review cards ([8.4](#84-review-cards)): Profile → Review lists the questions missed in quizzes and games by topic, with Got it; game data added to the personal data export. Share on LinkedIn ([8.3](#83-share-a-result-on-linkedin)): passed quizzes and game results get a public page with a LinkedIn picture, a copied caption and Stop sharing (en/ar/fr) | Pending |
+| #198 | **Quiz games** ([8.2](#82-quiz-games)): a speed round, a daily challenge and Kahoot-style live games built from the questions of quizzes marked **Use in games** (single choice and true/false; not certificate quizzes). Server-timed answers, streaks, boards, up to 20 course points a day from solo games and points for live game players (new ledger reason `GAME`). Teaching → **Games** tab hosts a live game with a 6-digit PIN; students join at `/play`; live screens update over server-sent events. Live game extras: teams (2–4, average score), quick polls and word clouds, multiple-select questions, and a "most missed questions" report. Glass look with animation and the community stickers. Migrations `20270101090000_quiz_games` (tables `GameRound`, `LiveGame`, `LiveGamePlayer`, `LiveGameAnswer`; `Assessment.useInGames`; `PointsReason` gains `GAME`) `20270101100000_live_game_extras` (`LiveGame.teams/pollId`, `LiveGamePlayer.team`, `LiveGameAnswer.optionIds`, tables `LivePoll`, `LivePollAnswer`) `20270101110000_share_cards` (table `ShareCard`) `20270101120000_review_cards` (table `ReviewDone`) `20270101130000_friday_cup` (`GameMode` and `ShareKind` gain `CUP`) `20270101140000_academy_board` (`Profile.showOnAcademyBoard`) `20270101150000_public_profiles` (table `PublicProfile`) and `20270101160000_badge_images` (`Badge.imageUrl`; built-in badges get Gemini-made pictures that float and shine, editable in Admin → Points & badges). Friday Cup: a weekly round with the same questions for everyone and +15/+10/+5 points for the top three. Academy leaderboard ([8.5](#85-academy-leaderboard)): `/leaderboard`, points from all courses this month or all time, its own opt-in, admin on/off switch. Student public pages ([8.6](#86-student-public-pages)): `/u/{handle}` with photo, headline, bio, links, certificates, badges and points, off by default, admin take-down. Review cards ([8.4](#84-review-cards)): Profile → Review lists the questions missed in quizzes and games by topic, with Got it; game data added to the personal data export. Share on LinkedIn ([8.3](#83-share-a-result-on-linkedin)): passed quizzes and game results get a public page with a LinkedIn picture, a copied caption and Stop sharing (en/ar/fr) | Pending |
+| #209 | **Speakers ask to offer consultations and run them themselves** ([9.5](#95-consultations-paid-11-calls)): a speaker asks from `/consultations/expert` (card on `/speaker`); SPEAKERS admins approve or deny with a reason in Admin → Consultations → Experts (in-app notices only, no emails). Approved experts show or hide themselves on `/consultations` and make their own promo codes (their calls only, up to 20); admins see which codes the expert made. New `GET/POST /api/consultations/expert/application`, `PUT /api/consultations/expert/listing`, `GET/POST/PUT/DELETE /api/consultations/expert/coupons`, `POST /api/admin/consultations/experts/:instructorId/decision`. Migration `20261230090000_consultant_applications` (status, request and decision columns on `ConsultantProfile`, existing experts approved; `createdByExpert` on `ConsultationCoupon`) (en/ar/fr) | Pending |
+| #210 | **Payment alerts on Telegram and new-booking emails to experts** ([11.2](#112-telegram-course-groups), [9.5](#95-consultations-paid-11-calls)): FINANCE and SUPER admins who connected Telegram get a bot message for every course transfer proof, confirmed card payment, card payment needing a refund and consultation payment (course or expert, amount, link; no student details). The expert now gets the `consultationNewBooking` email and an in-app notification as soon as someone books and pays, not only after approval. No migration (en/ar/fr) | Pending |
+| #205 | **Free sample lessons** ([2.1](#21-course-catalog-and-course-pages)): a lesson marked **Free sample lesson** in Admin → Courses → Sessions (YouTube or reading only) shows under **Try a free lesson** on the course page and opens for anyone at `/courses/<slug>/lessons/<order>`, ending with a call to enrol. New public `GET /api/courses/:slug/lessons/:order/preview`. Migration `20261229090000_free_preview_lessons` (`CourseSession.freePreview`, default false) (en/ar/fr) | Pending |
+| #205 | **What to learn next** ([7.2](#72-what-to-learn-next)): under My certificates on the dashboard, up to three courses to take after the latest course certificate (the next one in its learning path, then courses with the same topics at the same level or above), plus a link to the personal roadmap. Rules in `packages/shared/src/whats-next.ts`. No migration (en/ar/fr) | Pending |
+| #205 | **Learning streak** ([8.7](#87-learning-streak)): a dashboard card with the days in a row the student learned (a lesson, quiz, assignment, live session or game, in Cairo days), the last 7 days, and one free freeze a week that covers a missed day. Badges at 7, 30 and 100 days. New `GET /api/me/streak`. Migration `20261228090000_learning_streak` (inserts the three badges only; the streak is worked out from existing records) (en/ar/fr) | Pending |
+| #208 | **InstaPay link and QR code** ([4.5](#45-payments-paid-courses), [9.5](#95-consultations-paid-11-calls)): new Admin → Settings → Payment details field **InstaPay payment link** (SUPER; only https links on `ipn.eg` / `instapay.eg`). When set, the course payment step and the consultation payment step show **Open in InstaPay** and a QR code generated from the link by the API (`instapayLink`, `instapayQr` on the payment instructions; `link`, `qr` on consultation InstaPay methods). No migration (stored as a new Setting key) (en/ar/fr) | Pending |
+| #204 | **Book a consultation on speaker pages** ([2.4](#24-speakers)): a speaker who is listed on /consultations gets a **Book a consultation** box right under their bio on `/speakers/<slug>`, opening their consultations page. `GET /api/speakers/:slug` returns `consultations: boolean`. No migration (en/ar/fr) | Pending |
+| #203 | **Team payments on the internal site** ([11](#11-the-admin-panel)): new server-to-server `POST /api/internal/team-payments/lookup` (new optional env `TEAM_LOOKUP_TOKEN`; off without it) so the internal site's Board sees a member's payment details on their profile; each lookup is in the audit log with who looked. No migration | Pending |
+| #201 | **No crash after a deploy** ([2](#2-public-site)): a tab opened before a deploy that opened another page (e.g. Live → Recordings) showed "Application error: a client-side exception"; the page now reloads once by itself and shows the new version. Other browser-side page crashes show a "This page didn't load" message with a reload button (en/ar/fr). No migration | Pending |
 | #199 | **Microsoft Clarity back, without a banner** ([13](#13-privacy-and-data)): Clarity heatmaps and recordings run again on public pages, with no cookie banner and no footer link. EEA/UK/Swiss visitors get Clarity's cookieless mode; Do Not Track/GPC visitors are not recorded. Privacy Policy (en/ar/fr) names Clarity again. CSP allows `*.clarity.ms` and `c.bing.com`; `NEXT_PUBLIC_CLARITY_ID` build argument is back. No migration | Pending |
+| #200 | **Quizzes harder to screenshot or share** ([6](#6-assessments-quizzes-labs-assignments)): questions hide when the page loses focus or a screenshot key is pressed (Continue to show them again); a name-and-email watermark on every question; no selecting, copying, right-click or printing; a running **Time spent** clock on every quiz; left-page, copy and screenshot-key counts per attempt in the gradebook and the data export. New **Seconds per question** setting: one question at a time, no going back, timed and enforced on the server (`POST /api/learn/:slug/assessments/:id/answer`). Shuffle is on by default for new quizzes. New `POST /api/learn/:slug/assessments/:id/integrity`. Migration `20261231090000_quiz_screenshot_protection` (`Assessment.secondsPerQuestion`; `Submission` question position and signal counters, all additive) (en/ar/fr) | Pending |
 | #193 | **One transfer, one purchase** ([4.5](#45-payments-paid-courses)): a course payment whose screenshot or reference was already used for a consultation payment is now flagged as a duplicate in Admin → Payments, and its page lists those calls (consultations already checked course payments the other way). No migration (en/ar/fr) | Pending |
 | #191 | **Home page speakers: 7 and See more** ([2.4](#24-speakers)): the home page shows the first 7 speakers by Order on the home page, then a **See more speakers** tile ("+N") that opens /speakers. No migration | Pending |
 | #192 | **Google Calendar app verification** ([9.5](#95-consultations-paid-11-calls), [13](#13-privacy-and-data)): experts connect with the narrower `calendar.events.owned` scope instead of `calendar.events` (earlier connections still accepted), and the Privacy Policy (en/ar/fr) gets a **Google Calendar for consultation experts** section: what is accessed, why, storage, no sharing/ads/AI training, how to disconnect, and Google's Limited Use statement. Needed for Google's OAuth verification, which removes the "Google hasn't verified this app" screen. No migration | Pending |

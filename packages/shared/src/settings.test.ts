@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { configuredPaymentMethods, paymentsConfigured } from './payment';
-import { DEFAULT_SETTINGS, publicContact, realValue, settingsSchema, whatsappUrl } from './settings';
+import { DEFAULT_SETTINGS, instapayLinkOf, isInstapayLink, publicContact, realValue, settingsSchema, whatsappUrl } from './settings';
 import { courseInterestSchema, waitlistTokenSchema } from './waitlist';
 
 describe('settings defaults', () => {
@@ -53,5 +53,31 @@ describe('waiting list inputs', () => {
   it('only accepts well-formed leave tokens', () => {
     expect(waitlistTokenSchema.safeParse({ token: 'cm1abcdefghij.' + 'a'.repeat(43) }).success).toBe(true);
     expect(waitlistTokenSchema.safeParse({ token: 'garbage' }).success).toBe(false);
+  });
+});
+
+describe('InstaPay payment link', () => {
+  it('accepts only https links on InstaPay domains', () => {
+    expect(isInstapayLink('https://ipn.eg/S/academy/instapay/AbC123')).toBe(true);
+    expect(isInstapayLink('https://www.instapay.eg/pay')).toBe(true);
+    expect(isInstapayLink('http://ipn.eg/S/academy/instapay/AbC123')).toBe(false);
+    expect(isInstapayLink('https://ipn.eg.evil.example/x')).toBe(false);
+    expect(isInstapayLink('https://notipn.eg/x')).toBe(false);
+    expect(isInstapayLink('https://user:pw@ipn.eg/x')).toBe(false);
+    expect(isInstapayLink('javascript:alert(1)')).toBe(false);
+  });
+  it('is optional in Settings and validated when set', () => {
+    expect(DEFAULT_SETTINGS.instapayLink).toBe('');
+    expect(settingsSchema.shape.instapayLink.safeParse('').success).toBe(true);
+    expect(settingsSchema.shape.instapayLink.safeParse(' https://ipn.eg/S/a/instapay/x ').data).toBe('https://ipn.eg/S/a/instapay/x');
+    expect(settingsSchema.shape.instapayLink.safeParse('https://example.com').success).toBe(false);
+  });
+  it('shows only a valid link', () => {
+    expect(instapayLinkOf({ instapayLink: 'https://ipn.eg/S/a/instapay/x' })).toBe('https://ipn.eg/S/a/instapay/x');
+    expect(instapayLinkOf({ instapayLink: 'https://example.com' })).toBe('');
+    expect(instapayLinkOf({})).toBe('');
+    // A link pasted in the address field still becomes a button and a QR.
+    expect(instapayLinkOf({ instapayLink: '', instapayHandle: 'https://ipn.eg/S/a/instapay/x' })).toBe('https://ipn.eg/S/a/instapay/x');
+    expect(instapayLinkOf({ instapayLink: '', instapayHandle: 'a@instapay' })).toBe('');
   });
 });

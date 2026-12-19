@@ -42,12 +42,53 @@ docs/FEATURES.md (section and changelog) in the same PR.
 
 | Document | What's in it |
 |---|---|
+| [Deploying and server access](#deploying-and-server-access-quick-reference) | Deploy now, approvals, checking what is live, SSH to the VPS through the Cloudflare Tunnel |
 | [DEPLOY.md: Releasing](DEPLOY.md#releasing) | Tag, release to staging, test, promote the same tag to production, roll back |
 | [docs/ENGINEERING.md: CI/CD and release](docs/ENGINEERING.md#14-cicd-and-release) | What CI runs, the release workflows, backups |
 | [OPERATIONS.md: Backups and restore](OPERATIONS.md#backups-and-restore) | Nightly backups and how to restore one |
 | [OPERATIONS.md: Rotating secrets](OPERATIONS.md#rotating-secrets) | Changing keys and passwords safely |
 | [OPERATIONS.md: Incident checklist](OPERATIONS.md#incident-checklist) | What to do when something breaks in production |
 | [.github/pull_request_template.md](.github/pull_request_template.md) | The PR checklist, including the "Production impact" section |
+
+## Deploying and server access (quick reference)
+
+Production runs on the Hostinger VPS behind the Cloudflare Worker. Full details:
+[DEPLOY.md](DEPLOY.md) and [deploy/vps/README.md](deploy/vps/README.md).
+
+**Ship what's on `main` (urgent or not)**
+
+1. Merge the pull requests. Merging alone deploys nothing.
+2. **Actions → Deploy now → Run workflow** (from `main`), or
+   `gh workflow run deploy-now.yml --repo MLOpsMENACommunity/academy --ref main`.
+   It tags `main` as `vYYYY.MM.DD-N` (Cairo date) and starts **Release to production** with
+   `target=vps` and `ci=merged-prs`.
+3. CI is skipped when every commit since the last GitHub Release came from a pull request whose
+   CI passed (or is docs-only); otherwise CI runs first.
+4. Approve the pending deployment (**production** environment, required reviewer).
+5. Check what's live: `curl https://academy.mlopsmena.com/api/health` shows `"release": "<tag>"`.
+
+Typical time with CI skipped: about 5 minutes of image builds, then about 20 seconds on the VPS,
+plus however long the approval waits.
+
+**Getting into the VPS by hand**
+
+- `ssh academy-vps` from a laptop set up as in
+  [deploy/vps/README.md, "SSH through the Cloudflare Tunnel"](deploy/vps/README.md#ssh-through-the-cloudflare-tunnel)
+  (`cloudflared` installed, the `~/.ssh/config` entry, Cloudflare Access email code on first use).
+- From any browser: https://ssh-academy.mlopsmena.com (Cloudflare Access login).
+- Emergency: the hPanel browser terminal on Hostinger.
+- GitHub deploys use the same tunnel with an Access service token (production secrets
+  `VPS_SSH_HOSTNAME`, `CF_ACCESS_CLIENT_ID`, `CF_ACCESS_CLIENT_SECRET`), so they don't depend on
+  port 22 being reachable.
+
+**Saving GitHub Actions minutes**
+
+- Open pull requests as **draft** (CI skips drafts) and mark them ready when done.
+- Docs-only pull requests skip the heavy CI jobs.
+- Images are built once in CI and reused for the smoke test; releases skip CI with `ci=merged-prs`.
+
+**After a deploy:** an "Application error: a client-side exception" in a tab that was open
+during the deploy is a stale tab asking for the old build's files; the page reloads itself once.
 
 ## Repository layout
 
@@ -122,6 +163,7 @@ refuses to start with an invalid config):
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Sign in with Google. Redirect URI: `${WEB_URL}/api/auth/google/callback` |
 | `GOOGLE_DRIVE_SERVICE_ACCOUNT` | Optional. Service account key (JSON or base64) that shares paid courses' Drive folders automatically (DEPLOY.md) |
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET` | Optional: Telegram course groups (the bot's token from @BotFather; a 32+ character secret for the webhook). Both unset hides the feature. Webhook: `${WEB_URL}/api/telegram/webhook`, registered on start (DEPLOY.md, "Telegram course groups") |
+| `TELEGRAM_ALERTS_CHAT_ID` | Optional: a Telegram chat id (a team group with the bot) that also gets every payment alert (DEPLOY.md, "Payment alerts on Telegram") |
 | `TEAM_DATA_KEY` | Optional: 32-byte key (`openssl rand -hex 32`) that encrypts the team's payment details (Admin → Team payments). Unset turns that page off. Keep a copy outside the server: without it the stored details can't be read (OPERATIONS.md, "Team payment details") |
 | `EMAIL_PROVIDER` | `smtp` (Mailpit locally), `resend` (production) or `log` |
 | `EMAIL_FROM`, `SMTP_HOST`, `SMTP_PORT`, `RESEND_API_KEY` | Email delivery |

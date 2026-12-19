@@ -90,6 +90,7 @@ function fields(input: AssessmentInput, selfPaced: boolean) {
     scoring: input.scoring,
     revealAnswers: input.revealAnswers,
     timeLimitMin: quiz ? input.timeLimitMin : null,
+    secondsPerQuestion: quiz ? input.secondsPerQuestion : null,
     shuffle: quiz ? input.shuffle : false,
     drawCount: quiz ? input.drawCount : null,
     balanceByTopic: quiz ? input.balanceByTopic : false,
@@ -553,6 +554,14 @@ export class AdminAssessmentsService {
         url: pick?.url ?? null,
         hasFile: Boolean(pick?.fileKey),
         gradedBy: pick?.gradedAt ? staffName(pick.gradedBy, staffEmails) : null,
+        integrity:
+          a.type === 'QUIZ'
+            ? {
+                PAGE_LEFT: mine.reduce((n, s) => n + s.pageLeftCount, 0),
+                COPY: mine.reduce((n, s) => n + s.copyCount, 0),
+                SCREENSHOT: mine.reduce((n, s) => n + s.screenshotCount, 0),
+              }
+            : null,
       };
     });
     const keep = (r: GradebookRow) => {

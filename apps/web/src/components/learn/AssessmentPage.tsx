@@ -20,6 +20,7 @@ import { errorMessage } from '@/lib/errors';
 import { scoreText, stateTone } from './AssessmentList';
 import { assessmentError } from './assessment-errors';
 import { assessmentText } from './assessment-text';
+import { PacedQuizPlayer } from './PacedQuizPlayer';
 import { QuizPlayer } from './QuizPlayer';
 import { QuizReview } from './QuizReview';
 import { TopicScores } from './TopicScores';
@@ -192,6 +193,18 @@ function Inner() {
     }
   }
 
+  function submitted(r: QuizResultDto) {
+    setAttempt(null);
+    setResult(r);
+    window.scrollTo({ top: 0 });
+    load();
+  }
+  function closedAttempt(msg: string) {
+    setAttempt(null);
+    setNotice({ tone: 'warning', text: msg });
+    load();
+  }
+
   const back = (
     <Link href={`/${locale}/learn/${slug}#assessments`} className="inline-flex min-h-11 items-center gap-1.5 text-sm text-muted hover:underline">
       <span aria-hidden className="inline-block rtl:rotate-180">
@@ -250,6 +263,7 @@ function Inner() {
           {quiz && <li>{t('assessments.questions', { count: detail.questionCount })}</li>}
           {quiz && detail.drawCount !== null && <li>{t('assessments.drawnFromBank')}</li>}
           {quiz && detail.timeLimitMin && <li>{t('assessments.timeLimit', { minutes: detail.timeLimitMin })}</li>}
+          {quiz && detail.secondsPerQuestion && <li>{t('assessments.paced.perQuestion', { seconds: detail.secondsPerQuestion })}</li>}
           {quiz && <li>{detail.attemptsAllowed === 0 ? t('assessments.unlimited') : t('assessments.attemptsAllowed', { count: detail.attemptsAllowed })}</li>}
         </ul>
       </header>
@@ -258,22 +272,11 @@ function Inner() {
       {notice && <Alert tone={notice.tone}>{notice.text}</Alert>}
 
       {attempt ? (
-        <QuizPlayer
-          slug={slug}
-          assessmentId={id}
-          attempt={attempt}
-          onSubmitted={(r) => {
-            setAttempt(null);
-            setResult(r);
-            window.scrollTo({ top: 0 });
-            load();
-          }}
-          onClosed={(msg) => {
-            setAttempt(null);
-            setNotice({ tone: 'warning', text: msg });
-            load();
-          }}
-        />
+        attempt.paced ? (
+          <PacedQuizPlayer slug={slug} assessmentId={id} attempt={attempt} onSubmitted={submitted} onClosed={closedAttempt} />
+        ) : (
+          <QuizPlayer slug={slug} assessmentId={id} attempt={attempt} onSubmitted={submitted} onClosed={closedAttempt} />
+        )
       ) : (
         <>
           {result && <ResultCard result={result} detail={detail} />}

@@ -16,6 +16,7 @@ import { ENV } from '../config/config.module';
 import type { Env } from '../config/env';
 import { NotificationsService } from '../notifications/notifications.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { PaymentAlertsService, paymentAlerts } from '../telegram/payment-alerts.service';
 import { CouponsService } from './coupons.service';
 import { verifyXpaySignature, XpayClient, type XpayEvent, type XpaySession } from './xpay.client';
 
@@ -67,6 +68,7 @@ export class CardPaymentsService {
     private readonly xpay: XpayClient,
     private readonly audit: AuditService,
     private readonly notifications: NotificationsService,
+    private readonly alerts: PaymentAlertsService,
     @Inject(ENV) private readonly env: Env,
     private readonly coupons: CouponsService,
   ) {}
@@ -291,6 +293,10 @@ export class CardPaymentsService {
       if (err instanceof ConflictException) return this.needsRefund(checkout, session, 'application_closed');
       throw err;
     }
+    void this.prisma.application
+      .findUnique({ where: { id: checkout.applicationId }, select: { course: { select: { titleEn: true, titleAr: true } } } })
+      .then((a) => a && this.alerts.send(paymentAlerts.coursePaidOnline(a.course, checkout.amount, checkout.currency, checkout.applicationId)))
+      .catch(() => undefined);
     for (const paymentId of closedManual) {
       await this.notifications
         .notifyAdmins(
@@ -336,5 +342,6 @@ export class CardPaymentsService {
         ['FINANCE'],
       )
       .catch(() => this.logger.error('Telling the finance team about a refund failed'));
+    void this.alerts.send(paymentAlerts.cardNeedsRefund(checkout.applicationId));
   }
 }
