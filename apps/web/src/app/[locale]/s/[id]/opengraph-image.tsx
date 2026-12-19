@@ -34,7 +34,7 @@ export default async function OgImage({ params }: { params: Promise<{ id: string
       ? `passed ${en(card.titleEn) ?? 'a quiz'}`
       : card.kind === 'LIVE'
         ? `of ${card.players} players in a live quiz game · ${card.right}/${card.total} right`
-        : `points in the ${card.kind === 'DAILY' ? 'daily challenge' : 'speed round'} · ${card.right}/${card.total} right`;
+        : `points in the ${card.kind === 'DAILY' ? 'daily challenge' : card.kind === 'CUP' ? 'Friday Cup' : 'speed round'} · ${card.right}/${card.total} right`;
   const img = await sticker(card?.kind === 'QUIZ' ? 'c3-coffee-bean-rocket-deploy' : 'n7-i-love-mlops-mena');
   return new ImageResponse(
     (

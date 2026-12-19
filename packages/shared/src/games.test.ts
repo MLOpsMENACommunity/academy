@@ -110,3 +110,26 @@ describe('live game extras', () => {
     expect(liveGameCreateSchema.safeParse({ teams: 1 }).success).toBe(false);
   });
 });
+
+describe('Friday Cup', () => {
+  it('knows Fridays and the next and last Cup day', async () => {
+    const { isCupDay, nextCupDay, lastCupDay, nextDayKey } = await import('./games');
+    expect(isCupDay('2026-12-18')).toBe(true); // a Friday
+    expect(isCupDay('2026-12-19')).toBe(false);
+    expect(nextCupDay('2026-12-18')).toBe('2026-12-18');
+    expect(nextCupDay('2026-12-19')).toBe('2026-12-25');
+    expect(lastCupDay('2026-12-18')).toBe('2026-12-11');
+    expect(lastCupDay('2026-12-19')).toBe('2026-12-18');
+    expect(nextDayKey('2026-12-31')).toBe('2027-01-01');
+  });
+
+  it('gives 15/10/5, shares ties and never rewards a zero score', async () => {
+    const { cupPrizes } = await import('./games');
+    expect(cupPrizes([{ userId: 'a', score: 900 }, { userId: 'b', score: 900 }, { userId: 'c', score: 500 }, { userId: 'd', score: 100 }])).toEqual([
+      { userId: 'a', points: 15 },
+      { userId: 'b', points: 15 },
+      { userId: 'c', points: 5 },
+    ]);
+    expect(cupPrizes([{ userId: 'a', score: 0 }])).toEqual([]);
+  });
+});

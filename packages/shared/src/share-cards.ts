@@ -5,7 +5,7 @@ import { z } from 'zod';
  * public snapshot (name, course, the score) behind an unguessable id; the student can stop
  * sharing it at any time. Nothing else about the student is ever public through it.
  */
-export const SHARE_KINDS = ['QUIZ', 'SPEED', 'DAILY', 'LIVE'] as const;
+export const SHARE_KINDS = ['QUIZ', 'SPEED', 'DAILY', 'LIVE', 'CUP'] as const;
 export type ShareKind = (typeof SHARE_KINDS)[number];
 
 export const shareCardCreateSchema = z.object({

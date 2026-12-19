@@ -283,7 +283,8 @@
       "LIVE_POLL_CLOSED": "Ce sondage est fermé.",
       "LIVE_POLL_ANSWERED": "Vous avez déjà répondu à ce sondage.",
       "LIVE_POLL_INVALID": "Choisissez une option ou tapez un mot.",
-      "LIVE_GAME_OPTION": "Choisissez une des options."
+      "LIVE_GAME_OPTION": "Choisissez une des options.",
+      "GAMES_CUP_CLOSED": "La Coupe du vendredi ouvre le vendredi."
     },
     "termsNotice": "En créant un compte, vous acceptez les {terms} et la {privacy}.",
     "googleHint": "Si vous vous êtes inscrit avec Google, utilisez « Continuer avec Google ».",
@@ -5299,6 +5300,20 @@
       "intro": "Toutes les questions de ce jeu, la plus difficile d’abord : à revoir à la prochaine séance.",
       "right": "{right} sur {answered} ont bien répondu",
       "topWrong": "Mauvaise réponse la plus choisie ({count}) :"
+    },
+    "cup": {
+      "title": "Coupe du vendredi",
+      "onNow": "En cours, jusqu'à minuit (heure du Caire)",
+      "next": "Prochaine Coupe : {day}",
+      "text": "Une fois par semaine, tous les étudiants du cours jouent les mêmes {questions} questions, {seconds} secondes chacune. Un seul essai. Les trois premiers gagnent des points de cours en plus.",
+      "prizes": "Prix",
+      "prize": "{place}e place : +{points} points",
+      "play": "Jouer la Coupe",
+      "closed": "Ouvre vendredi. Entraînez-vous avec une manche rapide.",
+      "played": "Vous avez joué : {score} points, {right}/{total} bonnes réponses. Les prix sont attribués après minuit.",
+      "board": "Classement de ce vendredi",
+      "boardEmpty": "Personne n'a encore joué. Soyez le premier !",
+      "lastWinners": "Gagnants du {day}"
     }
   },
   "share": {
@@ -5314,7 +5329,8 @@
       "quiz": "J'ai réussi « {quiz} » avec {score} % à la MLOps MENA Academy. J'apprends le MLOps pas à pas. #MLOps #MLOpsMENA",
       "speed": "J'ai marqué {score} points dans une manche rapide à la MLOps MENA Academy. #MLOps #MLOpsMENA",
       "daily": "Défi du jour terminé : {score} points à la MLOps MENA Academy. #MLOps #MLOpsMENA",
-      "live": "J'ai fini n° {rank} sur {players} dans un quiz en direct à la MLOps MENA Academy ({course}). #MLOps #MLOpsMENA"
+      "live": "J'ai fini n° {rank} sur {players} dans un quiz en direct à la MLOps MENA Academy ({course}). #MLOps #MLOpsMENA",
+      "cup": "J'ai marqué {score} points à la Coupe du vendredi de la MLOps MENA Academy. #MLOps #MLOpsMENA"
     },
     "page": {
       "quiz": "{name} a réussi « {quiz} » avec {score} %",
@@ -5327,7 +5343,8 @@
       "gone": "Ce résultat n'est plus partagé",
       "goneText": "L'étudiant a arrêté de le partager, ou le lien est erroné.",
       "browse": "Parcourir les cours",
-      "description": "Un résultat du cours {course} à la MLOps MENA Academy."
+      "description": "Un résultat du cours {course} à la MLOps MENA Academy.",
+      "cup": "{name} a marqué {score} points à la Coupe du vendredi"
     }
   },
   "review": {

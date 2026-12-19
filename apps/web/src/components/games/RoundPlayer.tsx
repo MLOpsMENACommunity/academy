@@ -126,7 +126,7 @@ function Round({ slug, roundId }: { slug: string; roundId: string }) {
     );
   }
   if (!round) return <PageSpinner />;
-  const modeTitle = t(round.mode === 'DAILY' ? 'games.daily.title' : 'games.speed.title');
+  const modeTitle = t(round.mode === 'DAILY' ? 'games.daily.title' : round.mode === 'CUP' ? 'games.cup.title' : 'games.speed.title');
 
   // ------------------------------------------------------------------ finished
   if (round.finished && !result) {
@@ -184,9 +184,9 @@ function Round({ slug, roundId }: { slug: string; roundId: string }) {
           {round.score > 0 && (
             <div className="glass mt-8 rounded-2xl p-5">
               <ShareResult
-                kind={round.mode === 'DAILY' ? 'DAILY' : 'SPEED'}
+                kind={round.mode}
                 sourceId={roundId}
-                caption={t(round.mode === 'DAILY' ? 'share.caption.daily' : 'share.caption.speed', {
+                caption={t(`share.caption.${round.mode.toLowerCase()}`, {
                   score: fmt.format(round.score),
                 })}
               />

@@ -283,7 +283,8 @@
       "LIVE_POLL_CLOSED": "أُغلق هذا التصويت.",
       "LIVE_POLL_ANSWERED": "أجبت عن هذا التصويت من قبل.",
       "LIVE_POLL_INVALID": "اختر خيارًا أو اكتب كلمة.",
-      "LIVE_GAME_OPTION": "اختر أحد الخيارات."
+      "LIVE_GAME_OPTION": "اختر أحد الخيارات.",
+      "GAMES_CUP_CLOSED": "تُفتح كأس الجمعة يوم الجمعة."
     },
     "termsNotice": "بإنشاء حساب فإنك توافق على {terms} و{privacy}.",
     "googleHint": "إذا أنشأت حسابك عبر Google، استخدم «المتابعة باستخدام Google».",
@@ -5299,6 +5300,20 @@
       "intro": "كل أسئلة هذه اللعبة، الأصعب أولًا: تستحق المراجعة في الجلسة القادمة.",
       "right": "أجاب {right} من {answered} إجابة صحيحة",
       "topWrong": "أكثر إجابة خاطئة اختيارًا ({count}):"
+    },
+    "cup": {
+      "title": "كأس الجمعة",
+      "onNow": "مفتوح الآن حتى منتصف الليل بتوقيت القاهرة",
+      "next": "الكأس القادمة: {day}",
+      "text": "مرة كل أسبوع، يلعب كل طلاب الدورة الأسئلة نفسها ({questions} سؤالًا، {seconds} ثانية لكل سؤال). محاولة واحدة فقط، ويفوز أصحاب المراكز الثلاثة الأولى بنقاط إضافية في الدورة.",
+      "prizes": "الجوائز",
+      "prize": "المركز {place}: ‎+{points} نقطة",
+      "play": "العب الكأس",
+      "closed": "تُفتح يوم الجمعة. تدرّب الآن بجولة سريعة.",
+      "played": "لعبت الكأس: {score} نقطة، {right} من {total} إجابات صحيحة. تُوزّع الجوائز بعد منتصف الليل.",
+      "board": "ترتيب هذه الجمعة",
+      "boardEmpty": "لم يلعب أحد بعد. كن الأول!",
+      "lastWinners": "الفائزون يوم {day}"
     }
   },
   "share": {
@@ -5314,7 +5329,8 @@
       "quiz": "اجتزت اختبار \"{quiz}\" بنسبة {score}% في أكاديمية MLOps MENA. أتعلّم MLOps خطوة بخطوة. #MLOps #MLOpsMENA",
       "speed": "حققت {score} نقطة في جولة سريعة في أكاديمية MLOps MENA. #MLOps #MLOpsMENA",
       "daily": "أنهيت تحدي اليوم بـ {score} نقطة في أكاديمية MLOps MENA. #MLOps #MLOpsMENA",
-      "live": "حللت في المركز {rank} من {players} في لعبة أسئلة مباشرة في أكاديمية MLOps MENA ({course}). #MLOps #MLOpsMENA"
+      "live": "حللت في المركز {rank} من {players} في لعبة أسئلة مباشرة في أكاديمية MLOps MENA ({course}). #MLOps #MLOpsMENA",
+      "cup": "حققت {score} نقطة في كأس الجمعة في أكاديمية MLOps MENA. #MLOps #MLOpsMENA"
     },
     "page": {
       "quiz": "اجتاز {name} اختبار \"{quiz}\" بنسبة {score}%",
@@ -5327,7 +5343,8 @@
       "gone": "لم تعد هذه النتيجة مشاركة",
       "goneText": "أوقف الطالب مشاركتها، أو أن الرابط غير صحيح.",
       "browse": "تصفّح الدورات",
-      "description": "نتيجة من دورة {course} في أكاديمية MLOps MENA."
+      "description": "نتيجة من دورة {course} في أكاديمية MLOps MENA.",
+      "cup": "حقق {name} {score} نقطة في كأس الجمعة"
     }
   },
   "review": {

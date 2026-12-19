@@ -19,7 +19,7 @@ function headline(t: ReturnType<typeof createTranslator>, locale: Locale, c: Sha
   if (c.kind === 'QUIZ') return t('share.page.quiz', { name: c.name, quiz, score: c.score });
   const score = new Intl.NumberFormat(intlLocale(locale)).format(c.score);
   if (c.kind === 'LIVE') return t('share.page.live', { name: c.name, rank: c.rank ?? 0, players: c.players ?? 0 });
-  return t(c.kind === 'DAILY' ? 'share.page.daily' : 'share.page.speed', { name: c.name, score });
+  return t(c.kind === 'DAILY' ? 'share.page.daily' : c.kind === 'CUP' ? 'share.page.cup' : 'share.page.speed', { name: c.name, score });
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {

@@ -43,15 +43,15 @@ export class GamesController {
     return this.games.home(user, slug);
   }
 
-  /** 409 GAMES_NOT_READY (fewer than 5 game questions), 409 GAMES_DAILY_LIMIT (speed rounds). DAILY returns today's round if already started. */
+  /** 409 GAMES_NOT_READY (fewer than 5 game questions), 409 GAMES_DAILY_LIMIT (speed rounds), 409 GAMES_CUP_CLOSED (the Cup, not Friday). DAILY and CUP return today's round if already started. */
   @Post('learn/:slug/games/:mode')
   @Throttle(START_LIMIT)
   start(
     @CurrentUser() user: AuthUser,
     @Param('slug') slug: string,
-    @Param('mode', new ParseEnumPipe({ speed: 'speed', daily: 'daily' })) mode: 'speed' | 'daily',
+    @Param('mode', new ParseEnumPipe({ speed: 'speed', daily: 'daily', cup: 'cup' })) mode: 'speed' | 'daily' | 'cup',
   ): Promise<GameRoundDto> {
-    return this.games.start(user, slug, mode === 'daily' ? 'DAILY' : 'SPEED');
+    return this.games.start(user, slug, mode === 'daily' ? 'DAILY' : mode === 'cup' ? 'CUP' : 'SPEED');
   }
 
   @Get('games/rounds/:id')

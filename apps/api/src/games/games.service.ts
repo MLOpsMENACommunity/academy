@@ -8,7 +8,12 @@ import {
   answerPoints,
   isRightPick,
   boardName,
+  cupPrizes,
+  CUP_PRIZES,
   dayStreak,
+  isCupDay,
+  lastCupDay,
+  nextCupDay,
   GAME_DAILY_POINTS_CAP,
   GAME_MIN_QUESTIONS,
   GAME_RULES,
@@ -102,6 +107,17 @@ export class GamesService {
         }),
       ]);
     const daily = todayRounds.find((r) => r.mode === 'DAILY') ?? null;
+    const cupOpen = isCupDay(today);
+    const lastCup = lastCupDay(today);
+    const [cupRound, cupBoard, lastCupBoard] = await Promise.all([
+      cupOpen
+        ? this.prisma.gameRound.findUnique({
+            where: { userId_courseId_mode_dayKey: { userId: user.id, courseId: course.id, mode: 'CUP', dayKey: today } },
+          })
+        : null,
+      cupOpen ? this.cupBoard(course.id, today) : [],
+      this.cupBoard(course.id, lastCup),
+    ]);
     const mySpeed = await this.prisma.gameRound.aggregate({
       where: { userId: user.id, courseId: course.id, mode: 'SPEED', finishedAt: { not: null } },
       _max: { score: true },
@@ -109,6 +125,8 @@ export class GamesService {
     const names = await this.names(course.id, [
       ...speedBest.map((r) => r.userId),
       ...dailyBoard.map((r) => r.userId),
+      ...cupBoard.map((r) => r.userId),
+      ...lastCupBoard.slice(0, 3).map((r) => r.userId),
     ]);
     return {
       course: { slug: course.slug, titleEn: course.titleEn, titleAr: course.titleAr },
@@ -137,6 +155,22 @@ export class GamesService {
         streak: dayStreak(dailyKeys.map((k) => k.dayKey!).filter(Boolean), today),
         board: this.board(dailyBoard, names, user.id),
       },
+      cup: {
+        ...GAME_RULES.CUP,
+        open: cupOpen,
+        dayKey: nextCupDay(today),
+        prizes: [...CUP_PRIZES],
+        round: cupRound && {
+          id: cupRound.id,
+          finished: Boolean(cupRound.finishedAt),
+          score: cupRound.score,
+          correctCount: cupRound.correctCount,
+        },
+        board: this.board(cupBoard, names, user.id),
+        last: lastCupBoard.length
+          ? { dayKey: lastCup, board: this.board(lastCupBoard, names, user.id).filter((r) => r.rank <= 3 || r.me) }
+          : null,
+      },
       pointsToday: pointsToday.reduce((s, e) => s + e.points, 0),
       pointsCap: GAME_DAILY_POINTS_CAP,
       liveGame: live,
@@ -164,8 +198,10 @@ export class GamesService {
       });
     const rules = GAME_RULES[mode];
     let round: GameRound;
-    if (mode === 'DAILY') {
+    if (mode === 'DAILY' || mode === 'CUP') {
       const dayKey = gameDayKey(now);
+      if (mode === 'CUP' && !isCupDay(dayKey))
+        throw new ConflictException({ code: 'GAMES_CUP_CLOSED', message: 'The Friday Cup opens on Friday' });
       const existing = await this.prisma.gameRound.findUnique({
         where: {
           userId_courseId_mode_dayKey: { userId: user.id, courseId: course.id, mode, dayKey },
@@ -179,7 +215,8 @@ export class GamesService {
             courseId: course.id,
             mode,
             dayKey,
-            questionIds: pickQuestions(pool, rules.questions, `${course.id}:${dayKey}`),
+            // Everyone in the course gets the same questions that day (the Cup draws its own set).
+            questionIds: pickQuestions(pool, rules.questions, mode === 'CUP' ? `${course.id}:cup:${dayKey}` : `${course.id}:${dayKey}`),
             startedAt: now,
           },
         });
@@ -344,6 +381,46 @@ export class GamesService {
       question,
       msLeft,
     };
+  }
+
+  /** A Friday Cup's finished rounds, best first (ties: who finished first). */
+  private cupBoard(courseId: string, dayKey: string) {
+    return this.prisma.gameRound.findMany({
+      where: { courseId, mode: 'CUP', dayKey, finishedAt: { not: null } },
+      orderBy: [{ score: 'desc' }, { finishedAt: 'asc' }],
+      take: 50,
+      select: { userId: true, score: true },
+    });
+  }
+
+  /**
+   * Friday Cup prizes (CUP_PRIZES course points for places 1–3, ties share) once the Friday is
+   * over. Idempotent: each prize is the student's total for that Cup, so running again adds
+   * nothing. Cups of the last two weeks are checked, so a missed run catches up.
+   */
+  async awardCups(now = new Date()): Promise<number> {
+    const today = gameDayKey(now);
+    const days = [lastCupDay(today)];
+    days.push(lastCupDay(days[0]!));
+    let added = 0;
+    for (const dayKey of days) {
+      const courses = await this.prisma.gameRound.findMany({
+        where: { mode: 'CUP', dayKey, finishedAt: { not: null } },
+        distinct: ['courseId'],
+        select: { courseId: true },
+      });
+      for (const { courseId } of courses) {
+        const rows = await this.prisma.gameRound.findMany({
+          where: { courseId, mode: 'CUP', dayKey, finishedAt: { not: null } },
+          orderBy: [{ score: 'desc' }, { finishedAt: 'asc' }],
+          take: 20,
+          select: { userId: true, score: true },
+        });
+        for (const p of cupPrizes(rows))
+          added += await this.points.syncGame(p.userId, courseId, POINTS_SOURCES.GAME_CUP, `${courseId}:${dayKey}`, p.points, now);
+      }
+    }
+    return added;
   }
 
   /** This student's rounds in the course started on the Cairo day of `now`. */

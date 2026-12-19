@@ -15,7 +15,7 @@ import { ShareCardsService } from './share-cards.service';
 export class ShareCardsController {
   constructor(private readonly cards: ShareCardsService) {}
 
-  /** Share a passed quiz (QUIZ + submission id) or a finished game (SPEED/DAILY + round id, LIVE + game id). 409 SHARE_NOT_READY. */
+  /** Share a passed quiz (QUIZ + submission id) or a finished game (SPEED/DAILY/CUP + round id, LIVE + game id). 409 SHARE_NOT_READY. */
   @Post()
   @Throttle({ default: { limit: 20, ttl: 60_000 } })
   create(

@@ -2995,6 +2995,7 @@ model PlacementAttempt {
 enum GameMode {
   SPEED
   DAILY
+  CUP
 }
 
 enum LiveGameStatus {
@@ -3013,7 +3014,7 @@ model GameRound {
   courseId     String
   course       Course    @relation(fields: [courseId], references: [id], onDelete: Cascade)
   mode         GameMode
-  /// DAILY: the Cairo date (YYYY-MM-DD) of the challenge; null for speed rounds.
+  /// DAILY and CUP: the Cairo date (YYYY-MM-DD) of the challenge or the Friday Cup; null for speed rounds.
   dayKey       String?
   questionIds  String[]
   /// The question being answered (questionIds.length when finished).
@@ -3144,6 +3145,7 @@ enum ShareKind {
   SPEED
   DAILY
   LIVE
+  CUP
 }
 
 /// A result a student chose to share publicly (LinkedIn, a link): a frozen snapshot behind a

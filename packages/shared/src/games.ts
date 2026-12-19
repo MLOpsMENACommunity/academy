@@ -8,7 +8,7 @@ import { COURSE_TIMEZONE } from './points';
  * true/false only). The rules here are pure so the API, the web app and the tests share them.
  */
 
-export const GAME_MODES = ['SPEED', 'DAILY'] as const;
+export const GAME_MODES = ['SPEED', 'DAILY', 'CUP'] as const;
 export type GameMode = (typeof GAME_MODES)[number];
 export const LIVE_GAME_STATUSES = ['LOBBY', 'QUESTION', 'REVEAL', 'ENDED'] as const;
 export type LiveGameStatus = (typeof LIVE_GAME_STATUSES)[number];
@@ -16,7 +16,16 @@ export type LiveGameStatus = (typeof LIVE_GAME_STATUSES)[number];
 export const GAME_RULES = {
   SPEED: { questions: 10, seconds: 20 },
   DAILY: { questions: 5, seconds: 30 },
+  CUP: { questions: 15, seconds: 20 },
 } as const satisfies Record<GameMode, { questions: number; seconds: number }>;
+
+/**
+ * The Friday Cup: once a week (Friday, Cairo time) every student of the course plays the same
+ * 15 questions, one try. When Friday is over, the top three get course points (on top of the
+ * usual points for right answers).
+ */
+export const CUP_WEEKDAY = 5;
+export const CUP_PRIZES = [15, 10, 5] as const;
 
 /** Fewer questions than this in the course's game pool: the games stay closed. */
 export const GAME_MIN_QUESTIONS = 5;
@@ -93,6 +102,46 @@ export function dayStreak(playedKeys: readonly string[], today: string): number 
     day = previousDayKey(day);
   }
   return n;
+}
+
+/** The day after a YYYY-MM-DD key. */
+export function nextDayKey(key: string): string {
+  const d = new Date(`${key}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + 1);
+  return d.toISOString().slice(0, 10);
+}
+
+/** Whether a YYYY-MM-DD key is a Friday (the Cup's day). */
+export function isCupDay(key: string): boolean {
+  return new Date(`${key}T12:00:00Z`).getUTCDay() === CUP_WEEKDAY;
+}
+
+/** This week's Cup day: today when it is Friday, else the coming Friday. */
+export function nextCupDay(today: string): string {
+  let d = today;
+  while (!isCupDay(d)) d = nextDayKey(d);
+  return d;
+}
+
+/** The last Cup that is over: the latest Friday before today. */
+export function lastCupDay(today: string): string {
+  let d = previousDayKey(today);
+  while (!isCupDay(d)) d = previousDayKey(d);
+  return d;
+}
+
+/** Cup prizes for a final board (sorted best first): equal scores share the place and the prize. */
+export function cupPrizes(rows: readonly { userId: string; score: number }[]): { userId: string; points: number }[] {
+  const out: { userId: string; points: number }[] = [];
+  let rank = 0;
+  let last: number | null = null;
+  rows.forEach((r, i) => {
+    if (r.score !== last) rank = i + 1;
+    last = r.score;
+    const points = r.score > 0 ? CUP_PRIZES[rank - 1] : undefined;
+    if (points) out.push({ userId: r.userId, points });
+  });
+  return out;
 }
 
 /** A small, fast seeded generator (mulberry32) from a string. */
@@ -342,6 +391,21 @@ export interface GamesHomeDto {
     round: { id: string; finished: boolean; score: number; correctCount: number } | null;
     streak: number;
     board: GameBoardRowDto[];
+  };
+  cup: {
+    /** Today is Friday: the Cup is on. */
+    open: boolean;
+    /** Today when open, else the coming Friday. */
+    dayKey: string;
+    seconds: number;
+    questions: number;
+    prizes: number[];
+    /** This Friday's round, if started. */
+    round: { id: string; finished: boolean; score: number; correctCount: number } | null;
+    /** Today's board while open. */
+    board: GameBoardRowDto[];
+    /** The last Cup's top of the board. */
+    last: { dayKey: string; board: GameBoardRowDto[] } | null;
   };
   pointsToday: number;
   pointsCap: number;

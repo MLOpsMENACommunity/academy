@@ -173,7 +173,7 @@ export class PointsService {
    * Quiz games: `source` is GAME_DAY (solo games, one source per course and Cairo day, capped)
    * or LIVE_GAME (one per game). Setting the target again never adds the points twice.
    */
-  async syncGame(userId: string, courseId: string, sourceType: typeof POINTS_SOURCES.GAME_DAY | typeof POINTS_SOURCES.LIVE_GAME, sourceId: string, points: number, now = new Date()): Promise<number> {
+  async syncGame(userId: string, courseId: string, sourceType: typeof POINTS_SOURCES.GAME_DAY | typeof POINTS_SOURCES.LIVE_GAME | typeof POINTS_SOURCES.GAME_CUP, sourceId: string, points: number, now = new Date()): Promise<number> {
     if (points > 0 && !(await this.active(userId))) return 0;
     return this.syncSource({ userId, courseId, sourceType, sourceId, reason: 'GAME' }, points, now);
   }

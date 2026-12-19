@@ -283,7 +283,8 @@
       "LIVE_POLL_CLOSED": "This poll is closed.",
       "LIVE_POLL_ANSWERED": "You already answered this poll.",
       "LIVE_POLL_INVALID": "Pick an option or type a word.",
-      "LIVE_GAME_OPTION": "Pick one of the options."
+      "LIVE_GAME_OPTION": "Pick one of the options.",
+      "GAMES_CUP_CLOSED": "The Friday Cup opens on Friday."
     },
     "termsNotice": "By creating an account you agree to the {terms} and {privacy}.",
     "googleHint": "If you signed up with Google, use “Continue with Google”.",
@@ -5299,6 +5300,20 @@
       "intro": "Every question of this game, the hardest first: worth going over in the next session.",
       "right": "{right} of {answered} got it right",
       "topWrong": "Most picked wrong answer ({count}):"
+    },
+    "cup": {
+      "title": "Friday Cup",
+      "onNow": "On now, until midnight Cairo time",
+      "next": "Next Cup: {day}",
+      "text": "Once a week, everyone in the course plays the same {questions} questions, {seconds} seconds each. One try. The top three win extra course points.",
+      "prizes": "Prizes",
+      "prize": "Place {place}: +{points} points",
+      "play": "Play the Cup",
+      "closed": "Opens on Friday. Warm up with a speed round.",
+      "played": "You played: {score} points, {right}/{total} right. Prizes go out after midnight.",
+      "board": "This Friday's board",
+      "boardEmpty": "No one has played yet. Be the first!",
+      "lastWinners": "Winners of {day}"
     }
   },
   "share": {
@@ -5314,7 +5329,8 @@
       "quiz": "I passed \"{quiz}\" with {score}% at MLOps MENA Academy. Learning MLOps step by step. #MLOps #MLOpsMENA",
       "speed": "I scored {score} points in a speed round at MLOps MENA Academy. #MLOps #MLOpsMENA",
       "daily": "Today's daily challenge done: {score} points at MLOps MENA Academy. #MLOps #MLOpsMENA",
-      "live": "I finished #{rank} of {players} in a live quiz game at MLOps MENA Academy ({course}). #MLOps #MLOpsMENA"
+      "live": "I finished #{rank} of {players} in a live quiz game at MLOps MENA Academy ({course}). #MLOps #MLOpsMENA",
+      "cup": "I scored {score} points in the Friday Cup at MLOps MENA Academy. #MLOps #MLOpsMENA"
     },
     "page": {
       "quiz": "{name} passed \"{quiz}\" with {score}%",
@@ -5327,7 +5343,8 @@
       "gone": "This result is no longer shared",
       "goneText": "The student stopped sharing it, or the link is wrong.",
       "browse": "Browse courses",
-      "description": "A result from {course} at MLOps MENA Academy."
+      "description": "A result from {course} at MLOps MENA Academy.",
+      "cup": "{name} scored {score} points in the Friday Cup"
     }
   },
   "review": {
