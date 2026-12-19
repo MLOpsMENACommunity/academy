@@ -5,6 +5,7 @@ import { ENV } from '../src/config/config.module';
 import type { Env } from '../src/config/env';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { TELEGRAM_FETCH } from '../src/telegram/telegram-api';
+import { PaymentAlertsService, paymentAlerts } from '../src/telegram/payment-alerts.service';
 import { TelegramService } from '../src/telegram/telegram.service';
 import { createCourse, createTestApp, createUser } from './helpers';
 
@@ -335,5 +336,45 @@ describe('Telegram course groups (e2e)', () => {
     await app.get(AccountService).deleteByAdmin(student.id, student.email, (await createUser(app, prisma, { role: 'ADMIN' })).id);
     expect(await prisma.profile.findUnique({ where: { userId: student.id }, select: { telegramUserId: true, telegramLinkedAt: true } })).toEqual({ telegramUserId: null, telegramLinkedAt: null });
     expect(await prisma.telegramJoinRequest.count({ where: { telegramUserId: BigInt(id) } })).toBe(0);
+  });
+
+  it('sends payment alerts only to finance and super admins who connected Telegram, in their language', async () => {
+    const linked = async (opts: Parameters<typeof createUser>[2], locale: 'en' | 'ar' = 'en') => {
+      const u = await createUser(app, prisma, opts);
+      const id = tgId();
+      await prisma.user.update({ where: { id: u.id }, data: { locale, profile: { update: { telegramUserId: BigInt(id) } } } });
+      return id;
+    };
+    const finance = await linked({ role: 'ADMIN', adminPermissions: ['FINANCE'] }, 'ar');
+    const academic = await linked({ role: 'ADMIN', adminPermissions: ['ACADEMIC'] });
+    const student = await linked({});
+    await createUser(app, prisma, { role: 'ADMIN', adminPermissions: ['FINANCE'] }); // not connected
+
+    const sent = await app.get(PaymentAlertsService).send(paymentAlerts.courseProof({ titleEn: 'MLOps 101', titleAr: 'إم إل أوبس ١٠١' }, 1500, 'EGP', 'INSTAPAY', 'app1'));
+    const to = called('sendMessage').map((c) => c.params.chat_id);
+    expect(to).toContain(finance);
+    expect(to).not.toContain(academic);
+    expect(to).not.toContain(student);
+    expect(sent).toBe(to.length);
+    const msg = called('sendMessage').find((c) => c.params.chat_id === finance)!.params.text as string;
+    expect(msg).toContain('إم إل أوبس ١٠١');
+    expect(msg).toContain('1,500 EGP');
+    expect(msg).toMatch(/\/ar\/admin\/applications\/app1$/);
+    // Never the student's personal details.
+    expect(msg).not.toContain('+20');
+
+    // The optional team chat gets it too, in English and Arabic.
+    const env = app.get<Env>(ENV);
+    env.TELEGRAM_ALERTS_CHAT_ID = '-100777';
+    try {
+      calls = [];
+      await app.get(PaymentAlertsService).send(paymentAlerts.cardNeedsRefund('app2'));
+      const team = called('sendMessage').find((c) => c.params.chat_id === -100777)!.params.text as string;
+      expect(team).toContain('needs a refund');
+      expect(team).toContain('تحتاج إلى استرداد');
+      expect(team).toMatch(/\/en\/admin\/applications\/app2$/);
+    } finally {
+      env.TELEGRAM_ALERTS_CHAT_ID = undefined;
+    }
   });
 });

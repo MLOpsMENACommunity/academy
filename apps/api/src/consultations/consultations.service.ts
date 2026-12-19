@@ -57,6 +57,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { SettingsService } from '../settings/settings.service';
 import { detectFileType, MAX_UPLOAD_BYTES } from '../storage/file-type';
 import { SIGNED_URL_TTL_SECONDS, StorageService } from '../storage/storage.service';
+import { PaymentAlertsService, paymentAlerts } from '../telegram/payment-alerts.service';
 import { ConsultationCouponsService } from './consultation-coupons.service';
 import { GOOGLE_CALENDAR_EVENT_SCOPES_ACCEPTED, GoogleCalendar, GoogleCalendarExpired } from './google-calendar';
 
@@ -207,6 +208,7 @@ export class ConsultationsService {
     private readonly storage: StorageService,
     private readonly google: GoogleCalendar,
     private readonly coupons: ConsultationCouponsService,
+    private readonly alerts: PaymentAlertsService,
     @Inject(ENV) private readonly env: Env,
   ) {}
 
@@ -394,6 +396,7 @@ export class ConsultationsService {
     if (!mime) throw new BadRequestException({ code: 'FILE_TYPE', message: 'Upload a JPG, PNG or PDF file' });
     const key = await this.storage.put('payments', file.buffer, mime);
     let id: string;
+    let paid = price;
     try {
       id = await this.prisma.$transaction(async (tx) => {
         // Under a lock on the student: parallel uploads can't get past the limit.
@@ -418,6 +421,7 @@ export class ConsultationsService {
           coupon = r.coupon;
           discount = r.discount;
         }
+        paid = price - discount;
         const created = await this.createWithReference(tx, {
           consultantId: p.id,
           studentId: session.id,
@@ -440,6 +444,7 @@ export class ConsultationsService {
         });
         const b = await tx.consultationBooking.findUniqueOrThrow({ where: { id: created.id }, include: bookingInclude });
         await this.outbox.enqueue([this.studentEmail(b, 'received', `consultation-received:${b.id}`)], tx);
+        await this.expertNewBooking(tx, b);
         return created.id;
       });
     } catch (err) {
@@ -460,6 +465,7 @@ export class ConsultationsService {
         ['FINANCE'],
       )
       .catch(() => undefined);
+    void this.alerts.send(paymentAlerts.consultationProof({ en: p.instructor.name, ar: p.instructor.nameAr || p.instructor.name }, durationMin, paid, input.method));
     return this.mine(session, id);
   }
 
@@ -967,6 +973,54 @@ export class ConsultationsService {
     });
     this.outbox.kick();
     return held;
+  }
+
+  /**
+   * Tells the expert, by email and in the app, that someone booked and paid for a call with them
+   * (the payment is under the academy's review; the confirmation with the link follows).
+   */
+  private async expertNewBooking(tx: Prisma.TransactionClient, b: Booking): Promise<void> {
+    const to = this.recipient(b, 'expert');
+    if (!to) return;
+    const when = (l: Locale) => (b.requestedStartsAt ? formatDueAt(b.requestedStartsAt, l, b.consultant.timezone) : '');
+    const session = (l: Locale) => (l === 'ar' ? b.offeringNameAr || b.offeringNameEn : b.offeringNameEn) ?? '';
+    await this.outbox.enqueue(
+      [
+        {
+          userId: to.id,
+          locale: to.locale,
+          category: 'consultation',
+          lane: 'transactional',
+          dedupeKey: `consultation-new-booking:${b.id}`,
+          template: {
+            name: 'consultationNewBooking',
+            studentName: studentName(b.student, to.locale),
+            session: session(to.locale),
+            durationMin: b.durationMin,
+            when: when(to.locale),
+            note: b.note ?? '',
+            reference: b.reference,
+            url: this.bookingUrl(b, 'expert', to.locale),
+          },
+        },
+      ],
+      tx,
+    );
+    const name = { en: studentName(b.student, 'en'), ar: studentName(b.student, 'ar') };
+    const whenEn = when('en');
+    const whenAr = when('ar');
+    await this.notifications.create(
+      to.id,
+      {
+        type: 'consultation.new_booking',
+        titleEn: `New booking: ${name.en} booked a ${b.durationMin}-minute call with you`,
+        titleAr: `حجز جديد: حجز ${name.ar} مكالمة ${b.durationMin} دقيقة معك`,
+        bodyEn: `${whenEn ? `Requested time: ${whenEn}. ` : ''}They paid; the academy is checking the payment, then you get the confirmation and meeting link.`,
+        bodyAr: `${whenAr ? `الموعد المطلوب: ${whenAr}. ` : ''}تم الدفع، ويراجع فريق الأكاديمية الدفع، ثم يصلك التأكيد ورابط المكالمة.`,
+        link: '/consultations/expert',
+      },
+      tx,
+    );
   }
 
   /** The student's email and notification about a reviewed payment. */
