@@ -665,7 +665,12 @@ the retention period (Settings, default 180 days); the student is told and can u
    set). When Admin → Settings has an **InstaPay payment link** (https on `ipn.eg` or `instapay.eg`,
    e.g. `https://ipn.eg/S/name/instapay/AbC123`), the InstaPay box also has an **Open in InstaPay**
    button and a QR code made from that link (scan it with a phone on a computer). Without a link,
-   neither is shown.
+   neither is shown. When the InstaPay handle in Settings is itself such a link, it shows as a tappable
+   link (opens the InstaPay app) instead of a Copy box.
+   **Payments only while the course is Open:** when a course is Coming soon or Closed, students already
+   accepted see "This course isn't taking payments right now" instead of the payment box, and the API
+   refuses transfer proofs, coupons and online checkouts (`409 PAYMENTS_PAUSED`). To let late payers in,
+   reopen the course. A Fawry reference issued before still settles if paid.
 2. The student pays outside the academy, then submits proof: method, amount, transaction reference,
    sender name and phone/handle, date paid, and a screenshot (JPG, PNG or PDF, 5 MB). 10 a minute.
 3. Admin → Payments (FINANCE): pending proofs with flags for **duplicate reference**, **duplicate
@@ -2253,6 +2258,7 @@ One entry per pull request in the academy repository. Newest first.
 
 | PR | Change | Status |
 |---|---|---|
+| #TBD | **No payments on Coming soon or Closed courses; tappable InstaPay link** ([4.5](#45-payments-paid-courses)): accepted applicants of a course that is not Open no longer see the payment box and the API refuses their transfer proof, coupon or online checkout (`409 PAYMENTS_PAUSED`; `paymentsPaused` on the payment instructions). An InstaPay handle that is a payment link shows as a link instead of Copy. No migration (en/ar/fr) | Pending |
 | #209 | **Speakers ask to offer consultations and run them themselves** ([9.5](#95-consultations-paid-11-calls)): a speaker asks from `/consultations/expert` (card on `/speaker`); SPEAKERS admins approve or deny with a reason in Admin → Consultations → Experts (in-app notices only, no emails). Approved experts show or hide themselves on `/consultations` and make their own promo codes (their calls only, up to 20); admins see which codes the expert made. New `GET/POST /api/consultations/expert/application`, `PUT /api/consultations/expert/listing`, `GET/POST/PUT/DELETE /api/consultations/expert/coupons`, `POST /api/admin/consultations/experts/:instructorId/decision`. Migration `20261230090000_consultant_applications` (status, request and decision columns on `ConsultantProfile`, existing experts approved; `createdByExpert` on `ConsultationCoupon`) (en/ar/fr) | Pending |
 | #210 | **Payment alerts on Telegram and new-booking emails to experts** ([11.2](#112-telegram-course-groups), [9.5](#95-consultations-paid-11-calls)): FINANCE and SUPER admins who connected Telegram get a bot message for every course transfer proof, confirmed card payment, card payment needing a refund and consultation payment (course or expert, amount, link; no student details). The expert now gets the `consultationNewBooking` email and an in-app notification as soon as someone books and pays, not only after approval. No migration (en/ar/fr) | Pending |
 | #205 | **Free sample lessons** ([2.1](#21-course-catalog-and-course-pages)): a lesson marked **Free sample lesson** in Admin → Courses → Sessions (YouTube or reading only) shows under **Try a free lesson** on the course page and opens for anyone at `/courses/<slug>/lessons/<order>`, ending with a call to enrol. New public `GET /api/courses/:slug/lessons/:order/preview`. Migration `20261229090000_free_preview_lessons` (`CourseSession.freePreview`, default false) (en/ar/fr) | Pending |

@@ -655,6 +655,7 @@
     "goToCourse": "Aller au cours"
   },
   "payment": {
+    "paused": "Ce cours n'accepte pas de paiement pour le moment : merci de ne rien envoyer. Nous vous préviendrons dès son ouverture.",
     "title": "Paiement",
     "amountDue": "Montant dû",
     "howTo": "Comment payer",
@@ -690,6 +691,7 @@
     "statusLabel": "Statut",
     "rejectedReason": "Motif : {reason}",
     "errors": {
+      "PAYMENTS_PAUSED": "Ce cours n'accepte pas de paiement pour le moment.",
       "NOT_AWAITING_PAYMENT": "Cette candidature n'attend pas de paiement.",
       "GOOGLE_EMAIL_REQUIRED": "Ajoutez d'abord l'e-mail de votre compte Google à votre profil.",
       "FILE_TYPE": "Téléversez un fichier JPG, PNG ou PDF.",
@@ -735,6 +737,7 @@
         "COUPON_USED_UP": "Ce code a été utilisé le nombre maximal de fois.",
         "COUPON_NO_DISCOUNT": "Ce code ne donne aucune réduction sur ce cours.",
         "COUPON_LOCKED": "Un paiement Fawry est en attente, le code ne peut donc pas être modifié maintenant. Payez la référence Fawry, ou attendez qu'elle expire.",
+        "PAYMENTS_PAUSED": "Ce cours n'accepte pas de paiement pour le moment.",
         "NOT_AWAITING_PAYMENT": "Le code ne peut plus être modifié après l'envoi d'un paiement."
       }
     }
