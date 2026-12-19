@@ -91,6 +91,10 @@ export interface PaymentInstructionsDto {
   currency: string;
   instapayHandle: string;
   instapayName: string;
+  /** The InstaPay payment link that opens the app ('' when not set). */
+  instapayLink: string;
+  /** A QR code of instapayLink, as an SVG data URL (null without a link). */
+  instapayQr: string | null;
   vodafoneCashNumber: string;
   vodafoneCashName: string;
   /** Empty when not set: the page then points to the contact page instead. */

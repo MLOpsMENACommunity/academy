@@ -666,7 +666,10 @@ the retention period (Settings, default 180 days); the student is told and can u
 
 1. When accepted, the student sees **Complete payment** with the amount and the academy's InstaPay
    handle and/or Vodafone Cash number (from Settings; a method is offered only once its details are
-   set).
+   set). When Admin → Settings has an **InstaPay payment link** (https on `ipn.eg` or `instapay.eg`,
+   e.g. `https://ipn.eg/S/name/instapay/AbC123`), the InstaPay box also has an **Open in InstaPay**
+   button and a QR code made from that link (scan it with a phone on a computer). Without a link,
+   neither is shown.
 2. The student pays outside the academy, then submits proof: method, amount, transaction reference,
    sender name and phone/handle, date paid, and a screenshot (JPG, PNG or PDF, 5 MB). 10 a minute.
 3. Admin → Payments (FINANCE): pending proofs with flags for **duplicate reference**, **duplicate
@@ -1801,7 +1804,8 @@ The wallet numbers and names live in Admin → Settings (the database), never in
    price and the request form after step 1. Signing in from step 3 comes back with the same
    session and time (`?session=…&time=…`).
 3. **Paying:** a signed-in student, after picking a time, picks a wallet (InstaPay, Vodafone Cash,
-   Orange Cash or e& money, each shown once its number is set in Settings), sends the amount,
+   Orange Cash or e& money, each shown once its number is set in Settings), sends the amount
+   (picking InstaPay shows **Open in InstaPay** and the QR code when the link is set in Settings),
    and uploads the transfer screenshot (JPG, PNG or PDF, up to 5 MB) with an optional reference
    and a note for the expert. The booking is **Payment being checked**; the student gets
    `consultationPayment` (received) and FINANCE admins an in-app notification. At most 3 calls
@@ -1948,7 +1952,7 @@ on their first section. The sections:
 | Media | CONTENT | Upload images and set course and session covers, speaker photos, recording and playlist links; no student data |
 | Team | SUPER | Admins and their presets ([ADMIN-ROLES.md](ADMIN-ROLES.md)) |
 | Team payments | TEAM_PAYMENTS only (not SUPER) | The community team's payment details, encrypted (below) |
-| Settings | SUPER | Promotion banner, payment details, support email and WhatsApp, live link window (60 min), retention days (180), session points (5), certificate points (50), session team emails, speaker booking limit (2) and cancel window (3 days) |
+| Settings | SUPER | Promotion banner, payment details (with the InstaPay payment link), support email and WhatsApp, live link window (60 min), retention days (180), session points (5), certificate points (50), session team emails, speaker booking limit (2) and cancel window (3 days) |
 | Audit | SUPER | Every admin action with who, when and ids (filterable) |
 
 **Course tabs** (Admin → Courses → course): Details (ACADEMIC), Questions (ACADEMIC), Applications
@@ -2312,8 +2316,9 @@ One entry per pull request in the academy repository. Newest first.
 
 | PR | Change | Status |
 |---|---|---|
-| — | **Profile pages redesign** ([2.4](#24-speakers), [8.6](#86-student-public-pages)): one layout for speaker pages, students' public pages, the top of expert pages and My profile: moving cover in the logo colours, photo in a turning colour ring, role tags, count-up counters, section links, cards that rise in, skill bars that fill in, a journey timeline and the logo loader while loading (reduced motion = still). New: speaker **Skills** in Admin → Speakers (chips on speaker and expert pages), and **Show my skills and tools** on the student public page (off by default). Migration `20261227090000_profile_skills` (`Instructor.skills`, `PublicProfile.showSkills`) (en/ar/fr) | Pending |
+| #212 | **Profile pages redesign** ([2.4](#24-speakers), [8.6](#86-student-public-pages)): one layout for speaker pages, students' public pages, the top of expert pages and My profile: moving cover in the logo colours, photo in a turning colour ring, role tags, count-up counters, section links, cards that rise in, skill bars that fill in, a journey timeline and the logo loader while loading (reduced motion = still). New: speaker **Skills** in Admin → Speakers (chips on speaker and expert pages), and **Show my skills and tools** on the student public page (off by default). Migration `20261227090000_profile_skills` (`Instructor.skills`, `PublicProfile.showSkills`) (en/ar/fr) | Pending |
 | #198 | **Quiz games** ([8.2](#82-quiz-games)): a speed round, a daily challenge and Kahoot-style live games built from the questions of quizzes marked **Use in games** (single choice and true/false; not certificate quizzes). Server-timed answers, streaks, boards, up to 20 course points a day from solo games and points for live game players (new ledger reason `GAME`). Teaching → **Games** tab hosts a live game with a 6-digit PIN; students join at `/play`; live screens update over server-sent events. Live game extras: teams (2–4, average score), quick polls and word clouds, multiple-select questions, and a "most missed questions" report. Glass look with animation and the community stickers. Migrations `20261226090000_quiz_games` (tables `GameRound`, `LiveGame`, `LiveGamePlayer`, `LiveGameAnswer`; `Assessment.useInGames`; `PointsReason` gains `GAME`) `20261226100000_live_game_extras` (`LiveGame.teams/pollId`, `LiveGamePlayer.team`, `LiveGameAnswer.optionIds`, tables `LivePoll`, `LivePollAnswer`) `20261226110000_share_cards` (table `ShareCard`) `20261226120000_review_cards` (table `ReviewDone`) `20261226130000_friday_cup` (`GameMode` and `ShareKind` gain `CUP`) `20261226140000_academy_board` (`Profile.showOnAcademyBoard`) and `20261226150000_public_profiles` (table `PublicProfile`). Friday Cup: a weekly round with the same questions for everyone and +15/+10/+5 points for the top three. Academy leaderboard ([8.5](#85-academy-leaderboard)): `/leaderboard`, points from all courses this month or all time, its own opt-in, admin on/off switch. Student public pages ([8.6](#86-student-public-pages)): `/u/{handle}` with photo, headline, bio, links, certificates, badges and points, off by default, admin take-down. Review cards ([8.4](#84-review-cards)): Profile → Review lists the questions missed in quizzes and games by topic, with Got it; game data added to the personal data export. Share on LinkedIn ([8.3](#83-share-a-result-on-linkedin)): passed quizzes and game results get a public page with a LinkedIn picture, a copied caption and Stop sharing (en/ar/fr) | Pending |
+| #208 | **InstaPay link and QR code** ([4.5](#45-payments-paid-courses), [9.5](#95-consultations-paid-11-calls)): new Admin → Settings → Payment details field **InstaPay payment link** (SUPER; only https links on `ipn.eg` / `instapay.eg`). When set, the course payment step and the consultation payment step show **Open in InstaPay** and a QR code generated from the link by the API (`instapayLink`, `instapayQr` on the payment instructions; `link`, `qr` on consultation InstaPay methods). No migration (stored as a new Setting key) (en/ar/fr) | Pending |
 | #204 | **Book a consultation on speaker pages** ([2.4](#24-speakers)): a speaker who is listed on /consultations gets a **Book a consultation** box right under their bio on `/speakers/<slug>`, opening their consultations page. `GET /api/speakers/:slug` returns `consultations: boolean`. No migration (en/ar/fr) | Pending |
 | #203 | **Team payments on the internal site** ([11](#11-the-admin-panel)): new server-to-server `POST /api/internal/team-payments/lookup` (new optional env `TEAM_LOOKUP_TOKEN`; off without it) so the internal site's Board sees a member's payment details on their profile; each lookup is in the audit log with who looked. No migration | Pending |
 | #201 | **No crash after a deploy** ([2](#2-public-site)): a tab opened before a deploy that opened another page (e.g. Live → Recordings) showed "Application error: a client-side exception"; the page now reloads once by itself and shows the new version. Other browser-side page crashes show a "This page didn't load" message with a reload button (en/ar/fr). No migration | Pending |
