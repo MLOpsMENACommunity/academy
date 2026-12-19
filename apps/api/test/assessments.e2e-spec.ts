@@ -293,6 +293,77 @@ describe('assessments (e2e)', () => {
     expect(late.body.late).toBe(true);
   });
 
+  it('runs a per-question timer on the server: one question at a time, late answers dropped, expired ones skipped', async () => {
+    const { course, admin, student, other } = await setup();
+    const quiz = await createAssessment(course.id, admin.cookie, quizInput({ secondsPerQuestion: 20, shuffle: true }));
+    const key = new Map(quiz.questions.map((q) => [q.id, q.options.filter((o) => o.correct).map((o) => o.id)]));
+    const base = `/api/learn/${course.slug}/assessments/${quiz.id}`;
+    expect((await http().get(base).set('Cookie', student.cookie).expect(200)).body.secondsPerQuestion).toBe(20);
+
+    // Only the question on screen is sent, with its own deadline and the student's watermark.
+    const start = (await http().post(`${base}/start`).set('Cookie', student.cookie).expect(200)).body;
+    expect(start.questions).toHaveLength(1);
+    expect(start.paced).toMatchObject({ index: 0, total: 3, secondsPerQuestion: 20 });
+    expect(new Date(start.paced.questionDeadline).getTime() - new Date(start.startedAt).getTime()).toBe(20_000);
+    expect(start.watermark).toContain(student.email);
+    // The whole quiz can't be submitted in one go: only answers given in time count.
+    const first = start.questions[0];
+    const second = (await http().post(`${base}/answer`).set('Cookie', student.cookie).send({ questionId: first.id, answer: key.get(first.id) }).expect(200)).body;
+    expect(second.result).toBeNull();
+    expect(second.attempt.paced.index).toBe(1);
+    // Answering an old question again changes nothing.
+    await http().post(`${base}/answer`).set('Cookie', student.cookie).send({ questionId: first.id, answer: [] }).expect(200);
+
+    // The second question's time runs out (the student was away): its late answer is dropped.
+    const q2 = second.attempt.questions[0];
+    await prisma.submission.update({ where: { id: start.submissionId }, data: { questionStartedAt: new Date(Date.now() - 30_000) } });
+    const third = (await http().post(`${base}/answer`).set('Cookie', student.cookie).send({ questionId: q2.id, answer: key.get(q2.id) }).expect(200)).body;
+    expect(third.attempt.paced.index).toBe(2);
+    const q3 = third.attempt.questions[0];
+    expect(q3.id).not.toBe(q2.id);
+    const done = (await http().post(`${base}/answer`).set('Cookie', student.cookie).send({ questionId: q3.id, answer: key.get(q3.id) }).expect(200)).body;
+    expect(done.attempt).toBeNull();
+    const weight = new Map([[quiz.questions[0]!.id, 1], [quiz.questions[1]!.id, 2], [quiz.questions[2]!.id, 3]]);
+    const expected = ((weight.get(first.id)! + weight.get(q3.id)!) / 6) * 60;
+    expect(done.result.score).toBeCloseTo(expected, 5);
+    const stored = await prisma.submission.findUniqueOrThrow({ where: { id: start.submissionId } });
+    expect(Object.keys(stored.answers as object)).not.toContain(q2.id);
+
+    // An attempt abandoned mid-way is closed later and graded on the answers it has.
+    const s2 = (await http().post(`${base}/start`).set('Cookie', other.cookie).expect(200)).body;
+    const o1 = s2.questions[0];
+    await http().post(`${base}/answer`).set('Cookie', other.cookie).send({ questionId: o1.id, answer: key.get(o1.id) }).expect(200);
+    await prisma.submission.update({ where: { id: s2.submissionId }, data: { startedAt: new Date(Date.now() - 10 * 60_000) } });
+    const after = (await http().get(base).set('Cookie', other.cookie).expect(200)).body;
+    expect(after).toMatchObject({ inProgress: null });
+    expect(after.score).toBeCloseTo((weight.get(o1.id)! / 6) * 60, 5);
+
+    // Untimed quizzes refuse the per-question endpoint.
+    const plain = await createAssessment(course.id, admin.cookie, quizInput());
+    await http().post(`/api/learn/${course.slug}/assessments/${plain.id}/start`).set('Cookie', student.cookie).expect(200);
+    expect((await http().post(`/api/learn/${course.slug}/assessments/${plain.id}/answer`).set('Cookie', student.cookie).send({ questionId: 'x', answer: [] }).expect(400)).body.code).toBe('NOT_TIMED');
+  });
+
+  it('records quiz integrity signals on the open attempt for the gradebook (deduplicated)', async () => {
+    const { course, admin, student } = await setup();
+    const quiz = await createAssessment(course.id, admin.cookie, quizInput());
+    const base = `/api/learn/${course.slug}/assessments/${quiz.id}`;
+    // Nothing open yet: nothing recorded.
+    await http().post(`${base}/integrity`).set('Cookie', student.cookie).send({ kind: 'COPY' }).expect(204);
+    const start = (await http().post(`${base}/start`).set('Cookie', student.cookie).expect(200)).body;
+    await http().post(`${base}/integrity`).set('Cookie', student.cookie).send({ kind: 'PAGE_LEFT' }).expect(204);
+    await http().post(`${base}/integrity`).set('Cookie', student.cookie).send({ kind: 'PAGE_LEFT' }).expect(204);
+    await http().post(`${base}/integrity`).set('Cookie', student.cookie).send({ kind: 'SCREENSHOT' }).expect(204);
+    await http().post(`${base}/integrity`).set('Cookie', student.cookie).send({ kind: 'NOPE' }).expect(400);
+    expect(await prisma.submission.findUniqueOrThrow({ where: { id: start.submissionId } })).toMatchObject({ pageLeftCount: 1, copyCount: 0, screenshotCount: 1 });
+    // A later one (past the dedupe window) counts again.
+    await prisma.submission.update({ where: { id: start.submissionId }, data: { pageLeftAt: new Date(Date.now() - 60_000) } });
+    await http().post(`${base}/integrity`).set('Cookie', student.cookie).send({ kind: 'PAGE_LEFT' }).expect(204);
+
+    const book = (await http().get(`/api/admin/assessments/${quiz.id}/submissions`).set('Cookie', admin.cookie).expect(200)).body;
+    expect(book.rows.find((r: { userId: string }) => r.userId === student.id).integrity).toEqual({ PAGE_LEFT: 2, COPY: 0, SCREENSHOT: 1 });
+  });
+
   it('takes GitHub labs only from public repositories, and flags ones it could not check', async () => {
     const { course, admin, student, other } = await setup();
     const lab = await createAssessment(course.id, admin.cookie, { type: 'LAB', status: 'PUBLISHED', titleEn: 'Lab 1', titleAr: 'المختبر ١', submissionKind: 'GITHUB_REPO', maxPoints: 10 });

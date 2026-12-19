@@ -1799,6 +1799,7 @@
         "timeLimit": "Durée limite (minutes)",
         "timeLimitHint": "Vide = sans limite. Vérifiée côté serveur.",
         "shuffle": "Mélanger les questions et les options à chaque tentative",
+        "shuffleHint": "Recommandé : chaque étudiant reçoit les questions et les réponses dans un ordre différent, une capture d'écran n'aide donc personne d'autre.",
         "save": "Enregistrer l’évaluation",
         "errors": {
           "questions": "Ajoutez au moins une question avant de publier.",
@@ -1820,6 +1821,8 @@
         "practicePresetApplied": "Paramètres d’examen d’entraînement appliqués. Vérifiez le nombre tiré et la durée limite, puis enregistrez.",
         "drawCount": "Questions par tentative",
         "drawCountHint": "Vide = toutes les questions. Sinon chaque tentative tire ce nombre parmi les questions ci-dessous (une banque de questions).",
+        "secondsPerQuestion": "Secondes par question",
+        "secondsPerQuestionHint": "Vide = pas de chronomètre par question. Sinon, les étudiants voient une question à la fois, sans retour en arrière, et une question se termine quand son temps est écoulé (10–600).",
         "balanceByTopic": "Équilibrer le tirage entre les thèmes (chaque thème en proportion de son nombre de questions)"
       },
       "builder": {
@@ -1889,7 +1892,13 @@
         "open": "Ouvrir",
         "file": "PDF",
         "none": "Aucun étudiant ne correspond.",
-        "by": "par {name}"
+        "by": "par {name}",
+        "integrity": {
+          "hint": "Triche possible, signalée par le navigateur de l'étudiant pendant le quiz : un indice, pas une preuve.",
+          "PAGE_LEFT": "A quitté la page : {count}",
+          "COPY": "Tentatives de copie : {count}",
+          "SCREENSHOT": "Touches de capture d'écran : {count}"
+        }
       },
       "grading": {
         "title": "Rendu",
@@ -3926,6 +3935,7 @@
       "review": "Relire et rendre",
       "submit": "Rendre les réponses",
       "timeLeft": "Temps restant",
+      "timeSpent": "Temps écoulé",
       "timeUp": "Temps écoulé : envoi de vos réponses…",
       "secondsLeft": "{seconds} secondes restantes",
       "unanswered": "Pas encore répondu.",
@@ -4006,7 +4016,20 @@
     "true": "Vrai",
     "false": "Faux",
     "practice": "Examen blanc",
-    "drawnFromBank": "Chaque tentative tire des questions différentes d'une banque de questions."
+    "drawnFromBank": "Chaque tentative tire des questions différentes d'une banque de questions.",
+    "guard": {
+      "copy": "Copier les questions du quiz n'est pas autorisé. L'équipe du cours voit les tentatives de copie.",
+      "hiddenTitle": "Questions masquées",
+      "hiddenLeft": "Vous avez quitté la page du quiz : les questions ont été masquées. L'équipe du cours voit combien de fois cela arrive. Le chronomètre continue.",
+      "hiddenScreenshot": "Une touche de capture d'écran a été pressée : les questions ont été masquées. Les captures des quiz ne sont pas autorisées, et chaque question affiche votre nom et votre e-mail.",
+      "continue": "Reprendre le quiz"
+    },
+    "paced": {
+      "questionTime": "Temps pour cette question",
+      "noGoingBack": "Une question à la fois. Impossible de revenir à une question.",
+      "finish": "Terminer le quiz",
+      "perQuestion": "{seconds} secondes par question, une à la fois"
+    }
   },
   "points": {
     "title": "Points et badges",

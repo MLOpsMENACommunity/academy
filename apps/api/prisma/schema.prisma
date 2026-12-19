@@ -606,34 +606,34 @@ model SkillRating {
 
 /// A course instructor or a live-session speaker (one person, one public page at /speakers/{slug}).
 model Instructor {
-  id            String   @id @default(cuid())
+  id                 String   @id @default(cuid())
   /// Public page /speakers/{slug}. Null only for rows created before speaker pages existed.
-  slug          String?  @unique
+  slug               String?  @unique
   /// Former slugs: their pages redirect to the current one.
-  previousSlugs String[] @default([])
-  name          String
-  nameAr        String?
-  titleEn       String
-  titleAr       String?
-  bioEn         String
-  bioAr         String?
+  previousSlugs      String[] @default([])
+  name               String
+  nameAr             String?
+  titleEn            String
+  titleAr            String?
+  bioEn              String
+  bioAr              String?
   /// http(s) URL or a site path under /speakers/.
-  photoUrl      String?
-  linkedinUrl   String?
-  githubUrl     String?
+  photoUrl           String?
+  linkedinUrl        String?
+  githubUrl          String?
   /// Admin → Speakers "Show on the speakers page": listed on /speakers even with no public course or session yet.
-  showOnSpeakersPage Boolean @default(false)
+  showOnSpeakersPage Boolean  @default(false)
   /// Admin → Speakers "Order on the home page": 1 comes first; null = after the ordered ones (most active first).
-  featuredOrder Int?
+  featuredOrder      Int?
   /// "import" when created by prisma/import-archive.ts; null when created by an admin or the seed.
-  source        String?
+  source             String?
   /// Hash of the imported entry: an unchanged entry is skipped on the next import.
-  importHash    String?
+  importHash         String?
   /// The speaker account behind this public profile (speaker portal), if any.
-  userId        String?  @unique
-  user          User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  userId             String?  @unique
+  user               User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
 
   courses    CourseInstructor[]
   /// Course staff rows that show this profile on a course page (see CourseStaff).
@@ -2104,6 +2104,8 @@ model Assessment {
   scoring              ScoringPolicy    @default(BEST)
   revealAnswers        RevealPolicy     @default(AFTER_SUBMIT)
   timeLimitMin         Int?
+  /// Quizzes only: a countdown per question, one question at a time with no going back (null = off).
+  secondsPerQuestion   Int?
   shuffle              Boolean          @default(false)
   /// Quizzes only: each attempt draws this many questions from the bank (null = every question).
   drawCount            Int?
@@ -2157,40 +2159,52 @@ model QuizOption {
 }
 
 model Submission {
-  id               String     @id @default(cuid())
-  assessmentId     String
-  assessment       Assessment @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
-  userId           String
-  user             User       @relation("SubmissionStudent", fields: [userId], references: [id], onDelete: Cascade)
+  id                String     @id @default(cuid())
+  assessmentId      String
+  assessment        Assessment @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  userId            String
+  user              User       @relation("SubmissionStudent", fields: [userId], references: [id], onDelete: Cascade)
   /// 1, 2, 3… per student. Labs and assignments keep one row that resubmissions update.
-  attempt          Int        @default(1)
+  attempt           Int        @default(1)
   /// Quiz answers: { [questionId]: optionId[] }.
-  answers          Json?
+  answers           Json?
   /// Quizzes with a draw count: the questions this attempt drew (graded, reviewed and resumed
   /// with exactly these). Empty = every question of the quiz.
-  drawnQuestionIds String[]   @default([])
-  url              String?
-  fileKey          String?
-  fileName         String?
-  fileDeletedAt    DateTime?
-  note             String?
+  drawnQuestionIds  String[]   @default([])
+  url               String?
+  fileKey           String?
+  fileName          String?
+  fileDeletedAt     DateTime?
+  note              String?
   /// The student ticked "My repository is public" / "Anyone with the link can view".
-  attested         Boolean    @default(false)
-  repoCheck        RepoCheck?
+  attested          Boolean    @default(false)
+  repoCheck         RepoCheck?
   /// Quizzes: when the attempt was opened (the time limit runs from here).
-  startedAt        DateTime   @default(now())
+  startedAt         DateTime   @default(now())
+  /// Quizzes with a per-question timer: the question on screen (0-based, in the attempt's order)
+  /// and when it was shown. Answers are stored in `answers` one question at a time.
+  questionIndex     Int        @default(0)
+  questionStartedAt DateTime?
+  /// Quizzes: possible-cheating signals during the attempt (QUIZ_INTEGRITY_KINDS), each counted
+  /// once per few seconds. Shown to the course team; they never block the student by themselves.
+  pageLeftCount     Int        @default(0)
+  pageLeftAt        DateTime?
+  copyCount         Int        @default(0)
+  copyAt            DateTime?
+  screenshotCount   Int        @default(0)
+  screenshotAt      DateTime?
   /// Null while a quiz attempt is in progress.
-  submittedAt      DateTime?
-  late             Boolean    @default(false)
-  score            Float?
-  maxScore         Int
-  gradedAt         DateTime?
-  gradedById       String?
-  gradedBy         User?      @relation("SubmissionGrader", fields: [gradedById], references: [id], onDelete: SetNull)
-  feedback         String?
-  rubricNotes      String?
-  createdAt        DateTime   @default(now())
-  updatedAt        DateTime   @updatedAt
+  submittedAt       DateTime?
+  late              Boolean    @default(false)
+  score             Float?
+  maxScore          Int
+  gradedAt          DateTime?
+  gradedById        String?
+  gradedBy          User?      @relation("SubmissionGrader", fields: [gradedById], references: [id], onDelete: SetNull)
+  feedback          String?
+  rubricNotes       String?
+  createdAt         DateTime   @default(now())
+  updatedAt         DateTime   @updatedAt
 
   @@unique([assessmentId, userId, attempt])
   @@index([userId])

@@ -4,6 +4,8 @@ import {
   ASSESSMENT_STATUSES,
   ASSESSMENT_TYPES,
   assessmentInputSchema,
+  MAX_SECONDS_PER_QUESTION,
+  MIN_SECONDS_PER_QUESTION,
   PRACTICE_EXAM_PRESET,
   QUIZ_QUESTION_KINDS,
   REVEAL_POLICIES,
@@ -75,6 +77,7 @@ interface Draft {
   scoring: ScoringPolicy;
   revealAnswers: RevealPolicy;
   timeLimitMin: number | null;
+  secondsPerQuestion: number | null;
   shuffle: boolean;
   drawCount: number | null;
   balanceByTopic: boolean;
@@ -120,7 +123,9 @@ const EMPTY: Draft = {
   scoring: 'BEST',
   revealAnswers: 'AFTER_SUBMIT',
   timeLimitMin: null,
-  shuffle: false,
+  secondsPerQuestion: null,
+  // New quizzes shuffle by default: each student gets the questions and answers in another order.
+  shuffle: true,
   drawCount: null,
   balanceByTopic: false,
   questions: [],
@@ -143,6 +148,7 @@ function toDraft(a: AdminAssessmentDto): Draft {
     scoring: a.scoring,
     revealAnswers: a.revealAnswers,
     timeLimitMin: a.timeLimitMin,
+    secondsPerQuestion: a.secondsPerQuestion,
     shuffle: a.shuffle,
     drawCount: a.drawCount,
     balanceByTopic: a.balanceByTopic,
@@ -522,7 +528,7 @@ function AssessmentForm({
               />
             </div>
             <p className="text-xs text-muted">{f('revealHint')}</p>
-            <CheckboxField label={f('shuffle')} checked={draft.shuffle} onChange={set('shuffle')} />
+            <CheckboxField label={f('shuffle')} hint={f('shuffleHint')} checked={draft.shuffle} onChange={set('shuffle')} />
             <div className="grid gap-3 sm:grid-cols-4">
               <TextField
                 label={f('drawCount')}
@@ -533,6 +539,17 @@ function AssessmentForm({
                 value={draft.drawCount ? String(draft.drawCount) : ''}
                 onChange={(v) => set('drawCount')(v ? Number(v) : null)}
                 error={errors.drawCount}
+                className="sm:col-span-2"
+              />
+              <TextField
+                label={f('secondsPerQuestion')}
+                hint={f('secondsPerQuestionHint')}
+                type="number"
+                min={MIN_SECONDS_PER_QUESTION}
+                max={MAX_SECONDS_PER_QUESTION}
+                value={draft.secondsPerQuestion ? String(draft.secondsPerQuestion) : ''}
+                onChange={(v) => set('secondsPerQuestion')(v ? Number(v) : null)}
+                error={errors.secondsPerQuestion}
                 className="sm:col-span-2"
               />
             </div>

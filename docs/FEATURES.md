@@ -1151,7 +1151,8 @@ Assessments):
 - **Quiz builder:** single choice, multiple choice (all-or-nothing) and true/false; each question has a
   weight, the correct answer(s) and an explanation. Settings: attempts (0 = unlimited), best or last
   attempt counts, reveal answers (never / after the last attempt / after the due date), time limit,
-  shuffle. Up to 200 questions. Each question can have an optional **topic** (up to 60 characters);
+  shuffle (on by default for new quizzes: each attempt gets the questions and the options in its own
+  order), **seconds per question** (10–600; empty = off). Up to 200 questions. Each question can have an optional **topic** (up to 60 characters);
   the question list shows the topics with how many questions each has.
 - **Question bank and practice exams:** **Questions per attempt** (1–500; empty = every question) makes
   the quiz a bank: each attempt draws that many questions at random, stored with the attempt, so a
@@ -1192,7 +1193,25 @@ Assessments):
 
 ### Taking (students)
 
+- **Screenshot and copy protection** (every quiz). No web page can block a screenshot, so a quiz makes
+  one less useful: the questions are hidden whenever the page loses focus (another tab, app or window,
+  and many screenshot tools, which take focus) or a screenshot key is pressed (Print Screen, Cmd+Shift
+  on a Mac, Windows+Shift); the student presses **Continue the quiz** to see them again, and any timer
+  keeps running. Every question carries a faint watermark with the student's name and email, so a
+  leaked picture shows whose attempt it was. Questions can't be selected, copied, cut, dragged,
+  right-clicked or printed. Leaving the page, copy attempts and screenshot keys are counted per
+  attempt (the same kind within 10 seconds counts once) and shown to the course team in the gradebook
+  ("Left the page: 2"), and are in the student's data export. They are signals from the browser, not
+  proof, and never block anyone. Copy blocking is for quizzes only (lessons and community stay copyable).
+- **Seconds per question** (a per-question timer): the student sees one question at a time with its own
+  countdown and can't go back. The server sends only the question on screen and keeps the clock: an
+  answer counts only for that question and within its time plus 3 seconds; at zero the current choice
+  is sent by itself; a question whose time ran out while the student was away or reloading is skipped
+  (no answer). After the last question the attempt is graded; an abandoned attempt is closed later and
+  graded on the answers it has. The quiz's own time limit and a hard due date still apply. Switching the
+  timer on or off doesn't change attempts already open.
 - Quiz player: one question per screen on phones, all on one page on wider screens; progress bar;
+  a **Time spent** clock that runs from when the attempt was opened (every quiz, timed or not);
   countdown to the server's deadline that submits automatically at zero; a confirm step lists unanswered
   questions; answers survive a reload. Score screen (e.g. 15/20, 75 %, passed); answer review with
   explanations once the reveal rule allows. With the review, a quiz with topics shows a **Score by
@@ -1214,7 +1233,8 @@ Assessments):
 
 - **Gradebook** per assessment: filters All, To grade, Graded, Late, Missing; GitHub check result; PDF
   through a 5-minute link (audited); grade with score, feedback and rubric notes. Quizzes grade
-  themselves. Rows show "by {name}".
+  themselves. Rows show "by {name}". Quiz rows show the integrity signals of all the student's
+  attempts (left the page, copy attempts, screenshot keys) when there are any.
 - **Gradebook CSV** per course: students × published assessments, total, percent and "certificate
   assessments passed".
 
@@ -2243,6 +2263,7 @@ One entry per pull request in the academy repository. Newest first.
 | #203 | **Team payments on the internal site** ([11](#11-the-admin-panel)): new server-to-server `POST /api/internal/team-payments/lookup` (new optional env `TEAM_LOOKUP_TOKEN`; off without it) so the internal site's Board sees a member's payment details on their profile; each lookup is in the audit log with who looked. No migration | Pending |
 | #201 | **No crash after a deploy** ([2](#2-public-site)): a tab opened before a deploy that opened another page (e.g. Live → Recordings) showed "Application error: a client-side exception"; the page now reloads once by itself and shows the new version. Other browser-side page crashes show a "This page didn't load" message with a reload button (en/ar/fr). No migration | Pending |
 | #199 | **Microsoft Clarity back, without a banner** ([13](#13-privacy-and-data)): Clarity heatmaps and recordings run again on public pages, with no cookie banner and no footer link. EEA/UK/Swiss visitors get Clarity's cookieless mode; Do Not Track/GPC visitors are not recorded. Privacy Policy (en/ar/fr) names Clarity again. CSP allows `*.clarity.ms` and `c.bing.com`; `NEXT_PUBLIC_CLARITY_ID` build argument is back. No migration | Pending |
+| #200 | **Quizzes harder to screenshot or share** ([6](#6-assessments-quizzes-labs-assignments)): questions hide when the page loses focus or a screenshot key is pressed (Continue to show them again); a name-and-email watermark on every question; no selecting, copying, right-click or printing; a running **Time spent** clock on every quiz; left-page, copy and screenshot-key counts per attempt in the gradebook and the data export. New **Seconds per question** setting: one question at a time, no going back, timed and enforced on the server (`POST /api/learn/:slug/assessments/:id/answer`). Shuffle is on by default for new quizzes. New `POST /api/learn/:slug/assessments/:id/integrity`. Migration `20261231090000_quiz_screenshot_protection` (`Assessment.secondsPerQuestion`; `Submission` question position and signal counters, all additive) (en/ar/fr) | Pending |
 | #193 | **One transfer, one purchase** ([4.5](#45-payments-paid-courses)): a course payment whose screenshot or reference was already used for a consultation payment is now flagged as a duplicate in Admin → Payments, and its page lists those calls (consultations already checked course payments the other way). No migration (en/ar/fr) | Pending |
 | #191 | **Home page speakers: 7 and See more** ([2.4](#24-speakers)): the home page shows the first 7 speakers by Order on the home page, then a **See more speakers** tile ("+N") that opens /speakers. No migration | Pending |
 | #192 | **Google Calendar app verification** ([9.5](#95-consultations-paid-11-calls), [13](#13-privacy-and-data)): experts connect with the narrower `calendar.events.owned` scope instead of `calendar.events` (earlier connections still accepted), and the Privacy Policy (en/ar/fr) gets a **Google Calendar for consultation experts** section: what is accessed, why, storage, no sharing/ads/AI training, how to disconnect, and Google's Limited Use statement. Needed for Google's OAuth verification, which removes the "Google hasn't verified this app" screen. No migration | Pending |

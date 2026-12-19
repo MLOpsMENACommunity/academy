@@ -8,6 +8,7 @@ import { useI18n } from '@/i18n/client';
 import { api } from '@/lib/api';
 import { assessmentError } from './assessment-errors';
 import { assessmentText, optionText } from './assessment-text';
+import { GuardedQuestions, useQuizGuard } from './QuizGuard';
 import { shouldAutoSubmit } from './quiz-timer';
 
 const PHONE = '(max-width: 39.99rem)';
@@ -30,13 +31,26 @@ function save(id: string, answers: QuizAnswers | null): void {
   }
 }
 
-function clock(ms: number): string {
+export function clock(ms: number): string {
   const s = Math.max(0, Math.ceil(ms / 1000));
   const m = Math.floor(s / 60);
   return `${m}:${String(s % 60).padStart(2, '0')}`;
 }
 
-function Question({
+/** Time spent on the attempt so far (from when it was opened, on the server's clock), always running. */
+export function ElapsedTimer({ startedAt, now }: { startedAt: string; now: number }) {
+  const { t } = useI18n();
+  const ms = Math.max(0, now - new Date(startedAt).getTime());
+  const h = Math.floor(ms / 3_600_000);
+  const text = h > 0 ? `${h}:${clock(ms - h * 3_600_000).padStart(5, '0')}` : clock(ms);
+  return (
+    <span role="timer" aria-live="off" className="rounded-md bg-danger-soft px-2.5 py-0.5 font-semibold text-danger tabular-nums">
+      {t('assessments.player.timeSpent')}: <span dir="ltr">{text}</span>
+    </span>
+  );
+}
+
+export function Question({
   q,
   n,
   total,
@@ -154,6 +168,7 @@ export function QuizPlayer({
   const moved = useRef(false);
   // The answers saved in this browser are back: only then may time-up submit them.
   const [restored, setRestored] = useState(false);
+  const guard = useQuizGuard(slug, assessmentId);
 
   useEffect(() => {
     setAnswers(loadSaved(attempt.submissionId));
@@ -203,12 +218,11 @@ export function QuizPlayer({
     }
   }, [answers, assessmentId, attempt.submissionId, onClosed, onSubmitted, slug, t]);
 
-  // The countdown, and an automatic submit when it reaches zero.
+  // The running clock (time spent, and the countdown when there is one), and an automatic submit at zero.
   useEffect(() => {
-    if (!deadline) return;
     const id = setInterval(() => setNow(Date.now() + skew), 1000);
     return () => clearInterval(id);
-  }, [deadline, skew]);
+  }, [skew]);
   // Once, when time is up; if that fails the student can still press Submit (within the grace period).
   useEffect(() => {
     if (shouldAutoSubmit({ remaining, restored, submitted: submitted.current, tried: autoTried.current })) {
@@ -252,11 +266,14 @@ export function QuizPlayer({
       <div className="sticky top-0 z-10 -mx-1 flex flex-col gap-2 border-b border-line bg-page/95 px-1 py-3 backdrop-blur">
         <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
           <span className="font-medium text-fg">{t('assessments.player.answered', { answered, total })}</span>
-          {remaining !== null && (
-            <span role="timer" aria-live="off" className={`rounded-md px-2.5 py-0.5 font-semibold tabular-nums ${lowTime ? 'bg-danger-soft text-danger' : 'bg-muted-bg text-fg'}`}>
-              {t('assessments.player.timeLeft')}: <span dir="ltr">{clock(remaining)}</span>
-            </span>
-          )}
+          <span className="flex flex-wrap items-center gap-2">
+            <ElapsedTimer startedAt={attempt.startedAt} now={now} />
+            {remaining !== null && (
+              <span role="timer" aria-live="off" className={`rounded-md px-2.5 py-0.5 font-semibold tabular-nums ${lowTime ? 'bg-danger-soft text-danger' : 'bg-muted-bg text-fg'}`}>
+                {t('assessments.player.timeLeft')}: <span dir="ltr">{clock(remaining)}</span>
+              </span>
+            )}
+          </span>
         </div>
         <div
           role="progressbar"
@@ -336,19 +353,21 @@ export function QuizPlayer({
         </section>
       ) : phone ? (
         <>
-          {questions[index] && (
-            <Question
-              q={questions[index]}
-              n={index + 1}
-              total={total}
-              value={answers[questions[index].id] ?? []}
-              onChange={(v) => set(questions[index]!.id, v)}
-              flagged={reviewing && !(answers[questions[index].id] ?? []).length}
-              headingRef={(el) => {
-                if (el) headings.current.set(questions[index]!.id, el);
-              }}
-            />
-          )}
+          <GuardedQuestions guard={guard} watermark={attempt.watermark}>
+            {questions[index] && (
+              <Question
+                q={questions[index]}
+                n={index + 1}
+                total={total}
+                value={answers[questions[index].id] ?? []}
+                onChange={(v) => set(questions[index]!.id, v)}
+                flagged={reviewing && !(answers[questions[index].id] ?? []).length}
+                headingRef={(el) => {
+                  if (el) headings.current.set(questions[index]!.id, el);
+                }}
+              />
+            )}
+          </GuardedQuestions>
           <div className="flex items-center justify-between gap-2">
             <Button type="button" variant="secondary" onClick={() => go(index - 1)} disabled={index === 0}>
               <span aria-hidden className="inline-block rtl:rotate-180">←</span> {t('assessments.player.prev')}
@@ -366,23 +385,25 @@ export function QuizPlayer({
         </>
       ) : (
         <>
-          <ol className="flex flex-col gap-4">
-            {questions.map((q, i) => (
-              <li key={q.id}>
-                <Question
-                  q={q}
-                  n={i + 1}
-                  total={total}
-                  value={answers[q.id] ?? []}
-                  onChange={(v) => set(q.id, v)}
-                  flagged={reviewing && !(answers[q.id] ?? []).length}
-                  headingRef={(el) => {
-                    if (el) headings.current.set(q.id, el);
-                  }}
-                />
-              </li>
-            ))}
-          </ol>
+          <GuardedQuestions guard={guard} watermark={attempt.watermark}>
+            <ol className="flex flex-col gap-4">
+              {questions.map((q, i) => (
+                <li key={q.id}>
+                  <Question
+                    q={q}
+                    n={i + 1}
+                    total={total}
+                    value={answers[q.id] ?? []}
+                    onChange={(v) => set(q.id, v)}
+                    flagged={reviewing && !(answers[q.id] ?? []).length}
+                    headingRef={(el) => {
+                      if (el) headings.current.set(q.id, el);
+                    }}
+                  />
+                </li>
+              ))}
+            </ol>
+          </GuardedQuestions>
           <div>
             <Button type="button" size="lg" onClick={review}>
               {t('assessments.player.review')}
