@@ -10,6 +10,7 @@ import { Card } from '@/components/ui/Card';
 import { useI18n } from '@/i18n/client';
 import { api } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
+import { LoadingLine } from '@/components/ui/LogoLoader';
 
 /** The courses whose staff I'm on (GET /teach/courses), or null while loading. */
 export function useTeachCourses(): { courses: TeachingCourseDto[] | null; error: string | null } {
@@ -35,7 +36,7 @@ export function TeachCourses({ variant = 'section' }: { variant?: 'page' | 'sect
   const { courses, error } = useTeachCourses();
 
   if (error) return <Alert tone="danger">{error}</Alert>;
-  if (!courses) return variant === 'page' ? <p className="text-muted">{t('admin.common.loading')}</p> : null;
+  if (!courses) return variant === 'page' ? <LoadingLine>{t('admin.common.loading')}</LoadingLine> : null;
   if (!courses.length) return variant === 'page' ? <p className="rounded-card border border-dashed border-line-strong/50 p-6 text-center text-muted">{t('teach.none')}</p> : null;
 
   const list = (

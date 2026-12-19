@@ -8,6 +8,7 @@ import { Alert } from '@/components/ui/Alert';
 import { useI18n } from '@/i18n/client';
 import { api } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
+import { LoadingLine } from '@/components/ui/LogoLoader';
 
 /** Teaching → {course} → Details (EDIT_COURSE): the course editor without what stays with the admins. */
 export function TeachDetails({ courseId }: { courseId: string }) {
@@ -24,7 +25,7 @@ export function TeachDetails({ courseId }: { courseId: string }) {
   }, [url, t, version]);
 
   if (error) return <Alert tone="danger">{error}</Alert>;
-  if (!course) return <p className="text-muted">{t('admin.common.loading')}</p>;
+  if (!course) return <LoadingLine>{t('admin.common.loading')}</LoadingLine>;
   return <CourseForm key={version} initial={toForm(course)} courseId={course.id} staffEndpoint={url} onSaved={() => setVersion((v) => v + 1)} />;
 }
 
@@ -42,7 +43,7 @@ export function TeachSessions({ courseId, canAttendance }: { courseId: string; c
   }, [base, t]);
 
   if (error) return <Alert tone="danger">{error}</Alert>;
-  if (!rows) return <p className="text-muted">{t('admin.common.loading')}</p>;
+  if (!rows) return <LoadingLine>{t('admin.common.loading')}</LoadingLine>;
   return (
     <SessionsEditor
       courseId={courseId}
