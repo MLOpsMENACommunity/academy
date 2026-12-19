@@ -58,6 +58,9 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # Fails on a critical advisory in a production dependency (e.g. the Next.js image RCE of Dec 2026).
+      - name: Audit production dependencies
+        run: pnpm audit --prod --audit-level=critical
       - name: Lint
         run: pnpm lint
       - name: Typecheck
