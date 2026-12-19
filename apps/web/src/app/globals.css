@@ -653,6 +653,90 @@ html[lang='ar'] {
   }
 }
 
+/* Event photo galleries (/events/<slug>): transform, clip-path and filter only (text keeps full contrast). */
+@keyframes a-kenburns {
+  from {
+    transform: scale(1.08) translate(1%, 1%);
+  }
+  to {
+    transform: scale(1) translate(0, 0);
+  }
+}
+@keyframes a-tile-in {
+  from {
+    clip-path: inset(12% 12% 12% 12% round 0.75rem);
+    transform: translateY(1.5rem) scale(0.96);
+  }
+  to {
+    clip-path: inset(0 round 0.75rem);
+    transform: none;
+  }
+}
+@keyframes a-photo-enter {
+  from {
+    transform: scale(0.94);
+    filter: blur(6px) brightness(0.7);
+  }
+  to {
+    transform: none;
+    filter: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .gallery-kenburns {
+    animation: a-kenburns 9s cubic-bezier(0.2, 0.6, 0.2, 1) both;
+    transition: transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .gallery-main:hover .gallery-kenburns {
+    transform: scale(1.03);
+  }
+  .gallery-tile {
+    animation: a-tile-in 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+    animation-delay: calc(var(--i, 0) * 70ms);
+  }
+  @supports (animation-timeline: view()) {
+    .gallery-tile {
+      animation: a-tile-in linear backwards;
+      animation-timeline: view();
+      animation-range: entry 0% cover 25%;
+    }
+  }
+  .gallery-zoom {
+    transition:
+      transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1),
+      filter 0.4s;
+  }
+  .gallery-tile:hover .gallery-zoom,
+  .gallery-tile:focus-within .gallery-zoom {
+    transform: scale(1.08);
+    filter: saturate(1.15);
+  }
+  .gallery-caption {
+    transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  @media (hover: hover) {
+    .gallery-caption {
+      transform: translateY(100%);
+    }
+    .gallery-tile:hover .gallery-caption,
+    .gallery-tile:focus-within .gallery-caption {
+      transform: none;
+    }
+  }
+  .gallery-enter {
+    animation: a-photo-enter 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  .gallery-backdrop {
+    animation: a-unroll 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  .event-card-img {
+    transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .group:hover .event-card-img {
+    transform: scale(1.06);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   /* A still list instead of the moving strip; the repeat is only there to loop. */
   .marquee {

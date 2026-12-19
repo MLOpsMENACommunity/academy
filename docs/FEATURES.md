@@ -371,6 +371,15 @@ panel (`ACADEMIC`).
 - **Event page** (`/events/<slug>`): description (Markdown), time in your zone, venue with a map link,
   partner, speakers. A signed-in attendee sees **You attended** with their check-in details and
   **Edit**. The final project and the share image panels sit below it (separate features).
+- **Photos** (Admin → Live sessions → a community event → **📸 Photos**, `ACADEMIC`): upload many
+  photos at once (drag and drop or choose; JPG, PNG or WebP up to 5 MB each, at most 120 per event),
+  pick the **main photo** (it becomes the event's cover: large at the top of the event page, on its card
+  and in link previews; the first upload becomes main when the event has no cover), add a caption in
+  English and Arabic, change the order and remove photos (the file stays in Media). The event page shows
+  the main photo large with a slow zoom, then **Photos from the event** in a grid where every sixth photo
+  is a big tile; tiles rise in as they scroll into view and zoom on hover. Any photo opens a full-screen
+  viewer with arrows, swipe, keyboard (mirrored in Arabic), a counter, the caption and thumbnails. Event
+  cards in `/events` show "📸 N photos". Motion is off with reduced motion; text never fades.
 - **QR check-in** (`/events/<slug>/check-in?code=…`): the venue QR opens this page. Signed out:
   **Create an account** or **I have an account**, and both come straight back here (a new account goes
   to the check-in, not onboarding; the same for Google). Signed in: a short, phone-first form: full
@@ -2136,6 +2145,7 @@ One entry per pull request in the academy repository. Newest first.
 
 | PR | Change | Status |
 |---|---|---|
+| #TBD | **Event photo galleries** ([2.9](#29-community-events-events-section-qr-check-in)): Admin → event → **📸 Photos**: upload many photos, pick the main photo (the event cover), captions EN/AR, order, remove. Event page: big main photo, animated grid gallery and a full-screen viewer (swipe, keys, thumbnails); event cards show the photo count. New `GET/POST /api/admin/community-events/:id/photos`, `PUT …/photos-order`, `PUT/DELETE …/photos/:photoId`, `POST …/photos/:photoId/main`; `CommunityEventDto` gains `photos` and `photoCount`. Migration `20261229090000_event_photos` (table `EventPhoto`) (en/ar/fr) | Pending |
 | #199 | **Microsoft Clarity back, without a banner** ([13](#13-privacy-and-data)): Clarity heatmaps and recordings run again on public pages, with no cookie banner and no footer link. EEA/UK/Swiss visitors get Clarity's cookieless mode; Do Not Track/GPC visitors are not recorded. Privacy Policy (en/ar/fr) names Clarity again. CSP allows `*.clarity.ms` and `c.bing.com`; `NEXT_PUBLIC_CLARITY_ID` build argument is back. No migration | Pending |
 | #193 | **One transfer, one purchase** ([4.5](#45-payments-paid-courses)): a course payment whose screenshot or reference was already used for a consultation payment is now flagged as a duplicate in Admin → Payments, and its page lists those calls (consultations already checked course payments the other way). No migration (en/ar/fr) | Pending |
 | #191 | **Home page speakers: 7 and See more** ([2.4](#24-speakers)): the home page shows the first 7 speakers by Order on the home page, then a **See more speakers** tile ("+N") that opens /speakers. No migration | Pending |

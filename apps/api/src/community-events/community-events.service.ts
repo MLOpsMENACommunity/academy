@@ -15,13 +15,14 @@ import {
   type CommunityEventDto,
   type EventAttendanceDto,
 } from '@academy/shared';
-import type { EventAttendance, LiveEvent } from '@prisma/client';
+import type { EventAttendance, EventPhoto, LiveEvent } from '@prisma/client';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import type { ZodTypeAny, z } from 'zod';
 import { AuditService } from '../audit/audit.service';
 import type { AuthUser } from '../common/decorators';
 import { EventsService, withCount, type EventWithCount } from '../events/events.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { photoOrder, toPhotoDto } from './event-photos.service';
 import { detectFileType, detectImageType } from '../storage/file-type';
 import { StorageService } from '../storage/storage.service';
 
@@ -88,7 +89,7 @@ export class CommunityEventsService {
     private readonly audit: AuditService,
   ) {}
 
-  toDto(e: EventWithCount, now = new Date()): CommunityEventDto {
+  toDto(e: EventWithCount & { photos?: EventPhoto[]; _count: { photos?: number } }, now = new Date()): CommunityEventDto {
     const base = this.events.toDto(e, undefined, now);
     return {
       ...base,
@@ -104,19 +105,22 @@ export class CommunityEventsService {
       endsAt: new Date(e.startsAt.getTime() + e.durationMin * 60_000).toISOString(),
       hasProject: e.projectEnabled,
       projectDeadline: e.projectDeadline?.toISOString() ?? null,
+      photos: (e.photos ?? []).map(toPhotoDto),
+      photoCount: e.photos?.length ?? e._count.photos ?? 0,
     };
   }
 
   /** Upcoming and past community events, optionally one tab (a hybrid event is in both). */
   async list(mode?: 'ONLINE' | 'OFFLINE', now = new Date()): Promise<{ upcoming: CommunityEventDto[]; past: CommunityEventDto[] }> {
     const where = { status: 'PUBLISHED' as const, inEvents: true, ...(mode ? { mode: { in: [mode, 'HYBRID' as const] } } : {}) };
+    const include = { ...withCount, _count: { select: { ...withCount._count.select, photos: true } } };
     const [current, past] = await Promise.all([
       this.prisma.liveEvent.findMany({
         where: { ...where, startsAt: { gte: new Date(now.getTime() - MAX_DURATION_MS) } },
         orderBy: { startsAt: 'asc' },
-        include: withCount,
+        include,
       }),
-      this.prisma.liveEvent.findMany({ where: { ...where, startsAt: { lte: now } }, orderBy: { startsAt: 'desc' }, take: PAST_LIMIT, include: withCount }),
+      this.prisma.liveEvent.findMany({ where: { ...where, startsAt: { lte: now } }, orderBy: { startsAt: 'desc' }, take: PAST_LIMIT, include }),
     ]);
     return {
       upcoming: current.map((e) => this.toDto(e, now)).filter((e) => !e.past),
@@ -124,9 +128,9 @@ export class CommunityEventsService {
     };
   }
 
-  private async find(slug: string): Promise<EventWithCount> {
+  private async find(slug: string): Promise<EventWithCount & { photos: EventPhoto[] }> {
     if (!/^[a-z0-9-]{1,80}$/.test(slug)) throw new NotFoundException('Event not found');
-    const e = await this.prisma.liveEvent.findUnique({ where: { slug }, include: withCount });
+    const e = await this.prisma.liveEvent.findUnique({ where: { slug }, include: { ...withCount, photos: photoOrder } });
     if (!e || !e.inEvents || !(PUBLIC_STATUSES as readonly string[]).includes(e.status)) throw new NotFoundException('Event not found');
     return e;
   }

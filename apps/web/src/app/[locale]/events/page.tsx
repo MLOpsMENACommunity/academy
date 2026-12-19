@@ -75,7 +75,7 @@ export default async function EventsPage({ params, searchParams }: Props) {
             <ul className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {upcoming.map((e) => (
                 <li key={e.slug}>
-                  <EventCard e={e} locale={locale} />
+                  <EventCard e={e} locale={locale} photosLabel={e.photoCount ? t('events.gallery.count', { count: e.photoCount }) : undefined} />
                 </li>
               ))}
             </ul>
@@ -90,7 +90,7 @@ export default async function EventsPage({ params, searchParams }: Props) {
             <ul className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {past.map((e) => (
                 <li key={e.slug}>
-                  <EventCard e={e} locale={locale} />
+                  <EventCard e={e} locale={locale} photosLabel={e.photoCount ? t('events.gallery.count', { count: e.photoCount }) : undefined} />
                 </li>
               ))}
             </ul>

@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
+  addEventPhotosSchema,
+  galleryOrder,
+  updateEventPhotoSchema,
   canWriteAttendance,
   checkInState,
   checkInWindow,
@@ -138,5 +141,43 @@ describe('list query', () => {
     expect(communityEventsQuerySchema.parse({ mode: 'offline' }).mode).toBe('OFFLINE');
     expect(communityEventsQuerySchema.parse({}).mode).toBeUndefined();
     expect(communityEventsQuerySchema.safeParse({ mode: 'hybrid' }).success).toBe(false);
+  });
+});
+
+describe('event photo gallery', () => {
+  const photo = (id: string) => ({ id, url: `/api/media/${id}.jpg`, captionEn: '', captionAr: '' });
+  const photos = [photo('a'), photo('b'), photo('c')];
+
+  it('puts the main photo (the cover) first, then the rest in order', () => {
+    const { main, rest } = galleryOrder('/api/media/b.jpg', photos);
+    expect(main?.id).toBe('b');
+    expect(rest.map((p) => p.id)).toEqual(['a', 'c']);
+  });
+
+  it('uses the first photo when there is no cover', () => {
+    const { main, rest } = galleryOrder(null, photos);
+    expect(main?.id).toBe('a');
+    expect(rest.map((p) => p.id)).toEqual(['b', 'c']);
+  });
+
+  it('shows a cover that is not one of the photos above all of them', () => {
+    const { main, rest } = galleryOrder('https://example.com/cover.png', photos);
+    expect(main?.url).toBe('https://example.com/cover.png');
+    expect(rest).toHaveLength(3);
+  });
+
+  it('has nothing to show without a cover or photos', () => {
+    expect(galleryOrder(null, [])).toEqual({ main: null, rest: [] });
+  });
+
+  it('accepts only uploaded images', () => {
+    expect(addEventPhotosSchema.safeParse({ urls: ['/api/media/0f8fad5b-d9cb-469f-a165-70867728950e.jpg'] }).success).toBe(true);
+    expect(addEventPhotosSchema.safeParse({ urls: ['https://evil.example/x.jpg'] }).success).toBe(false);
+    expect(addEventPhotosSchema.safeParse({ urls: [] }).success).toBe(false);
+  });
+
+  it('limits captions to 200 characters', () => {
+    expect(updateEventPhotoSchema.safeParse({ captionEn: 'x'.repeat(201) }).success).toBe(false);
+    expect(updateEventPhotoSchema.parse({})).toEqual({ captionEn: '', captionAr: '' });
   });
 });
