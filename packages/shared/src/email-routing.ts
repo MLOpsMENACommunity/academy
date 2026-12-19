@@ -36,6 +36,7 @@ export const EMAIL_TEMPLATE_PRIORITY = {
   consultationCancelled: 'normal',
   consultationConfirmed: 'normal',
   consultationGoogleExpired: 'normal',
+  consultationNewBooking: 'normal',
   consultationPayment: 'normal',
   consultationReminder: 'normal',
   courseAdded: 'normal',

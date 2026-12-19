@@ -163,6 +163,7 @@ refuses to start with an invalid config):
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Sign in with Google. Redirect URI: `${WEB_URL}/api/auth/google/callback` |
 | `GOOGLE_DRIVE_SERVICE_ACCOUNT` | Optional. Service account key (JSON or base64) that shares paid courses' Drive folders automatically (DEPLOY.md) |
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET` | Optional: Telegram course groups (the bot's token from @BotFather; a 32+ character secret for the webhook). Both unset hides the feature. Webhook: `${WEB_URL}/api/telegram/webhook`, registered on start (DEPLOY.md, "Telegram course groups") |
+| `TELEGRAM_ALERTS_CHAT_ID` | Optional: a Telegram chat id (a team group with the bot) that also gets every payment alert (DEPLOY.md, "Payment alerts on Telegram") |
 | `TEAM_DATA_KEY` | Optional: 32-byte key (`openssl rand -hex 32`) that encrypts the team's payment details (Admin → Team payments). Unset turns that page off. Keep a copy outside the server: without it the stored details can't be read (OPERATIONS.md, "Team payment details") |
 | `EMAIL_PROVIDER` | `smtp` (Mailpit locally), `resend` (production) or `log` |
 | `EMAIL_FROM`, `SMTP_HOST`, `SMTP_PORT`, `RESEND_API_KEY` | Email delivery |

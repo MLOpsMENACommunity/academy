@@ -1694,7 +1694,9 @@ The wallet numbers and names live in Admin → Settings (the database), never in
    (picking InstaPay shows **Open in InstaPay** and the QR code when the link is set in Settings),
    and uploads the transfer screenshot (JPG, PNG or PDF, up to 5 MB) with an optional reference
    and a note for the expert. The booking is **Payment being checked**; the student gets
-   `consultationPayment` (received) and FINANCE admins an in-app notification. At most 3 calls
+   `consultationPayment` (received), the **expert** gets `consultationNewBooking` (who booked, the
+   session, the time they picked and their note; the payment is being checked) and an in-app
+   notification, and FINANCE admins an in-app notification and a Telegram alert (11.2). At most 3 calls
    paid but not booked per student; 5 uploads a minute. The **picked time is held** for them while
    the payment is under review (other students don't see it; a rejection or cancellation gives it
    back).
@@ -2058,6 +2060,17 @@ account connection:
 - **Privacy:** the Telegram account id and the connection date are in the data export; deleting the
   account disconnects it at once and forgets its waiting join requests.
 
+**Payment alerts on Telegram** (Pending): admins with FINANCE or SUPER who connected their Telegram
+account (Profile → Community → **Connect Telegram**, as above) get a private message from the bot,
+in their language, with a link to the admin page, when:
+- a student sends a transfer proof for a paid course (course, amount, wallet),
+- XPay confirms an online card payment (course, amount),
+- XPay took a card payment the application could not accept (needs a refund),
+- a student pays for a consultation (expert, length, amount paid after the code, wallet).
+
+The alert never has the student's name, phone, email or transfer details: those stay in the admin.
+Best effort: a failed alert never fails or slows the payment. Off while the bot isn't configured.
+
 ---
 
 ## 12. Emails and notifications
@@ -2202,6 +2215,7 @@ One entry per pull request in the academy repository. Newest first.
 
 | PR | Change | Status |
 |---|---|---|
+| #210 | **Payment alerts on Telegram and new-booking emails to experts** ([11.2](#112-telegram-course-groups), [9.5](#95-consultations-paid-11-calls)): FINANCE and SUPER admins who connected Telegram get a bot message for every course transfer proof, confirmed card payment, card payment needing a refund and consultation payment (course or expert, amount, link; no student details). The expert now gets the `consultationNewBooking` email and an in-app notification as soon as someone books and pays, not only after approval. No migration (en/ar/fr) | Pending |
 | #205 | **Free sample lessons** ([2.1](#21-course-catalog-and-course-pages)): a lesson marked **Free sample lesson** in Admin → Courses → Sessions (YouTube or reading only) shows under **Try a free lesson** on the course page and opens for anyone at `/courses/<slug>/lessons/<order>`, ending with a call to enrol. New public `GET /api/courses/:slug/lessons/:order/preview`. Migration `20261229090000_free_preview_lessons` (`CourseSession.freePreview`, default false) (en/ar/fr) | Pending |
 | #205 | **What to learn next** ([7.2](#72-what-to-learn-next)): under My certificates on the dashboard, up to three courses to take after the latest course certificate (the next one in its learning path, then courses with the same topics at the same level or above), plus a link to the personal roadmap. Rules in `packages/shared/src/whats-next.ts`. No migration (en/ar/fr) | Pending |
 | #205 | **Learning streak** ([8.2](#82-learning-streak)): a dashboard card with the days in a row the student learned (a lesson, quiz, assignment, live session or game, in Cairo days), the last 7 days, and one free freeze a week that covers a missed day. Badges at 7, 30 and 100 days. New `GET /api/me/streak`. Migration `20261228090000_learning_streak` (inserts the three badges only; the streak is worked out from existing records) (en/ar/fr) | Pending |
