@@ -1049,6 +1049,9 @@
         "available": "disponibles",
         "requires": "Exige",
         "show": "Les afficher",
+        "shown": "Affichés ci-dessous",
+        "fitting": "Profils qui correspondent à {role} ({count}).",
+        "clear": "Effacer",
         "bands": {
           "junior": "Junior",
           "mid": "Intermédiaire",
