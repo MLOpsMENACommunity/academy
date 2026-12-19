@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import type { Locale, Skill } from './enums';
+import { skillLevelLabels } from './labels';
 
 /**
  * A student's public page at /{locale}/u/{handle}: off until the student turns it on, and
@@ -52,6 +54,8 @@ export const publicProfileUpdateSchema = z.object({
   showCertificates: z.boolean().default(true),
   showBadges: z.boolean().default(true),
   showPoints: z.boolean().default(true),
+  /** The skills they rated in their profile (1–5) and the tools they use. Off until they turn it on: the ratings were asked "only to plan courses". */
+  showSkills: z.boolean().default(false),
 });
 export type PublicProfileUpdate = z.infer<typeof publicProfileUpdateSchema>;
 
@@ -61,6 +65,8 @@ export type PublicLinkKind = (typeof PUBLIC_LINK_KINDS)[number];
 export interface PublicProfileDto {
   handle: string;
   name: string;
+  /** Their Arabic name, when they gave one (shown on Arabic pages). */
+  nameAr: string | null;
   headline: string;
   bio: string;
   /** Changes when the photo changes (cache key); null = no photo. */
@@ -69,6 +75,10 @@ export interface PublicProfileDto {
   certificates: { serial: string; courseTitleEn: string; courseTitleAr: string; issuedAt: string; grade: string | null }[] | null;
   badges: { code: string; icon: string; nameEn: string; nameAr: string; awardedAt: string }[] | null;
   points: number | null;
+  /** Strongest first. Null when the student hides skills. */
+  skills: { skill: Skill; level: number }[] | null;
+  /** Tools they use in production (from their profile), when skills are shown. */
+  tools: string[] | null;
   memberSince: string;
 }
 
@@ -86,4 +96,19 @@ export interface MyPublicProfileDto extends PublicProfileUpdate {
 
 export function publicProfilePath(locale: string, handle: string): string {
   return `/${locale}/u/${handle}`;
+}
+
+/** "Working" from "Working: used it in a real project": the short name of a 1–5 skill level. */
+export function skillLevelShort(level: number, locale: Locale): string {
+  const l = skillLevelLabels[Math.min(5, Math.max(1, Math.round(level))) as 1 | 2 | 3 | 4 | 5][locale];
+  return l.split(/[:：]/)[0]!.trim();
+}
+
+/** Skills on a public page: rated ones only, strongest first, ties in the order they were given. */
+export function publicSkills<T extends { level: number }>(rows: T[]): T[] {
+  return rows
+    .map((r, i) => ({ r, i }))
+    .filter(({ r }) => r.level >= 1)
+    .sort((a, b) => b.r.level - a.r.level || a.i - b.i)
+    .map(({ r }) => r);
 }

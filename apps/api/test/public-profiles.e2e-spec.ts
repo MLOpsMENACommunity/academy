@@ -56,6 +56,14 @@ describe('public profile pages (e2e)', () => {
       { kind: 'github', url: 'https://github.com/nourx' },
     ]);
     expect(JSON.stringify(page)).not.toContain(s.email);
+    // Skills stay hidden until the student turns them on; then strongest first, with their tools.
+    expect(page).toMatchObject({ skills: null, tools: null });
+    const prof = await prisma.profile.update({ where: { userId: s.id }, data: { productionTools: ['MLflow', ' '] } });
+    await prisma.skillRating.createMany({ data: [{ profileId: prof.id, skill: 'SQL', level: 3 }, { profileId: prof.id, skill: 'PYTHON', level: 5 }] });
+    await http().put('/api/me/public-profile').set('Cookie', s.cookie).send({ enabled: true, handle, headline: 'ML engineer', bio: 'Hi', showPoints: false, showSkills: true }).expect(200);
+    const withSkills = (await http().get(`/api/u/${handle}`).expect(200)).body;
+    expect(withSkills.skills).toEqual([{ skill: 'PYTHON', level: 5 }, { skill: 'SQL', level: 3 }]);
+    expect(withSkills.tools).toEqual(['MLflow']);
     const img = await http().get(`/api/u/${handle}/photo`).expect(200);
     expect(img.headers['content-type']).toBe('image/png');
 

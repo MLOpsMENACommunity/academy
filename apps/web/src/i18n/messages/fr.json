@@ -1645,7 +1645,9 @@
         "featuredOrder": "Ordre sur la page d'accueil",
         "featuredOrderHint": "1 apparaît en premier sur l'accueil et sur /speakers. Laissez vide pour l'afficher après les intervenants classés (les plus actifs d'abord). L'accueil en montre 8.",
         "photoHint": "Un lien https://, ou une image de ce site comme /speakers/name.webp (400 px ou moins).",
-        "bioHint": "Facultatif pour un intervenant ponctuel : la page affiche alors son nom, son titre et ses sessions."
+        "bioHint": "Facultatif pour un intervenant ponctuel : la page affiche alors son nom, son titre et ses sessions.",
+        "skills": "Compétences",
+        "skillsHint": "Affichées sur ses pages d’intervenant et de consultation. Séparez-les par des virgules, ex. Kubernetes, MLflow, LLMOps (15 au maximum)."
       },
       "invite": "Inviter l’intervenant",
       "inviteIntro": "Remplissez d’abord son profil public d’intervenant. Ensuite, saisissez l’adresse e-mail avec laquelle il se connectera : nous lui envoyons un lien pour choisir un mot de passe, et il pourra ensuite animer les cours de ce profil."
@@ -5479,6 +5481,32 @@
       "verify": "Vérifier",
       "badges": "Badges",
       "cta": "Cours gratuits et payants en MLOps et ingénierie de l'IA, en arabe et en anglais."
-    }
+    },
+    "showSkills": "Afficher mes compétences et outils",
+    "showSkillsHint": "Les compétences que vous avez notées et les outils indiqués dans votre profil (onglet Compétences). Masquées tant que vous ne cochez pas cette case."
+  },
+  "profilePage": {
+    "nav": "Sections de cette page",
+    "about": "À propos",
+    "skills": "Compétences",
+    "tools": "Outils utilisés",
+    "selfRated": "Auto-évaluées",
+    "journeyTitle": "Parcours",
+    "journey": {
+      "certificate": "Certificat : {course}",
+      "badge": "Badge : {name}",
+      "joined": "A rejoint MLOps MENA Academy"
+    },
+    "role": {
+      "student": "Apprenant·e",
+      "speaker": "Intervenant·e",
+      "expert": "Consultant·e"
+    },
+    "stats": {
+      "sessions": "Sessions données",
+      "courses": "Cours"
+    },
+    "shareLinkedIn": "Partager sur LinkedIn",
+    "loading": "Chargement du profil…"
   }
 }

@@ -272,6 +272,17 @@ to the speaker portal sign-up ("I'm a speaker"). Old slugs redirect to the new o
 come from Admin → Speakers, the speaker portal (approved applications) and the archive import of the
 community website.
 
+**Profile layout (all profile pages, PR pending):** speaker pages, students' public pages (8.6) and the
+top of expert pages share one look: a cover in the logo colours (soft drifting blobs, the infinity sign
+drawing itself), the photo in a slowly turning colour ring, name and headline, role tags (Learner,
+Speaker, Consultant), actions, counters that count up (sessions given, courses), and a row of links to
+the sections below (About, Skills, Sessions, Courses). Sections rise in as they scroll into view. All
+motion stops for people who ask their device for less motion. **Skills:** Admin → Speakers → edit →
+**Skills** (comma-separated, up to 15, 40 characters each, duplicates dropped); shown as chips on
+`/speakers/<slug>` and `/consultations/<slug>`. A save that leaves skills out keeps them. My profile
+(`/profile`) opens with the same cover, initials and completeness bar. While a profile page loads, the
+logo loader shows.
+
 ### 2.5 Live sessions and the recordings archive
 
 **Status:** Live. **Who:** everyone; registering needs an account with a confirmed email.
@@ -1635,6 +1646,8 @@ Status: **Pending** (#198)
 - **Where:** Profile → **Public page** (settings) and `/{locale}/u/{handle}` (the page; kept out of search, always fresh).
 - **Off by default.** Nothing is public until the student ticks **Show my page to anyone with the link** and saves; unticking stops it at once.
 - **What it can show:** photo (JPG/PNG/WebP up to 2 MB, private bucket, served by the API only while the page is public), a one-line headline (120), a bio (600), and, each with its own switch, the links from Profile → Links (https only), certificates (not revoked, with Verify links), badges and total points. Never the email or anything else from the profile.
+- **Skills (off by default):** **Show my skills and tools** shows the skills rated in Profile → Skills (1–5, strongest first, as bars named Aware…Expert, marked "Rated by them") and the production tools from the profile as chips. Off until the student ticks it, because those ratings were asked for course planning.
+- **Layout:** the shared profile layout (see 2.4): cover, ring photo, Learner tag, Share on LinkedIn, counters (points, certificates, badges), section links, About, Journey (certificates and badges newest first, then the day they joined), Certificates, Skills, Badges. The Arabic page shows the Arabic name when there is one.
 - **Address:** `a–z`, digits and hyphens, 3–30 characters, unique; site words (admin, academy, …) are refused. A first address is suggested from the English name.
 - **Share:** the live page has View my page and **Share on LinkedIn** (caption copied).
 - **Admin:** Admin → Points & badges → **Public pages** lists published pages with **Take down / Restore** (audited; the student sees it was taken down). Admin → Settings → **Student public pages** turns every page off.
@@ -2299,6 +2312,7 @@ One entry per pull request in the academy repository. Newest first.
 
 | PR | Change | Status |
 |---|---|---|
+| — | **Profile pages redesign** ([2.4](#24-speakers), [8.6](#86-student-public-pages)): one layout for speaker pages, students' public pages, the top of expert pages and My profile: moving cover in the logo colours, photo in a turning colour ring, role tags, count-up counters, section links, cards that rise in, skill bars that fill in, a journey timeline and the logo loader while loading (reduced motion = still). New: speaker **Skills** in Admin → Speakers (chips on speaker and expert pages), and **Show my skills and tools** on the student public page (off by default). Migration `20261227090000_profile_skills` (`Instructor.skills`, `PublicProfile.showSkills`) (en/ar/fr) | Pending |
 | #198 | **Quiz games** ([8.2](#82-quiz-games)): a speed round, a daily challenge and Kahoot-style live games built from the questions of quizzes marked **Use in games** (single choice and true/false; not certificate quizzes). Server-timed answers, streaks, boards, up to 20 course points a day from solo games and points for live game players (new ledger reason `GAME`). Teaching → **Games** tab hosts a live game with a 6-digit PIN; students join at `/play`; live screens update over server-sent events. Live game extras: teams (2–4, average score), quick polls and word clouds, multiple-select questions, and a "most missed questions" report. Glass look with animation and the community stickers. Migrations `20261226090000_quiz_games` (tables `GameRound`, `LiveGame`, `LiveGamePlayer`, `LiveGameAnswer`; `Assessment.useInGames`; `PointsReason` gains `GAME`) `20261226100000_live_game_extras` (`LiveGame.teams/pollId`, `LiveGamePlayer.team`, `LiveGameAnswer.optionIds`, tables `LivePoll`, `LivePollAnswer`) `20261226110000_share_cards` (table `ShareCard`) `20261226120000_review_cards` (table `ReviewDone`) `20261226130000_friday_cup` (`GameMode` and `ShareKind` gain `CUP`) `20261226140000_academy_board` (`Profile.showOnAcademyBoard`) and `20261226150000_public_profiles` (table `PublicProfile`). Friday Cup: a weekly round with the same questions for everyone and +15/+10/+5 points for the top three. Academy leaderboard ([8.5](#85-academy-leaderboard)): `/leaderboard`, points from all courses this month or all time, its own opt-in, admin on/off switch. Student public pages ([8.6](#86-student-public-pages)): `/u/{handle}` with photo, headline, bio, links, certificates, badges and points, off by default, admin take-down. Review cards ([8.4](#84-review-cards)): Profile → Review lists the questions missed in quizzes and games by topic, with Got it; game data added to the personal data export. Share on LinkedIn ([8.3](#83-share-a-result-on-linkedin)): passed quizzes and game results get a public page with a LinkedIn picture, a copied caption and Stop sharing (en/ar/fr) | Pending |
 | #204 | **Book a consultation on speaker pages** ([2.4](#24-speakers)): a speaker who is listed on /consultations gets a **Book a consultation** box right under their bio on `/speakers/<slug>`, opening their consultations page. `GET /api/speakers/:slug` returns `consultations: boolean`. No migration (en/ar/fr) | Pending |
 | #203 | **Team payments on the internal site** ([11](#11-the-admin-panel)): new server-to-server `POST /api/internal/team-payments/lookup` (new optional env `TEAM_LOOKUP_TOKEN`; off without it) so the internal site's Board sees a member's payment details on their profile; each lookup is in the audit log with who looked. No migration | Pending |

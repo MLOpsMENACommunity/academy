@@ -180,6 +180,12 @@ export function PublicPageSettings() {
             <CheckboxField label={t('publicPage.showCertificates')} checked={form.showCertificates} onChange={(showCertificates) => set({ showCertificates })} />
             <CheckboxField label={t('publicPage.showBadges')} checked={form.showBadges} onChange={(showBadges) => set({ showBadges })} />
             <CheckboxField label={t('publicPage.showPoints')} checked={form.showPoints} onChange={(showPoints) => set({ showPoints })} />
+            <CheckboxField
+              label={t('publicPage.showSkills')}
+              hint={t('publicPage.showSkillsHint')}
+              checked={form.showSkills}
+              onChange={(showSkills) => set({ showSkills })}
+            />
           </fieldset>
           {error && <Alert tone="danger">{error}</Alert>}
           <div className="flex items-center gap-3">

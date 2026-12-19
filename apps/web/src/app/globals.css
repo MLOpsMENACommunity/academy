@@ -401,7 +401,6 @@ html[lang='ar'] {
   }
 }
 
-
 /* Promotion banner (components/promo/PromoBanner.tsx): falling confetti and a light sweep on the code. */
 @keyframes promo-fall {
   from {
@@ -1091,5 +1090,115 @@ html[lang='ar'] {
   }
   .logo-loader-light {
     display: none;
+  }
+}
+
+/*
+ * Profile pages (students' /u pages, speakers, experts): a cover of soft blobs in the logo
+ * colours with the infinity sign drawn on it, the photo in a turning colour ring, skill bars
+ * that fill in. Calm and slow; nothing moves for people who ask for less motion.
+ */
+.profile-cover {
+  background: linear-gradient(
+    115deg,
+    var(--logo-cyan-soft),
+    var(--surface-muted) 45%,
+    var(--logo-orange-soft)
+  );
+}
+.profile-blob {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(48px);
+  opacity: 0.45;
+  pointer-events: none;
+}
+.profile-blob-a {
+  width: 18rem;
+  height: 18rem;
+  inset-inline-end: 8%;
+  top: -40%;
+  background: var(--logo-cyan);
+  opacity: 0.32;
+}
+.profile-blob-b {
+  width: 16rem;
+  height: 16rem;
+  inset-inline-start: 18%;
+  bottom: -70%;
+  background: var(--logo-orange);
+  opacity: 0.28;
+}
+.profile-blob-c {
+  width: 12rem;
+  height: 12rem;
+  inset-inline-start: 50%;
+  top: -30%;
+  background: var(--logo-green);
+  opacity: 0.25;
+}
+.profile-cover-logo {
+  opacity: 0.55;
+}
+.profile-ring {
+  background: conic-gradient(
+    from 200deg,
+    var(--logo-cyan),
+    var(--logo-green),
+    var(--logo-amber),
+    var(--logo-orange),
+    var(--logo-cyan)
+  );
+}
+.profile-bar {
+  background: linear-gradient(90deg, var(--logo-cyan), var(--logo-green));
+}
+[dir='rtl'] .profile-bar {
+  background: linear-gradient(270deg, var(--logo-cyan), var(--logo-green));
+}
+.profile-tab:focus-visible,
+.profile-tab:hover {
+  color: var(--color-fg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .profile-blob-a {
+    animation: a-drift 16s ease-in-out infinite;
+  }
+  .profile-blob-b {
+    animation: a-drift 19s ease-in-out -6s infinite reverse;
+  }
+  .profile-blob-c {
+    animation: a-drift 22s ease-in-out -11s infinite;
+  }
+  /* The infinity sign draws itself once, then rests. */
+  .profile-cover-path {
+    stroke-dasharray: 100;
+    animation: profile-draw 2.4s cubic-bezier(0.4, 0, 0.2, 1) 0.2s both;
+  }
+  /* Only the colour ring behind the photo turns; the photo stays still. */
+  .profile-ring {
+    animation: profile-turn 14s linear infinite;
+  }
+  .profile-bar {
+    transform-origin: left;
+    animation: a-grow 1.1s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    animation-delay: calc(0.25s + var(--i, 0) * 110ms);
+  }
+  [dir='rtl'] .profile-bar {
+    transform-origin: right;
+  }
+}
+@keyframes profile-draw {
+  from {
+    stroke-dashoffset: 100;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes profile-turn {
+  to {
+    transform: rotate(1turn);
   }
 }

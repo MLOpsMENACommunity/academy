@@ -1645,7 +1645,9 @@
         "featuredOrder": "Order on the home page",
         "featuredOrderHint": "1 shows first on the home page and on /speakers. Leave empty to list them after the ordered speakers (most active first). The home page shows 8.",
         "photoHint": "An https:// link, or an image on this site such as /speakers/name.webp (400px or smaller).",
-        "bioHint": "Optional for a one-off speaker: the page then shows their name, title and sessions."
+        "bioHint": "Optional for a one-off speaker: the page then shows their name, title and sessions.",
+        "skills": "Skills",
+        "skillsHint": "Shown on their speaker and consultation pages. Separate with commas, e.g. Kubernetes, MLflow, LLMOps (up to 15)."
       },
       "invite": "Invite speaker",
       "inviteIntro": "Fill in their public speaker profile first. Next you'll enter the email address they'll sign in with: we email them a link to choose a password, and they can then teach this profile's courses."
@@ -5479,6 +5481,32 @@
       "verify": "Verify",
       "badges": "Badges",
       "cta": "Free and paid courses in MLOps and AI engineering, in Arabic and English."
-    }
+    },
+    "showSkills": "Show my skills and tools",
+    "showSkillsHint": "The skills you rated and the tools you listed in your profile (Skills tab). Off until you turn it on."
+  },
+  "profilePage": {
+    "nav": "Sections on this page",
+    "about": "About",
+    "skills": "Skills",
+    "tools": "Tools they use",
+    "selfRated": "Rated by them",
+    "journeyTitle": "Journey",
+    "journey": {
+      "certificate": "Certificate: {course}",
+      "badge": "Badge: {name}",
+      "joined": "Joined MLOps MENA Academy"
+    },
+    "role": {
+      "student": "Learner",
+      "speaker": "Speaker",
+      "expert": "Consultant"
+    },
+    "stats": {
+      "sessions": "Sessions given",
+      "courses": "Courses"
+    },
+    "shareLinkedIn": "Share on LinkedIn",
+    "loading": "Loading the profile…"
   }
 }

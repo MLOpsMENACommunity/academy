@@ -349,6 +349,25 @@ export type TelegramRequestInput = z.infer<typeof telegramRequestSchema>;
 
 export const sessionOrderSchema = z.object({ ids: z.array(z.string().min(1).max(40)).min(1).max(200) });
 
+export const SPEAKER_SKILLS_MAX = 15;
+export const SPEAKER_SKILL_MAX_LENGTH = 40;
+/** A speaker's skills: short names, no duplicates (case ignored), at most 15. */
+export const speakerSkillsSchema = z
+  .array(z.string().trim().max(SPEAKER_SKILL_MAX_LENGTH, `At most ${SPEAKER_SKILL_MAX_LENGTH} characters`))
+  .max(SPEAKER_SKILLS_MAX, `At most ${SPEAKER_SKILLS_MAX} skills`)
+  .transform((list) => {
+    const seen = new Set<string>();
+    return list.filter((x) => x && !seen.has(x.toLowerCase()) && seen.add(x.toLowerCase()));
+  });
+
+/** "Kubernetes, MLflow\nLLMOps" → ["Kubernetes", "MLflow", "LLMOps"]: the admin form's text box. */
+export function parseSkillList(text: string): string[] {
+  return text
+    .split(/[,،\n]/)
+    .map((x) => x.trim())
+    .filter(Boolean);
+}
+
 /** An instructor or speaker (one person, public page at /speakers/{slug}). */
 export const instructorInputSchema = z.object({
   /** Generated from the name when left empty. */
@@ -365,6 +384,8 @@ export const instructorInputSchema = z.object({
   /** Required: every instructor and speaker page links to their LinkedIn profile. Stored without ?utm_… */
   linkedinUrl: linkedinProfileUrlSchema,
   githubUrl: optionalUrl,
+  /** Skills on their page ("Kubernetes", "LLMOps"), in the order given. Left out: unchanged. */
+  skills: speakerSkillsSchema.optional(),
   /** Listed on /speakers even before they have a public course or session. Left out: unchanged (false when new). */
   showOnSpeakersPage: z.boolean().optional(),
   /** Place on the home page and /speakers (1 = first). Empty: after the ordered ones. Left out: unchanged. */

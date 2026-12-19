@@ -7,11 +7,12 @@ import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
 import { notFound, permanentRedirect } from 'next/navigation';
-import type { ReactNode } from 'react';
 import { TopicList } from '@/components/archive/TopicList';
 import { DateTile } from '@/components/sessions/SessionDate';
+import { ProfileAvatar, ProfileHeader, ProfileSection, SkillChips, type ProfileNavItem, type ProfileStat } from '@/components/profile-page/ProfileParts';
 import { buttonClass } from '@/components/ui/Button';
 import { Container } from '@/components/ui/Container';
+import { IconLinkedIn } from '@/components/ui/Icons';
 import { isLocale } from '@/i18n/config';
 import { createTranslator } from '@/i18n/translator';
 import { durationLabel, speakerPath } from '@/lib/archive';
@@ -57,17 +58,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
-  return (
-    <section aria-labelledby={id}>
-      <h2 id={id} className="text-[1.5rem] sm:text-[1.625rem]">
-        {title}
-      </h2>
-      <div className="mt-5">{children}</div>
-    </section>
-  );
-}
-
 export default async function SpeakerPage({ params }: Props) {
   const { locale, slug } = await params;
   if (!isLocale(locale)) notFound();
@@ -108,75 +98,101 @@ export default async function SpeakerPage({ params }: Props) {
     },
   ];
 
+  const past = s.events.filter((e) => e.past && e.status !== 'CANCELLED').length;
+  const stats: ProfileStat[] = [
+    ...(past ? [{ value: past, label: t('profilePage.stats.sessions') }] : []),
+    ...(s.courses.length
+      ? [{ value: s.courses.length, label: t('profilePage.stats.courses') }]
+      : []),
+  ];
+  const nav: ProfileNavItem[] = [
+    ...(bio ? [{ id: 'about', label: t('profilePage.about') }] : []),
+    ...(s.skills.length ? [{ id: 'skills', label: t('profilePage.skills') }] : []),
+    ...(s.events.length ? [{ id: 'sessions', label: t('speakers.sessions') }] : []),
+    ...(s.courses.length ? [{ id: 'courses', label: t('speakers.courses') }] : []),
+  ];
+  const hasSide = s.skills.length > 0 || s.consultations;
+
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(structured)} />
-
-      <section className="border-b border-line bg-muted-bg">
-        <Container className="flex flex-col gap-5 py-8 sm:py-14 lg:py-16">
-          <nav aria-label={t('course.breadcrumbLabel')} className="-ms-1 text-[0.9375rem] text-muted">
-            <Link href={`/${locale}/speakers`} className="inline-flex min-h-11 items-center gap-1.5 rounded-full px-1 hover:text-fg">
+      <ProfileHeader
+        locale={locale}
+        name={name}
+        headline={title}
+        top={
+          <nav aria-label={t('course.breadcrumbLabel')} className="text-[0.9375rem]">
+            <Link
+              href={`/${locale}/speakers`}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-card/80 px-3 font-medium text-fg/80 backdrop-blur hover:text-fg"
+            >
               <span aria-hidden className="inline-block rtl:rotate-180">
                 ←
               </span>
               {t('speakers.title')}
             </Link>
           </nav>
-          <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:gap-8">
-            {s.photoUrl ? (
-              // unoptimized: photos are small already, and admins may paste them from any host.
-              <Image src={s.photoUrl} alt="" width={128} height={128} unoptimized priority className="size-24 shrink-0 rounded-full bg-muted-bg object-cover ring-1 ring-line sm:size-32" />
-            ) : (
-              <span aria-hidden className="grid size-24 shrink-0 place-items-center rounded-full bg-logo-cyan-soft text-4xl font-semibold text-primary sm:size-32">
-                {name.charAt(0)}
-              </span>
+        }
+        avatar={
+          <ProfileAvatar
+            name={name}
+            photo={
+              s.photoUrl ? (
+                // unoptimized: photos are small already, and admins may paste them from any host.
+                <Image src={s.photoUrl} alt="" width={144} height={144} unoptimized priority />
+              ) : null
+            }
+          />
+        }
+        tags={[
+          { label: t('profilePage.role.speaker'), tone: 'speaker' },
+          ...(s.consultations
+            ? [{ label: t('profilePage.role.expert'), tone: 'expert' as const }]
+            : []),
+        ]}
+        actions={
+          <>
+            {links.map((l) => (
+              <a
+                key={l.label}
+                href={l.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={buttonClass('secondary', 'md')}
+              >
+                {l.label === 'LinkedIn' && <IconLinkedIn size={18} />}
+                {l.label} <span aria-hidden>↗</span>
+              </a>
+            ))}
+            {s.consultations && (
+              <Link
+                href={`/${locale}/consultations/${s.slug}`}
+                className={buttonClass('accent', 'md')}
+              >
+                {t('speakers.consultation.cta')}
+              </Link>
             )}
-            <div className="flex min-w-0 flex-col gap-2">
-              <h1 className="text-[2rem] leading-tight sm:text-[2.5rem]">{name}</h1>
-              {title && <p className="text-lg text-muted">{title}</p>}
-              {links.length > 0 && (
-                <ul className="mt-1 flex flex-wrap gap-2">
-                  {links.map((l) => (
-                    <li key={l.label}>
-                      <a href={l.href} target="_blank" rel="noopener noreferrer" className={buttonClass('secondary', 'sm')}>
-                        {l.label} <span aria-hidden>↗</span>
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          </div>
-        </Container>
-      </section>
+          </>
+        }
+        stats={stats}
+        nav={nav}
+        navLabel={t('profilePage.nav')}
+      />
 
-      <Container className="py-12 sm:py-16">
-        <div className="max-w-3xl space-y-14 sm:space-y-16">
-          {(bio || s.consultations) && (
-            <div className="space-y-6">
-              {bio && <p className="text-lg leading-relaxed whitespace-pre-line text-body">{bio}</p>}
-              {/* Right under the bio: they're on the consultations page, so people can book them from here. */}
-              {s.consultations && (
-                <aside
-                  aria-labelledby="book-consultation"
-                  className="flex flex-col gap-4 rounded-2xl border border-primary/25 bg-primary-soft p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6"
-                >
-                  <div className="min-w-0">
-                    <h2 id="book-consultation" className="text-lg font-semibold sm:text-xl">
-                      {t('speakers.consultation.title')}
-                    </h2>
-                    <p className="mt-1 text-body">{t('speakers.consultation.body', { name })}</p>
-                  </div>
-                  <Link href={`/${locale}/consultations/${s.slug}`} className={buttonClass('primary', 'md', 'shrink-0')}>
-                    {t('speakers.consultation.cta')}
-                  </Link>
-                </aside>
-              )}
-            </div>
-          )}
-
-          {s.events.length > 0 && (
-            <Section id="sessions" title={t('speakers.sessions')}>
+      <Container className="py-8 sm:py-10">
+        <div
+          className={`grid gap-6 ${hasSide ? 'lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]' : 'max-w-3xl'}`}
+        >
+          <div className="flex min-w-0 flex-col gap-6">
+            {bio && (
+              <ProfileSection id="about" title={t('profilePage.about')}>
+                <p className="text-[1.0625rem] leading-relaxed whitespace-pre-line text-body">
+                  {bio}
+                </p>
+              </ProfileSection>
+            )}
+            {s.events.length > 0 && (
+            <ProfileSection id="sessions" title={t('speakers.sessions')}>
               <ul>
                 {s.events.map((e) => (
                   <li
@@ -227,11 +243,11 @@ export default async function SpeakerPage({ params }: Props) {
                   </li>
                 ))}
               </ul>
-            </Section>
+            </ProfileSection>
           )}
 
         {s.courses.length > 0 && (
-          <Section id="courses" title={t('speakers.courses')}>
+          <ProfileSection id="courses" title={t('speakers.courses')}>
             <ul>
               {s.courses.map((c) => (
                 <li key={c.slug} className="relative border-t border-line py-5 last:border-b">
@@ -258,8 +274,38 @@ export default async function SpeakerPage({ params }: Props) {
                 </li>
               ))}
             </ul>
-          </Section>
+          </ProfileSection>
         )}
+          </div>
+          {hasSide && (
+            <div className="flex min-w-0 flex-col gap-6">
+              {s.skills.length > 0 && (
+                <ProfileSection id="skills" title={t('profilePage.skills')}>
+                  <SkillChips skills={s.skills} label={t('profilePage.skills')} />
+                </ProfileSection>
+              )}
+              {/* They're on the consultations page, so people can book them from here. */}
+              {s.consultations && (
+                <aside
+                  aria-labelledby="book-consultation"
+                  className="reveal flex flex-col gap-4 rounded-card border border-primary/25 bg-primary-soft p-5 sm:p-6 lg:sticky lg:top-24"
+                >
+                  <div className="min-w-0">
+                    <h2 id="book-consultation" className="text-lg font-semibold sm:text-xl">
+                      {t('speakers.consultation.title')}
+                    </h2>
+                    <p className="mt-1 text-body">{t('speakers.consultation.body', { name })}</p>
+                  </div>
+                  <Link
+                    href={`/${locale}/consultations/${s.slug}`}
+                    className={buttonClass('primary', 'md', 'self-start')}
+                  >
+                    {t('speakers.consultation.cta')}
+                  </Link>
+                </aside>
+              )}
+            </div>
+          )}
         </div>
       </Container>
     </>

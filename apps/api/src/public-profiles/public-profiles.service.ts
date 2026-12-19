@@ -1,6 +1,7 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import {
   handleSchema,
+  publicSkills,
   PUBLIC_PHOTO_MAX_BYTES,
   suggestHandle,
   type MyPublicProfileDto,
@@ -57,6 +58,7 @@ export class PublicProfilesService {
       showCertificates: p?.showCertificates ?? true,
       showBadges: p?.showBadges ?? true,
       showPoints: p?.showPoints ?? true,
+      showSkills: p?.showSkills ?? false,
       photo: photoVersion(p),
       suggestedHandle: suggested,
       hiddenByAdmin: Boolean(p?.hiddenAt),
@@ -110,7 +112,7 @@ export class PublicProfilesService {
     if (!h.success) return null;
     const p = await this.prisma.publicProfile.findUnique({
       where: { handle: h.data },
-      include: { user: { select: { id: true, deletedAt: true, createdAt: true, profile: { select: { fullNameEn: true, fullNameAr: true, linkedinUrl: true, githubUrl: true, websiteUrl: true, kaggleUrl: true, huggingfaceUrl: true } } } } },
+      include: { user: { select: { id: true, deletedAt: true, createdAt: true, profile: { select: { fullNameEn: true, fullNameAr: true, linkedinUrl: true, githubUrl: true, websiteUrl: true, kaggleUrl: true, huggingfaceUrl: true, productionTools: true, skills: { select: { skill: true, level: true } } } } } } },
     });
     if (!p || !p.enabled || p.hiddenAt || p.user.deletedAt || !(await this.featureOn())) return null;
     return p;
@@ -144,6 +146,7 @@ export class PublicProfilesService {
     return {
       handle: p.handle,
       name: pr?.fullNameEn || pr?.fullNameAr || p.handle,
+      nameAr: pr?.fullNameAr || null,
       headline: p.headline,
       bio: p.bio,
       photo: photoVersion(p),
@@ -151,6 +154,8 @@ export class PublicProfilesService {
       certificates: certs?.map((c) => ({ ...c, issuedAt: c.issuedAt.toISOString() })) ?? null,
       badges: badges?.map((b) => ({ ...b.badge, awardedAt: b.awardedAt.toISOString() })) ?? null,
       points: points ? Math.max(0, points._sum.points ?? 0) : null,
+      skills: p.showSkills ? publicSkills(pr?.skills ?? []).map((r) => ({ skill: r.skill, level: r.level })) : null,
+      tools: p.showSkills ? (pr?.productionTools ?? []).map((x) => x.trim()).filter(Boolean).slice(0, 20) : null,
       memberSince: p.user.createdAt.toISOString(),
     };
   }

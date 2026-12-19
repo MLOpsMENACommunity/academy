@@ -235,6 +235,7 @@ export class ConsultationsService {
     return {
       ...card(p),
       linkedinUrl: p.instructor.linkedinUrl,
+      skills: p.instructor.skills,
       minNoticeHours: p.minNoticeHours,
       horizonDays: p.horizonDays,
     };

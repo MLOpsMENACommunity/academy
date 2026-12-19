@@ -7,6 +7,7 @@ import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { useAuth } from '@/components/auth/AuthProvider';
 import { RequireAuth } from '@/components/auth/RequireAuth';
 import { PointsHistory } from '@/components/points/PointsHistory';
+import { ProfileAvatar, ProfileCover } from '@/components/profile-page/ProfileParts';
 import { PublicPageSettings } from '@/components/public-profile/PublicPageSettings';
 import { ReviewCards } from '@/components/review/ReviewCards';
 import { AccountPanel } from '@/components/profile/AccountPanel';
@@ -83,14 +84,31 @@ function Tabs({ user }: { user: MeResponse }) {
   const needsHandles = user.learning && missingCommunityHandles(profile);
   if (needsHandles) missingSections.add('community');
 
+  const displayName = (locale === 'ar' ? profile.fullNameAr || profile.fullNameEn : profile.fullNameEn || profile.fullNameAr) ?? '';
+  const headline = [profile.jobTitle, profile.company].filter(Boolean).join(' · ');
+
   return (
     <Container className="max-w-4xl py-10">
-      <h1 className="text-3xl">{t('profile.title')}</h1>
-      <div className="mt-6 grid gap-3 rounded-card border border-line bg-card p-5 sm:grid-cols-[1fr_auto] sm:items-end">
-        <Progress value={profile.completeness} label={t('profile.completeness', { percent: profile.completeness })} />
-        {profile.updatedAt && (
-          <p className="text-sm text-muted">{t('profile.lastUpdated', { date: formatDate(profile.updatedAt, locale) })}</p>
-        )}
+      <div className="overflow-hidden rounded-card border border-line bg-card">
+        <ProfileCover />
+        <div className="relative -mt-12 flex flex-col gap-4 px-5 pb-5 sm:-mt-14 sm:flex-row sm:items-end sm:gap-6 sm:px-7">
+          <ProfileAvatar name={displayName || user.email} photo={null} size="md" />
+          <div className="min-w-0 flex-1">
+            <p className="text-[0.8125rem] font-semibold tracking-wide text-primary">{t('profile.title')}</p>
+            <h1 className="truncate text-[1.75rem] leading-tight" dir="auto">
+              {displayName || user.email}
+            </h1>
+            {headline && (
+              <p className="truncate text-muted" dir="auto">
+                {headline}
+              </p>
+            )}
+          </div>
+        </div>
+        <div className="grid gap-3 border-t border-line px-5 py-4 sm:grid-cols-[1fr_auto] sm:items-end sm:px-7">
+          <Progress value={profile.completeness} label={t('profile.completeness', { percent: profile.completeness })} />
+          {profile.updatedAt && <p className="text-sm text-muted">{t('profile.lastUpdated', { date: formatDate(profile.updatedAt, locale) })}</p>}
+        </div>
       </div>
       {returnTo && (
         <Alert tone="info" className="mt-4" title={t('profile.returnBanner.title')}>

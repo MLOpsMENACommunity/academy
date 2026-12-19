@@ -186,6 +186,8 @@ export interface PublicSpeakerDto {
   photoUrl: string | null;
   linkedinUrl: string | null;
   githubUrl: string | null;
+  /** Set by the team in Admin → Speakers. */
+  skills: string[];
   /** Admin's place for them on the home page and /speakers (1 = first); null = after the ordered ones. */
   featuredOrder: number | null;
   /** They take 1:1 calls (listed on /consultations): the page links to /consultations/{slug}. */

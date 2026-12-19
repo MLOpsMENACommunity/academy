@@ -5,6 +5,7 @@ import type { CSSProperties } from 'react';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { BookingPanel } from '@/components/consultations/BookingPanel';
 import { ExpertAvatar, expertName } from '@/components/consultations/shared';
+import { ProfileCover, SkillChips } from '@/components/profile-page/ProfileParts';
 import { buttonClass } from '@/components/ui/Button';
 import { Container } from '@/components/ui/Container';
 import { IconBriefcase, IconCheck, IconClock, IconGraduation, IconLinkedIn } from '@/components/ui/Icons';
@@ -54,13 +55,13 @@ export default async function ExpertPage({ params }: Props) {
   return (
     <>
       <section className="relative border-b border-line bg-muted-bg">
-        <div className="h-28 bg-linear-to-br from-logo-cyan-soft via-primary-soft to-logo-green-soft sm:h-36">
-          <Container className="pt-4">
+        <ProfileCover>
+          <Container className="relative pt-4">
             <Link href={`/${locale}/consultations`} className="text-[0.9375rem] font-medium text-fg/80 hover:text-fg">
               {t('consultations.expert.back')}
             </Link>
           </Container>
-        </div>
+        </ProfileCover>
         <Container className="relative pb-8">
           <div className="-mt-14 flex flex-col items-center gap-5 text-center sm:-mt-16 sm:flex-row sm:items-end sm:text-start">
             <span className="badge-pop rounded-full">
@@ -120,6 +121,17 @@ export default async function ExpertPage({ params }: Props) {
                     </li>
                   ))}
                 </ul>
+              </section>
+            )}
+
+            {e.skills.length > 0 && (
+              <section aria-labelledby="skills" style={{ '--i': 1 } as CSSProperties} className="cons-card-in">
+                <h2 id="skills" className="text-[1.25rem]">
+                  {t('profilePage.skills')}
+                </h2>
+                <div className="mt-4">
+                  <SkillChips skills={e.skills} label={t('profilePage.skills')} />
+                </div>
               </section>
             )}
 
