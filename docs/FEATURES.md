@@ -1432,9 +1432,9 @@ for the two courses are in [POINTS.md](POINTS.md).
 
 Status: **Pending** (#198)
 
-- Every badge can have a picture next to its emoji. The 8 built-in badges ship with round pictures made with Gemini (`apps/web/public/badges/<code>.webp`, about 10 KB each); migration `20261226160000_badge_images` adds `Badge.imageUrl` and sets them.
+- Every badge can have a picture next to its emoji. The 8 built-in badges ship with colourful comic-style round pictures made with Gemini (`apps/web/public/badges/<code>.webp`, about 10 KB each); migration `20261226160000_badge_images` adds `Badge.imageUrl` and sets them.
 - **Admin → Points & badges**: **Picture** on each badge uploads, changes or removes it (PNG, JPG or WebP up to 5 MB; an animated WebP plays as is). A new manual badge can get one when it is created. Without a picture the emoji shows.
-- On the site the picture floats gently, a shine sweeps across it now and then and it pops on hover (transform only; nothing fades). With reduced motion it stays still.
+- On the site the picture wiggles and bobs, a shine sweeps across it now and then and it pops on hover (transform only; nothing fades). With reduced motion it stays still.
 - Accepted values: an uploaded image (`/api/media/…`), an https URL, or a built-in `/badges/<name>.webp`.
 
 ### 8.1 Cohort challenges
