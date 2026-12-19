@@ -47,6 +47,7 @@ When a release reaches staging, change its "Merged" entries to "Staging"; when i
 7. [Certificates](#7-certificates)
 8. [Points, badges and leaderboards](#8-points-badges-and-leaderboards)
    - [Cohort challenges](#81-cohort-challenges)
+   - [Learning streak](#82-learning-streak)
 9. [The speaker portal](#9-the-speaker-portal)
    - [Consultations](#95-consultations-paid-11-calls)
 10. [Live sessions (admin side)](#10-live-sessions-admin-side)
@@ -1485,6 +1486,24 @@ exist) and the names of the finishers **who chose to be shown**. Each challenge 
 
 **Community bot feed** (Merged): the Telegram community bot reads quiz submissions, practical tasks and attendance from the academy and sends the team a daily, weekly or monthly leaderboard of Telegram usernames and scores. It reads only the account id, Telegram username, course and timestamps, for enrolled students whose accounts still exist. The Telegram username stays with the team: it is shown in the group only for members who linked their account and did not opt out. Scores and rules live in the bot (`MLOpsMENACommunity/community-bot`), and academy points are unchanged. Off until `BOT_API_TOKEN` is set.
 
+### 8.2 Learning streak
+
+**Status:** Pending (this PR). **Who:** every signed-in student. **Use:** a reason to learn a little
+every day, like a daily streak in a language app.
+
+- **What counts:** a day (Cairo time) counts when the student completes a lesson, submits a quiz,
+  lab or assignment, attends a live session (Present or Partial in the attendance) or plays a quiz game.
+  Nothing new is stored: the streak is worked out from those records each time it is shown.
+- **Freeze:** one missed day a week (Sunday to Saturday) is covered for free and keeps the streak
+  without adding to it; a second missed day in the same week ends it. Freezes are never sold.
+- **Where:** the **Learning streak** card on the dashboard: the number of days, today's status, the
+  last 7 days (learned, covered by a freeze, missed, today) and whether this week's freeze is free.
+- **Badges:** *7-day streak* 🔥, *30-day streak* ⚡ and *100-day streak* 🌟, each once per student
+  (automatic, awarded when the card is loaded with that streak).
+- **API:** `GET /api/me/streak`. Rules: `packages/shared/src/streak.ts`.
+
+---
+
 ## 9. The speaker portal
 
 **Status:** Live.
@@ -2136,6 +2155,7 @@ One entry per pull request in the academy repository. Newest first.
 
 | PR | Change | Status |
 |---|---|---|
+| #NEW | **Learning streak** ([8.2](#82-learning-streak)): a dashboard card with the days in a row the student learned (a lesson, quiz, assignment, live session or game, in Cairo days), the last 7 days, and one free freeze a week that covers a missed day. Badges at 7, 30 and 100 days. New `GET /api/me/streak`. Migration `20261228090000_learning_streak` (inserts the three badges only; the streak is worked out from existing records) (en/ar/fr) | Pending |
 | #199 | **Microsoft Clarity back, without a banner** ([13](#13-privacy-and-data)): Clarity heatmaps and recordings run again on public pages, with no cookie banner and no footer link. EEA/UK/Swiss visitors get Clarity's cookieless mode; Do Not Track/GPC visitors are not recorded. Privacy Policy (en/ar/fr) names Clarity again. CSP allows `*.clarity.ms` and `c.bing.com`; `NEXT_PUBLIC_CLARITY_ID` build argument is back. No migration | Pending |
 | #193 | **One transfer, one purchase** ([4.5](#45-payments-paid-courses)): a course payment whose screenshot or reference was already used for a consultation payment is now flagged as a duplicate in Admin → Payments, and its page lists those calls (consultations already checked course payments the other way). No migration (en/ar/fr) | Pending |
 | #191 | **Home page speakers: 7 and See more** ([2.4](#24-speakers)): the home page shows the first 7 speakers by Order on the home page, then a **See more speakers** tile ("+N") that opens /speakers. No migration | Pending |

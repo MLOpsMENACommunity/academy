@@ -5102,5 +5102,22 @@
     "days": "{count, plural, one {# day} other {# days}}",
     "cta": "See the offer",
     "hide": "Hide the offer"
+  },
+  "streak": {
+    "title": "Learning streak",
+    "days": "{count, plural, one {# day} other {# days}}",
+    "start": "Finish a lesson, a quiz or a game today to start a streak.",
+    "doneToday": "You learned today. See you tomorrow.",
+    "keepItUp": "Learn something today to keep your streak going.",
+    "lastWeek": "The last 7 days",
+    "state": {
+      "done": "Learned",
+      "frozen": "Covered by a freeze",
+      "missed": "Missed",
+      "today": "Today, not yet"
+    },
+    "freezeReady": "One missed day this week is covered by a free freeze.",
+    "freezeUsed": "This week's freeze is used: don't miss another day.",
+    "next": "Badge at {count} days."
   }
 }

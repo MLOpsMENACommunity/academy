@@ -13,6 +13,7 @@ import { CalendarMenu } from '@/components/learn/CalendarMenu';
 import { RateLastSession } from '@/components/learn/RateLastSession';
 import { PathProgressFrom } from '@/components/paths/PathProgress';
 import { PointsCard } from '@/components/points/PointsCard';
+import { StreakCard } from '@/components/points/StreakCard';
 import { ProfileNudge } from '@/components/profile/ProfileNudge';
 import { Stepper } from '@/components/paths/Stepper';
 import { DateTile, DayTime } from '@/components/sessions/SessionDate';
@@ -180,6 +181,8 @@ function Home({ user, courses, paths }: { user: MeResponse; courses: Record<stri
 
           {/* Near the top on phones too, where the sidebar comes first. */}
           <RateLastSession className={card} />
+
+          <StreakCard className={card} />
 
           <PointsCard className={card} />
 
