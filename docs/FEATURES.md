@@ -175,24 +175,32 @@ each course card here (`/courses/<slug>?ref=main-site`, see [INTEGRATION.md](../
   Senior, Lead), price (free/paid), language, status. Filters run in the browser and live in the URL,
   so a filtered view can be shared. A filter applies as soon as it changes (the Apply button is only
   there before the page is interactive). Three cards per row on wide screens.
-- **Course card** (catalog, home, "Courses for you"): a coloured banner on top with the status
-  ("Start any time", "Opening soon", "Applications closed"…) and the price, and the instructors'
-  names ("With …", Arabic names on the Arabic site). The banner shows, in this order: the course's
-  **Cover image** (Admin → Courses → {course}, or Admin → Media); otherwise the instructors' speaker
-  photos (Admin → Speakers), up to four, side by side across the banner with a gap between them, blended into
-  the course colour; otherwise the course colour and a line icon picked from its topics. Each course
-  keeps its own colour (one hue, picked from its slug). Under the banner: title, a two-line
-  description, the facts as plain text with small icons (level, duration or "Self-paced",
-  language, start date, seats left), then the rating and the call to action. The number of
-  enrolled students sits on the banner, in a white pill at the bottom end corner ("78 students",
-  read out as "78 students enrolled").
-  A closed course's banner is muted. The public API's course summary has `cardInstructors`
-  (name, Arabic name, photo) for this.
+- **Course card** (catalog, home, "Courses for you"): a coloured thumbnail on top with the status
+  ("Start any time", "Opening soon", "Applications closed"…) and the price. The thumbnail shows, in
+  this order: the course's **Cover image** (Admin → Courses → {course}, or Admin → Media); otherwise
+  the instructors' speaker photos (Admin → Speakers), up to four, side by side with a gap between
+  them, blended into the course colour; otherwise the course colour and a line icon picked from its
+  topics. No names are written on the thumbnail. Each course keeps its own colour (one hue, picked
+  from its slug). Under the thumbnail: **who teaches it**, each instructor's round photo and name
+  (Arabic name on the Arabic site); an instructor with a speaker profile is a link to it (who they
+  are and their courses). Then the title, a two-line description, the facts as plain text with small
+  icons (level, duration or "Self-paced", language, start date, seats left), then the rating and the
+  call to action. The number of enrolled students sits on the thumbnail, in a white pill at the
+  bottom end corner ("78 students", read out as "78 students enrolled").
+  A closed course's thumbnail is muted. The public API's course summary has `cardInstructors`
+  (name, Arabic name, photo, speaker profile slug) for this.
 - **Course page** (`/courses/<slug>`): outline, schedule in the visitor's own time zone, instructors
   (linked to their speaker pages), price, seats left, who it's for and not for, prerequisites,
-  "Before the course starts", what's included, FAQ, and the certificate rule. When the course has a
-  cover image (Admin → Courses → Edit, or Admin → Media), it is the background of the page header,
-  faded on the title side so the text stays readable; course names and covers need no code change.
+  "Before the course starts", what's included, FAQ, and the certificate rule.
+  **Header:** two columns on wide screens. On the start side: status and price, title, rating,
+  enrolled count, short description, the instructors (round photo and name, linked to their speaker
+  profile), and the facts (format or duration, level, language, price…) separated by thin lines. On
+  the end side: the course's **intro video** when Admin sets one (Admin → Courses → {course} →
+  **Intro video**, a YouTube link of about a minute on what the course covers; it plays in place,
+  loading YouTube only when pressed); otherwise the course's banner, larger: status and price on top,
+  "With <instructors>" on the start side and the photos (or the cover image, or the course colour and
+  icon) kept to the end side, so the words never sit on anyone's face. On phones the video or banner
+  comes first, under "← Courses", and the status line is not repeated.
 - **Enrolled count and seats left:** the course page (under the title) and its cards in the catalog
   and on the home page say "**N students enrolled**" (on a card: "**N students**" on the banner), plus "**X seats left**" (or "**Course
   full**") while applications are open and the course has a capacity. Only the number is public,
@@ -2430,6 +2438,7 @@ One entry per pull request in the academy repository. Newest first.
 
 | PR | Change | Status |
 |---|---|---|
+| — | **Course page header reorganized + intro video** ([2.1](#21-course-catalog-and-course-pages)): the header is two columns: the course's words, instructors (photo + name, linked to their profile) and facts on one side; on the other the course's **intro video** (new Admin field **Intro video**, a YouTube link) or, without one, the course banner, larger, with the names never over a face. The cover image is no longer the header background (it shows in the banner). Course cards: no names on the thumbnail; under it each instructor's photo and name, linking to their speaker profile. Public course detail gains `introVideoUrl`; `cardInstructors` gains `slug`. Migration `20270102100000_course_intro_video` (`Course.introVideoUrl`). Text in en/ar/fr | Pending |
 | #198 | **Quiz games** ([8.2](#82-quiz-games)): a speed round, a daily challenge and Kahoot-style live games built from the questions of quizzes marked **Use in games** (single choice and true/false; not certificate quizzes). Server-timed answers, streaks, boards, up to 20 course points a day from solo games and points for live game players (new ledger reason `GAME`). Teaching → **Games** tab hosts a live game with a 6-digit PIN; students join at `/play`; live screens update over server-sent events. Live game extras: teams (2–4, average score), quick polls and word clouds, multiple-select questions, and a "most missed questions" report. Glass look with animation and the community stickers. Migrations `20270101090000_quiz_games` (tables `GameRound`, `LiveGame`, `LiveGamePlayer`, `LiveGameAnswer`; `Assessment.useInGames`; `PointsReason` gains `GAME`) `20270101100000_live_game_extras` (`LiveGame.teams/pollId`, `LiveGamePlayer.team`, `LiveGameAnswer.optionIds`, tables `LivePoll`, `LivePollAnswer`) `20270101110000_share_cards` (table `ShareCard`) `20270101120000_review_cards` (table `ReviewDone`) `20270101130000_friday_cup` (`GameMode` and `ShareKind` gain `CUP`) `20270101140000_academy_board` (`Profile.showOnAcademyBoard`) `20270101150000_public_profiles` (table `PublicProfile`) and `20270101160000_badge_images` (`Badge.imageUrl`; built-in badges get Gemini-made pictures that float and shine, editable in Admin → Points & badges). Friday Cup: a weekly round with the same questions for everyone and +15/+10/+5 points for the top three. Academy leaderboard ([8.5](#85-academy-leaderboard)): `/leaderboard`, points from all courses this month or all time, its own opt-in, admin on/off switch. Student public pages ([8.6](#86-student-public-pages)): `/u/{handle}` with photo, headline, bio, links, certificates, badges and points, off by default, admin take-down. Review cards ([8.4](#84-review-cards)): Profile → Review lists the questions missed in quizzes and games by topic, with Got it; game data added to the personal data export. Share on LinkedIn ([8.3](#83-share-a-result-on-linkedin)): passed quizzes and game results get a public page with a LinkedIn picture, a copied caption and Stop sharing (en/ar/fr) | Pending |
 | — | **Student count on the course card banner** ([2.1](#21-course-catalog-and-course-pages)): the number of enrolled students moves from the small grey facts row to a white pill on the card's banner ("78 students", read out as "78 students enrolled"), so visitors see it at a glance; seats left stay in the facts row. Same rules as before: hidden while nobody is enrolled, and per course via Admin → Courses → {course} → **Show enrolled count publicly**. Text in en/ar/fr. No migration | Pending |
 | #218 | **Course cover as the course page background** ([2.1](#21-course-catalog-and-course-pages)): the cover image set in Admin is now also the background of the course page header (faded on the title side; flipped for Arabic). Admin hint updated. No migration (en/ar/fr) | Pending |

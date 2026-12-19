@@ -4,6 +4,7 @@ import {
   courseAvailabilityText,
   courseLanguageLabels,
   courseLevelsText,
+  type CardInstructorDto,
   type CourseSummaryDto,
   type Locale,
 } from '@academy/shared';
@@ -79,6 +80,138 @@ export function ratingFacts(rating: CourseSummaryDto['rating'] | undefined, loca
   return { text: t('catalog.rating', { average, count: rating.count }), label: t('catalog.ratingLabel', { average, count: rating.count }) };
 }
 
+/** Who teaches a course, for its banner and instructor row (older API responses have names only). */
+function cardPeople(c: CourseSummaryDto): CardInstructorDto[] {
+  return c.cardInstructors ?? c.instructorNames.map((name) => ({ name, nameAr: null, photoUrl: null, slug: null }));
+}
+
+/**
+ * The course's thumbnail: the status and the price on top. It shows the course's cover image
+ * when Admin sets one (Course → Cover image), otherwise the instructors' speaker photos blended
+ * into the course colour, otherwise the course colour and its icon.
+ * - card (catalog, home): the student count at the bottom; who teaches it goes under the thumbnail.
+ * - hero (course page header): larger, with "With <instructors>" on the start side and the
+ *   photos kept to the end side, so the words never sit on anyone's face.
+ */
+export function CourseBanner({ course: c, locale, size = 'card' }: { course: CourseSummaryDto; locale: Locale; size?: 'card' | 'hero' }) {
+  const t = createTranslator(locale);
+  const look = courseLook(c, locale);
+  const { art, from, to } = courseArt(c);
+  const ar = locale === 'ar';
+  const hero = size === 'hero';
+  const people = cardPeople(c);
+  const names = people.map((p) => (ar && p.nameAr ? p.nameAr : p.name)).join(ar ? '، ' : ', ');
+  const photos = people.map((p) => p.photoUrl).filter((u): u is string => !!u).slice(0, 4);
+  const free = c.type === 'FREE';
+  const { enrolled } = enrolmentFacts(c, locale);
+  const many = photos.length > 1;
+  // Card: one photo on the end side, several share the whole thumbnail. Hero: always the end side.
+  const photoBox = hero
+    ? `w-[56%] pt-5 ${many ? 'gap-3 pe-4' : 'justify-end'}`
+    : many
+      ? 'start-0 gap-3 px-3'
+      : 'w-[62%] justify-end';
+  return (
+    <div
+      className={`relative flex flex-col justify-between overflow-hidden text-white ${hero ? 'aspect-[16/10] rounded-[1.25rem] p-5 shadow-[0_12px_40px_-14px_rgba(22,29,41,0.4)] sm:aspect-[2/1] sm:p-7' : 'h-[10.5rem] p-4'} ${c.availability === 'CLOSED' && !c.completed ? 'saturate-[.55]' : ''}`}
+      style={{ backgroundImage: `linear-gradient(135deg, ${from}, ${to})` }}
+    >
+      {c.coverImageUrl ? (
+        <>
+          <Image src={c.coverImageUrl} alt="" fill unoptimized priority={hero} sizes={hero ? '(min-width: 1024px) 45vw, 100vw' : '(min-width: 768px) 33vw, 100vw'} className="object-cover" />
+          <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/55 via-black/10 to-black/25" />
+        </>
+      ) : (
+        <>
+          {photos.length > 0 ? (
+            <>
+              <div aria-hidden className={`absolute inset-y-0 end-0 flex items-end ${photoBox}`}>
+                {photos.map((src) => (
+                  // eslint-disable-next-line @next/next/no-img-element -- speaker photos may be any https URL
+                  <img
+                    key={src}
+                    src={src}
+                    alt=""
+                    loading={hero ? 'eager' : 'lazy'}
+                    className={`object-cover object-top opacity-55 mix-blend-luminosity ${many ? 'course-banner-photos h-full min-w-0 flex-1 rounded-t-xl' : 'course-banner-photo h-full max-w-full'}`}
+                  />
+                ))}
+              </div>
+              <div aria-hidden className="absolute inset-0 bg-[linear-gradient(to_top,rgb(0_0_0/0.45),transparent_60%),linear-gradient(to_bottom,rgb(0_0_0/0.2),transparent_35%)]" />
+            </>
+          ) : (
+            <CourseArtIcon art={art} size={hero ? 260 : 150} strokeWidth={1.2} className={`absolute opacity-25 ${hero ? '-end-6 -bottom-10' : '-end-4 -bottom-6'}`} />
+          )}
+        </>
+      )}
+      <div className="relative flex items-center justify-between gap-2">
+        <span className={`inline-flex items-center rounded-full bg-white/95 font-semibold text-ink ${hero ? 'gap-2 px-3.5 py-1.5 text-[0.9375rem] sm:px-4 sm:py-2 sm:text-base' : 'gap-1.5 px-2.5 py-1 text-[0.8125rem]'}`}>
+          <span aria-hidden className={`rounded-full ${hero ? 'size-2.5' : 'size-2'} ${look.dot}`} />
+          {look.badge}
+        </span>
+        <span className={`rounded-full font-bold whitespace-nowrap ${hero ? 'px-4 py-1.5 text-[0.9375rem] sm:py-2 sm:text-base' : 'px-3 py-1 text-[0.875rem]'} ${free ? 'bg-white text-success' : 'bg-cta text-cta-text'}`}>
+          {priceLabel(c, locale)}
+        </span>
+      </div>
+      {hero
+        ? names && (
+            <p className="relative max-w-[44%] min-w-0 text-[0.9375rem] leading-snug [text-shadow:0_1px_6px_rgba(0,0,0,.35)] sm:text-lg">
+              {t('catalog.with')}
+              <span className="line-clamp-3 block text-lg font-semibold sm:text-[1.625rem] sm:leading-tight">{names}</span>
+            </p>
+          )
+        : enrolled && (
+            <div className="relative flex justify-end">
+              <span data-testid="card-enrolled" className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-white/95 px-2.5 py-1 text-[0.8125rem] font-semibold whitespace-nowrap text-ink">
+                <IconUsers size={15} />
+                <span aria-hidden>{t('catalog.students', { count: c.enrolledCount ?? 0 })}</span>
+                <span className="sr-only">{enrolled}</span>
+              </span>
+            </div>
+          )}
+    </div>
+  );
+}
+
+/**
+ * Who teaches a course: each instructor's round photo (or initial) and name. Instructors with
+ * a public speaker profile are links to it (who they are and their courses); the links sit
+ * above a card's whole-card link.
+ */
+export function CourseInstructors({ people, locale, className = '' }: { people: CardInstructorDto[]; locale: Locale; className?: string }) {
+  const ar = locale === 'ar';
+  return (
+    <p className={`relative z-10 flex flex-wrap items-center gap-x-4 gap-y-0 ${className}`}>
+      {people.map((p) => {
+        const name = ar && p.nameAr ? p.nameAr : p.name;
+        const face = p.photoUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element -- speaker photos may be any https URL
+          <img src={p.photoUrl} alt="" loading="lazy" className="size-8 shrink-0 rounded-full object-cover ring-2 ring-card" />
+        ) : (
+          <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-full bg-logo-cyan-soft text-sm font-semibold text-primary">
+            {name.replace(/\[.*?\]\s*/, '').charAt(0)}
+          </span>
+        );
+        const body = (
+          <>
+            {face}
+            <span className="min-w-0 truncate">{name}</span>
+          </>
+        );
+        return p.slug ? (
+          <Link key={p.name} href={`/${locale}/speakers/${p.slug}`} className="inline-flex min-h-11 max-w-full items-center gap-2 text-[0.875rem] font-medium text-fg hover:text-primary hover:underline">
+            {body}
+          </Link>
+        ) : (
+          <span key={p.name} className="inline-flex min-h-11 max-w-full items-center gap-2 text-[0.875rem] font-medium text-fg">
+            {body}
+          </span>
+        );
+      })}
+    </p>
+  );
+}
+
 /**
  * A course in a list (catalog, home, "courses for you"): a coloured banner with the status,
  * the price and who teaches it, then the title, a two-line description, small fact chips and
@@ -98,19 +231,16 @@ export function CourseCard({
   const t = createTranslator(locale);
   const H = headingLevel;
   const look = courseLook(c, locale);
-  const { art, from, to } = courseArt(c);
   const ar = locale === 'ar';
-  const people = c.cardInstructors ?? c.instructorNames.map((name) => ({ name, nameAr: null, photoUrl: null }));
+  const people = cardPeople(c);
   const names = people.map((p) => (ar && p.nameAr ? p.nameAr : p.name)).join(ar ? '، ' : ', ');
-  const photos = people.map((p) => p.photoUrl).filter((u): u is string => !!u).slice(0, 4);
-  const free = c.type === 'FREE';
   const start =
     c.startDate && !c.selfPaced && c.availability !== 'UPCOMING'
       ? c.completed && c.endDate
         ? t('course.range', { start: formatDate(c.startDate, locale), end: formatDate(c.endDate, locale) })
         : formatDate(c.startDate, locale)
       : null;
-  const { enrolled, seats } = enrolmentFacts(c, locale);
+  const { seats } = enrolmentFacts(c, locale);
   const rating = ratingFacts(c.rating, locale);
   const chips: { icon: ReactNode; text: ReactNode; key: string }[] = [];
   const add = (key: string, icon: ReactNode, text: ReactNode | null) => text && chips.push({ key, icon, text });
@@ -125,65 +255,10 @@ export function CourseCard({
 
   return (
     <article className="card-lift group relative flex w-full min-w-0 flex-col overflow-hidden rounded-[1.125rem] border border-line bg-card shadow-[0_1px_2px_rgba(22,29,41,0.04)]">
-      <div className={`relative flex h-[10.5rem] flex-col justify-between overflow-hidden p-4 text-white ${c.availability === 'CLOSED' && !c.completed ? 'saturate-[.55]' : ''}`} style={{ backgroundImage: `linear-gradient(135deg, ${from}, ${to})` }}>
-        {c.coverImageUrl ? (
-          <>
-            <Image src={c.coverImageUrl} alt="" fill unoptimized sizes="(min-width: 768px) 33vw, 100vw" className="object-cover" />
-            <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/55 via-black/10 to-black/25" />
-          </>
-        ) : (
-          <>
-            {photos.length > 0 ? (
-              <>
-                {/* One speaker sits at the end side; two or more share the whole banner, with a gap between them. */}
-                <div aria-hidden className={`absolute inset-y-0 end-0 flex items-end ${photos.length > 1 ? 'start-0 gap-3 px-3' : 'w-[62%] justify-end'}`}>
-                  {photos.map((src) => (
-                    // eslint-disable-next-line @next/next/no-img-element -- speaker photos may be any https URL
-                    <img
-                      key={src}
-                      src={src}
-                      alt=""
-                      loading="lazy"
-                      className={`object-cover object-top opacity-55 mix-blend-luminosity ${photos.length > 1 ? 'course-banner-photos h-full min-w-0 flex-1 rounded-t-xl' : 'course-banner-photo h-full max-w-full'}`}
-                    />
-                  ))}
-                </div>
-                <div aria-hidden className="absolute inset-0 bg-[linear-gradient(to_top,rgb(0_0_0/0.45),transparent_60%),linear-gradient(to_bottom,rgb(0_0_0/0.2),transparent_35%)]" />
-              </>
-            ) : (
-              <CourseArtIcon art={art} size={150} strokeWidth={1.2} className="absolute -end-4 -bottom-6 opacity-25" />
-            )}
-          </>
-        )}
-        <div className="relative flex items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-white/95 px-2.5 py-1 text-[0.8125rem] font-semibold text-ink">
-            <span aria-hidden className={`size-2 rounded-full ${look.dot}`} />
-            {look.badge}
-          </span>
-          <span className={`rounded-full px-3 py-1 text-[0.875rem] font-bold whitespace-nowrap ${free ? 'bg-white text-success' : 'bg-cta text-cta-text'}`}>{priceLabel(c, locale)}</span>
-        </div>
-        {(names || enrolled) && (
-          <div className="relative flex items-end justify-between gap-3">
-            {names ? (
-              <p className="min-w-0 text-[0.8125rem] leading-snug [text-shadow:0_1px_6px_rgba(0,0,0,.35)]">
-                {t('catalog.with')}
-                <span className="line-clamp-2 block text-[0.9375rem] font-semibold">{names}</span>
-              </p>
-            ) : (
-              <span />
-            )}
-            {enrolled && (
-              <span data-testid="card-enrolled" className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-white/95 px-2.5 py-1 text-[0.8125rem] font-semibold whitespace-nowrap text-ink">
-                <IconUsers size={15} />
-                <span aria-hidden>{t('catalog.students', { count: c.enrolledCount ?? 0 })}</span>
-                <span className="sr-only">{enrolled}</span>
-              </span>
-            )}
-          </div>
-        )}
-      </div>
+      <CourseBanner course={c} locale={locale} />
 
       <div className="flex flex-1 flex-col gap-3 px-5 pt-4 pb-5">
+        {people.length > 0 && <CourseInstructors people={people} locale={locale} />}
         <H className="text-[1.1875rem] leading-snug">
           <Link
             href={`/${locale}/courses/${c.slug}`}

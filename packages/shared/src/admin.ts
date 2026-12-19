@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { topicsSchema } from './archive';
+import { youtubeId } from './learn';
 import {
   APPLICATION_STATUSES,
   AREAS,
@@ -154,6 +155,8 @@ const optionalUrl = z
   .regex(/^https?:\/\//i, 'Must be an http(s) URL')
   .nullish()
   .or(z.literal('').transform(() => null));
+/** A YouTube video link (it plays in place on the course page), or empty. */
+const optionalYoutubeUrl = optionalUrl.refine((u) => !u || youtubeId(u) !== null, 'Must be a YouTube video link');
 const optionalDate = z.coerce.date().nullish().or(z.literal('').transform(() => null));
 /** A photo: an http(s) URL, or a file the site serves itself (e.g. /speakers/name.webp, or an upload at /api/media/…). */
 const optionalImage = z
@@ -214,6 +217,8 @@ export const courseInputSchema = z
     hoursPerWeek: z.coerce.number().int().min(1).max(60).nullish().or(z.literal('').transform(() => null)),
     /** An http(s) URL or an uploaded image (/api/media/…). */
     coverImageUrl: optionalImageUrlSchema,
+    /** A short YouTube intro ("what this course covers"): the course page header plays it instead of the banner. */
+    introVideoUrl: optionalYoutubeUrl.optional(),
     targetAudience: localizedTextSchema,
     notFor: localizedTextSchema,
     preparation: z.object({ en: z.string().trim().max(10_000), ar: z.string().trim().max(10_000) }).default({ en: '', ar: '' }),

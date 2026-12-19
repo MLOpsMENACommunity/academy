@@ -91,7 +91,7 @@ export function toCourseSummary(c: CourseWithRelations, seats: SeatCount, now = 
     // "X seats left" is only worth saying while people can apply.
     seatsLeft: availability === 'OPEN' ? seatsRemaining : null,
     instructorNames: instructors.map((x) => x.instructor.name),
-    cardInstructors: instructors.map(({ instructor: i }) => ({ name: i.name, nameAr: i.nameAr, photoUrl: i.photoUrl })),
+    cardInstructors: instructors.map(({ instructor: i }) => ({ name: i.name, nameAr: i.nameAr, photoUrl: i.photoUrl, slug: i.slug })),
     completed: c.status === 'COMPLETED',
     comingSoon: c.status === 'COMING_SOON',
     selfPaced: c.selfPaced,
@@ -125,6 +125,7 @@ export function toCourseDetail(
 ): CourseDetailDto {
   return {
     ...toCourseSummary(c, seats, now, rating),
+    introVideoUrl: c.introVideoUrl ?? null,
     longDescriptionEn: c.longDescriptionEn,
     longDescriptionAr: c.longDescriptionAr,
     requiresApproval: c.requiresApproval,

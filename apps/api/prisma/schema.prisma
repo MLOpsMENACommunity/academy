@@ -687,6 +687,8 @@ model Course {
   durationWeeks            Int?
   hoursPerWeek             Int?
   coverImageUrl            String?
+  /// A short YouTube intro ("what this course covers"), shown in the course page header instead of the banner.
+  introVideoUrl            String?
   /// Localized markdown blocks: { en, ar }
   targetAudience           Json
   notFor                   Json

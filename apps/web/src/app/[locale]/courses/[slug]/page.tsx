@@ -16,11 +16,12 @@ import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { RecordingPlayer } from '@/components/archive/RecordingPlayer';
 import { ApplyCta } from '@/components/course/ApplyCta';
-import { availabilityStyle, enrolmentFacts, priceLabel, ratingFacts } from '@/components/course/CourseCard';
+import { CourseBanner, CourseInstructors, availabilityStyle, enrolmentFacts, priceLabel, ratingFacts } from '@/components/course/CourseCard';
 import { CourseViewTracker } from '@/components/course/CourseViewTracker';
 import { PrivateCourse } from '@/components/course/PrivateCourse';
 import { LocalTime, ViewerTimezone } from '@/components/course/LocalTime';
 import { Markdown } from '@/components/course/Markdown';
+import { YouTubeFacade } from '@/components/learn/YouTubeFacade';
 import { Alert } from '@/components/ui/Alert';
 import { Container } from '@/components/ui/Container';
 import { IconUsers } from '@/components/ui/Icons';
@@ -120,6 +121,7 @@ export default async function CoursePage({ params }: Props) {
   const preparation = pick(locale, c.preparation?.en ?? '', c.preparation?.ar).trim();
   const lastSession = c.sessions.at(-1);
   const completed = c.completed;
+  const introId = c.introVideoUrl ? youtubeId(c.introVideoUrl) : null;
   // Recorded courses whose lessons are filed under the outline's modules show them in the syllabus.
   const curriculum = c.selfPaced && groupByModule(c.sessions, c.outline.length).length > 0;
   const totalMinutes = c.sessions.reduce((a, s) => a + s.durationMin, 0);
@@ -307,15 +309,9 @@ export default async function CoursePage({ params }: Props) {
       <CourseViewTracker slug={c.slug} />
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(structured)} />
 
-      <section className="relative isolate overflow-hidden border-b border-line bg-muted-bg">
-        {c.coverImageUrl && (
-          <>
-            {/* The cover set in Admin → Courses is the header's background; a wash on the text side keeps it readable. */}
-            <Image src={c.coverImageUrl} alt="" fill priority unoptimized sizes="100vw" className="-z-20 object-cover" />
-            <div aria-hidden className="absolute inset-0 -z-10 bg-linear-to-b from-muted-bg/95 via-muted-bg/90 to-muted-bg/80 sm:bg-linear-to-r sm:from-muted-bg sm:via-muted-bg/90 sm:to-muted-bg/35 rtl:sm:bg-linear-to-l" />
-          </>
-        )}
-        <Container className="flex flex-col gap-4 py-8 sm:gap-5 sm:py-14 lg:py-16">
+      {/* Header: the course's words on the start side, its banner (status, price, who teaches it) on the end side; banner first on phones. */}
+      <section className="border-b border-line bg-card">
+        <Container className="py-6 sm:py-10 lg:py-14">
           <nav aria-label={t('course.breadcrumbLabel')} className="-ms-1 text-[0.9375rem] text-muted">
             <Link href={`/${locale}/courses`} className="inline-flex min-h-11 items-center gap-1.5 rounded-full px-1 hover:text-fg">
               <span aria-hidden className="inline-block rtl:rotate-180">
@@ -324,80 +320,79 @@ export default async function CoursePage({ params }: Props) {
               {t('course.breadcrumb')}
             </Link>
           </nav>
-          {completed ? (
-            <p className="flex flex-wrap items-center gap-x-2 text-[0.9375rem] font-medium text-success">
-              <span aria-hidden className="size-2 rounded-full bg-logo-green" />
-              {c.cohortNumber ? t('course.completedBadge', { n: c.cohortNumber }) : t('course.completed')}
-              <span aria-hidden>·</span>
-              {price}
-            </p>
-          ) : (
-            <p className={`flex flex-wrap items-center gap-x-2 text-[0.9375rem] font-medium ${availabilityStyle[c.availability].text}`}>
-              <span aria-hidden className={`size-2 rounded-full ${availabilityStyle[c.availability].dot}`} />
-              {courseAvailabilityText(c, locale)}
-              <span aria-hidden>·</span>
-              {price}
-            </p>
-          )}
-          <h1 className="max-w-4xl text-[2rem] leading-tight sm:text-[2.75rem] sm:leading-[1.15]">{title}</h1>
-          {rating && c.rating && (
-            <p data-testid="course-rating" className="flex flex-wrap items-center gap-x-2 text-[0.9375rem] font-medium text-fg">
-              <Stars value={Math.round(c.rating.average)} label={rating.label} />
-              <span aria-hidden>{rating.text}</span>
-            </p>
-          )}
-          {enrolmentParts.length > 0 && (
-            <p data-testid="course-enrolment" className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.9375rem] font-medium text-fg">
-              <IconUsers className="shrink-0 text-muted" />
-              {enrolmentParts.map((part, i) => (
-                <span key={i} className="inline-flex items-center gap-x-2">
-                  {i > 0 && <span aria-hidden className="text-muted">·</span>}
-                  {part}
-                </span>
-              ))}
-            </p>
-          )}
-          <p className="max-w-2xl text-lg leading-relaxed text-muted sm:text-[1.1875rem]">
-            {pick(locale, c.shortDescriptionEn, c.shortDescriptionAr)}
-          </p>
-          {c.instructors.length > 0 && (
-            <p className="text-[0.9375rem] text-muted">
-              {c.instructors.length > 1 ? t('course.instructors') : t('course.instructor')}:{' '}
-              {c.instructors.map((i, n) => (
-                <span key={i.id}>
-                  {n > 0 && (locale === 'ar' ? '، ' : ', ')}
-                  {i.slug ? (
-                    <Link href={speakerPath(locale, i.slug)} className="text-fg underline decoration-line-strong/60 underline-offset-4 hover:text-primary">
-                      {pick(locale, i.name, i.nameAr)}
-                    </Link>
-                  ) : (
-                    <span className="text-fg">{pick(locale, i.name, i.nameAr)}</span>
-                  )}
-                </span>
-              ))}
-            </p>
-          )}
-          {completed && c.externalPlatform && (
-            <p className="text-[0.9375rem] text-muted">
-              {t('course.externalNote', { platform: '\u0000' }).split('\u0000')[0]}
-              {c.externalUrl ? (
-                <a href={c.externalUrl} target="_blank" rel="noopener noreferrer" className="text-primary underline underline-offset-4">
-                  {c.externalPlatform}
-                </a>
+          <div className="mt-3 grid gap-7 sm:mt-4 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:items-center lg:gap-12">
+            <div className="lg:order-last">
+              {/* A one-minute intro set in Admin (what the course covers) plays here; otherwise the course banner. */}
+              {introId ? (
+                <div className="overflow-hidden rounded-[1.25rem] shadow-[0_12px_40px_-14px_rgba(22,29,41,0.4)] [&>div]:rounded-none">
+                  <YouTubeFacade id={introId} title={title} sizes="(min-width: 1024px) 45vw, 100vw" />
+                </div>
               ) : (
-                c.externalPlatform
+                <CourseBanner course={c} locale={locale} size="hero" />
               )}
-              {t('course.externalNote', { platform: '\u0000' }).split('\u0000')[1]}
-            </p>
-          )}
-          <dl className="mt-3 grid grid-cols-2 gap-x-6 gap-y-5 text-[0.9375rem] sm:flex sm:flex-wrap sm:gap-x-10">
-            {facts.map(([k, v]) => (
-              <div key={k} className="min-w-0">
-                <dt className="text-muted">{k}</dt>
-                <dd className="mt-1 font-medium text-fg">{v}</dd>
-              </div>
-            ))}
-          </dl>
+            </div>
+            <div className="flex min-w-0 flex-col gap-4 sm:gap-5">
+              {completed ? (
+                <p className="hidden flex-wrap items-center lg:flex gap-x-2 text-[0.9375rem] font-medium text-success">
+                  <span aria-hidden className="size-2 rounded-full bg-logo-green" />
+                  {c.cohortNumber ? t('course.completedBadge', { n: c.cohortNumber }) : t('course.completed')}
+                  <span aria-hidden>·</span>
+                  {price}
+                </p>
+              ) : (
+                <p className={`hidden flex-wrap items-center lg:flex gap-x-2 text-[0.9375rem] font-medium ${availabilityStyle[c.availability].text}`}>
+                  <span aria-hidden className={`size-2 rounded-full ${availabilityStyle[c.availability].dot}`} />
+                  {courseAvailabilityText(c, locale)}
+                  <span aria-hidden>·</span>
+                  {price}
+                </p>
+              )}
+              <h1 className="text-[1.875rem] leading-tight sm:text-[2.5rem] sm:leading-[1.15]">{title}</h1>
+              {rating && c.rating && (
+                <p data-testid="course-rating" className="flex flex-wrap items-center gap-x-2 text-[0.9375rem] font-medium text-fg">
+                  <Stars value={Math.round(c.rating.average)} label={rating.label} />
+                  <span aria-hidden>{rating.text}</span>
+                </p>
+              )}
+              {enrolmentParts.length > 0 && (
+                <p data-testid="course-enrolment" className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.9375rem] font-medium text-fg">
+                  <IconUsers className="shrink-0 text-muted" />
+                  {enrolmentParts.map((part, i) => (
+                    <span key={i} className="inline-flex items-center gap-x-2">
+                      {i > 0 && <span aria-hidden className="text-muted">·</span>}
+                      {part}
+                    </span>
+                  ))}
+                </p>
+              )}
+              <p className="max-w-2xl text-lg leading-relaxed text-muted sm:text-[1.1875rem]">
+                {pick(locale, c.shortDescriptionEn, c.shortDescriptionAr)}
+              </p>
+              {/* Who teaches it: photo and name, each a link to their speaker profile (who they are, their courses). */}
+              {c.cardInstructors.length > 0 && <CourseInstructors people={c.cardInstructors} locale={locale} />}
+              {completed && c.externalPlatform && (
+                <p className="text-[0.9375rem] text-muted">
+                  {t('course.externalNote', { platform: '\u0000' }).split('\u0000')[0]}
+                  {c.externalUrl ? (
+                    <a href={c.externalUrl} target="_blank" rel="noopener noreferrer" className="text-primary underline underline-offset-4">
+                      {c.externalPlatform}
+                    </a>
+                  ) : (
+                    c.externalPlatform
+                  )}
+                  {t('course.externalNote', { platform: '\u0000' }).split('\u0000')[1]}
+                </p>
+              )}
+              <dl className="mt-2 grid grid-cols-2 gap-x-6 gap-y-5 text-[0.9375rem] sm:flex sm:flex-wrap sm:gap-x-0">
+                {facts.map(([k, v]) => (
+                  <div key={k} className="min-w-0 sm:border-s sm:border-line sm:px-4 sm:first:border-s-0 sm:first:ps-0">
+                    <dt className="text-muted">{k}</dt>
+                    <dd className="mt-1 font-medium text-fg">{v}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          </div>
         </Container>
       </section>
 

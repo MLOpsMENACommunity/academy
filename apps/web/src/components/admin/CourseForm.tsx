@@ -76,6 +76,7 @@ export const EMPTY_COURSE: CourseFormValue = {
   durationWeeks: null,
   hoursPerWeek: null,
   coverImageUrl: null,
+  introVideoUrl: null,
   targetAudience: { en: '', ar: '' },
   notFor: { en: '', ar: '' },
   preparation: { en: '', ar: '' },
@@ -220,6 +221,7 @@ export function CourseForm({
           )}
           <SelectField label={f('language')} required value={v.language} onChange={(x) => set('language')((x ?? 'BILINGUAL') as CourseFormValue['language'])} options={opts(COURSE_LANGUAGES, courseLanguageLabels)} />
           {!staff && <ImageUploadField label={f('cover')} hint={f('coverHint')} value={v.coverImageUrl} onChange={(x) => set('coverImageUrl')(x)} error={errors.coverImageUrl} />}
+          {!staff && <TextField label={f('introVideo')} hint={f('introVideoHint')} type="url" dir="ltr" value={v.introVideoUrl ?? ''} onChange={(x) => set('introVideoUrl')(x || null)} error={errors.introVideoUrl} />}
           <CheckboxField label={f('requiresApproval')} checked={v.requiresApproval} onChange={set('requiresApproval')} />
           <div className="space-y-3 sm:col-span-2">
             <ChipGroup

@@ -57,6 +57,7 @@ export function toForm(c: AdminCourse): CourseFormValue {
     durationWeeks: c.durationWeeks,
     hoursPerWeek: c.hoursPerWeek,
     coverImageUrl: c.coverImageUrl,
+    introVideoUrl: c.introVideoUrl ?? null,
     targetAudience: c.targetAudience,
     notFor: c.notFor,
     preparation: c.preparation ?? { en: '', ar: '' },
