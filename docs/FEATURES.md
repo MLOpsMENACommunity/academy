@@ -129,6 +129,12 @@ Everything here is public, needs no account, works in English, Arabic (full righ
 layout) and French (`/fr`; text the team writes per course, session or speaker shows in English there until a French version exists), and is fast for everyone because pages are cached at the edge (an admin edit shows publicly
 within about 2–3 minutes).
 
+**After a deploy (stale tabs).** **Status:** Pending. A tab opened before a deploy still runs the old
+build's JavaScript; when it opens another page, that page's code is gone from the new server. Instead of
+Next's "Application error: a client-side exception" screen, the page reloads once by itself and shows the
+new version. Any other page crash in the browser shows "This page didn't load" with a **Reload the page**
+button inside the site's header and footer (en/ar/fr).
+
 **Motion (animations).** **Status:** Pending. Light CSS animations, no animation library:
 
 - **Home hero:** the eyebrow, title (word by word), subtitle, buttons and trust list rise in; soft
@@ -2136,6 +2142,7 @@ One entry per pull request in the academy repository. Newest first.
 
 | PR | Change | Status |
 |---|---|---|
+| #TBD | **No crash after a deploy** ([2](#2-public-site)): a tab opened before a deploy that opened another page (e.g. Live → Recordings) showed "Application error: a client-side exception"; the page now reloads once by itself and shows the new version. Other browser-side page crashes show a "This page didn't load" message with a reload button (en/ar/fr). No migration | Pending |
 | #199 | **Microsoft Clarity back, without a banner** ([13](#13-privacy-and-data)): Clarity heatmaps and recordings run again on public pages, with no cookie banner and no footer link. EEA/UK/Swiss visitors get Clarity's cookieless mode; Do Not Track/GPC visitors are not recorded. Privacy Policy (en/ar/fr) names Clarity again. CSP allows `*.clarity.ms` and `c.bing.com`; `NEXT_PUBLIC_CLARITY_ID` build argument is back. No migration | Pending |
 | #193 | **One transfer, one purchase** ([4.5](#45-payments-paid-courses)): a course payment whose screenshot or reference was already used for a consultation payment is now flagged as a duplicate in Admin → Payments, and its page lists those calls (consultations already checked course payments the other way). No migration (en/ar/fr) | Pending |
 | #191 | **Home page speakers: 7 and See more** ([2.4](#24-speakers)): the home page shows the first 7 speakers by Order on the home page, then a **See more speakers** tile ("+N") that opens /speakers. No migration | Pending |
