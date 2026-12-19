@@ -22,7 +22,7 @@ export function ChallengeCard({ c, locale, t, mine }: { c: PublicChallengeDto; l
   return (
     <article aria-labelledby={headingId} className="flex h-full flex-col rounded-card border border-line bg-card p-5">
       <div className="flex items-start gap-3">
-        <BadgeIcon icon={c.badge.icon} name={badgeName} size="lg" />
+        <BadgeIcon icon={c.badge.icon} imageUrl={c.badge.imageUrl} name={badgeName} size="lg" />
         <div className="min-w-0 flex-1">
           <h3 id={headingId} className="text-lg break-words">
             <Link href={`/${locale}/challenges/${c.slug}`} className="hover:underline">

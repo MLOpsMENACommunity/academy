@@ -134,7 +134,7 @@ export function Leaderboard({ slug }: { slug: string }) {
                 {r.badges.length > 0 && (
                   <span className="mt-1 flex flex-wrap gap-1">
                     {r.badges.slice(0, 6).map((b, j) => (
-                      <BadgeIcon key={j} size="sm" icon={b.icon} name={badgeName(b, locale, b.period, weekLabel)} />
+                      <BadgeIcon key={j} size="sm" icon={b.icon} imageUrl={b.imageUrl} name={badgeName(b, locale, b.period, weekLabel)} />
                     ))}
                   </span>
                 )}

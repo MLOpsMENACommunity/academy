@@ -59,7 +59,7 @@ function isUniqueViolation(err: unknown): boolean {
 export function toUserBadgeDto(b: BadgeAward): UserBadgeDto {
   return {
     id: b.id,
-    badge: { code: b.badge.code, nameEn: b.badge.nameEn, nameAr: b.badge.nameAr, descriptionEn: b.badge.descriptionEn, descriptionAr: b.badge.descriptionAr, icon: b.badge.icon, kind: b.badge.kind },
+    badge: { code: b.badge.code, nameEn: b.badge.nameEn, nameAr: b.badge.nameAr, descriptionEn: b.badge.descriptionEn, descriptionAr: b.badge.descriptionAr, icon: b.badge.icon, imageUrl: b.badge.imageUrl, kind: b.badge.kind },
     course: b.course,
     period: b.period,
     awardedAt: b.awardedAt.toISOString(),
@@ -167,6 +167,15 @@ export class PointsService {
   async syncChallenge(userId: string, courseId: string | null, entryId: string, points: number, now = new Date()): Promise<number> {
     if (points > 0 && !(await this.active(userId))) return 0;
     return this.syncSource({ userId, courseId, sourceType: POINTS_SOURCES.CHALLENGE, sourceId: entryId, reason: 'CHALLENGE' }, points, now);
+  }
+
+  /**
+   * Quiz games: `source` is GAME_DAY (solo games, one source per course and Cairo day, capped)
+   * or LIVE_GAME (one per game). Setting the target again never adds the points twice.
+   */
+  async syncGame(userId: string, courseId: string, sourceType: typeof POINTS_SOURCES.GAME_DAY | typeof POINTS_SOURCES.LIVE_GAME | typeof POINTS_SOURCES.GAME_CUP, sourceId: string, points: number, now = new Date()): Promise<number> {
+    if (points > 0 && !(await this.active(userId))) return 0;
+    return this.syncSource({ userId, courseId, sourceType, sourceId, reason: 'GAME' }, points, now);
   }
 
   /** Deleted (or anonymised) accounts never gain points or badges again. */

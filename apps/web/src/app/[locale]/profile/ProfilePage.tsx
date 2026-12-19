@@ -7,6 +7,8 @@ import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { useAuth } from '@/components/auth/AuthProvider';
 import { RequireAuth } from '@/components/auth/RequireAuth';
 import { PointsHistory } from '@/components/points/PointsHistory';
+import { PublicPageSettings } from '@/components/public-profile/PublicPageSettings';
+import { ReviewCards } from '@/components/review/ReviewCards';
 import { AccountPanel } from '@/components/profile/AccountPanel';
 import { ProfileNudge } from '@/components/profile/ProfileNudge';
 import { SectionForm } from '@/components/profile/SectionForm';
@@ -20,7 +22,7 @@ import { useI18n } from '@/i18n/client';
 import { api } from '@/lib/api';
 import { formatDate } from '@/lib/format';
 
-const TABS = [...PROFILE_SECTIONS, 'points', 'account'] as const;
+const TABS = [...PROFILE_SECTIONS, 'public', 'points', 'review', 'account'] as const;
 type Tab = (typeof TABS)[number];
 
 export function ProfilePage() {
@@ -43,6 +45,11 @@ function Tabs({ user }: { user: MeResponse }) {
   useEffect(() => {
     api<ProfileDto>('/me/profile').then(setProfile).catch(() => setLoadError(true));
   }, []);
+
+  // A deep link to a later tab (e.g. ?tab=review): bring it into view on phones, where the tab row scrolls.
+  useEffect(() => {
+    if (profile) refs.current[initial]?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, [profile, initial]);
 
   const select = (next: Tab, focus = false) => {
     setTab(next);
@@ -127,8 +134,8 @@ function Tabs({ user }: { user: MeResponse }) {
               tab === s ? 'border-primary text-primary' : 'border-transparent text-muted hover:text-fg'
             }`}
           >
-            {s === 'points' ? t('points.tab') : t(`profile.sections.${s}`)}
-            {s !== 'account' && s !== 'points' && completeness.incompleteSections.includes(s) && (
+            {s === 'points' ? t('points.tab') : s === 'review' ? t('review.tab') : s === 'public' ? t('publicPage.tab') : t(`profile.sections.${s}`)}
+            {s !== 'account' && s !== 'points' && s !== 'review' && s !== 'public' && completeness.incompleteSections.includes(s) && (
               <span className="ms-1.5 inline-block size-1.5 rounded-full bg-accent align-middle" aria-hidden />
             )}
             {missingSections.has(s) && (
@@ -143,6 +150,10 @@ function Tabs({ user }: { user: MeResponse }) {
           <AccountPanel user={user} />
         ) : tab === 'points' ? (
           <PointsHistory />
+        ) : tab === 'review' ? (
+          <ReviewCards />
+        ) : tab === 'public' ? (
+          <PublicPageSettings />
         ) : (
           <>
             <div className="rounded-card border border-line bg-card p-5 sm:p-8">

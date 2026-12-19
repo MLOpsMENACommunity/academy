@@ -170,6 +170,8 @@ export const TEACH_TAB_PERMISSIONS = {
   gradebook: ['GRADE'],
   // Course challenges: creating and editing them is like managing assessments, reviewing entries like grading.
   challenges: ['MANAGE_ASSESSMENTS', 'GRADE'],
+  // Quiz games: hosting a live game uses the course's quiz questions, like managing assessments.
+  games: ['MANAGE_ASSESSMENTS'],
   materials: ['MANAGE_MATERIALS'],
   attendance: ['UPLOAD_ATTENDANCE'],
   points: ['MANAGE_POINTS'],

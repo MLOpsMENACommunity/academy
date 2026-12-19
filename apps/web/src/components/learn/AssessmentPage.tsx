@@ -13,6 +13,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Container } from '@/components/ui/Container';
 import { PageSpinner } from '@/components/ui/Spinner';
+import { ShareResult } from '@/components/share/ShareResult';
 import { useI18n } from '@/i18n/client';
 import { api, ApiError } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
@@ -31,7 +32,7 @@ export function AssessmentPage() {
 
 /** The score screen after a quiz attempt. */
 function ResultCard({ result, detail }: { result: QuizResultDto; detail: AssessmentDetailDto }) {
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => heading.current?.focus(), []);
   return (
@@ -49,6 +50,21 @@ function ResultCard({ result, detail }: { result: QuizResultDto; detail: Assessm
       {result.late && <p className="text-sm text-warning">{t('assessments.result.late')}</p>}
       {result.attemptsLeft !== null && <p className="text-sm text-muted">{t('assessments.attemptsLeft', { count: result.attemptsLeft })}</p>}
       {!result.review && <p className="text-sm text-muted">{detail.revealAnswers === 'NEVER' ? t('assessments.result.keyNever') : t('assessments.result.keyLater')}</p>}
+      {result.percent < 100 && (
+        <Link href={`/${locale}/profile?tab=review`} className="inline-flex min-h-11 items-center font-medium text-primary hover:underline">
+          {t('review.fromResult')}
+        </Link>
+      )}
+      {result.passed && (
+        <div className="mt-2 w-full border-t border-success/30 pt-4">
+          <ShareResult
+            kind="QUIZ"
+            sourceId={result.submissionId}
+            tone="light"
+            caption={t('share.caption.quiz', { quiz: assessmentText(locale, detail.titleEn, detail.titleAr).text, score: Math.round(result.percent) })}
+          />
+        </div>
+      )}
     </section>
   );
 }

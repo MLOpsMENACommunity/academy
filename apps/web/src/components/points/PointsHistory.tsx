@@ -55,7 +55,7 @@ export function PointsHistory() {
             {mine.badges.map((b, i) => (
               <li key={b.id} className="flex items-start gap-3">
                 <span className="badge-pop shrink-0" style={stagger(i)}>
-                  <BadgeIcon icon={b.badge.icon} name={badgeName(b.badge, locale)} />
+                  <BadgeIcon icon={b.badge.icon} imageUrl={b.badge.imageUrl} name={badgeName(b.badge, locale)} />
                 </span>
                 <span className="min-w-0 text-sm">
                   <span className="block font-medium text-fg">{badgeName(b.badge, locale, b.period, week)}</span>

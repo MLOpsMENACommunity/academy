@@ -62,7 +62,7 @@ export function ChallengeDetail({ slug }: { slug: string }) {
       </Link>
       <header className="flex items-start gap-4">
         <span className="badge-pop shrink-0">
-          <BadgeIcon icon={c.badge.icon} name={badgeName} size="lg" />
+          <BadgeIcon icon={c.badge.icon} imageUrl={c.badge.imageUrl} name={badgeName} size="lg" />
         </span>
         <div className="min-w-0">
           <h1 className="text-[1.75rem] break-words sm:text-[2.25rem]">{localTitle(c, locale)}</h1>
